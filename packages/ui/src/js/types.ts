@@ -290,6 +290,12 @@ export type FullUiState = {
 		itemsPerPage: number;
 		stickyHeader: boolean;
 		highlightOnMouse: boolean;
+		/**
+		 * Show each item's distance to the user's geolocation once it is known.
+		 * Never requests the position. Default false. An explicit
+		 * `itemDistanceLabelAs` prop on `FeatureList` takes precedence.
+		 */
+		distanceLabel?: boolean;
 		sortControl: boolean;
 		layerSwitcherControl: boolean;
 		tagSwitcherControl: boolean;
