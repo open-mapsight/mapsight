@@ -8,9 +8,21 @@ type Options = {
 	fallbackFocus?: () => void;
 };
 
+function outermostContainer(node: HTMLElement | null): HTMLElement | null {
+	let current = node;
+	while (
+		current?.parentElement &&
+		current.parentElement !== document.body &&
+		current.parentElement !== document.documentElement
+	) {
+		current = current.parentElement;
+	}
+	return current;
+}
+
 /**
  * FocusScope owns opener restoration. Add explicit target refs and a parent-scope
- * fallback for its one uncovered case: a connected opener that has become inert.
+ * fallback for cases where focus falls back to the body or an inert element.
  */
 export default function useFocusScopeTarget(props: Options) {
 	const [options] = useState(() => ({
@@ -24,6 +36,7 @@ export default function useFocusScopeTarget(props: Options) {
 		}
 		options.initialFocusRef?.current?.focus({preventScroll: true});
 		const scope = options.scopeRef.current;
+		const rootContainer = outermostContainer(scope);
 		return () => {
 			if (!options.restoreFocusRef && !options.fallbackFocus) {
 				return;
@@ -40,12 +53,34 @@ export default function useFocusScopeTarget(props: Options) {
 				const target = options.restoreFocusRef?.current;
 				if (target?.isConnected && !target.closest("[inert]")) {
 					target.focus({preventScroll: true});
-				} else if (
-					options.opener?.isConnected &&
-					options.opener.closest("[inert]")
-				) {
-					options.fallbackFocus?.();
+					const afterTarget = document.activeElement;
+					if (
+						afterTarget !== document.body &&
+						!afterTarget?.closest("[inert]")
+					) {
+						return;
+					}
 				}
+				const opener = options.opener;
+				if (
+					opener instanceof HTMLElement &&
+					opener !== document.body &&
+					opener.isConnected &&
+					!opener.closest("[inert]")
+				) {
+					opener.focus({preventScroll: true});
+					const afterOpener = document.activeElement;
+					if (
+						afterOpener !== document.body &&
+						!afterOpener?.closest("[inert]")
+					) {
+						return;
+					}
+				}
+				if (rootContainer && !rootContainer.isConnected) {
+					return;
+				}
+				options.fallbackFocus?.();
 			});
 		};
 	}, [options]);

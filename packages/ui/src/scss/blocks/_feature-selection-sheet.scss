@@ -1,0 +1,76 @@
+@use "../mixins/reduced-motion";
+
+// Map-only details as a BottomSheet (`featureSelectionInfo.mapOnlyPresentation:
+// "bottomSheet"`). The sheet sits in flow below the map row, so the map shrinks
+// instead of being covered. The details wrapper stays the scroll container, so a
+// sticky details header and its close button remain visible.
+
+.ms3-feature-selection-sheet {
+	position: relative;
+	z-index: 2;
+	flex: 0 0 auto;
+	width: 100%;
+	background: var(--ms3-background-color);
+	border-top: 1px solid var(--ms3-border-color);
+	box-shadow: 0 -2px 12px rgb(0 0 0 / 10%);
+	transition: height 200ms ease-out;
+	@include reduced-motion.respect-reduced-motion;
+
+	&.ms3-bottom-sheet--dragging {
+		transition: none;
+	}
+
+	.ms3-bottom-sheet__move {
+		cursor: ns-resize;
+
+		&:focus-visible {
+			outline: 2px solid var(--ms3-theme-color-a);
+			outline-offset: -2px;
+		}
+	}
+
+	.ms3-bottom-sheet__handle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: 24px;
+		pointer-events: none;
+
+		&::before {
+			content: "";
+			display: block;
+			width: 40px;
+			height: 4px;
+			border-radius: 999px;
+			background: var(--ms3-border-color);
+		}
+	}
+
+	.ms3-bottom-sheet__body {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	.ms3-feature-selection-info {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-height: 0;
+		height: auto;
+		transition: none;
+	}
+
+	// Override the fixed docked-panel height of the map-only view.
+	.ms3-feature-selection-info__wrapper {
+		flex: 1 1 auto;
+		min-height: 0;
+		width: 100%;
+		height: auto;
+		max-height: none;
+		overflow-x: hidden;
+		overflow-y: auto;
+		-webkit-overflow-scrolling: touch;
+		overscroll-behavior: contain;
+	}
+}
