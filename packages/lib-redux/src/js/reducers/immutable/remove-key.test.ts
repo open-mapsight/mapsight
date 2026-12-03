@@ -37,6 +37,15 @@ describe("removeKey", () => {
 		);
 	});
 
+	it("returns the same reference without a key", () => {
+		const state = {undefined: 1, a: 2};
+
+		expect(immutableRemoveKey(state, {type: "x"})).toBe(state);
+		expect(immutableRemoveKey(state, {type: "x", key: undefined})).toBe(
+			state,
+		);
+	});
+
 	it("deletes keys whose value is undefined", () => {
 		const next = immutableRemoveKey(
 			{a: undefined, b: 1},
@@ -84,6 +93,20 @@ describe("removeKey (immutable path)", () => {
 		expect(removeKey(state, ["map", "sources", "a"])).toBe(state);
 		expect(removeKey(state, ["nothing", "here", "a"])).toBe(state);
 		expect(removeKey(state, ["map", "layers", "a", "id", "x"])).toBe(state);
+	});
+
+	it.each([
+		[["__proto__", "toString"]],
+		[["constructor", "prototype", "toString"]],
+		[["a", "constructor", "prototype", "toString"]],
+		[["map", "layers", "constructor", "prototype", "toString"]],
+		[["map", "layers", "a", "__proto__", "hasOwnProperty"]],
+		[["map", "toString", "name"]],
+	])("returns the same state for the inherited ancestor path %j", (path) => {
+		const state = {a: {b: 1}, map: {layers: {a: {id: "a"}}}};
+
+		expect(removeKey(state, path)).toBe(state);
+		expect(Object.hasOwn(Object.prototype, "toString")).toBe(true);
 	});
 
 	it("leaves the state unchanged when the parent is an array", () => {

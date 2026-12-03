@@ -4,15 +4,17 @@ import isPlainObject from "lodash/isPlainObject";
 /**
  * Deletes the own key `action.key` from a plain object state.
  *
- * Returns the same state reference when the state is not a plain object (arrays
- * included, use `removeFrom` for those) or does not own the key.
+ * Returns the same state reference when `action.key` is missing, the state is
+ * not a plain object (arrays included, use `removeFrom` for those) or does not
+ * own the key.
  */
 const removeKeyReducer: Reducer = <T>(state: T, action: AnyAction): T => {
-	const key = action.key as PropertyKey;
+	const key = action.key as PropertyKey | undefined;
 
 	if (
+		key === undefined ||
 		!isPlainObject(state) ||
-		!Object.prototype.hasOwnProperty.call(state, key)
+		!Object.hasOwn(state as object, key)
 	) {
 		return state;
 	}
