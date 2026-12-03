@@ -55,7 +55,6 @@ Current flags:
   hosts set the flag to use the ARIA `Tooltip` now.
 - `v8_listSearchButton`: list text search keeps a visible label + input by default (7.x host CSS); hosts set
   the flag to expand from a labeled button. That chrome becomes the only path in v8.
-
 - `v8_unsetRemovesKey`: `unset(path)` keeps the key in the state with an `undefined` value by default (which does
   not survive serialisation and contradicts the state types); hosts set the flag to delete the key of a plain object
   parent instead. Array elements and a plain `set(path, undefined)` do not change. The ui flag is forwarded to the

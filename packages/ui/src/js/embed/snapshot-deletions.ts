@@ -10,6 +10,19 @@ function isContainer(value: unknown): value is Record<string, unknown> {
 	return Array.isArray(value) || isRecord(value);
 }
 
+/**
+ * `applySnapshotFeatureArrays` replaces these arrays wholesale, so diffing
+ * their elements by index would only add redundant paths.
+ */
+function isFeatureArrayPath(path: string[]) {
+	return (
+		path.length === 4 &&
+		path[0] === "featureSources" &&
+		path[2] === "data" &&
+		path[3] === "features"
+	);
+}
+
 function collectDeletedPaths(
 	initial: unknown,
 	current: unknown,
@@ -18,6 +31,7 @@ function collectDeletedPaths(
 ) {
 	if (
 		initial === current ||
+		isFeatureArrayPath(parentPath) ||
 		!isContainer(initial) ||
 		!isContainer(current) ||
 		Array.isArray(initial) !== Array.isArray(current)
@@ -72,17 +86,24 @@ function isDeletionPath(value: unknown): value is string[] {
 	);
 }
 
+/**
+ * Removes the snapshot marker from `state` and returns its deleted paths, or
+ * `undefined` when there is no marker or its shape is not recognized. An
+ * unrecognized marker is still removed so it never reaches the store.
+ */
 export function extractSnapshotDeletions(state: Record<string, unknown>) {
+	if (!Object.hasOwn(state, SNAPSHOT_KEY)) {
+		return undefined;
+	}
 	const marker = state[SNAPSHOT_KEY];
+	delete state[SNAPSHOT_KEY];
 	if (
-		!Object.hasOwn(state, SNAPSHOT_KEY) ||
 		!isRecord(marker) ||
 		marker.version !== 1 ||
 		!Array.isArray(marker.deletedPaths)
 	) {
 		return undefined;
 	}
-	delete state[SNAPSHOT_KEY];
 	return marker.deletedPaths.filter(isDeletionPath);
 }
 
