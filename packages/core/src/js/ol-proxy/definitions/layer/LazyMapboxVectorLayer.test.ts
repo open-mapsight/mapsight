@@ -1,13 +1,37 @@
-import {applyBackground, applyStyle} from "ol-mapbox-style";
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 
-import LazyMapboxVectorLayer from "./LazyMapboxVectorLayer";
+import type LazyMapboxVectorLayerType from "./LazyMapboxVectorLayer";
 import type {MapboxStyleTransform} from "./mapboxStyleTransforms";
 
-vi.mock("ol-mapbox-style", () => ({
-	applyStyle: vi.fn().mockResolvedValue(undefined),
-	applyBackground: vi.fn().mockResolvedValue(undefined),
-}));
+// Core runs Vitest with isolate: false, so scope the ol-mapbox-style mock to
+// this file and drop it afterwards instead of leaking into shared workers.
+const applyStyle = vi.fn().mockResolvedValue(undefined);
+const applyBackground = vi.fn().mockResolvedValue(undefined);
+let LazyMapboxVectorLayer: typeof LazyMapboxVectorLayerType;
+
+beforeAll(async () => {
+	vi.resetModules();
+	vi.doMock("ol-mapbox-style", () => ({
+		applyStyle,
+		applyBackground,
+	}));
+	({default: LazyMapboxVectorLayer} =
+		await import("./LazyMapboxVectorLayer"));
+});
+
+afterAll(() => {
+	vi.doUnmock("ol-mapbox-style");
+	vi.resetModules();
+});
 
 describe("LazyMapboxVectorLayer webfonts", () => {
 	beforeEach(() => vi.clearAllMocks());
@@ -78,7 +102,7 @@ describe("LazyMapboxVectorLayer styleTransforms", () => {
 
 	function createLayer(
 		options: Partial<
-			ConstructorParameters<typeof LazyMapboxVectorLayer>[0]
+			ConstructorParameters<typeof LazyMapboxVectorLayerType>[0]
 		>,
 	) {
 		return new LazyMapboxVectorLayer({
@@ -333,7 +357,7 @@ describe("LazyMapboxVectorLayer styleTransforms", () => {
 			};
 		}
 
-		function watch(layer: LazyMapboxVectorLayer) {
+		function watch(layer: LazyMapboxVectorLayerType) {
 			const errors: unknown[] = [];
 			layer.on("error", (event) =>
 				errors.push((event as unknown as {error: unknown}).error),
@@ -376,7 +400,7 @@ describe("LazyMapboxVectorLayer styleTransforms", () => {
 			vi.mocked(applyStyle).mockReturnValueOnce(
 				new Promise<void>((resolve) => {
 					finish = resolve;
-				}) as never,
+				}),
 			);
 			const layer = createLayer({background: false});
 			const vectorSource = layer.getSource();
@@ -430,7 +454,7 @@ describe("LazyMapboxVectorLayer styleTransforms", () => {
 				expect(red.getSource()?.getState()).toBe("ready");
 			});
 
-			const paintOf = (layer: LazyMapboxVectorLayer) => {
+			const paintOf = (layer: LazyMapboxVectorLayerType) => {
 				const call = vi
 					.mocked(applyStyle)
 					.mock.calls.find((c) => c[0] === layer);
