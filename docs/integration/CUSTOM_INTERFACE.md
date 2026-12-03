@@ -129,7 +129,7 @@ import Instance from "@mapsight/ui/components/instance";
 import MapsightMap from "@mapsight/ui/components/map";
 
 import styleFunction from "./generated/places.js";
-import {baseMapsightConfig, createOptions} from "./mapsight.ts";
+import {baseMapsightConfig, createOptions} from "./mapsight";
 
 export function CityMap() {
 	return (
@@ -301,14 +301,14 @@ seed them with data and wait for their data.
 
 Controller names are the defaults `"map"` and `"featureSources"` (constants in `@mapsight/ui/config/constants/controllers`).
 
-**Removal.** Available from the release that contains `removeLayer`, `removeFeatureSource` and `removeKey`. Remove the
-layer first, then its source; both ignore unknown ids. `removeLayer` leaves the feature source and all selections
-alone, so clear selections that refer to its features (`deselectAll`) first. Do not use `unset` for this: it keeps the
-key with an `undefined` value. See the section on removal in the Action API Decision Guide (`ACTION_GUIDE.md`).
+**Removal.** Remove the layer first, then its source (`removeLayer`, `removeFeatureSource`, `removeKey`); both ignore
+unknown ids. `removeLayer` leaves the feature source and all selections alone, so clear selections that refer to its
+features (`deselectAll`) first. Do not use `unset` for this: it keeps the key with an `undefined` value by default. See
+[Remove a layer or feature source at runtime](../../packages/core/docs/ACTION_GUIDE.md#7-remove-a-layer-or-feature-source-at-runtime)
+in the Action API Decision Guide.
 
-**Initial data.** Available from the release that contains `plain(data)`. `plain()` creates a source without a loader
-that your code fills; an empty one ends in the error state `no data` once a layer loads it. Pass initial data to
-avoid that, an empty collection is enough:
+**Initial data.** `plain()` creates a source without a loader that your code fills; an empty one ends in the error state
+`no data` once a layer loads it. Pass initial data to avoid that, an empty collection is enough:
 
 ```ts
 import {plain} from "@mapsight/ui/config/feature/sources";
@@ -316,8 +316,8 @@ import {plain} from "@mapsight/ui/config/feature/sources";
 const draft = plain({type: "FeatureCollection", features: []});
 ```
 
-**Waiting for data.** Available from the release that contains `whenFeatureSourcesSettled`. `dispatch(load(...))`
-returns the queued action, not a promise. The helper observes the state instead:
+**Waiting for data.** `dispatch(load(...))` returns the queued action, not a promise. `whenFeatureSourcesSettled`
+observes the state instead:
 
 ```ts
 import {whenFeatureSourcesSettled} from "@mapsight/core/lib/feature-sources/when-settled";
@@ -334,8 +334,8 @@ const {status, sources} = await whenFeatureSourcesSettled(
 Success and failure both settle, so check `sources` before you use the data. A source that is still `idle` (no load
 has run yet) is not settled; the wait continues until its load has finished or `timeoutMs` ends it. In React,
 `useFeatureSourceLoadState(id)` from `@mapsight/ui/hooks/useFeatureSourceLoadState` returns `missing`, `idle`,
-`loading`, `ok` or `error` for one source. See "Waiting for data" in the feature source load lifecycle guide
-(`FEATURE_SOURCE_LOAD_LIFECYCLE.md`).
+`loading`, `ok` or `error` for one source. See
+[Waiting for data](FEATURE_SOURCE_LOAD_LIFECYCLE.md#waiting-for-data) in the feature source load lifecycle guide.
 
 **Feature ids** must be unique across all feature sources of one instance, because selections store only ids and
 the lookup returns the first source that contains one. See [Publishing data](PUBLISHING_DATA.md).
@@ -359,14 +359,15 @@ Raster base layers are `TileLayer`s; the helpers in `@mapsight/ui/config/map/lay
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | OSM      | `osm(url, visible, metaData)`; the URL is a tile template, see [tile-proxy](TILE_PROXY.md) for a same-origin proxy                    |
 | WMS      | `wms(url, params, projection, visible, metaData, opacity)`; `TileWMSSource` is registered by default, see [OGC layers](OGC_LAYERS.md) |
+| WMTS     | `{type: "TileLayer", options: {source: {type: "WMTSSource", options: {...}}}}`; register `WMTSSource`, see [WMTS](OGC_LAYERS.md#wmts) |
 | XYZ      | `{type: "TileLayer", options: {source: {type: "XYZSource", options: {url}}}}` and register `XYZSource` (see above)                    |
 | Vector   | `{type: "MapboxVectorLayer", options: {styleUrl}}`; register `MapboxVectorLayer` and install `ol-mapbox-style`                        |
 
 `MapboxVectorLayer` reads a Mapbox or MapLibre style document when the layer first becomes visible. Its `webfonts`
-option is described in [Tile proxy](TILE_PROXY.md#vector-styles-and-web-fonts). The full option table and the
-`styleTransforms` option, which recolours or hides style layers in the browser, are available from the release that
-contains `styleTransforms`: see "Registering `MapboxVectorLayer` and its options" and "Transforming the style in the
-browser" in the Tile proxy guide.
+option is described in [Tile proxy](TILE_PROXY.md#vector-styles-and-web-fonts). For the full option table and the
+`styleTransforms` option, which recolours or hides style layers in the browser, see
+[Registering `MapboxVectorLayer` and its options](TILE_PROXY.md#registering-mapboxvectorlayer-and-its-options) and
+[Transforming the style in the browser](TILE_PROXY.md#transforming-the-style-in-the-browser).
 
 ```ts
 import MapboxVectorLayer from "@mapsight/core/ol-proxy/definitions/layer/MapboxVectorLayer";
@@ -384,9 +385,8 @@ several visible base layers, for example merged with `mergeConfigAll`, is not co
 ## Reading state
 
 Read state through selectors and hooks only. State paths and fields without a selector are internal and may change
-without notice; do not read `state.map.view.center` and similar paths directly. Available from the release that
-contains the public read selectors: the supported selectors are listed in the "Reading state" section of the
-[Redux architecture](../../packages/core/docs/REDUX_ARCHITECTURE.md) guide.
+without notice; do not read `state.map.view.center` and similar paths directly. The supported selectors are listed in
+[Reading state](../../packages/core/docs/REDUX_ARCHITECTURE.md#reading-state) in the Redux architecture guide.
 
 | Need                   | Use (`@mapsight/ui/hooks/<name>`)                                            |
 | ---------------------- | ---------------------------------------------------------------------------- |
@@ -465,8 +465,7 @@ export function Attribution() {
 
 Keep `attribution` plain text for this (`"© Example contributors"`), as in the config above. Where a link is required,
 use the attribution parts selector `visibleLayerAttributionPartsSelector` from `@mapsight/core/lib/map/selectors`,
-which returns `{text?, html?}` per visible layer, and render `html` deliberately (see the next section). It is
-available from the release that contains `dangerouslySetAttributionHtml`.
+which returns `{text?, html?}` per visible layer, and render `html` deliberately (see the next section).
 
 **Existing chrome components** can be imported directly (for example `@mapsight/ui/components/map-overlay/zoom-button`
 or `.../attribution`) and rendered inside `Instance`, because they read the same store. They bring two requirements:
@@ -481,8 +480,8 @@ SCSS. Without it, prefer the hooks and your own markup.
 The chrome renders several config and feature fields as HTML (`dangerouslySetInnerHTML`): layer `metaData.attribution`
 (unless the future flag `v8_attributionText` is on), `dangerouslySetAttributionHtml`, `legend` and `miniLegend`; the
 feature properties `description`, `listInformation`, `tooltip` and `overrideListHtml`; the document that a feature's
-`detailsUrl` returns; and the translation string `ui.map.usage.html`. The complete list is in "HTML in config" in the
-[Config reference](CONFIG_REFERENCE.md) (available from the release that contains `v8_attributionText`).
+`detailsUrl` returns; and the translation string `ui.map.usage.html`. The complete list is in
+[HTML in config](CONFIG_REFERENCE.md#html-in-config) in the Config reference.
 
 A host with its own interface renders those values itself, so the rule is yours to apply: render attribution and
 feature properties as text (React escapes them) unless you control the content. Only `Map` renders one of these
@@ -523,11 +522,10 @@ The overall status and open items are in [Accessibility](../ACCESSIBILITY.md).
 
 ## Keeping the view in the address
 
-Available from the release that contains the view permalink plugin. The opt-in plugin
-`@mapsight/ui/plugins/browser/view-permalink` writes the map view and the visibility of switchable layers into the page
-address (`#map=zoom/lat/lon&layers=id,id`) and restores them on load. Add it to `createOptions.plugins`, and call the
-`destroy()` method of the plugin object when the instance goes away. See the view permalink plugin guide
-(`VIEW_PERMALINK.md` in `packages/ui/docs`) for options and limitations.
+The opt-in plugin `@mapsight/ui/plugins/browser/view-permalink` writes the map view and the visibility of switchable
+layers into the page address (`#map=zoom/lat/lon&layers=id,id`) and restores them on load. Add it to
+`createOptions.plugins`, and call the `destroy()` method of the plugin object when the instance goes away. See the
+[View permalink plugin](../../packages/ui/docs/VIEW_PERMALINK.md) guide for options and limitations.
 
 ---
 
