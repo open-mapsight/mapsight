@@ -367,6 +367,11 @@ const SOURCE_ADDRESSING_ACTION_TYPES = new Set<string>([
 	FEATURE_SOURCE_DATA_REMOVE_ALL_FEATURES,
 ]);
 
+/** Whether `id` names an own, defined source (not an inherited key). */
+function hasSource(state: FeatureSourcesState, id: string) {
+	return Object.hasOwn(state, id) && !!state[id];
+}
+
 type CombinedFeatureSourceBinding = {
 	featureSourceNames: string[];
 	unsubscribe: () => void;
@@ -406,8 +411,7 @@ export class FeatureSourcesController extends BaseController {
 	>();
 
 	#getSourceLifetime(id: string) {
-		const sources = this.getState() as FeatureSourcesState;
-		if (!Object.hasOwn(sources, id) || !sources[id]) {
+		if (!hasSource(this.getState() as FeatureSourcesState, id)) {
 			return;
 		}
 
@@ -618,7 +622,7 @@ export class FeatureSourcesController extends BaseController {
 
 		if (
 			SOURCE_ADDRESSING_ACTION_TYPES.has(featureSourceAction.type) &&
-			!state[featureSourceAction.id]
+			!hasSource(state, featureSourceAction.id)
 		) {
 			return state;
 		}
@@ -851,7 +855,7 @@ export class FeatureSourcesController extends BaseController {
 				);
 				if (next !== state) {
 					for (const id of this.#sourceLifetimes.keys()) {
-						if (!Object.hasOwn(next, id) || !next[id]) {
+						if (!hasSource(next, id)) {
 							this.#sourceLifetimes.delete(id);
 						}
 					}

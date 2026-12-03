@@ -165,6 +165,29 @@ describe("removeFeatureSource", () => {
 		expect("items" in sources(store)).toBe(false);
 	});
 
+	it.each(["toString", "constructor", "hasOwnProperty"])(
+		"ignores source actions for the inherited key %s",
+		async (id) => {
+			const store = createStore();
+			await vi.runAllTimersAsync();
+			const before = store.getState();
+
+			expect(() => {
+				store.dispatch(setData(controllerName, id, collection("x")));
+				store.dispatch(setError(controllerName, id, "failure"));
+				store.dispatch(addFeature(controllerName, id, feature("x")));
+				store.dispatch(removeAllFeatures(controllerName, id));
+				store.dispatch(pauseRefreshUntilNextLoad(controllerName, id));
+				store.dispatch(undo(controllerName, id));
+				store.dispatch(redo(controllerName, id));
+			}).not.toThrow();
+			await vi.runAllTimersAsync();
+
+			expect(store.getState()).toBe(before);
+			expect(Object.hasOwn(sources(store), id)).toBe(false);
+		},
+	);
+
 	it("keeps a combined source working without the removed member", async () => {
 		const store = createStore();
 		await vi.runAllTimersAsync();
