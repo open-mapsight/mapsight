@@ -59,6 +59,12 @@ export type MapsightUiContext = {
 	initialState?: DeepPartial<{app: UiState}>;
 	/** indicates if the instance has been re-hydrated (available after init) */
 	isStateReHydrated?: boolean;
+	/**
+	 * Set by a plugin in `afterInit` when the page address fixes the initial map
+	 * view. Plugins that would otherwise recentre the map at startup leave the
+	 * view alone then.
+	 */
+	initialViewFromAddress?: boolean;
 	/** map of controllers (available after init) */
 	controllers?: Record<string, BaseController>;
 	/** redux store enhancer (available after create) */
@@ -380,8 +386,21 @@ export type FutureFlags = {
 	 * visible label + input (7.x host CSS). This will be the only behavior in v8.
 	 */
 	v8_listSearchButton?: boolean;
+	/**
+	 * Render `metaData.attribution` as plain text instead of HTML. Default `false`
+	 * keeps HTML. Use `metaData.dangerouslySetAttributionHtml` for markup, which
+	 * is always rendered as HTML. This will be the only behavior in v8.
+	 */
+	v8_attributionText?: boolean;
 	/** Derive native heading ranks from headings.baseLevel (default 2). Default false in 7.x. */
 	v8_automaticHeadings?: boolean;
+	/**
+	 * `unset(path)` deletes the key of its parent object from the Redux state
+	 * instead of leaving it there with an `undefined` value (core future flag
+	 * `v15_unsetRemovesKey`). Array elements and plain `set(path, undefined)`
+	 * are unchanged. Default `false`. This will be the only behavior in v8.
+	 */
+	v8_unsetRemovesKey?: boolean;
 };
 
 export type CreateOptions = {
