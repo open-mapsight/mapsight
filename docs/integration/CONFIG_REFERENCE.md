@@ -65,6 +65,14 @@ See [CMS_PHP](CMS_PHP.md).
 
 Loader helpers live in `@mapsight/ui/config/feature/sources` (`xhrJson`, `plain`, …).
 
+`plain()` creates a source without a loader (`type: "noop"`) that the host fills. Pass initial GeoJSON with
+`plain(featureCollection)`; it is indexed when the store is created.
+
+An empty `plain()` source that is bound to a visible layer or list is still loaded by core. The `noop` loader
+rejects, so the source ends up in the error state `no data` (with a console warning) until the host dispatches
+`setData`. To avoid it, either pass initial data (an empty collection is enough:
+`plain({type: "FeatureCollection", features: []})`) or dispatch `setData` after creation (this also clears the error state).
+
 ### `map.layers`
 
 **Basemap** (OSM, XYZ, WMS raster) and **thematic** vector layers are separate concerns. Basemap
@@ -133,6 +141,7 @@ createOptions: {
 	future: {
 		v8_ariaControlTooltip: true,
 		v8_listSearchButton: true,
+		v8_attributionText: true,
 		v8_automaticHeadings: true,
 	},
 }
@@ -144,7 +153,33 @@ Omitted or `false` keeps `ms3-hint--*` classes.
 `v8_listSearchButton` expands list text search from a labeled button. Omitted or `false` keeps the visible
 label + input so 7.x host CSS does not break. This will be the only list-search chrome in v8.
 
+`v8_attributionText` renders a layer's `metaData.attribution` as plain text (no HTML parsing, entities such as
+`&amp;` are not decoded). Omitted or `false` renders it as HTML. Markup goes in
+`metaData.dangerouslySetAttributionHtml`, which is always rendered as HTML (also without the flag) and takes
+precedence when a layer sets both; `attribution` then stays the plain-text form for consumers that render text.
+An empty string in either field counts as not set.
+Config helper: `metaDataWithAttributionHtml(metaData, html)`.
+
+Migration: move HTML attributions from `attribution` to `dangerouslySetAttributionHtml`, then enable
+`v8_attributionText`. Plain-text attributions need no change.
+
 New UI is not hidden behind flags; only leftover behavior that must stay dual-path in this major.
+
+### HTML in config
+
+The chrome renders these config and feature fields as HTML (`dangerouslySetInnerHTML`). They must only contain
+trusted content; escape or sanitize text you do not control before it reaches them.
+
+- `map.layers.*.metaData.attribution`: HTML unless `future.v8_attributionText` is enabled.
+- `map.layers.*.metaData.dangerouslySetAttributionHtml`: always HTML.
+- `map.layers.*.metaData.legend`: legend overlay.
+- `map.layers.*.metaData.miniLegend` when it is a string: mini legend.
+- Feature property `description`: feature details, when no details URL is set.
+- Feature property `listInformation`: extra HTML in list rows.
+- Feature property `tooltip`: map tooltip.
+- Feature property `overrideListHtml` (deprecated, also via `__overrideListHtmlProp`): whole list row.
+- The HTML document that a feature's `detailsUrl` returns: feature details body.
+- The translation string `ui.map.usage.html`: keyboard usage text for the map (visually hidden).
 
 ### `createOptions.headings`
 
@@ -198,6 +233,8 @@ instance. The default is planned to become `true` in v8.
 | Runtime validate  | `validateMapsightConfig()` in `packages/ui/src/js/config/schema/validate.ts` |
 
 In development, invalid config logs a Zod warning; production behaviour is host-defined.
+
+Messages list one `path: message` entry per issue, separated by `;`. For union fields the message describes the most relevant branch instead of a generic "Invalid input", for example `map.layers.base.options.source: "options.source" is reserved for a source description ({type, options}). Name the style source of a MapboxVectorLayer with "options.sourceId" instead.` or `map.layers.base.options.source.type: Invalid input: expected string, received undefined`. Validation outcomes are unchanged; only the messages are more specific.
 
 ---
 
