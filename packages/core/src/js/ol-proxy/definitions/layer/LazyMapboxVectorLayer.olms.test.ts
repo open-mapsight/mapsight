@@ -1,9 +1,30 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 
-import LazyMapboxVectorLayer from "./LazyMapboxVectorLayer";
+import type LazyMapboxVectorLayerType from "./LazyMapboxVectorLayer";
 
 // These tests run against the real ol-mapbox-style (no mock) with a stubbed
 // `fetch`, so no network access is needed.
+let LazyMapboxVectorLayer: typeof LazyMapboxVectorLayerType;
+
+beforeAll(async () => {
+	vi.doUnmock("ol-mapbox-style");
+	vi.resetModules();
+	({default: LazyMapboxVectorLayer} =
+		await import("./LazyMapboxVectorLayer"));
+});
+
+afterAll(() => {
+	vi.resetModules();
+});
 
 const styleUrl = "https://styles.example.org/maps/base.json";
 const tileJson = {
