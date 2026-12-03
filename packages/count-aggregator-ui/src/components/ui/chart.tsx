@@ -168,7 +168,8 @@ export function ChartTooltipContent({
 									}
 								>
 									{(compact
-										? itemConfig?.tooltipLabel
+										? (itemConfig?.tooltipLabel ??
+											itemConfig?.label)
 										: itemConfig?.label) ?? item.name}
 								</span>
 							</div>

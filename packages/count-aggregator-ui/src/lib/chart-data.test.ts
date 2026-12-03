@@ -1,3 +1,4 @@
+import {parseLocalDateTime} from "@mapsight/count-aggregator-api";
 import {describe, expect, it} from "vitest";
 
 import type {BucketMetric, ChartSeries, DataResolution} from "../types";
@@ -119,6 +120,99 @@ describe("mergeSeriesData", () => {
 		expect(mergeSeriesData([series("a", dates)], resolution)).toHaveLength(
 			3,
 		);
+	});
+
+	// API datetimes are parsed into UTC fields. Each case crosses a DST change in Europe/Berlin
+	// or America/New_York, or a month end that local fields map to a different day.
+	it.each<[DataResolution, string[]]>([
+		["daily", ["2026-03-28", "2026-03-29", "2026-03-30"]],
+		["daily", ["2026-03-07", "2026-03-08", "2026-03-09"]],
+		["daily", ["2026-10-24", "2026-10-25", "2026-10-26"]],
+		["daily", ["2026-10-31", "2026-11-01", "2026-11-02"]],
+		["weekly", ["2026-03-23", "2026-03-30", "2026-04-06"]],
+		["weekly", ["2026-03-02", "2026-03-09", "2026-03-16"]],
+		["weekly", ["2026-10-19", "2026-10-26", "2026-11-02"]],
+		["monthly", ["2026-02-01", "2026-03-01", "2026-04-01"]],
+		["monthly", ["2026-03-01", "2026-04-01", "2026-05-01"]],
+		["monthly", ["2026-10-01", "2026-11-01", "2026-12-01"]],
+		["yearly", ["2024-03-30", "2025-03-30", "2026-03-30"]],
+		["yearly", ["2023-03-01", "2024-03-01", "2025-03-01"]],
+		["yearly", ["2025-01-01", "2026-01-01", "2027-01-01"]],
+	])(
+		"steps %s API buckets in UTC fields across DST changes (%j)",
+		(resolution, days) => {
+			const dates = days.map((day) =>
+				parseLocalDateTime(`${day} 00:00:00`),
+			);
+			const complete = mergeSeriesData([series("a", dates)], resolution);
+			expect(complete.map((row) => row.date)).toEqual(
+				dates.map((date) => date.getTime()),
+			);
+			expect(complete.some((row) => row.a === null)).toBe(false);
+
+			const gapped = mergeSeriesData(
+				[series("a", [dates[0]!, dates[2]!])],
+				resolution,
+			);
+			expect(gapped.map((row) => row.date)).toEqual(
+				dates.map((date) => date.getTime()),
+			);
+			expect(gapped[1]?.a).toBeNull();
+		},
+	);
+
+	it("steps API buckets that start after midnight in UTC fields", () => {
+		const dates = ["2026-03-28", "2026-03-29", "2026-03-30"].map((day) =>
+			parseLocalDateTime(`${day} 06:00:00`),
+		);
+		expect(
+			mergeSeriesData([series("a", dates)], "daily").map((row) => row.a),
+		).toEqual([0, 10, 20]);
+		expect(
+			mergeSeriesData([series("a", [dates[0]!, dates[2]!])], "daily").map(
+				(row) => row.date,
+			),
+		).toEqual(dates.map((date) => date.getTime()));
+	});
+
+	it.each<[DataResolution, number, (index: number) => number]>([
+		["daily", 365, (i) => Date.UTC(2026, 0, 1 + i)],
+		["weekly", 53, (i) => Date.UTC(2025, 11, 29 + i * 7)],
+		["monthly", 24, (i) => Date.UTC(2025, i, 1)],
+		["yearly", 10, (i) => Date.UTC(2020 + i, 0, 1)],
+	])(
+		"keeps consecutive %s API buckets free of gap rows",
+		(resolution, count, timestamp) => {
+			const dates = Array.from(
+				{length: count},
+				(_, i) => new Date(timestamp(i)),
+			);
+			const rows = mergeSeriesData([series("a", dates)], resolution);
+			expect(rows).toHaveLength(count);
+			expect(rows.some((row) => row.a === null)).toBe(false);
+			const deltas = rows
+				.slice(1)
+				.map((row, i) => row.date - rows[i]!.date);
+			expect(Math.min(...deltas)).toBeGreaterThanOrEqual(
+				24 * 60 * 60_000,
+			);
+		},
+	);
+
+	it("keeps stepping local-field dates in local time", () => {
+		const dates = [
+			new Date(2023, 2, 1),
+			new Date(2024, 2, 1),
+			new Date(2025, 2, 1),
+		];
+		const rows = mergeSeriesData(
+			[series("a", [dates[0]!, dates[2]!])],
+			"yearly",
+		);
+		expect(rows.map((row) => row.date)).toEqual(
+			dates.map((date) => date.getTime()),
+		);
+		expect(rows[1]?.a).toBeNull();
 	});
 
 	it("sorts unsorted input and does not synthesize values for empty series", () => {

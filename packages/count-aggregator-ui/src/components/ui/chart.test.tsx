@@ -49,6 +49,15 @@ describe("ChartTooltipContent", () => {
 		},
 	);
 
+	it("falls back to the full label when compact has no tooltip label", () => {
+		render(
+			<ChartContainer config={{level: {label: "Full label"}}}>
+				<ChartTooltipContent active payload={payload} compact />
+			</ChartContainer>,
+		);
+		expect(screen.getByText("Full label")).toBeTruthy();
+	});
+
 	it("omits gaps and non-finite values without formatting them", () => {
 		const formatter = vi.fn((value: number) => `${value} m`);
 		render(
