@@ -561,6 +561,93 @@ describe("selection overlays through layer changes", () => {
 	});
 });
 
+describe("connecting a source to an existing selection", () => {
+	const CONFIGS = {
+		"fitFeaturesInViewSelections: []": {fitFeaturesInViewSelections: []},
+		"fitAllFeaturesInView: true": {fitAllFeaturesInView: true},
+	} satisfies Record<string, Record<string, unknown>>;
+
+	type Operation = "add" | "layer" | "source";
+
+	function fittedIds(fit: ReturnType<typeof setup>["fit"]) {
+		return fit.mock.calls.map(([features]) =>
+			features.map((feature) => feature.getId()),
+		);
+	}
+
+	function run(config: Record<string, unknown>, operation: Operation) {
+		const context = createHighlightTestMap();
+		const {store, map, mapController} = context;
+		store.dispatch(
+			set(["map", "layers", "pois", "options", "visible"], false),
+		);
+		store.dispatch(setData("featureSources", "pois", collection("a", "b")));
+		const fit = vi.spyOn(mapController, "fitMapViewToFeatures");
+
+		if (operation !== "add") {
+			store.dispatch(
+				set(["map", "layers", "animated"], animatingLayer(config)),
+			);
+		}
+		// "select" is part of the default fit selections of the animator.
+		store.dispatch(selectExclusively("featureSelections", "select", "a"));
+		const previousSource = map
+			.getAllLayers()
+			.find((layer) => getIdForLayer(layer) === "animated")
+			?.getSource();
+		fit.mockClear();
+
+		if (operation === "add") {
+			store.dispatch(
+				set(["map", "layers", "animated"], animatingLayer(config)),
+			);
+		} else {
+			const option =
+				operation === "source"
+					? ["source", "options", "canCluster"]
+					: ["declutter"];
+			store.dispatch(
+				set(["map", "layers", "animated", "options", ...option], true),
+			);
+		}
+
+		const source = findOlLayer(map, "animated").getSource();
+		if (!(source instanceof VectorFeatureSource)) {
+			throw new Error("Expected a VectorFeatureSource");
+		}
+		expect(source).not.toBe(previousSource);
+		return {fit, source};
+	}
+
+	describe.each(["add", "layer", "source"] as const)("on %s", (operation) => {
+		it("restores the selection state on the new source", () => {
+			const {source} = run(
+				CONFIGS["fitFeaturesInViewSelections: []"],
+				operation,
+			);
+
+			expect(source.getFeatureById("a")?.get("state")).toBe("select");
+			expect(source.getFeatureById("b")?.get("state")).toBe(undefined);
+		});
+
+		it("does not fit the selected feature with fitFeaturesInViewSelections: []", () => {
+			const {fit} = run(
+				CONFIGS["fitFeaturesInViewSelections: []"],
+				operation,
+			);
+
+			expect(fit).not.toHaveBeenCalled();
+		});
+
+		it("only fits all features with fitAllFeaturesInView: true", () => {
+			const {fit} = run(CONFIGS["fitAllFeaturesInView: true"], operation);
+
+			// The new source receives the existing data as new features.
+			expect(fittedIds(fit)).toEqual([["a", "b"]]);
+		});
+	});
+});
+
 describe("controller-owned layer groups", () => {
 	it("prunes empty groups while retaining siblings and group order", () => {
 		const {store, map} = setup();
