@@ -1,5 +1,24 @@
 # @mapsight/count-aggregator-ui
 
+## 3.3.0
+
+### Minor Changes
+
+- db5e0c1: Add an opt-in `comparisonTooltip: "compact"` app setting with short station identifiers, metric labels and colour swatches. Full labels remain the default, and single-series tooltips retain their existing labels.
+
+    Fix intraday axis ticks for multi-day ranges, break line and area charts at missing resolution buckets without treating gaps as measurements, and disambiguate duplicate station names using existing station metadata. Raw values stay connected; `TimeSeriesChart` accepts `breakAtGaps={false}` for other irregular series. Export `buildStationLabels` for custom station selectors.
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `@tanstack/react-query` `^5.107.1` → `^5.108.4` (minor)
+    - `recharts` `^3.10.1` → `^3.11.1` (minor)
+    - `tailwind-merge` `^3.7.0` → `^3.7.1` (patch)
+
+- Updated dependencies [`d60a54b`, `fa97ce4`, `01ebb3a`, `d6368b3`, `6b103f6`, `275d18e`, `7afdb15`, `4826cb8`, `62cfd95`]:
+    - `@mapsight/ui@7.13.0 → 7.14.0` (minor)
+
 ## 3.2.2
 
 ### Patch Changes

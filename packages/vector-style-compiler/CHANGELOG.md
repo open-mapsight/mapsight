@@ -1,5 +1,16 @@
 # @mapsight/vector-style-compiler
 
+## 13.3.1
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `postcss` `^8.5.32` → `^8.5.33` (patch)
+
+- Updated dependencies [`d60a54b`, `68b9eeb`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+
 ## 13.3.0
 
 ### Minor Changes
