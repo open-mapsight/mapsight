@@ -1,5 +1,12 @@
 # @mapsight/ui
 
+## 7.15.0
+
+### Minor Changes
+
+- b649691: Add the opt-in `uiState.list.distanceLabel` option. When `true`, `FeatureList` renders the built-in `DistanceLabel` for each standard list item, so apps that mount the default `App` can show distances to the user's geolocation without replacing the list (legacy `overrideListHtml` rows bypass the distance slot). Labels appear only once a position is known; the option never requests one. An explicit `itemDistanceLabelAs` prop, including `null`, still takes precedence.
+- 338841b: Add an opt-in bottom sheet for feature details in the default app's map-only view. Set `uiState.featureSelectionInfo.mapOnlyPresentation` to `"bottomSheet"` to replace the fixed panel below the map with a resizable `BottomSheet` that has a drag handle; `bottomSheetSnaps` sets its heights as fractions of the viewport (default `[0.5, 0.8]`). The default `"panel"` keeps the current layout. The new `FeatureSelectionSheet` component is exported from `@mapsight/ui/components/feature-selection-sheet`.
+
 ## 7.14.0
 
 ### Minor Changes
