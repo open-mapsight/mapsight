@@ -268,6 +268,17 @@ export type FullUiState = {
 		trapFocus?: boolean;
 		stuckHeaderHeight: number;
 		stickyHeader: boolean;
+		/**
+		 * Details presentation in the map-only view: `"panel"` (default) docks
+		 * a fixed-height panel below the map, `"bottomSheet"` shows a
+		 * resizable bottom sheet (`components/feature-selection-sheet`).
+		 */
+		mapOnlyPresentation?: "panel" | "bottomSheet";
+		/**
+		 * Bottom sheet heights as fractions (0–1] of the viewport height,
+		 * smallest first. The sheet opens at the smallest. Default `[0.5, 0.8]`.
+		 */
+		bottomSheetSnaps?: number[];
 	};
 	pageTitle: {
 		show: boolean;

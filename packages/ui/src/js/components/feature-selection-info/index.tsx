@@ -36,6 +36,7 @@ export default function FeatureSelectionInfo({
 	isOpen = true,
 	headlineAs,
 	landmark = true,
+	restoreFocus = true,
 }: {
 	feature: MapsightUiFeature | null;
 	enableKeyboardControl: boolean;
@@ -46,6 +47,8 @@ export default function FeatureSelectionInfo({
 	headlineAs?: ElementType;
 	/** Disable inside an already named region (e.g. BottomSheet); keeps the details heading. */
 	landmark?: boolean;
+	/** Disable when an outer FocusScope (e.g. FeatureSelectionSheet) owns focus return. */
+	restoreFocus?: boolean;
 }) {
 	const Headline = useHeadingElement("featureDetailsTitle", "h3", headlineAs);
 	const automatic = useAutomaticHeadings();
@@ -88,7 +91,9 @@ export default function FeatureSelectionInfo({
 						removeSelection();
 					}
 				}}
-				fallbackFocus={isOpen ? fallbackFocus : undefined}
+				fallbackFocus={
+					isOpen && restoreFocus ? fallbackFocus : undefined
+				}
 				inert={!isOpen}
 				aria-hidden={!isOpen || undefined}
 				role={landmark ? "region" : undefined}
@@ -102,6 +107,7 @@ export default function FeatureSelectionInfo({
 			headingId,
 			landmark,
 			removeSelection,
+			restoreFocus,
 			isOpen,
 			fallbackFocus,
 		],
@@ -141,7 +147,7 @@ export default function FeatureSelectionInfo({
 				<FocusScope
 					key={feature.id}
 					autoFocus={enableKeyboardControl}
-					restoreFocus
+					restoreFocus={restoreFocus}
 					contain={enableKeyboardControl && trapFocus}
 				>
 					{content}

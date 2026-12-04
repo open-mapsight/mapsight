@@ -22,6 +22,9 @@ const en: Record<string, string> = {
 	// BottomSheet accessibility defaults.
 	"ui.bottom-sheet.resize": "Resize",
 	"ui.bottom-sheet.snap-value": "Position {position} of {count}",
+	"ui.feature-selection-sheet.label": "Feature details",
+	"ui.feature-selection-sheet.resize": "Resize feature details",
+	"ui.feature-selection-sheet.snap-value": "{percent}% of the window height",
 	// UE: search status and previously missing shared labels.
 	shareLink: "Share link",
 	marker: "Marker",
