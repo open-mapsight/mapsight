@@ -178,6 +178,10 @@
 			"types": "./dist/components/tag-switcher/index.d.ts",
 			"default": "./dist/components/tag-switcher/index.js"
 		},
+		"./components/spatial-navigation": {
+			"types": "./dist/components/spatial-navigation/index.d.ts",
+			"default": "./dist/components/spatial-navigation/index.js"
+		},
 		"./components/point-input": {
 			"types": "./dist/components/point-input/index.d.ts",
 			"default": "./dist/components/point-input/index.js"
