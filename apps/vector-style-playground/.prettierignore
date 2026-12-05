@@ -1,0 +1,5 @@
+# Mapsight vector style property names are case-sensitive (zIndex, lineDash),
+# but Prettier's CSS formatter lowercases them.
+src/fixtures/*.scss
+test-results
+playwright-report

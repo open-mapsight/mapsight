@@ -1,0 +1,59 @@
+// Mapsight vector style playground (synthetic fixture).
+// Every feature on the map uses the style "features" (env.style).
+// Hover sets the feature property state="highlight", a click sets state="select".
+
+$brand: #0b6e99;
+$accent: #f4a259;
+$select: #e4572e;
+
+#features {
+	zIndex: 10;
+	stroke-color: $brand;
+	stroke-width: 2;
+	fill-color: rgba(11, 110, 153, 0.18);
+
+	[state="highlight"] {
+		stroke-width: 4;
+	}
+
+	[state="select"] {
+		stroke-color: $select;
+		zIndex: 20;
+	}
+}
+
+#features [geometry|type="LineString"] {
+	stroke-color: $accent;
+	stroke-width: 5;
+	stroke-lineDash: "12,6";
+}
+
+#features [geometry|type="Point"] {
+	image-type: circle;
+	circle-radius: 9;
+	circle-fill-color: $brand;
+	circle-stroke-color: #ffffff;
+	circle-stroke-width: 2;
+
+	[state="highlight"] {
+		circle-radius: 11;
+	}
+
+	[state="select"] {
+		circle-fill-color: $select;
+	}
+}
+
+#features [cluster] {
+	circle-radius: 18;
+	circle-fill-color: $accent;
+
+	.clusterLabel {
+		zIndex: 30;
+		text: {
+			text: attr(clusterSize);
+			font: bold 13px sans-serif;
+			fill-color: #1d2939;
+		}
+	}
+}

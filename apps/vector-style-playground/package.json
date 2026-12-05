@@ -1,0 +1,33 @@
+{
+	"name": "@mapsight/vector-style-playground",
+	"description": "Interactive debugger and live playground for Mapsight vector styles",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@mapsight/lib-ol": "workspace:^",
+		"@mapsight/vector-style-compiler": "workspace:^",
+		"ol": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@playwright/test": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"vite": "^8.3.8"
+	},
+	"license": "MIT",
+	"repository": {
+		"url": "https://github.com/open-mapsight/mapsight"
+	},
+	"scripts": {
+		"dev": "vite",
+		"lint": "eslint",
+		"start": "run-s start:deps dev",
+		"start:deps": "turbo run build --filter=@mapsight/vector-style-playground^...",
+		"test:e2e": "playwright test",
+		"typecheck": "tsc --noEmit"
+	}
+}
