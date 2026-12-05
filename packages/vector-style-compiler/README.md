@@ -350,6 +350,13 @@ The CLI then compiles Sass with a source map and prints warnings with their
 SCSS location, e.g.
 `src/style.scss:24:2: warning: Style "features" declares circle-radius ... [missing-image-type]`.
 
+Node.js tooling can use the same Sass setup from
+`@mapsight/vector-style-compiler/sass`: `compileScssFile(file, options)` and
+`compileScssString(source, file, options)` return `{css, sourceMap}` with source
+names relative to `sourceRoot`. When compiling untrusted input, e.g. text from
+an editor in a development server, pass `importRoot`: `@use` and `@import` then
+only load files inside that directory (symbolic links included).
+
 The generated module behaves like the production module but
 
 - annotates each branch and assignment of the declaration program with the rule

@@ -1,3 +1,13 @@
+import {
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import {describe, expect, it} from "vitest";
 
 import {
@@ -169,6 +179,72 @@ describe("Sass source map provenance", () => {
 		});
 		expect(mapped.css).toBe(plain.css);
 		expect(plain.sourceMap).toBeUndefined();
+	});
+
+	it("keeps relative SCSS string imports inside importRoot", () => {
+		const load = (path: string) =>
+			compileScssString(
+				`@use "${path}";\n#s { stroke-width: 1; }\n`,
+				`${scssFixtureDir}/inline.scss`,
+				{importRoot: scssFixtureDir},
+			);
+		expect(load("symbols").css).toContain("stroke-width: 1");
+		expect(() => load("../golden/basic")).toThrow(/Can't find stylesheet/);
+		expect(() => load("../../helpers/scssFixture")).toThrow(
+			/Can't find stylesheet/,
+		);
+		expect(() => load("/etc/hostname")).toThrow(/Can't find stylesheet/);
+		expect(() => load("file:///etc/hostname")).toThrow(
+			/Can't find stylesheet/,
+		);
+	});
+
+	it("does not follow symbolic links out of importRoot", () => {
+		const base = mkdtempSync(path.join(os.tmpdir(), "vsc-import-root-"));
+		try {
+			const root = path.join(base, "root");
+			mkdirSync(root);
+			writeFileSync(
+				path.join(base, "_outside.scss"),
+				"#o { zIndex: 1; }\n",
+			);
+			writeFileSync(
+				path.join(root, "_inside.scss"),
+				"#i { zIndex: 2; }\n",
+			);
+			symlinkSync(
+				path.join(base, "_outside.scss"),
+				path.join(root, "_link.scss"),
+			);
+			const load = (name: string) =>
+				compileScssString(
+					`@use "${name}";\n`,
+					path.join(root, "entry.scss"),
+					{
+						importRoot: root,
+					},
+				);
+			expect(load("inside").css).toContain("zIndex: 2");
+			expect(() => load("link")).toThrow(/Can't find stylesheet/);
+		} finally {
+			rmSync(base, {recursive: true, force: true});
+		}
+	});
+
+	it("maps sources of rooted SCSS strings to relative file names", () => {
+		const result = compileScssString(
+			'@use "symbols";\n#s {\n\t@include symbols.dot(3, red);\n}\n',
+			`${scssFixtureDir}/inline.scss`,
+			{
+				sourceMap: true,
+				sourceRoot: scssFixtureDir,
+				importRoot: scssFixtureDir,
+			},
+		);
+		expect(result.sourceMap?.sources).toEqual([
+			"inline.scss",
+			"_symbols.scss",
+		]);
 	});
 
 	it("compiles SCSS strings with relative imports and relative source names", () => {
