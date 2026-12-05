@@ -394,7 +394,7 @@ property`, and add the following string under `Options -> Custom CSS Properties`
 
 <!-- CUSTOM_CSS_PROPERTIES_LIST: -->
 
-circle-fill-color,circle-radius,circle-stroke-color,circle-stroke-width,extrusion-height,fill-color,fill-minopacity,geometry,icon-anchorx,icon-anchory,icon-offsetx,icon-offsety,icon-opacity,icon-scale,icon-sizex,icon-sizey,icon-snaptopixel,icon-src,image-circle-fill-color,image-circle-radius,image-type,stroke-color,stroke-linedash,stroke-minopacity,stroke-widthoffset,text-alignment,text-fill-color,text-font,text-offsetx,text-offsety,text-placement,text-stroke-color,text-stroke-width,text-testalign,text-text,text-textalign,text-textbaseline,zindex<!-- :CUSTOM_CSS_PROPERTIES_LIST -->
+circle-fill-color,circle-radius,circle-stroke-color,circle-stroke-width,extrusion-height,fill-color,fill-minOpacity,geometry,icon-anchorX,icon-anchorY,icon-offsetX,icon-offsetY,icon-opacity,icon-scale,icon-sizeX,icon-sizeY,icon-snapToPixel,icon-src,image-type,stroke-color,stroke-lineDash,stroke-minOpacity,stroke-widthOffset,text-fill-color,text-font,text-offsetX,text-offsetY,text-placement,text-stroke-color,text-stroke-width,text-text,text-textAlign,text-textBaseline,zIndex<!-- :CUSTOM_CSS_PROPERTIES_LIST -->
 </code>
 
 ### Custom CSS properties
@@ -437,7 +437,7 @@ Description: Fill color for polygon interiors. Accepts OpenLayers color values s
 
 Since version: v0.0.0
 
-#### fill-minopacity
+#### fill-minOpacity
 
 Description: Lower bound for the effective fill alpha from 0 to 1, applied after fill-opacity. Keeps the color's RGB channels, so it can reveal a transparent fill. Has no effect without a fill color.
 
@@ -449,25 +449,25 @@ Description: Draws this style group on a geometry derived from the feature's: ve
 
 Since version: v0.0.0
 
-#### icon-anchorx
+#### icon-anchorX
 
 Description: Horizontal icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.
 
 Since version: v0.0.0
 
-#### icon-anchory
+#### icon-anchorY
 
 Description: Vertical icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.
 
 Since version: v0.0.0
 
-#### icon-offsetx
+#### icon-offsetX
 
 Description: Horizontal sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.
 
 Since version: v0.0.0
 
-#### icon-offsety
+#### icon-offsetY
 
 Description: Vertical sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.
 
@@ -485,39 +485,29 @@ Description: Icon scale factor. OpenLayers accepts a single number or a two-dime
 
 Since version: v0.0.0
 
-#### icon-sizex
+#### icon-sizeX
 
 Description: Width in pixels of the icon image or sprite sub-rectangle selected from the source image.
 
 Since version: v0.0.0
 
-#### icon-sizey
+#### icon-sizeY
 
 Description: Height in pixels of the icon image or sprite sub-rectangle selected from the source image.
 
 Since version: v0.0.0
 
-#### icon-snaptopixel
+#### icon-snapToPixel
 
-Description: Whether icon rendering should align to device pixels where supported by the OpenLayers image style renderer.
+Description: Legacy Mapsight option parsed as a boolean for icon pixel alignment. Ignored by OpenLayers 10.
 
 Since version: v0.0.0
+
+NOTE: Deprecated: Removed in OpenLayers 10; kept only for legacy stylesheets.
 
 #### icon-src
 
 Description: Image URL used for icon point symbols. OpenLayers requires a source image or loaded image to render an Icon style.
-
-Since version: v0.0.0
-
-#### image-circle-fill-color
-
-Description: Fill color for a circle image symbol nested under the style image property.
-
-Since version: v0.0.0
-
-#### image-circle-radius
-
-Description: Radius in pixels for a circle image symbol nested under the style image property.
 
 Since version: v0.0.0
 
@@ -533,29 +523,23 @@ Description: Stroke color for line strings and polygon boundaries. Accepts OpenL
 
 Since version: v0.0.0
 
-#### stroke-linedash
+#### stroke-lineDash
 
 Description: Line dash pattern for strokes: an array of numbers specifying alternating drawn segment and gap lengths.
 
 Since version: v0.0.0
 
-#### stroke-minopacity
+#### stroke-minOpacity
 
 Description: Lower bound for the effective stroke alpha from 0 to 1, applied after stroke-opacity. Keeps the color's RGB channels. Has no effect without a stroke color.
 
 Since version: v13.3.0
 
-#### stroke-widthoffset
+#### stroke-widthOffset
 
 Description: Pixels added to the resolved stroke width (1 when no width is set), for example to widen a data-driven width on hover or selection. The result is never negative.
 
 Since version: v13.3.0
-
-#### text-alignment
-
-Description: Mapsight text alignment helper for label placement. Prefer text-textAlign when mapping directly to OpenLayers Text textAlign.
-
-Since version: v0.0.0
 
 #### text-fill-color
 
@@ -569,13 +553,13 @@ Description: CSS font string for labels, as accepted by CanvasRenderingContext2D
 
 Since version: v0.0.0
 
-#### text-offsetx
+#### text-offsetX
 
 Description: Horizontal label offset in pixels. OpenLayers defaults to 0.
 
 Since version: v0.0.0
 
-#### text-offsety
+#### text-offsetY
 
 Description: Vertical label offset in pixels. OpenLayers defaults to 0.
 
@@ -599,31 +583,25 @@ Description: Stroke width in pixels for label outlines.
 
 Since version: v0.0.0
 
-#### text-testalign
-
-Description: Legacy or misspelled Mapsight text alignment property. Prefer text-textAlign.
-
-Since version: v0.0.0
-
 #### text-text
 
 Description: Label text content. OpenLayers accepts plain strings with line breaks or rich text arrays; Mapsight values can also be dynamic via attr(...).
 
 Since version: v0.0.0
 
-#### text-textalign
+#### text-textAlign
 
 Description: Horizontal label alignment. OpenLayers supports 'left', 'right', 'center', 'end', and 'start'.
 
 Since version: v0.0.0
 
-#### text-textbaseline
+#### text-textBaseline
 
 Description: Vertical label baseline. OpenLayers supports 'bottom', 'top', 'middle', 'alphabetic', 'hanging', and 'ideographic'.
 
 Since version: v0.0.0
 
-#### zindex
+#### zIndex
 
 Description: Z index for this style. OpenLayers uses it to order style rendering; higher values draw above lower values.
 

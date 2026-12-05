@@ -56,7 +56,8 @@ Since version: ${a.sinceVersion}
 ${
 	a.deprecated
 		? "NOTE: Deprecated" +
-			(typeof a.deprecated === "string" ? ": " + a.deprecated : "!")
+			(typeof a.deprecated === "string" ? ": " + a.deprecated : "!") +
+			"\n\n"
 		: ""
 }`;
 

@@ -27,6 +27,14 @@
 		"vitest": "catalog:"
 	},
 	"exports": {
+		".": {
+			"types": "./default.d.ts",
+			"default": "./default.js"
+		},
+		"./default": {
+			"types": "./default.d.ts",
+			"default": "./default.js"
+		},
 		"./pictograms": {
 			"types": "./lib/pictograms/index.d.ts",
 			"default": "./lib/pictograms/index.js"
@@ -146,7 +154,7 @@
 		"clean": "rimraf tmp/* dist/*",
 		"clean-build": "run-s clean build",
 		"copy": "run-p copy:src copy:misc",
-		"copy:misc": "node scripts/dev/write-dist-package.json.ts && cp README.md THIRD_PARTY_NOTICES.md base.scss full.scss dist/",
+		"copy:misc": "node scripts/dev/write-dist-package.json.ts && cp README.md THIRD_PARTY_NOTICES.md base.scss full.scss default.d.ts dist/",
 		"copy:src": "mkdirp dist/src; cp -r src/scss dist/src/ && cp -r src/signs dist/src/",
 		"lint": "eslint scripts scripts/dev src/lib/icon src/lib/runtime",
 		"test": "vitest run",

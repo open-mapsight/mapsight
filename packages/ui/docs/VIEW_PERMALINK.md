@@ -5,7 +5,7 @@ layers in the page address, so a copied link reopens the same view. It is opt-in
 not part of the default browser plugins.
 
 ```ts
-import {create} from "@mapsight/ui";
+import {create} from "@mapsight/ui/index";
 import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 import createViewPermalinkPlugin from "@mapsight/ui/plugins/browser/view-permalink";
 
