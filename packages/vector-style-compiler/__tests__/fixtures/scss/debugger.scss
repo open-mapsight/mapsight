@@ -1,0 +1,42 @@
+// Synthetic fixture for diagnostics, provenance and explain tests.
+@use "symbols";
+
+$brand: #0b6e99;
+$select: #e4572e;
+
+#features {
+	zIndex: 10;
+	stroke-color: $brand;
+	stroke-width: 2;
+	fill-color: rgba(11, 110, 153, 0.25);
+
+	[state="highlight"] {
+		stroke-width: 4;
+	}
+
+	[state="select"] {
+		stroke-color: $select;
+		zIndex: 20;
+	}
+}
+
+#features [geometry|type="Point"] {
+	@include symbols.dot(7, $brand);
+
+	[state="select"] {
+		circle-fill-color: $select;
+	}
+}
+
+#features [cluster] {
+	circle-radius: 14;
+
+	.clusterLabel {
+		zIndex: 30;
+		text: {
+			text: attr(clusterSize);
+			font: bold 12px sans-serif;
+			fill-color: #fff;
+		}
+	}
+}

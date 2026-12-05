@@ -19,6 +19,14 @@ export async function loadStyleModule(
 	// A host directory supplies optional runtime dependencies, such as traffic-style.
 	directory = new URL("../../", import.meta.url),
 ): Promise<CompiledStyle> {
+	return (await importStyleModule(program, directory)).default;
+}
+
+/** Like {@link loadStyleModule}, but returns all exports of the module. */
+export async function importStyleModule(
+	program: string,
+	directory = new URL("../../", import.meta.url),
+): Promise<{default: CompiledStyle} & Record<string, unknown>> {
 	const folder = await mkdtemp(join(tmpdir(), "mapsight-style-"));
 	try {
 		await symlink(
@@ -28,10 +36,9 @@ export async function loadStyleModule(
 		);
 		const filename = `${folder}/style.mjs`;
 		await writeFile(filename, program);
-		const module = (await import(pathToFileURL(filename).href)) as {
+		return (await import(pathToFileURL(filename).href)) as {
 			default: CompiledStyle;
-		};
-		return module.default;
+		} & Record<string, unknown>;
 	} finally {
 		await rm(folder, {recursive: true, force: true});
 	}

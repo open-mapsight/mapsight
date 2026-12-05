@@ -30,8 +30,18 @@ function collectPropertyNames(
 type GroupUsage = {
 	/** Some rule of this style/group declares `image-type` (any value, any state or condition). */
 	hasImageType: boolean;
-	/** `circle-*` / `icon-*` properties declared by rules of this style/group. */
-	imageProps: Set<string>;
+	/** `circle-*` / `icon-*` properties declared by rules of this style/group, with the declaring rule indexes. */
+	imageProps: Map<string, number[]>;
+};
+
+/** A style/group that declares point symbol properties without `image-type`. */
+export type ImageTypeIssue = {
+	group: string;
+	/** Named style, or `""` for rules without a style selector. */
+	style: string;
+	/** Offending properties in report order, with the indexes of the rules declaring them. */
+	properties: Map<string, number[]>;
+	message: string;
 };
 
 /**
@@ -56,10 +66,15 @@ type GroupUsage = {
  * apply to cannot be decided statically. Values are never evaluated.
  */
 export default function findStyleWarnings(rules: Rules["rules"]): string[] {
+	return findImageTypeIssues(rules).map((issue) => issue.message);
+}
+
+/** Structured variant of {@link findStyleWarnings}, in the same order. */
+export function findImageTypeIssues(rules: Rules["rules"]): ImageTypeIssue[] {
 	// group -> style ("" = no style selector) -> usage
 	const usage = new Map<string, Map<string, GroupUsage>>();
 
-	for (const rule of rules) {
+	for (const [ruleIndex, rule] of rules.entries()) {
 		for (const [group, declaration] of Object.entries(rule.declarations)) {
 			const hasImageType = "type" in (declaration["image"] ?? {});
 			const imageProps: string[] = [];
@@ -79,16 +94,22 @@ export default function findStyleWarnings(rules: Rules["rules"]): string[] {
 				const key = condition.style ?? "";
 				const entry = styles.get(key) ?? {
 					hasImageType: false,
-					imageProps: new Set<string>(),
+					imageProps: new Map<string, number[]>(),
 				};
 				styles.set(key, entry);
 				entry.hasImageType ||= hasImageType;
-				imageProps.forEach((prop) => entry.imageProps.add(prop));
+				imageProps.forEach((prop) => {
+					const ruleIndexes = entry.imageProps.get(prop) ?? [];
+					if (!ruleIndexes.includes(ruleIndex)) {
+						ruleIndexes.push(ruleIndex);
+					}
+					entry.imageProps.set(prop, ruleIndexes);
+				});
 			}
 		}
 	}
 
-	const warnings: string[] = [];
+	const issues: ImageTypeIssue[] = [];
 	for (const [group, styles] of usage) {
 		const global = styles.get("");
 		const anyImageType = [...styles.values()].some((a) => a.hasImageType);
@@ -107,10 +128,13 @@ export default function findStyleWarnings(rules: Rules["rules"]): string[] {
 			}
 			const name =
 				style === "" ? "Style without #name" : `Style "${style}"`;
-			warnings.push(
-				`${name}${groupLabel} declares ${[...entry.imageProps].join(", ")} but no image-type, so no point symbol is drawn. Add e.g. "image-type: circle;" (or "icon") to the style.`,
-			);
+			issues.push({
+				group,
+				style,
+				properties: entry.imageProps,
+				message: `${name}${groupLabel} declares ${[...entry.imageProps.keys()].join(", ")} but no image-type, so no point symbol is drawn. Add e.g. "image-type: circle;" (or "icon") to the style.`,
+			});
 		}
 	}
-	return warnings;
+	return issues;
 }

@@ -1,0 +1,7 @@
+@mixin dot($radius, $color) {
+	image-type: circle;
+	circle-radius: $radius;
+	circle-fill-color: $color;
+	circle-stroke-color: #fff;
+	circle-stroke-width: 2;
+}

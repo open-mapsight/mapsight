@@ -3,15 +3,17 @@ import path from "node:path";
 import {parseArgs} from "node:util";
 
 import {watch} from "chokidar";
-import * as sass from "sass";
 
+import type {RawSourceMap} from "./diagnostics/types.ts";
 import vectorStyleCompiler from "./index.ts";
+import {compileScssFile} from "./sass.ts";
 
 interface CliOptions {
 	output: string;
 	name: string;
 	include: string[];
 	watch: boolean;
+	diagnostics: boolean;
 }
 
 const debounceAsync = (fn: () => Promise<void>, delay: number) => {
@@ -26,18 +28,17 @@ const debounceAsync = (fn: () => Promise<void>, delay: number) => {
 
 async function compile(input: string, opts: CliOptions) {
 	let css: string;
+	let sourceMap: RawSourceMap | undefined;
 	if (input.endsWith(".scss") || input.endsWith(".sass")) {
-		const result = sass.compile(input, {
+		const result = compileScssFile(input, {
 			loadPaths: [
 				"node_modules",
 				...opts.include.map((p: string) => path.resolve(p)),
 			],
-			style: "expanded" as const,
-			quietDeps: true,
-			silenceDeprecations: ["legacy-js-api"],
-			sourceMap: false,
+			sourceMap: opts.diagnostics,
 		});
-		css = result.css.toString();
+		css = result.css;
+		sourceMap = result.sourceMap;
 	} else {
 		css = await fs.readFile(input, "utf8");
 	}
@@ -47,7 +48,14 @@ async function compile(input: string, opts: CliOptions) {
 	await fs.mkdir(outDir, {recursive: true});
 	await fs.writeFile(cssPath, css);
 	const js = vectorStyleCompiler(css, {
-		onWarning: (message) => console.warn(`Warning (${input}): ${message}`),
+		onWarning: opts.diagnostics
+			? (message) => console.warn(message)
+			: (message) => console.warn(`Warning (${input}): ${message}`),
+		...(opts.diagnostics && {
+			diagnostics: true,
+			sourceMap,
+			sourceFile: path.relative(process.cwd(), input),
+		}),
 	});
 	await fs.writeFile(jsPath, js);
 	console.log(`Updated: ${cssPath}, ${jsPath}`);
@@ -74,6 +82,10 @@ const {values, positionals} = parseArgs({
 			type: "boolean",
 			default: false,
 		},
+		diagnostics: {
+			type: "boolean",
+			default: false,
+		},
 	},
 	allowPositionals: true,
 });
@@ -89,6 +101,7 @@ const options: CliOptions = {
 	name: values.name,
 	include: values.include.split(","),
 	watch: values.watch,
+	diagnostics: values.diagnostics,
 };
 
 await compile(input, options);
