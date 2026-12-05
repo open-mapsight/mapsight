@@ -1,0 +1,155 @@
+// @ts-nocheck
+import createCachedStyleFunction from "@mapsight/lib-ol/style/createCachedStyleFunction";
+import __vectorStyle_text from 'ol/style/Text';
+import __vectorStyle_stroke from 'ol/style/Stroke';
+import __vectorStyle_fill from 'ol/style/Fill';
+import __vectorStyle_image from 'ol/style/Image';
+import __vectorStyle_icon from 'ol/style/Icon';
+import __vectorStyle_style from 'ol/style/Style';
+import { mapsightRuntimeIcon } from '@mapsight/traffic-style/runtime';
+
+/**
+ * @param {unknown} object
+ * @param {Array<string|number>} path
+ * @returns {unknown}
+ */
+const get = (object, path) => {
+	/** @type {unknown} */
+	let current = object;
+	for (const key of path) {
+		if (current === null || current === undefined) {
+			return undefined;
+		}
+		current = /** @type {Record<string | number, unknown>} */ (current)[
+			key
+		];
+	}
+	return current;
+};
+/**
+ * @param {string} search
+ * @param {string} replacement
+ * @param {string} subject
+ * @returns {string}
+ */
+const replace = (search, replacement, subject) =>
+	subject.replace(new RegExp(search, "g"), replacement);
+
+/** @type {(value: unknown) => string} */
+const createHash = /* @__PURE__ */ (value) =>
+	/* @__PURE__ */ JSON.stringify(value);
+/** @type {import('@mapsight/lib-ol/style/createCachedStyleFunction').StyleFunctionOptions} */
+const styleOptions = {
+	constructorsMap: {text: __vectorStyle_text,
+stroke: __vectorStyle_stroke,
+fill: __vectorStyle_fill,
+image: __vectorStyle_image,
+icon: __vectorStyle_icon,
+style: __vectorStyle_style,},
+	allowedStyles: ["icon","none"],
+	allowedProps: ["name","path","label","iconId"],
+	volatileHashFunction: (env, props, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const parts = [];
+
+		
+		switch (style) {
+			case 'icon': {
+				parts.push(String(mapsightRuntimeIcon(props['iconId'], 2)));
+			}
+				break;
+			case 'none': {
+			}
+				break;
+		}
+
+		return createHash(parts);
+	},
+	declarationHashFunction: (env, props, hashPrefix, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const hash = [hashPrefix, geometryType];
+		// noinspection UnnecessaryLocalVariableJS
+		/** @type {(a: string|number) => void} */
+		const h = (a) => {
+			hash.push(a);
+		};
+
+		
+		{
+		const $a = props['name'];
+		const $b = get(props, ['path', 'to', 'width']);
+		const $c = get(props, ['label', 'name']);
+		
+		h(1);
+		h('@' + createHash($a));
+		h('@' + createHash($b));
+		h('@' + createHash($c));
+		}
+		switch (style) {
+			case 'icon': {
+				{
+				const $a = props['iconId'];
+				
+				h(2);
+				h('@' + createHash($a));
+				}
+			}
+				break;
+			case 'none': {
+				h(3);
+			}
+				break;
+		}
+
+		return hash.join("|");
+	},
+	declarationFunction: (env, props, geometryType, style) => {
+		/** @type {Record<string, unknown>} */
+		const d = {};
+
+		
+		const _default = (
+		d.default ??= {});
+		const _default_text = (
+		_default.text ??= {});
+		_default_text.text = { value: '' + props['name'] + '' };
+		_default_text.font = { value: 'bold 13px \'Open Sans\', sans-serif' };
+		_default_text.offsetX = { value: '' + (3 * get(env, ['scale', 'factor'])) + '' };
+		const _default_stroke = (
+		_default.stroke ??= {});
+		_default_stroke.width = { value: '' + (get(props, ['path', 'to', 'width']) + 1) + '' };
+		_default_stroke.color = { value: '' + env['color'] + '' };
+		const _default_fill = (
+		_default.fill ??= {});
+		_default_fill.color = { value: '' + replace('a', 'e', '' + get(props, ['label', 'name']) + '') + '' };
+		_default.zIndex = { value: 7 };
+		switch (style) {
+			case 'icon': {
+				const _default = (
+				d.default ??= {});
+				const _default_image = (
+				_default.image ??= {});
+				_default_image.type = { value: 'icon' };
+				const _default_icon = (
+				_default.icon ??= {});
+				_default_icon.src = { value: '' + (mapsightRuntimeIcon(props['iconId'], 2)) + '' };
+				_default_icon.anchor = { value: '0.5, 1' };
+				_default_icon.scale = { value: 0.5 };
+			}
+				break;
+			case 'none': {
+				const _default = (
+				d.default ??= {});
+				_default.fill = { value: 'none' };
+				const _default_stroke = (
+				_default.stroke ??= {});
+				_default_stroke.color = { value: 'it\'s quoted' };
+			}
+				break;
+		}
+
+		return d;
+	},
+};
+
+export default createCachedStyleFunction(styleOptions);

@@ -1,0 +1,13 @@
+/* Pseudo-class states compile to switch (state) blocks. */
+#s {
+	image-type: circle;
+	circle-radius: 5;
+}
+
+#s :hover {
+	circle-radius: 8;
+}
+
+:selected {
+	stroke-color: green;
+}

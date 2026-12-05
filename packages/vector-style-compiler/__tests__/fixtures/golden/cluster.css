@@ -1,0 +1,26 @@
+/* Flattened output shape of a Sass cluster style with a label group. */
+#features [cluster] {
+	image-type: circle;
+	circle-radius: 14;
+	circle-fill-color: #ad1a00;
+}
+
+#features [cluster] .clusterLabel {
+	text-font: bold 13px sans-serif;
+	text-offsetX: 5;
+	text-offsetY: 5;
+	text-textAlign: center;
+	text-fill-color: #ad1a00;
+	text-stroke-color: #fff;
+	text-stroke-width: 1;
+	text-text: attr(clusterSize);
+	zIndex: 102;
+}
+
+#features [cluster] .clusterLabel [state="highlight"] {
+	zIndex: 107;
+}
+
+#features [cluster] .clusterLabel [state="select"] {
+	zIndex: 307;
+}

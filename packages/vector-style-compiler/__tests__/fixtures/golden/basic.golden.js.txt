@@ -1,0 +1,116 @@
+// @ts-nocheck
+import createCachedStyleFunction from "@mapsight/lib-ol/style/createCachedStyleFunction";
+import __vectorStyle_stroke from 'ol/style/Stroke';
+import __vectorStyle_fill from 'ol/style/Fill';
+import __vectorStyle_text from 'ol/style/Text';
+import __vectorStyle_style from 'ol/style/Style';
+
+
+
+
+/** @type {(value: unknown) => string} */
+const createHash = /* @__PURE__ */ (value) =>
+	/* @__PURE__ */ JSON.stringify(value);
+/** @type {import('@mapsight/lib-ol/style/createCachedStyleFunction').StyleFunctionOptions} */
+const styleOptions = {
+	constructorsMap: {stroke: __vectorStyle_stroke,
+fill: __vectorStyle_fill,
+text: __vectorStyle_text,
+style: __vectorStyle_style,},
+	allowedStyles: ["features","other"],
+	allowedProps: [],
+	volatileHashFunction: (env, props, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const parts = [];
+
+		
+
+		return createHash(parts);
+	},
+	declarationHashFunction: (env, props, hashPrefix, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const hash = [hashPrefix, geometryType];
+		// noinspection UnnecessaryLocalVariableJS
+		/** @type {(a: string|number) => void} */
+		const h = (a) => {
+			hash.push(a);
+		};
+
+		
+		h(1);
+		switch (style) {
+			case 'features': {
+				h(2);
+			}
+				break;
+			case 'other': {
+				h(3);
+			}
+				break;
+		}
+
+		return hash.join("|");
+	},
+	declarationFunction: (env, props, geometryType, style) => {
+		/** @type {Record<string, unknown>} */
+		const d = {};
+
+		
+		const _default = (
+		d.default ??= {});
+		_default.zIndex = { value: 1 };
+		const _default_stroke = (
+		_default.stroke ??= {});
+		_default_stroke.color = { value: '#333' };
+		_default_stroke.width = { value: 1 };
+		const _default_fill = (
+		_default.fill ??= {});
+		_default_fill.color = { value: 'rgba(0, 0, 0, 0.1)' };
+		switch (style) {
+			case 'features': {
+				const _default = (
+				d.default ??= {});
+				_default.zIndex = { value: 10 };
+				const _default_stroke = (
+				_default.stroke ??= {});
+				_default_stroke.color = { value: 'red' };
+				_default_stroke.width = { value: 3 };
+				const _default_text = (
+				_default.text ??= {});
+				_default_text.font = { value: 'bold 12px sans-serif' };
+				const _default_text_fill = (
+				_default_text.fill ??= {});
+				_default_text_fill.color = { value: 'blue' };
+				const _default_fill = (
+				_default.fill ??= {});
+				_default_fill.color = { value: 'rgba(255, 0, 0, 0.25)' };
+				const _label = (
+				d.label ??= {});
+				const _label_text = (
+				_label.text ??= {});
+				_label_text.text = { value: 'Station' };
+				_label_text.offsetY = { value: -12 };
+				const _halo = (
+				d.halo ??= {});
+				const _halo_stroke = (
+				_halo.stroke ??= {});
+				_halo_stroke.color = { value: 'white' };
+				_halo_stroke.width = { value: 6 };
+				_halo.zIndex = { value: 9 };
+			}
+				break;
+			case 'other': {
+				const _default = (
+				d.default ??= {});
+				const _default_fill = (
+				_default.fill ??= {});
+				_default_fill.color = { value: 'rgba(255, 0, 0, 0.25)' };
+			}
+				break;
+		}
+
+		return d;
+	},
+};
+
+export default createCachedStyleFunction(styleOptions);

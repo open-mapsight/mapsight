@@ -1,0 +1,297 @@
+// @ts-nocheck
+import createCachedStyleFunction from "@mapsight/lib-ol/style/createCachedStyleFunction";
+import __vectorStyle_stroke from 'ol/style/Stroke';
+import __vectorStyle_image from 'ol/style/Image';
+import __vectorStyle_circle from 'ol/style/Circle';
+import __vectorStyle_fill from 'ol/style/Fill';
+import __vectorStyle_text from 'ol/style/Text';
+import __vectorStyle_style from 'ol/style/Style';
+
+/**
+ * @param {unknown} object
+ * @param {Array<string|number>} path
+ * @returns {unknown}
+ */
+const get = (object, path) => {
+	/** @type {unknown} */
+	let current = object;
+	for (const key of path) {
+		if (current === null || current === undefined) {
+			return undefined;
+		}
+		current = /** @type {Record<string | number, unknown>} */ (current)[
+			key
+		];
+	}
+	return current;
+};
+
+
+/** @type {(value: unknown) => string} */
+const createHash = /* @__PURE__ */ (value) =>
+	/* @__PURE__ */ JSON.stringify(value);
+/** @type {import('@mapsight/lib-ol/style/createCachedStyleFunction').StyleFunctionOptions} */
+const styleOptions = {
+	constructorsMap: {stroke: __vectorStyle_stroke,
+image: __vectorStyle_image,
+circle: __vectorStyle_circle,
+fill: __vectorStyle_fill,
+text: __vectorStyle_text,
+style: __vectorStyle_style,},
+	allowedStyles: ["features"],
+	allowedProps: ["state","cluster","road","stroke-width","type","closed"],
+	volatileHashFunction: (env, props, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const parts = [];
+
+		
+
+		return createHash(parts);
+	},
+	declarationHashFunction: (env, props, hashPrefix, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const hash = [hashPrefix, geometryType];
+		// noinspection UnnecessaryLocalVariableJS
+		/** @type {(a: string|number) => void} */
+		const h = (a) => {
+			hash.push(a);
+		};
+
+		
+		{
+		const $a = props['type'];
+		const $b = $a/* props['type'] */ == 'a';
+		const $c = $a/* props['type'] */ == 'b';
+		
+		if (($b || $c)) {
+				h(1);
+				h('@' + createHash($a));
+				h('@' + createHash($a));
+		}
+		}
+		switch (style) {
+			case 'features': {
+				{
+				const $a = props['state'];
+				const $b = $a/* props['state'] */ == 'highlight';
+				const $c = $a/* props['state'] */ == 'select';
+				const $d = props['cluster'];
+				const $e = $d/* props['cluster'] */;
+				const $f = geometryType == 'Point';
+				const $g = geometryType == 'LineString';
+				const $h = get(props, ['road', 'kind']);
+				const $i = $h/* get(props, ['road', 'kind']) */ == 'motorway';
+				const $j = props['stroke-width'];
+				const $k = $j/* props['stroke-width'] */;
+				const $l = env['zoom'];
+				const $m = $l/* env['zoom'] */ == 12;
+				const $n = env['dark-mode'];
+				const $o = $n/* env['dark-mode'] */ == 1;
+				const $p = props['id'] > 100;
+				const $q = props['closed'];
+				const $r = $q/* props['closed'] */;
+				
+				if ($b) {
+						h(2);
+						h('@' + createHash($a));
+				}
+				if ($c) {
+						h(3);
+						h('@' + createHash($a));
+				}
+				if ($e) {
+						h(4);
+						h('@' + createHash($d));
+				}
+				if (($e && $c)) {
+						h(5);
+						h('@' + createHash($d));
+						h('@' + createHash($a));
+				}
+				if (!$c) {
+						h(6);
+						h('@' + createHash($a));
+				}
+				if ($f) {
+						h(7);
+				}
+				if (!$g) {
+						h(8);
+				}
+				if ($i) {
+						h(9);
+						h('@' + createHash($h));
+				}
+				if ($k) {
+						h(10);
+						h('@' + createHash($j));
+						h('@' + createHash($j));
+				}
+				if ($m) {
+						h(11);
+				}
+				if ($o) {
+						h(12);
+				}
+				if ($p) {
+						h(13);
+				}
+				if ($r) {
+						h(14);
+						h('@' + createHash($q));
+				}
+				}
+			}
+				break;
+		}
+
+		return hash.join("|");
+	},
+	declarationFunction: (env, props, geometryType, style) => {
+		/** @type {Record<string, unknown>} */
+		const d = {};
+
+		
+		{
+		const $a = props['type'];
+		const $b = $a/* props['type'] */ == 'a';
+		const $c = $a/* props['type'] */ == 'b';
+		
+		if (($b || $c)) {
+				const _default = (
+				d.default ??= {});
+				const _default_text = (
+				_default.text ??= {});
+				_default_text.text = { value: '' + props['type'] + '' };
+		}
+		}
+		switch (style) {
+			case 'features': {
+				{
+				const $a = props['state'];
+				const $b = $a/* props['state'] */ == 'highlight';
+				const $c = $a/* props['state'] */ == 'select';
+				const $d = props['cluster'];
+				const $e = $d/* props['cluster'] */;
+				const $f = geometryType == 'Point';
+				const $g = geometryType == 'LineString';
+				const $h = get(props, ['road', 'kind']);
+				const $i = $h/* get(props, ['road', 'kind']) */ == 'motorway';
+				const $j = props['stroke-width'];
+				const $k = $j/* props['stroke-width'] */;
+				const $l = env['zoom'];
+				const $m = $l/* env['zoom'] */ == 12;
+				const $n = env['dark-mode'];
+				const $o = $n/* env['dark-mode'] */ == 1;
+				const $p = props['id'] > 100;
+				const $q = props['closed'];
+				const $r = $q/* props['closed'] */;
+				
+				if ($b) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.width = { value: 4 };
+				}
+				if ($c) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.color = { value: 'orange' };
+						_default.zIndex = { value: 20 };
+				}
+				if ($e) {
+						const _default = (
+						d.default ??= {});
+						const _default_image = (
+						_default.image ??= {});
+						_default_image.type = { value: 'circle' };
+						const _default_circle = (
+						_default.circle ??= {});
+						_default_circle.radius = { value: 12 };
+				}
+				if (($e && $c)) {
+						const _default = (
+						d.default ??= {});
+						const _default_circle = (
+						_default.circle ??= {});
+						const _default_circle_fill = (
+						_default_circle.fill ??= {});
+						_default_circle_fill.color = { value: 'orange' };
+				}
+				if (!$c) {
+						const _default = (
+						d.default ??= {});
+						const _default_fill = (
+						_default.fill ??= {});
+						_default_fill.color = { value: 'rgba(0, 0, 255, 0.2)' };
+				}
+				if ($f) {
+						const _default = (
+						d.default ??= {});
+						const _default_image = (
+						_default.image ??= {});
+						_default_image.type = { value: 'circle' };
+						const _default_circle = (
+						_default.circle ??= {});
+						_default_circle.radius = { value: 5 };
+				}
+				if (!$g) {
+						const _default = (
+						d.default ??= {});
+						const _default_fill = (
+						_default.fill ??= {});
+						_default_fill.color = { value: 'green' };
+				}
+				if ($i) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.width = { value: 8 };
+				}
+				if ($k) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.width = { value: '' + props['stroke-width'] + '' };
+				}
+				if ($m) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.width = { value: 2 };
+				}
+				if ($o) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.color = { value: 'white' };
+				}
+				if ($p) {
+						const _default = (
+						d.default ??= {});
+						_default.zIndex = { value: 100 };
+				}
+				if ($r) {
+						const _default = (
+						d.default ??= {});
+						const _default_stroke = (
+						_default.stroke ??= {});
+						_default_stroke.lineDash = { value: '4,4' };
+				}
+				}
+			}
+				break;
+		}
+
+		return d;
+	},
+};
+
+export default createCachedStyleFunction(styleOptions);
