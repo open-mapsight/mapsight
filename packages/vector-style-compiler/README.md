@@ -335,6 +335,98 @@ The `polygonInteractionEmphasis` mixin of `@mapsight/traffic-style` applies
 such defaults to polygons. The properties are materialized by
 `@mapsight/lib-ol`, so they need a release of it that supports them.
 
+## Diagnostics and style debugging
+
+Diagnostics mode is opt-in and meant for development and tooling. It records
+where every compiled rule and declaration came from, so you can answer "why did
+this feature draw that way?". Without it the compiler collects no provenance and
+the output is byte-identical to a build without the option.
+
+```sh
+vector-style-compiler src/style.scss --name style --diagnostics
+```
+
+The CLI then compiles Sass with a source map and prints warnings with their
+SCSS location, e.g.
+`src/style.scss:24:2: warning: Style "features" declares circle-radius ... [missing-image-type]`.
+
+Node.js tooling can use the same Sass setup from
+`@mapsight/vector-style-compiler/sass`: `compileScssFile(file, options)` and
+`compileScssString(source, file, options)` return `{css, sourceMap}` with source
+names relative to `sourceRoot`. When compiling untrusted input, e.g. text from
+an editor in a development server, pass `importRoot`: `@use` and `@import` then
+only load files inside that directory (symbolic links included).
+
+The generated module behaves like the production module but
+
+- annotates each branch and assignment of the declaration program with the rule
+  and SCSS line it comes from, on separate comment lines (the diff against the
+  production output only adds lines), and
+- exports `mapsightStyleDiagnostics`: rules with source ranges, the evaluation
+  plan of the generated style function, and structured diagnostics.
+
+```ts
+import compile, {
+	analyzeMapsightVectorStyle,
+} from "@mapsight/vector-style-compiler";
+import * as sass from "sass";
+
+const {css, sourceMap} = sass.compile("style.scss", {
+	sourceMap: true,
+	sourceMapIncludeSources: true,
+});
+
+const program = compile(css, {
+	diagnostics: true,
+	sourceMap, // ranges point at the SCSS; without it they point at the CSS (`sourceFile`)
+	onDiagnostic: (d) => console.warn(d.source, d.message),
+});
+
+// Same data without generating code:
+const provenance = analyzeMapsightVectorStyle(css, {sourceMap});
+```
+
+Source ranges use 1-based lines and columns with an exclusive end. Mixins and
+partials map to the file that defines the declaration. Structured diagnostics:
+
+| Code                   | Severity | Meaning                                                                                                                                                              |
+| ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `missing-image-type`   | warning  | A style declares `circle-*`/`icon-*` but no `image-type`, so no point symbol is drawn. Points at the first ineffective declaration; `related` lists the others.      |
+| `unbound-pseudo-state` | error    | A pseudo-class state such as `:hover` compiles to `switch (state)`, which throws at runtime. Use `[state="hover"]`, the property Mapsight sets on selected features. |
+
+In diagnostics mode, compile errors are thrown as `VectorStyleCompileError` with
+the `source` range of the failing rule.
+
+### Explaining a feature's style
+
+`explainFeatureStyle(feature, state, compiledRules)` replays the generated style
+function for one feature and returns the matched selectors in cascade order,
+overridden declarations, the winning declaration per visual property (`fill`,
+`stroke`, `image`, `text`, `zIndex`, `other`) with its source range, the
+properties the style function actually sees, and the warnings that apply. It has
+no Node.js dependencies and can run in the browser:
+
+```ts
+import explainFeatureStyle from "@mapsight/vector-style-compiler/explainFeatureStyle";
+
+import style, {mapsightStyleDiagnostics} from "./generated/style.js";
+
+// compiled with diagnostics
+
+const explanation = explainFeatureStyle(
+	feature, // OpenLayers feature or {properties, geometryType}
+	{selection: "select", env: {style: "features"}}, // or just "select"
+	mapsightStyleDiagnostics,
+);
+explanation.byCategory.image; // winning circle-*/icon-*/image-type declarations
+explanation.overridden[0]?.overriddenBy?.source; // where the override is written
+```
+
+It evaluates conditions and values with `new Function`, using the same
+expressions as the generated code, so use it in development tooling only. The
+[vector style playground](https://github.com/open-mapsight/mapsight/tree/main/apps/vector-style-playground)
+is an interactive debugger built on this API.
+
 ## Caching
 
 High-level 3-level LRU caching strategy:

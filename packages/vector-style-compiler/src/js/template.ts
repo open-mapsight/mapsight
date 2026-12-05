@@ -21,6 +21,11 @@ export type TemplateArgs<
 	program1: string;
 	program2: string;
 	program0?: string;
+	/**
+	 * Serialized `StyleProvenance` object literal (diagnostics mode only).
+	 * The default template exports it as `mapsightStyleDiagnostics`.
+	 */
+	diagnostics?: string;
 };
 export type Template<
 	TAdditionalData extends Record<string, unknown> = Record<string, unknown>,
@@ -50,6 +55,7 @@ const defaultTemplate = ({
 	program1,
 	program2,
 	program0 = "",
+	diagnostics,
 }: TemplateArgs) => {
 	const {declarationNames, styleProps, styleNames} = __meta;
 	const {map: constructorMap, imports: styleImports} =
@@ -79,6 +85,10 @@ const defaultTemplate = ({
 	// Strip source map comments injected by tsc or other tooling.
 	result = result.replace(/\/\/# sourceMappingURL=[^\n]*/g, "");
 	result = result.replace(/\/\*# sourceMappingURL=[^*]*\*\//g, "");
+
+	if (diagnostics) {
+		result += `\n/** Compiler provenance for style debugging (compiled with diagnostics). */\nexport const mapsightStyleDiagnostics = ${diagnostics};\n`;
+	}
 
 	return result;
 };

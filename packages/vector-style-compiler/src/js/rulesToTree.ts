@@ -9,6 +9,8 @@ export type TreeLeaf = {
 	children: Child[];
 	stylePropExpressions?: Array<string>;
 	volatileCalcExpressions?: Array<string>;
+	/** Rules merged into `declarations`, in merge order (only with `trackRules`). */
+	ruleIds?: number[];
 };
 
 export type Child = {
@@ -16,6 +18,8 @@ export type Child = {
 	declarations?: DeclarationNode;
 	stylePropExpressions?: Array<string>;
 	volatileCalcExpressions?: Array<string>;
+	/** Rule of this conditional block (only with `trackRules`). */
+	ruleId?: number;
 };
 
 export type Tree = {
@@ -24,10 +28,18 @@ export type Tree = {
 	};
 };
 
-export default function rulesToTree(rules: Rules["rules"]) {
+export type RulesToTreeOptions = {
+	/** Record which rule produced each tree node (diagnostics mode). */
+	trackRules?: boolean;
+};
+
+export default function rulesToTree(
+	rules: Rules["rules"],
+	{trackRules = false}: RulesToTreeOptions = {},
+) {
 	const tree: Tree = {};
 
-	rules.forEach((rule) => {
+	rules.forEach((rule, ruleIndex) => {
 		const ruleTree: Record<
 			string,
 			Record<string, Array<Array<Check>>>
@@ -59,15 +71,22 @@ export default function rulesToTree(rules: Rules["rules"]) {
 
 				const conditions = sub[state];
 				if (conditions?.length) {
-					stateTree.children.push({
+					const child: Child = {
 						conditions: conditions,
 						declarations: rule.declarations,
 						stylePropExpressions: rule.__meta.stylePropExpressions,
 						volatileCalcExpressions:
 							rule.__meta.volatileCalcExpressions,
-					});
+					};
+					if (trackRules) {
+						child.ruleId = ruleIndex;
+					}
+					stateTree.children.push(child);
 					styleTree[state] = stateTree;
 					return;
+				}
+				if (trackRules) {
+					(stateTree.ruleIds ??= []).push(ruleIndex);
 				}
 				stateTree.stylePropExpressions = (
 					stateTree.stylePropExpressions || []

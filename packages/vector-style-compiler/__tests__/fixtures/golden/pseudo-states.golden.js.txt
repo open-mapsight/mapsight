@@ -1,0 +1,106 @@
+// @ts-nocheck
+import createCachedStyleFunction from "@mapsight/lib-ol/style/createCachedStyleFunction";
+import __vectorStyle_image from 'ol/style/Image';
+import __vectorStyle_circle from 'ol/style/Circle';
+import __vectorStyle_stroke from 'ol/style/Stroke';
+import __vectorStyle_fill from 'ol/style/Fill';
+import __vectorStyle_style from 'ol/style/Style';
+
+
+
+
+/** @type {(value: unknown) => string} */
+const createHash = /* @__PURE__ */ (value) =>
+	/* @__PURE__ */ JSON.stringify(value);
+/** @type {import('@mapsight/lib-ol/style/createCachedStyleFunction').StyleFunctionOptions} */
+const styleOptions = {
+	constructorsMap: {image: __vectorStyle_image,
+circle: __vectorStyle_circle,
+stroke: __vectorStyle_stroke,
+fill: __vectorStyle_fill,
+style: __vectorStyle_style,},
+	allowedStyles: ["s"],
+	allowedProps: [],
+	volatileHashFunction: (env, props, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const parts = [];
+
+		
+
+		return createHash(parts);
+	},
+	declarationHashFunction: (env, props, hashPrefix, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const hash = [hashPrefix, geometryType];
+		// noinspection UnnecessaryLocalVariableJS
+		/** @type {(a: string|number) => void} */
+		const h = (a) => {
+			hash.push(a);
+		};
+
+		
+		switch (state) {
+			case 'selected': {
+				h(1);
+			}
+				break;
+		}
+		switch (style) {
+			case 's': {
+				h(2);
+				switch (state) {
+					case 'hover': {
+						h(3);
+					}
+						break;
+				}
+			}
+				break;
+		}
+
+		return hash.join("|");
+	},
+	declarationFunction: (env, props, geometryType, style) => {
+		/** @type {Record<string, unknown>} */
+		const d = {};
+
+		
+		switch (state) {
+			case 'selected': {
+				const _default = (
+				d.default ??= {});
+				const _default_stroke = (
+				_default.stroke ??= {});
+				_default_stroke.color = { value: 'green' };
+			}
+				break;
+		}
+		switch (style) {
+			case 's': {
+				const _default = (
+				d.default ??= {});
+				const _default_image = (
+				_default.image ??= {});
+				_default_image.type = { value: 'circle' };
+				const _default_circle = (
+				_default.circle ??= {});
+				_default_circle.radius = { value: 5 };
+				switch (state) {
+					case 'hover': {
+						const _default = (
+						d.default ??= {});
+						const _default_circle = (
+						_default.circle ??= {});
+						_default_circle.radius = { value: 8 };
+					}
+						break;
+				}
+			}
+				break;
+		}
+
+		return d;
+	},
+};
+
+export default createCachedStyleFunction(styleOptions);

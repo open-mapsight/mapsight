@@ -3,9 +3,11 @@ import type {
 	DeclarationNode,
 } from "./cssToRules/mapDeclaration.ts";
 import type {Check} from "./cssToRules/mapSelectorPart.ts";
+import type {EvaluationStep} from "./diagnostics/types.ts";
 import {
 	type BlockTree,
 	compileDeclarationBlock,
+	toCommentText,
 } from "./helpers/compileDeclarationBlock.ts";
 import pathToExpression from "./helpers/pathToExpression.ts";
 import type {Child, Tree, TreeLeaf} from "./rulesToTree.ts";
@@ -117,12 +119,95 @@ function buildConditionExpression(child: Child, aliases: Map<string, string>) {
 		: expressions[0];
 }
 
+/**
+ * Alias-free JavaScript predicate with the same result as the `if` condition
+ * generated for a conditional rule. Used by diagnostics to explain matches.
+ */
+export function conditionsToExpression(
+	conditions: Array<Array<Check>>,
+): string {
+	const alternatives = conditions.map((checks) => {
+		const expressions = checks.map((check) => {
+			const expression = `(${checkToExpression(check)})`;
+			return check.negate ? `!${expression}` : expression;
+		});
+		return expressions.length > 1
+			? `(${expressions.join(" && ")})`
+			: (expressions[0] ?? "true");
+	});
+	return alternatives.length > 1
+		? `(${alternatives.join(" || ")})`
+		: (alternatives[0] ?? "true");
+}
+
+const nonDefaultKeys = (record: object) =>
+	Object.keys(record).filter((a) => a !== "default");
+
+/**
+ * Lists the blocks of the generated `declarationFunction` in execution
+ * order. Requires a tree built with `trackRules`.
+ */
+export function treeToPlan(tree: Tree): EvaluationStep[] {
+	const steps: EvaluationStep[] = [];
+
+	const visitState = (style: string, state: string, leaf: TreeLeaf) => {
+		if (leaf.declarations) {
+			for (const ruleId of leaf.ruleIds ?? []) {
+				steps.push({style, state, ruleId, condition: null});
+			}
+		}
+		for (const child of leaf.children) {
+			if (child.ruleId !== undefined) {
+				steps.push({
+					style,
+					state,
+					ruleId: child.ruleId,
+					condition: conditionsToExpression(child.conditions),
+				});
+			}
+		}
+	};
+	const visitStyle = (style: string, subTree: Tree[string]) => {
+		if (subTree.default) {
+			visitState(style, "default", subTree.default);
+		}
+		for (const state of nonDefaultKeys(subTree)) {
+			visitState(style, state, subTree[state]!);
+		}
+	};
+
+	if (tree.default) {
+		visitStyle("default", tree.default);
+	}
+	for (const style of nonDefaultKeys(tree)) {
+		visitStyle(style, tree[style]!);
+	}
+
+	return steps;
+}
+
+/** Comments added to the declaration program in diagnostics mode. */
+export type ProgramAnnotations = {
+	/** Before the unconditioned block of a style/state branch. */
+	block?: (ruleIds: number[]) => string | undefined;
+	/** Before the `if` of a conditional rule. */
+	condition?: (ruleId: number) => string | undefined;
+	/** Before an assignment; `path` starts with the style group. */
+	declaration?: (ruleIds: number[], path: string[]) => string | undefined;
+};
+
 export default function treeToProgram(
 	tree: Tree,
 	target = "declaration",
 	baseIndent = 0,
+	annotations?: ProgramAnnotations,
 ) {
 	let declarationCounter = 0;
+	const annotate = target === "declaration" ? annotations : undefined;
+	const ruleIdsOf = (subTree: Child | TreeLeaf) =>
+		"ruleId" in subTree && subTree.ruleId !== undefined
+			? [subTree.ruleId]
+			: ("ruleIds" in subTree && subTree.ruleIds) || [];
 
 	function programDeclarationBody(
 		subTree: Child | TreeLeaf,
@@ -165,7 +250,15 @@ export default function treeToProgram(
 		if (target === "declaration") {
 			const block = encodeDeclarationNode(subTree.declarations);
 			if (block) {
-				result += compileDeclarationBlock(block, "d", _);
+				const describe = annotate?.declaration;
+				result += compileDeclarationBlock(
+					block,
+					"d",
+					_,
+					describe
+						? (path) => describe(ruleIdsOf(subTree), path)
+						: undefined,
+				);
 			}
 		}
 
@@ -177,13 +270,22 @@ export default function treeToProgram(
 		const aliases = new Map<string, string>();
 		let program = "";
 		if (subTree.declarations) {
+			const note = annotate?.block?.(ruleIdsOf(subTree));
+			if (note) {
+				program += `${_}/* ${toCommentText(note)} */`;
+			}
 			program += programDeclarationBody(subTree, depth, aliases);
 		}
 
 		if (subTree.children) {
 			const programParts = subTree.children.map((child): string => {
 				const expression = buildConditionExpression(child, aliases);
-				return `if (${expression}) {${programDeclarationBody(child, depth + 2, aliases)}${_}}`;
+				const note =
+					child.ruleId !== undefined
+						? annotate?.condition?.(child.ruleId)
+						: undefined;
+				const prefix = note ? `/* ${toCommentText(note)} */${_}` : "";
+				return `${prefix}if (${expression}) {${programDeclarationBody(child, depth + 2, aliases)}${_}}`;
 			});
 
 			if (programParts.length) {
