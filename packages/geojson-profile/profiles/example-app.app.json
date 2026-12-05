@@ -1,0 +1,32 @@
+{
+	"name": "example-app",
+	"title": "Example venue directory (app/style overlay)",
+	"description": "Synthetic example app/style profile illustrating required flags, enumerated statuses, numeric metrics, and patterned category keys referenced by compiled vector styles.",
+	"properties": {
+		"accessible": {
+			"type": "boolean",
+			"required": true,
+			"description": "Wheelchair-accessible entrance"
+		},
+		"openNow": {
+			"type": "boolean",
+			"required": true,
+			"description": "Whether the venue is currently open"
+		},
+		"category": {
+			"type": "string",
+			"required": true,
+			"pattern": "^[0-9]{3}_[a-z]+$",
+			"description": "Sortable category key, e.g. 010_culture"
+		},
+		"status": {
+			"type": "string",
+			"enum": ["active", "seasonal", "closed"],
+			"description": "Operational status"
+		},
+		"capacity": {
+			"type": "number",
+			"description": "Optional capacity count"
+		}
+	}
+}

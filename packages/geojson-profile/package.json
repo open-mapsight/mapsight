@@ -1,0 +1,60 @@
+{
+	"name": "@mapsight/geojson-profile",
+	"description": "Composable Zod capability overlays, generated JSON Schema (draft 2020-12), and CLI validator for the Mapsight GeoJSON profile",
+	"version": "0.0.0",
+	"type": "module",
+	"bin": {
+		"mapsight-geojson-profile": "./dist/cli.js"
+	},
+	"dependencies": {
+		"ajv": "^8.20.0",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@typescript/native": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": "^24.15.0"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./validate": {
+			"types": "./dist/validate.d.ts",
+			"import": "./dist/validate.js"
+		},
+		"./schemas/*": "./schemas/*"
+	},
+	"files": [
+		"dist",
+		"profiles",
+		"schemas"
+	],
+	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/geojson-profile#readme",
+	"license": "MIT",
+	"publishConfig": {
+		"access": "public",
+		"tag": "beta"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/open-mapsight/mapsight",
+		"directory": "packages/geojson-profile"
+	},
+	"scripts": {
+		"build": "tsc --project tsconfig.build.json",
+		"check:schemas": "node scripts/gen-schemas.ts --check",
+		"clean": "rm -rf dist",
+		"clean-build": "npm-run-all clean build",
+		"gen:fixtures": "node scripts/gen-fixtures.ts",
+		"gen:schemas": "node scripts/gen-schemas.ts",
+		"lint": "eslint",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	}
+}
