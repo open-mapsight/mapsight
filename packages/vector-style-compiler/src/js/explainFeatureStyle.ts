@@ -147,7 +147,7 @@ export type StyleExplanation = {
 	overridden: ExplainedDeclaration[];
 	/** Winning declarations per visual property. */
 	byCategory: Record<VisualCategory, ExplainedDeclaration[]>;
-	/** Style groups with at least one winning declaration. */
+	/** Style groups in the order of the styles the style function returns. */
 	groups: string[];
 	warnings: StyleDiagnostic[];
 	/** Error the generated style function throws for this feature, if any. */
@@ -464,7 +464,8 @@ export default function explainFeatureStyle(
 			winning.filter((d) => d.category === category),
 		]),
 	) as Record<VisualCategory, ExplainedDeclaration[]>;
-	const groups = [...new Set(winning.map((d) => d.group))];
+	// Same order as the runtime creates the group objects (and so its styles).
+	const groups = [...new Set(declarations.map((d) => d.group))];
 
 	const warnings = relevantDiagnostics(
 		compiledRules,

@@ -147,6 +147,32 @@ describe("explainFeatureStyle", () => {
 		);
 	});
 
+	it("lists style groups in the order the style function returns them", async () => {
+		// The default group is created first, but its only winning declaration
+		// comes from a conditional rule evaluated after the label group.
+		const groupCss = [
+			"#s { zIndex: 1; }",
+			'#s .label { text-text: "x"; zIndex: 2; }',
+			'#s [kind="a"] { zIndex: 3; }',
+		].join("\n");
+		const style = await loadStyleModule(compile(groupCss));
+		const feature = new Feature({geometry: new Point([0, 0]), kind: "a"});
+		const styles = style({style: "s"}, feature);
+		const explanation = explainFeatureStyle(
+			feature,
+			{env: {style: "s"}},
+			analyzeMapsightVectorStyle(groupCss),
+		);
+
+		expect(explanation.groups).toEqual(["default", "label"]);
+		expect(styles.map((s) => s.getZIndex())).toEqual([3, 2]);
+		expect(
+			explanation.groups.map(
+				(group) => winner(explanation, "zIndex", group)?.evaluated,
+			),
+		).toEqual([3, 2]);
+	});
+
 	it("explains style groups of clusters", () => {
 		const cluster = point({cluster: true, clusterSize: 12, title: "x"});
 		const explanation = explainFeatureStyle(cluster, {env}, provenance);
