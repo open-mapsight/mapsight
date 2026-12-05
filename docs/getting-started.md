@@ -71,7 +71,7 @@ see [Ecosystem § basemaps](architecture/ECOSYSTEM.md).
 ## 3. Mount in the browser
 
 ```ts
-import {create} from "@mapsight/ui";
+import {create} from "@mapsight/ui/index";
 
 import styleFunction from "./generated/styleFunction";
 

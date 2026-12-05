@@ -10,7 +10,10 @@ const IMAGE_ROOTS = ["circle", "icon"] as const;
 function isLeaf(
 	node: DeclarationNode | DeclarationLeaf,
 ): node is DeclarationLeaf {
-	return "value" in node;
+	return (
+		"value" in node &&
+		(node.value === null || typeof node.value !== "object")
+	);
 }
 
 function collectPropertyNames(

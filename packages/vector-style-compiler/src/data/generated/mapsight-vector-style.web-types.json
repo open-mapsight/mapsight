@@ -44,9 +44,9 @@
 				},
 				{
 					"name": "radius",
-					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
+					"description": "Nested form of Mapsight vector style property circle-radius.",
 					"deprecated": false,
-					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
 				},
 				{
 					"name": "circle-stroke-color",
@@ -109,13 +109,13 @@
 					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
-					"name": "fill-minopacity",
+					"name": "fill-minOpacity",
 					"description": "Lower bound for the effective fill alpha from 0 to 1, applied after fill-opacity. Keeps the color's RGB channels, so it can reveal a transparent fill. Has no effect without a fill color.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Fill.html"
 				},
 				{
-					"name": "minopacity",
+					"name": "minOpacity",
 					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
 					"deprecated": false,
 					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
@@ -127,14 +127,8 @@
 					"doc-url": "https://github.com/open-mapsight/mapsight/tree/main/packages/vector-style-compiler#derived-geometries"
 				},
 				{
-					"name": "icon-anchorx",
-					"description": "Horizontal icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
 					"name": "icon-anchorX",
-					"description": "Case-preserving alias for Mapsight vector style property icon-anchorx.",
+					"description": "Horizontal icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
@@ -145,58 +139,28 @@
 					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
-					"name": "anchorx",
-					"description": "Nested form of Mapsight vector style property icon-anchorx.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
 					"name": "anchorX",
-					"description": "Nested form of Mapsight vector style property icon-anchorx.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "icon-anchory",
-					"description": "Vertical icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
+					"description": "Nested form of Mapsight vector style property icon-anchorX.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "icon-anchorY",
-					"description": "Case-preserving alias for Mapsight vector style property icon-anchory.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "anchory",
-					"description": "Nested form of Mapsight vector style property icon-anchory.",
+					"description": "Vertical icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "anchorY",
-					"description": "Nested form of Mapsight vector style property icon-anchory.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "icon-offsetx",
-					"description": "Horizontal sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.",
+					"description": "Nested form of Mapsight vector style property icon-anchorY.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "icon-offsetX",
-					"description": "Case-preserving alias for Mapsight vector style property icon-offsetx.",
+					"description": "Horizontal sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "offsetx",
-					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-					"deprecated": false,
-					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
 					"name": "offsetX",
@@ -205,22 +169,10 @@
 					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
-					"name": "icon-offsety",
+					"name": "icon-offsetY",
 					"description": "Vertical sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "icon-offsetY",
-					"description": "Case-preserving alias for Mapsight vector style property icon-offsety.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "offsety",
-					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-					"deprecated": false,
-					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
 					"name": "offsetY",
@@ -253,75 +205,39 @@
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
-					"name": "icon-sizex",
+					"name": "icon-sizeX",
 					"description": "Width in pixels of the icon image or sprite sub-rectangle selected from the source image.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
-					"name": "icon-sizeX",
-					"description": "Case-preserving alias for Mapsight vector style property icon-sizex.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "sizex",
-					"description": "Nested form of Mapsight vector style property icon-sizex.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
 					"name": "sizeX",
-					"description": "Nested form of Mapsight vector style property icon-sizex.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "icon-sizey",
-					"description": "Height in pixels of the icon image or sprite sub-rectangle selected from the source image.",
+					"description": "Nested form of Mapsight vector style property icon-sizeX.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "icon-sizeY",
-					"description": "Case-preserving alias for Mapsight vector style property icon-sizey.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "sizey",
-					"description": "Nested form of Mapsight vector style property icon-sizey.",
+					"description": "Height in pixels of the icon image or sprite sub-rectangle selected from the source image.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "sizeY",
-					"description": "Nested form of Mapsight vector style property icon-sizey.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "icon-snaptopixel",
-					"description": "Whether icon rendering should align to device pixels where supported by the OpenLayers image style renderer.",
+					"description": "Nested form of Mapsight vector style property icon-sizeY.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "icon-snapToPixel",
-					"description": "Case-preserving alias for Mapsight vector style property icon-snaptopixel.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "snaptopixel",
-					"description": "Nested form of Mapsight vector style property icon-snaptopixel.",
-					"deprecated": false,
+					"description": "Legacy Mapsight option parsed as a boolean for icon pixel alignment. Ignored by OpenLayers 10.",
+					"deprecated": "Removed in OpenLayers 10; kept only for legacy stylesheets.",
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
 					"name": "snapToPixel",
-					"description": "Nested form of Mapsight vector style property icon-snaptopixel.",
-					"deprecated": false,
+					"description": "Nested form of Mapsight vector style property icon-snapToPixel.",
+					"deprecated": "Removed in OpenLayers 10; kept only for legacy stylesheets.",
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
@@ -337,38 +253,14 @@
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
 				{
-					"name": "image-circle-fill-color",
-					"description": "Fill color for a circle image symbol nested under the style image property.",
+					"name": "image-type",
+					"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind, such as a circle or icon, for point rendering.",
 					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html"
 				},
 				{
 					"name": "image",
-					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-					"deprecated": false,
-					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				},
-				{
-					"name": "image-circle",
-					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-					"deprecated": false,
-					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				},
-				{
-					"name": "image-circle-fill",
-					"description": "Sass nested namespace for Mapsight vector style properties matching image-circle-fill-*.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
-				},
-				{
-					"name": "image-circle-radius",
-					"description": "Radius in pixels for a circle image symbol nested under the style image property.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
-				},
-				{
-					"name": "image-type",
-					"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind, such as a circle or icon, for point rendering.",
+					"description": "Sass nested namespace for Mapsight vector style properties matching image-*.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html"
 				},
@@ -385,50 +277,38 @@
 					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
-					"name": "stroke-linedash",
+					"name": "stroke-lineDash",
 					"description": "Line dash pattern for strokes: an array of numbers specifying alternating drawn segment and gap lengths.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
 				},
 				{
-					"name": "stroke-lineDash",
-					"description": "Case-preserving alias for Mapsight vector style property stroke-linedash.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
-				},
-				{
-					"name": "linedash",
-					"description": "Nested form of Mapsight vector style property stroke-linedash.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
-				},
-				{
 					"name": "lineDash",
-					"description": "Nested form of Mapsight vector style property stroke-linedash.",
+					"description": "Nested form of Mapsight vector style property stroke-lineDash.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
 				},
 				{
-					"name": "stroke-minopacity",
+					"name": "stroke-minOpacity",
 					"description": "Lower bound for the effective stroke alpha from 0 to 1, applied after stroke-opacity. Keeps the color's RGB channels. Has no effect without a stroke color.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
 				},
 				{
-					"name": "stroke-widthoffset",
+					"name": "stroke-widthOffset",
 					"description": "Pixels added to the resolved stroke width (1 when no width is set), for example to widen a data-driven width on hover or selection. The result is never negative.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
 				},
 				{
-					"name": "widthoffset",
-					"description": "Nested form of Mapsight vector style property stroke-widthoffset.",
+					"name": "widthOffset",
+					"description": "Nested form of Mapsight vector style property stroke-widthOffset.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
 				},
 				{
-					"name": "text-alignment",
-					"description": "Mapsight text alignment helper for label placement. Prefer text-textAlign when mapping directly to OpenLayers Text textAlign.",
+					"name": "text-fill-color",
+					"description": "Fill color for label text. OpenLayers uses a dark default fill (#333) when no text fill is provided; use null for no fill.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
@@ -437,18 +317,6 @@
 					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
 					"deprecated": false,
 					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				},
-				{
-					"name": "alignment",
-					"description": "Nested form of Mapsight vector style property text-alignment.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "text-fill-color",
-					"description": "Fill color for label text. OpenLayers uses a dark default fill (#333) when no text fill is provided; use null for no fill.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
 					"name": "text-fill",
@@ -469,26 +337,14 @@
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
-					"name": "text-offsetx",
+					"name": "text-offsetX",
 					"description": "Horizontal label offset in pixels. OpenLayers defaults to 0.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
-					"name": "text-offsetX",
-					"description": "Case-preserving alias for Mapsight vector style property text-offsetx.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "text-offsety",
-					"description": "Vertical label offset in pixels. OpenLayers defaults to 0.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
 					"name": "text-offsetY",
-					"description": "Case-preserving alias for Mapsight vector style property text-offsety.",
+					"description": "Vertical label offset in pixels. OpenLayers defaults to 0.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
@@ -523,73 +379,37 @@
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
-					"name": "text-testalign",
-					"description": "Legacy or misspelled Mapsight text alignment property. Prefer text-textAlign.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "testalign",
-					"description": "Nested form of Mapsight vector style property text-testalign.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
 					"name": "text-text",
 					"description": "Label text content. OpenLayers accepts plain strings with line breaks or rich text arrays; Mapsight values can also be dynamic via attr(...).",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
-					"name": "text-textalign",
+					"name": "text-textAlign",
 					"description": "Horizontal label alignment. OpenLayers supports 'left', 'right', 'center', 'end', and 'start'.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
-					"name": "text-textAlign",
-					"description": "Case-preserving alias for Mapsight vector style property text-textalign.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "textalign",
-					"description": "Nested form of Mapsight vector style property text-textalign.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
 					"name": "textAlign",
-					"description": "Nested form of Mapsight vector style property text-textalign.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "text-textbaseline",
-					"description": "Vertical label baseline. OpenLayers supports 'bottom', 'top', 'middle', 'alphabetic', 'hanging', and 'ideographic'.",
+					"description": "Nested form of Mapsight vector style property text-textAlign.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
 					"name": "text-textBaseline",
-					"description": "Case-preserving alias for Mapsight vector style property text-textbaseline.",
-					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "textbaseline",
-					"description": "Nested form of Mapsight vector style property text-textbaseline.",
+					"description": "Vertical label baseline. OpenLayers supports 'bottom', 'top', 'middle', 'alphabetic', 'hanging', and 'ideographic'.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
 					"name": "textBaseline",
-					"description": "Nested form of Mapsight vector style property text-textbaseline.",
+					"description": "Nested form of Mapsight vector style property text-textBaseline.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
 				},
 				{
-					"name": "zindex",
+					"name": "zIndex",
 					"description": "Z index for this style. OpenLayers uses it to order style rendering; higher values draw above lower values.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html"

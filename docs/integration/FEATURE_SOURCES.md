@@ -26,7 +26,7 @@ Pass a `FeatureSourceCache` implementation through UI `createOptions` (forwarded
 into the Redux store extra argument):
 
 ```ts
-import {create} from "@mapsight/ui";
+import {create} from "@mapsight/ui/index";
 
 import {createMemoryFeatureSourceCache} from "@mapsight/core/lib/feature-sources/cache";
 

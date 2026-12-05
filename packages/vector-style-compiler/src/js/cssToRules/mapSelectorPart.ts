@@ -133,7 +133,7 @@ export default function mapSelectorPart(part: string, negate = false) {
 
 	const rest = part.slice(1);
 	if (firstLetter === ":") {
-		return {state: rest, __meta: {}} as const;
+		return {state: rest, __meta: {styleProps: ["state"]}} as const;
 	}
 
 	if (firstLetter === "#") {
