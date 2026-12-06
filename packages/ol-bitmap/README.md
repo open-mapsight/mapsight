@@ -106,6 +106,71 @@ renderer.dispose();
 `renderPng` creates a renderer, renders once, and disposes. Prefer
 `createMapBitmapRenderer` for more than one frame.
 
+## Isolated worker pool (`@mapsight/ol-bitmap/worker`)
+
+For long-lived HTTP or SSR servers, import `@mapsight/ol-bitmap/worker` instead
+of the root entry. It spawns crash-isolated Node child processes so neither
+`@napi-rs/canvas` nor `ol` (nor its global `OffscreenCanvas` shims) is loaded
+into the calling process.
+
+```ts
+import {
+	createMapBitmapWorkerPool,
+	tilePathPatternForTemplate,
+} from "@mapsight/ol-bitmap/worker";
+
+const template = "https://tiles.example.tld/{z}/{x}/{y}.png";
+const pool = createMapBitmapWorkerPool({
+	allowedTileOrigins: ["https://tiles.example.tld"],
+	allowedTilePathPatterns: [tilePathPatternForTemplate(template)],
+	timeoutMs: 4000,
+	maxHeapMb: 256,
+	maxRssMb: 512,
+});
+
+const {buffer} = await pool.render({
+	width: 1200,
+	height: 630,
+	view: {center: [8.54, 47.37], zoom: 14},
+	layers: [
+		{type: "xyz", url: template},
+		{
+			type: "vector",
+			style: {
+				strokeColor: "#dc2626",
+				strokeWidth: 4,
+				haloColor: "#ffffff",
+			},
+			features: {
+				type: "FeatureCollection",
+				features: [
+					{
+						type: "Feature",
+						properties: {},
+						geometry: {type: "Point", coordinates: [8.54, 47.37]},
+					},
+				],
+			},
+		},
+	],
+});
+
+await pool.close();
+```
+
+Each worker enforces:
+
+- **Fail-closed egress allowlist** — `fetch` only permits exact
+  `allowedTileOrigins` (no query strings, no credentials, `redirect: "error"`)
+  plus optional `allowedTilePathPatterns`, backed by a `net.Socket` connect
+  guard.
+- **Fail-closed tile loading** — non-2xx, non-`image/*`, or empty tile
+  responses reject the render instead of returning a blank map
+  (`failOnTileError` defaults to `true`).
+- **Hard limits & recovery** — V8 `--max-old-space-size`, Linux `/proc` RSS
+  cap, hard `SIGKILL` deadline + automatic respawn, `maxJobsPerWorker`
+  retirement, and a consecutive-failure circuit breaker.
+
 ## Layers
 
 | Spec                                       | Role                                                                                                   |

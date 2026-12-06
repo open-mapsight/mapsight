@@ -130,22 +130,38 @@ function createMapBitmapRendererSync(
 
 	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 	const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
+	const failOnTileError = options.failOnTileError ?? false;
 	const canvas = new OffscreenCanvas(options.width, options.height);
 	const vectorSources = new Map<string, VectorSource>();
 	let unnamedVectorCount = 0;
+	let hasXyzLayer = false;
+	let totalTilesLoaded = 0;
+	const tileErrors: string[] = [];
+	let activeTileAbort: AbortController | null = null;
+	let activeTileSignal: AbortSignal | undefined;
 
 	const layers = options.layers.map((spec) => {
 		if (spec.type === "layer") {
 			return spec.layer;
 		}
 		if (spec.type === "xyz") {
+			hasXyzLayer = true;
 			return new TileLayer({
 				source: new XYZ({
 					url: spec.url,
 					attributions: spec.attributions,
 					crossOrigin: spec.crossOrigin ?? "anonymous",
+					maxZoom: spec.maxZoom,
 					transition: 0,
-					tileLoadFunction: createXyzTileLoadFunction(userAgent),
+					tileLoadFunction: createXyzTileLoadFunction(userAgent, {
+						getSignal: () => activeTileSignal,
+						onTileLoad: () => {
+							totalTilesLoaded += 1;
+						},
+						onTileError: (error) => {
+							tileErrors.push(error.message);
+						},
+					}),
 				}),
 			});
 		}
@@ -194,9 +210,46 @@ function createMapBitmapRendererSync(
 			if (view) {
 				applyView(map.getView(), view);
 			}
+			tileErrors.length = 0;
+			const tileAbort = new AbortController();
+			activeTileAbort = tileAbort;
+			activeTileSignal = AbortSignal.any([
+				tileAbort.signal,
+				AbortSignal.timeout(Math.max(100, Math.round(timeoutMs))),
+			]);
 			const started = performance.now();
-			await waitForRender(map, timeoutMs);
-			const buffer = Buffer.from(await canvas.encode("png"));
+			try {
+				await waitForRender(map, timeoutMs);
+			} finally {
+				tileAbort.abort();
+				if (activeTileAbort === tileAbort) {
+					activeTileAbort = null;
+					activeTileSignal = undefined;
+				}
+			}
+			if (
+				failOnTileError &&
+				(tileErrors.length > 0 ||
+					(hasXyzLayer && totalTilesLoaded === 0))
+			) {
+				const detail = tileErrors[0] ? `: ${tileErrors[0]}` : "";
+				throw new Error(
+					`@mapsight/ol-bitmap: tile load failed (${tileErrors.length} error(s), ${totalTilesLoaded} loaded${detail})`,
+				);
+			}
+			let encodeTarget: OffscreenCanvas = canvas;
+			if (options.background) {
+				const composed = new OffscreenCanvas(
+					canvas.width,
+					canvas.height,
+				);
+				const ctx = composed.getContext("2d");
+				ctx.fillStyle = options.background;
+				ctx.fillRect(0, 0, canvas.width, canvas.height);
+				ctx.drawImage(canvas, 0, 0);
+				encodeTarget = composed;
+			}
+			const buffer = Buffer.from(await encodeTarget.encode("png"));
 			return {
 				buffer,
 				elapsedMs: performance.now() - started,
@@ -221,6 +274,9 @@ function createMapBitmapRendererSync(
 				return;
 			}
 			disposed = true;
+			activeTileAbort?.abort();
+			activeTileAbort = null;
+			activeTileSignal = undefined;
 			map.setTarget(undefined);
 			map.dispose();
 		},

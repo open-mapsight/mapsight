@@ -28,6 +28,7 @@ export type VectorFeatures = Feature[] | GeoJsonFeatureCollection;
 export type XyzLayerSpec = {
 	attributions?: string | string[];
 	crossOrigin?: null | string;
+	maxZoom?: number;
 	type: "xyz";
 	url: string;
 };
@@ -49,6 +50,10 @@ export type OlLayerSpec = {
 export type LayerSpec = OlLayerSpec | VectorLayerSpec | XyzLayerSpec;
 
 export type CreateMapBitmapRendererOptions = {
+	/** Optional CSS background color painted under transparent map regions. */
+	background?: string;
+	/** Reject render() when any XYZ tile fails to load or zero XYZ tiles load. */
+	failOnTileError?: boolean;
 	height: number;
 	layers: LayerSpec[];
 	pixelRatio?: number;

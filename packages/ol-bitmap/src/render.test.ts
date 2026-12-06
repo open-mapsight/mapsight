@@ -233,6 +233,37 @@ describe("ol-bitmap", () => {
 		await expect(renderer.render()).rejects.toThrow(/disposed/);
 	});
 
+	it("rejects failed tile responses when failOnTileError is enabled", async () => {
+		const broken = createServer((_req, res) => {
+			res.writeHead(502, {"content-type": "text/plain"});
+			res.end("upstream error");
+		});
+		await new Promise<void>((resolve) => {
+			broken.listen(0, "127.0.0.1", resolve);
+		});
+		const brokenPort = (broken.address() as {port: number}).port;
+		try {
+			await expect(
+				renderPng({
+					width: 128,
+					height: 128,
+					view: {center: [10.5218, 52.264], zoom: 14},
+					failOnTileError: true,
+					layers: [
+						{
+							type: "xyz",
+							url: `http://127.0.0.1:${brokenPort}/tiles/{z}/{x}/{y}.png`,
+						},
+					],
+				}),
+			).rejects.toThrow(/tile load failed/);
+		} finally {
+			await new Promise<void>((resolve, reject) => {
+				broken.close((error) => (error ? reject(error) : resolve()));
+			});
+		}
+	});
+
 	it("rejects invalid size", async () => {
 		await expect(
 			createMapBitmapRenderer({

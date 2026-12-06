@@ -8,11 +8,20 @@ type TileCanvas = {
 	width: number;
 };
 
+export type XyzTileLoadOptions = {
+	getSignal?: () => AbortSignal | undefined;
+	onTileError?: (error: Error) => void;
+	onTileLoad?: () => void;
+};
+
 /**
  * Worker-path XYZ loader with an explicit User-Agent.
  * Does not patch global `fetch`.
  */
-export function createXyzTileLoadFunction(userAgent: string) {
+export function createXyzTileLoadFunction(
+	userAgent: string,
+	options: XyzTileLoadOptions = {},
+) {
 	return (tile: Tile, src: string) => {
 		const imageTile = tile as ImageTile;
 		const crossOrigin = imageTile.getCrossOrigin();
@@ -26,19 +35,32 @@ export function createXyzTileLoadFunction(userAgent: string) {
 			credentials = "include";
 		}
 
+		const signal = options.getSignal?.();
 		void fetch(src, {
 			mode,
 			credentials,
 			headers: {"user-agent": userAgent},
 			referrerPolicy: imageTile.getReferrerPolicy(),
+			...(signal ? {signal} : {}),
 		})
 			.then((response) => {
 				if (!response.ok) {
 					throw new Error(`HTTP ${response.status}`);
 				}
+				const contentType = (
+					response.headers.get("content-type") ?? ""
+				).toLowerCase();
+				if (contentType !== "" && !contentType.startsWith("image/")) {
+					throw new Error(`unexpected content-type ${contentType}`);
+				}
 				return response.blob();
 			})
-			.then((blob) => createImageBitmap(blob))
+			.then((blob) => {
+				if (blob.size === 0) {
+					throw new Error("empty tile response");
+				}
+				return createImageBitmap(blob);
+			})
 			.then((imageBitmap) => {
 				const canvas = imageTile.getImage() as unknown as TileCanvas;
 				canvas.width = imageBitmap.width;
@@ -56,9 +78,13 @@ export function createXyzTileLoadFunction(userAgent: string) {
 				) {
 					imageBitmap.close();
 				}
+				options.onTileLoad?.();
 				canvas.dispatchEvent(new Event("load"));
 			})
-			.catch(() => {
+			.catch((error: unknown) => {
+				options.onTileError?.(
+					error instanceof Error ? error : new Error(String(error)),
+				);
 				const canvas = imageTile.getImage() as unknown as TileCanvas;
 				canvas.dispatchEvent(new Event("error"));
 			});

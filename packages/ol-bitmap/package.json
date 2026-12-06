@@ -25,6 +25,11 @@
 			"types": "./dist/install-ol-node-env.d.ts",
 			"import": "./dist/install-ol-node-env.js",
 			"default": "./dist/install-ol-node-env.js"
+		},
+		"./worker": {
+			"types": "./dist/worker.d.ts",
+			"import": "./dist/worker.js",
+			"default": "./dist/worker.js"
 		}
 	},
 	"files": [
