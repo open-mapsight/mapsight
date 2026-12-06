@@ -271,21 +271,12 @@ export function createMapBitmapWorkerPool(
 				? {NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS}
 				: {}),
 		};
-		const child = spawn(
-			"/bin/sh",
-			[
-				"-c",
-				'ulimit -c 0 2>/dev/null; exec "$0" "$@"',
-				process.execPath,
-				...nodeArgs,
-			],
-			{
-				stdio: ["ignore", "pipe", "pipe", "ipc"],
-				serialization: "advanced",
-				env,
-				detached: false,
-			},
-		);
+		const child = spawn(process.execPath, nodeArgs, {
+			stdio: ["ignore", "pipe", "pipe", "ipc"],
+			serialization: "advanced",
+			env,
+			detached: false,
+		});
 
 		let resolveExit: () => void = () => {};
 		const handle: WorkerHandle = {
