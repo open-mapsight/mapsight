@@ -1,0 +1,328 @@
+{
+  "generator": "@mapsight/geojson-profile",
+  "files": [
+    {
+      "path": "overlays/geojson.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson"
+      ],
+      "level": "error",
+      "sha256": "4680efd2bcd7fd65827b8f0aa4403029e2a8858e4646b9f57f7972755f4b4ede",
+      "bytes": 32957
+    },
+    {
+      "path": "overlays/geojson.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson"
+      ],
+      "level": "strict",
+      "sha256": "2b76be8d248388cd314983cd923dacd0aa7d454ea85f8c06692d0075ef65e9e7",
+      "bytes": 33737
+    },
+    {
+      "path": "overlays/core.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "core"
+      ],
+      "level": "error",
+      "sha256": "d21f72073e32e349d95b60a26e9dc1dbafa2908340178fa4900415d0d09b2c2c",
+      "bytes": 35044
+    },
+    {
+      "path": "overlays/core.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "core"
+      ],
+      "level": "strict",
+      "sha256": "33f6d31628208098ff56aacce5480de7d708d3a2335b09e924575b2b492f168f",
+      "bytes": 37052
+    },
+    {
+      "path": "overlays/ui-common.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "ui-common"
+      ],
+      "level": "error",
+      "sha256": "d351f4a6221290f3fef7bbe4afd65410ccd2546bb114d02463d2ca5751fad7b1",
+      "bytes": 33850
+    },
+    {
+      "path": "overlays/ui-common.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "ui-common"
+      ],
+      "level": "strict",
+      "sha256": "06250361b2d89a6a9785035b6c66a0829d2c34847535bed9a73f790d3230f3b0",
+      "bytes": 35795
+    },
+    {
+      "path": "detect/ui-common.detect.schema.json",
+      "kind": "detect",
+      "overlays": [
+        "ui-common"
+      ],
+      "sha256": "4bfac559efece1113801559cb99940f86470f93e90e237a171df421cf3d76ba3",
+      "bytes": 1131
+    },
+    {
+      "path": "overlays/feature-list.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "feature-list"
+      ],
+      "level": "error",
+      "sha256": "4c1531084476bc6564cd63fb1635b97ba14f0c05fe1a1f0dfa46db0c20c96f45",
+      "bytes": 35541
+    },
+    {
+      "path": "overlays/feature-list.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "feature-list"
+      ],
+      "level": "strict",
+      "sha256": "1f9b030c2d5c2d822f48a0228e7333a0c310738b93581574d6b21f3388f8b11b",
+      "bytes": 38633
+    },
+    {
+      "path": "detect/feature-list.detect.schema.json",
+      "kind": "detect",
+      "overlays": [
+        "feature-list"
+      ],
+      "sha256": "00c54a52e1cce30b77012b3d18c15bacabc36e389c44f06e462ace95dd145588",
+      "bytes": 1291
+    },
+    {
+      "path": "overlays/tag-switcher.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "tag-switcher"
+      ],
+      "level": "error",
+      "sha256": "b107fae3233bd1afe306547dc8dbef9e1ae52aa82509683ba569672dd42543e6",
+      "bytes": 34306
+    },
+    {
+      "path": "overlays/tag-switcher.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "tag-switcher"
+      ],
+      "level": "strict",
+      "sha256": "1cabf1929a75d28a75bd27a030fd8285719a15f5e063bb502ed614815422410d",
+      "bytes": 35894
+    },
+    {
+      "path": "detect/tag-switcher.detect.schema.json",
+      "kind": "detect",
+      "overlays": [
+        "tag-switcher"
+      ],
+      "sha256": "a9cc16e585ed8ffbcd95977d47fcb76b95f735e9d89d757246b42c7a46ec3999",
+      "bytes": 698
+    },
+    {
+      "path": "overlays/traffic-style.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "traffic-style"
+      ],
+      "level": "error",
+      "sha256": "d9de64a44232ccafcb784a16e735679aef0cab5418f1288d1a1af8458f8611d2",
+      "bytes": 33373
+    },
+    {
+      "path": "overlays/traffic-style.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "traffic-style"
+      ],
+      "level": "strict",
+      "sha256": "fddde7f7cea5f3ea2abb67bd86f1b29b183de29643b140778c23fb061f236b1b",
+      "bytes": 36845
+    },
+    {
+      "path": "detect/traffic-style.detect.schema.json",
+      "kind": "detect",
+      "overlays": [
+        "traffic-style"
+      ],
+      "sha256": "c1874e900a63b7b0943ef4328b91108ac0c7a705e0f167d157a481c51e35d352",
+      "bytes": 721
+    },
+    {
+      "path": "overlays/app-style.example-app.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "app-style"
+      ],
+      "level": "error",
+      "sha256": "23305739ee2ceab145ddd157dd322bc588312a75d3cd4dce998f5ff4c56f69a8",
+      "bytes": 35640
+    },
+    {
+      "path": "overlays/app-style.example-app.strict.schema.json",
+      "kind": "overlay",
+      "overlays": [
+        "geojson",
+        "app-style"
+      ],
+      "level": "strict",
+      "sha256": "2793ff8b94a7aea4a5980a43ab7f7e913dc9a9d7556ed5b04996d9df02640e46",
+      "bytes": 36420
+    },
+    {
+      "path": "detect/app-style.example-app.detect.schema.json",
+      "kind": "detect",
+      "overlays": [
+        "app-style"
+      ],
+      "sha256": "022b7473a2a4a49a19114f740e4643888384478e0474b8f279dd2b3b23e22a35",
+      "bytes": 1162
+    },
+    {
+      "path": "profiles/mapsight-core.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core"
+      ],
+      "level": "error",
+      "sha256": "9fd719884cde6cd71686debca5e282042d32192cda1d4febff0b335af41c74b4",
+      "bytes": 35044
+    },
+    {
+      "path": "profiles/mapsight-core.strict.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core"
+      ],
+      "level": "strict",
+      "sha256": "5e6397a24178607fe935c8a051e3a3408965bad7c38a0d4e9d80ef5f9d502b20",
+      "bytes": 37052
+    },
+    {
+      "path": "profiles/mapsight-ui-feature-list.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "ui-common",
+        "feature-list"
+      ],
+      "level": "error",
+      "sha256": "3407ad5289d1a8b39b3a5fa353fc18ba6a8b9a37ec2a3f41102a1b906fc8defc",
+      "bytes": 38511
+    },
+    {
+      "path": "profiles/mapsight-ui-feature-list.strict.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "ui-common",
+        "feature-list"
+      ],
+      "level": "strict",
+      "sha256": "10bcfdf353b03a1d98fe29f10a4e525915fe03ae2732068dbe46a37026899b74",
+      "bytes": 43940
+    },
+    {
+      "path": "profiles/mapsight-ui-tags.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "tag-switcher"
+      ],
+      "level": "error",
+      "sha256": "b6758bf1370727856c202d1f0f5c924ed4783c5fcc9e83d2543b4cca33a65299",
+      "bytes": 36386
+    },
+    {
+      "path": "profiles/mapsight-ui-tags.strict.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "tag-switcher"
+      ],
+      "level": "strict",
+      "sha256": "d23bd02beb1546c899e2de820aa170b70723102ce8e62036bee7bf30a64d7c44",
+      "bytes": 39146
+    },
+    {
+      "path": "profiles/mapsight-traffic-style.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "traffic-style"
+      ],
+      "level": "error",
+      "sha256": "81c726e92c6b0e30a787b3901c997500d8f9ac34d4081bb5fa216dcf4e45396c",
+      "bytes": 35452
+    },
+    {
+      "path": "profiles/mapsight-traffic-style.strict.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "traffic-style"
+      ],
+      "level": "strict",
+      "sha256": "a93e3aae79eff49207decf0e5d5f0522283d3297e941ff9b05bb7fe9c647725b",
+      "bytes": 40096
+    },
+    {
+      "path": "profiles/mapsight-full.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "ui-common",
+        "feature-list",
+        "tag-switcher",
+        "traffic-style"
+      ],
+      "level": "error",
+      "sha256": "ea25ae2c7160c2575bdebe5cb918385e43e182f16ccd744b459501730d778e41",
+      "bytes": 40222
+    },
+    {
+      "path": "profiles/mapsight-full.strict.schema.json",
+      "kind": "profile",
+      "overlays": [
+        "geojson",
+        "core",
+        "ui-common",
+        "feature-list",
+        "tag-switcher",
+        "traffic-style"
+      ],
+      "level": "strict",
+      "sha256": "40b3185e02706cce37ebdce0fa6fb1a9672c3521e56f2c2db0b3308159c92db2",
+      "bytes": 49039
+    }
+  ]
+}

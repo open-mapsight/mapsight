@@ -1,0 +1,1190 @@
+{
+	"seed": "valid/seed.geojson",
+	"fixtures": [
+		{
+			"id": "geojson.collection.type",
+			"rule": "geojson.collection.type",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "root type in the wrong case",
+			"file": "invalid/geojson.collection.type.geojson",
+			"at": null,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.collection.type#array-root",
+			"rule": "geojson.collection.type",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "a bare JSON array instead of a FeatureCollection",
+			"file": "invalid/geojson.collection.type--array-root.geojson",
+			"at": null,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.collection.features",
+			"rule": "geojson.collection.features",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "features is an object",
+			"file": "invalid/geojson.collection.features.geojson",
+			"at": null,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.bbox",
+			"rule": "geojson.bbox",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "bbox with 5 numbers",
+			"file": "invalid/geojson.bbox.geojson",
+			"at": null,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.bbox#short",
+			"rule": "geojson.bbox",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "feature bbox with 3 numbers",
+			"file": "invalid/geojson.bbox--short.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.feature.type",
+			"rule": "geojson.feature.type",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "feature type in the wrong case",
+			"file": "invalid/geojson.feature.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.feature.geometry",
+			"rule": "geojson.feature.geometry",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "geometry member missing",
+			"file": "invalid/geojson.feature.geometry.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.feature.geometry#wkt",
+			"rule": "geojson.feature.geometry",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "geometry as a WKT string",
+			"file": "invalid/geojson.feature.geometry--wkt.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.feature.properties",
+			"rule": "geojson.feature.properties",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "properties member missing",
+			"file": "invalid/geojson.feature.properties.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.feature.properties#array",
+			"rule": "geojson.feature.properties",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "properties is an array",
+			"file": "invalid/geojson.feature.properties--array.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.feature.id",
+			"rule": "geojson.feature.id",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "boolean ids",
+			"file": "invalid/geojson.feature.id.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.geometry.type",
+			"rule": "geojson.geometry.type",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "unknown geometry type",
+			"file": "invalid/geojson.geometry.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.geometry.type#member",
+			"rule": "geojson.geometry.type",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "unknown type inside a GeometryCollection",
+			"file": "invalid/geojson.geometry.type--member.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": ["core.geometry.no-collection"]
+		},
+		{
+			"id": "geojson.geometry.coordinates",
+			"rule": "geojson.geometry.coordinates",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "Point without coordinates",
+			"file": "invalid/geojson.geometry.coordinates.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.geometry.coordinates#string",
+			"rule": "geojson.geometry.coordinates",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "LineString coordinates as a string",
+			"file": "invalid/geojson.geometry.coordinates--string.geojson",
+			"at": 1,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.geometrycollection.geometries",
+			"rule": "geojson.geometrycollection.geometries",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "GeometryCollection.geometries is a string",
+			"file": "invalid/geojson.geometrycollection.geometries.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": ["core.geometry.no-collection"]
+		},
+		{
+			"id": "geojson.position",
+			"rule": "geojson.position",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "position with one number",
+			"file": "invalid/geojson.position.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.position#string",
+			"rule": "geojson.position",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "longitude as a string",
+			"file": "invalid/geojson.position--string.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.position.range",
+			"rule": "geojson.position.range",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "projected UTM coordinates",
+			"file": "invalid/geojson.position.range.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.position.range#swapped",
+			"rule": "geojson.position.range",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "lat/lon swapped (latitude 139.69)",
+			"file": "invalid/geojson.position.range--swapped.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.position.dimensions",
+			"rule": "geojson.position.dimensions",
+			"overlay": "geojson",
+			"severity": "warning",
+			"what": "position with four numbers",
+			"file": "invalid/geojson.position.dimensions.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.linestring.min-positions",
+			"rule": "geojson.linestring.min-positions",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "LineString with one position",
+			"file": "invalid/geojson.linestring.min-positions.geojson",
+			"at": 1,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.ring.min-positions",
+			"rule": "geojson.ring.min-positions",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "closed ring with three positions",
+			"file": "invalid/geojson.ring.min-positions.geojson",
+			"at": 2,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.ring.closed",
+			"rule": "geojson.ring.closed",
+			"overlay": "geojson",
+			"severity": "error",
+			"what": "exterior ring not closed",
+			"file": "invalid/geojson.ring.closed.geojson",
+			"at": 2,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.ring.winding",
+			"rule": "geojson.ring.winding",
+			"overlay": "geojson",
+			"severity": "warning",
+			"what": "clockwise exterior ring",
+			"file": "invalid/geojson.ring.winding.geojson",
+			"at": 2,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "geojson.ring.winding#hole",
+			"rule": "geojson.ring.winding",
+			"overlay": "geojson",
+			"severity": "warning",
+			"what": "counter-clockwise hole",
+			"file": "invalid/geojson.ring.winding--hole.geojson",
+			"at": 2,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.feature-id.present",
+			"rule": "core.feature-id.present",
+			"overlay": "core",
+			"severity": "error",
+			"what": "feature.id missing",
+			"file": "invalid/core.feature-id.present.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.properties-id.present",
+			"rule": "core.properties-id.present",
+			"overlay": "core",
+			"severity": "error",
+			"what": "properties.id missing",
+			"file": "invalid/core.properties-id.present.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.properties-id.present#null-properties",
+			"rule": "core.properties-id.present",
+			"overlay": "core",
+			"severity": "error",
+			"what": "properties: null",
+			"file": "invalid/core.properties-id.present--null-properties.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.id.string",
+			"rule": "core.id.string",
+			"overlay": "core",
+			"severity": "error",
+			"what": "numeric ids",
+			"file": "invalid/core.id.string.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.id.non-empty",
+			"rule": "core.id.non-empty",
+			"overlay": "core",
+			"severity": "error",
+			"what": "blank ids",
+			"file": "invalid/core.id.non-empty.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.id.match",
+			"rule": "core.id.match",
+			"overlay": "core",
+			"severity": "error",
+			"what": "properties.id differs",
+			"file": "invalid/core.id.match.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.id.match#hash-suffix",
+			"rule": "core.id.match",
+			"overlay": "core",
+			"severity": "error",
+			"what": "hash-suffixed feature.id vs record id",
+			"file": "invalid/core.id.match--hash-suffix.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.feature-id.unique",
+			"rule": "core.feature-id.unique",
+			"overlay": "core",
+			"severity": "error",
+			"what": "two features share an id",
+			"file": "invalid/core.feature-id.unique.geojson",
+			"at": 1,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.geometry.present",
+			"rule": "core.geometry.present",
+			"overlay": "core",
+			"severity": "warning",
+			"what": "geometry: null",
+			"file": "invalid/core.geometry.present.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.geometry.no-collection",
+			"rule": "core.geometry.no-collection",
+			"overlay": "core",
+			"severity": "warning",
+			"what": "GeometryCollection with one point",
+			"file": "invalid/core.geometry.no-collection.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.crs.absent",
+			"rule": "core.crs.absent",
+			"overlay": "core",
+			"severity": "warning",
+			"what": "legacy crs member",
+			"file": "invalid/core.crs.absent.geojson",
+			"at": null,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.collection.foreign-members",
+			"rule": "core.collection.foreign-members",
+			"overlay": "core",
+			"severity": "warning",
+			"what": "name on the collection",
+			"file": "invalid/core.collection.foreign-members.geojson",
+			"at": null,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "core.feature.foreign-members",
+			"rule": "core.feature.foreign-members",
+			"overlay": "core",
+			"severity": "warning",
+			"what": "title as a top-level feature member",
+			"file": "invalid/core.feature.foreign-members.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.name.type",
+			"rule": "ui.name.type",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "numeric name",
+			"file": "invalid/ui.name.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.name.present",
+			"rule": "ui.name.present",
+			"overlay": "ui-common",
+			"severity": "warning",
+			"what": "name missing",
+			"file": "invalid/ui.name.present.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.name.present#blank",
+			"rule": "ui.name.present",
+			"overlay": "ui-common",
+			"severity": "warning",
+			"what": "blank name",
+			"file": "invalid/ui.name.present--blank.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.title.type",
+			"rule": "ui.title.type",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "title as an array",
+			"file": "invalid/ui.title.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.description.type",
+			"rule": "ui.description.type",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "localised description object",
+			"file": "invalid/ui.description.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.tooltip.type",
+			"rule": "ui.tooltip.type",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "numeric tooltip",
+			"file": "invalid/ui.tooltip.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.permanentLink.url",
+			"rule": "ui.permanentLink.url",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "javascript: link",
+			"file": "invalid/ui.permanentLink.url.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.permanentLink.url#protocol-relative",
+			"rule": "ui.permanentLink.url",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "protocol-relative link",
+			"file": "invalid/ui.permanentLink.url--protocol-relative.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.permanentLink.url#trailing-newline",
+			"rule": "ui.permanentLink.url",
+			"overlay": "ui-common",
+			"severity": "error",
+			"what": "trailing newline (ECMA-262 `$` semantics)",
+			"file": "invalid/ui.permanentLink.url--trailing-newline.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.html.trusted",
+			"rule": "ui.html.trusted",
+			"overlay": "ui-common",
+			"severity": "warning",
+			"what": "markup in description",
+			"file": "invalid/ui.html.trusted.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "ui.html.trusted#tooltip",
+			"rule": "ui.html.trusted",
+			"overlay": "ui-common",
+			"severity": "warning",
+			"what": "comment markup in tooltip",
+			"file": "invalid/ui.html.trusted--tooltip.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.group.type",
+			"rule": "feature-list.group.type",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "numeric group",
+			"file": "invalid/feature-list.group.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.listName.type",
+			"rule": "feature-list.listName.type",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "boolean listName",
+			"file": "invalid/feature-list.listName.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.listInformation.type",
+			"rule": "feature-list.listInformation.type",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "numeric listInformation",
+			"file": "invalid/feature-list.listInformation.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.html.trusted",
+			"rule": "feature-list.html.trusted",
+			"overlay": "feature-list",
+			"severity": "warning",
+			"what": "markup in listInformation",
+			"file": "invalid/feature-list.html.trusted.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.detailsUrl.url",
+			"rule": "feature-list.detailsUrl.url",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "ftp details URL",
+			"file": "invalid/feature-list.detailsUrl.url.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.detailsUrl.https",
+			"rule": "feature-list.detailsUrl.https",
+			"overlay": "feature-list",
+			"severity": "warning",
+			"what": "plain http details URL",
+			"file": "invalid/feature-list.detailsUrl.https.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.isIncompleteSuggest.type",
+			"rule": "feature-list.isIncompleteSuggest.type",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "string flag",
+			"file": "invalid/feature-list.isIncompleteSuggest.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.isIncompleteSuggest.name",
+			"rule": "feature-list.isIncompleteSuggest.name",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "incomplete suggestion without name",
+			"file": "invalid/feature-list.isIncompleteSuggest.name.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": ["ui.name.present"]
+		},
+		{
+			"id": "feature-list.overrideListHtml.type",
+			"rule": "feature-list.overrideListHtml.type",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "numeric overrideListHtml",
+			"file": "invalid/feature-list.overrideListHtml.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": ["feature-list.overrideListHtml.deprecated"],
+			"composedAlso": ["feature-list.overrideListHtml.deprecated"]
+		},
+		{
+			"id": "feature-list.overrideListHtml.deprecated",
+			"rule": "feature-list.overrideListHtml.deprecated",
+			"overlay": "feature-list",
+			"severity": "warning",
+			"what": "legacy row HTML",
+			"file": "invalid/feature-list.overrideListHtml.deprecated.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "feature-list.label",
+			"rule": "feature-list.label",
+			"overlay": "feature-list",
+			"severity": "warning",
+			"what": "neither listName nor name",
+			"file": "invalid/feature-list.label.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": ["ui.name.present"]
+		},
+		{
+			"id": "feature-list.icon.present",
+			"rule": "feature-list.icon.present",
+			"overlay": "feature-list",
+			"severity": "error",
+			"what": "list icons on, icon missing",
+			"file": "invalid/feature-list.icon.present.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": true,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": ["traffic-style.coverage"]
+		},
+		{
+			"id": "tag-switcher.tagGroups.type",
+			"rule": "tag-switcher.tagGroups.type",
+			"overlay": "tag-switcher",
+			"severity": "error",
+			"what": "tagGroups as an array",
+			"file": "invalid/tag-switcher.tagGroups.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "tag-switcher.group.shape",
+			"rule": "tag-switcher.group.shape",
+			"overlay": "tag-switcher",
+			"severity": "error",
+			"what": "null group",
+			"file": "invalid/tag-switcher.group.shape.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "tag-switcher.group.shape#no-tags",
+			"rule": "tag-switcher.group.shape",
+			"overlay": "tag-switcher",
+			"severity": "error",
+			"what": "group without tags",
+			"file": "invalid/tag-switcher.group.shape--no-tags.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "tag-switcher.tags.string",
+			"rule": "tag-switcher.tags.string",
+			"overlay": "tag-switcher",
+			"severity": "error",
+			"what": "numeric tag",
+			"file": "invalid/tag-switcher.tags.string.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "tag-switcher.andJunction.type",
+			"rule": "tag-switcher.andJunction.type",
+			"overlay": "tag-switcher",
+			"severity": "error",
+			"what": "andJunction as the string \"true\"",
+			"file": "invalid/tag-switcher.andJunction.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "tag-switcher.coverage",
+			"rule": "tag-switcher.coverage",
+			"overlay": "tag-switcher",
+			"severity": "warning",
+			"what": "one feature without tagGroups",
+			"file": "invalid/tag-switcher.coverage.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "tag-switcher.coverage#null",
+			"rule": "tag-switcher.coverage",
+			"overlay": "tag-switcher",
+			"severity": "warning",
+			"what": "tagGroups: null",
+			"file": "invalid/tag-switcher.coverage--null.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "traffic-style.icon.type",
+			"rule": "traffic-style.icon.type",
+			"overlay": "traffic-style",
+			"severity": "error",
+			"what": "numeric icon id",
+			"file": "invalid/traffic-style.icon.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "traffic-style.icon.grammar",
+			"rule": "traffic-style.icon.grammar",
+			"overlay": "traffic-style",
+			"severity": "error",
+			"what": "named colour instead of #rgb",
+			"file": "invalid/traffic-style.icon.grammar.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "traffic-style.icon.grammar#segments",
+			"rule": "traffic-style.icon.grammar",
+			"overlay": "traffic-style",
+			"severity": "error",
+			"what": "five segments",
+			"file": "invalid/traffic-style.icon.grammar--segments.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "traffic-style.icon.known",
+			"rule": "traffic-style.icon.known",
+			"overlay": "traffic-style",
+			"severity": "warning",
+			"what": "alias \"poi\" (not resolved at runtime)",
+			"file": "invalid/traffic-style.icon.known.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "traffic-style.coverage",
+			"rule": "traffic-style.coverage",
+			"overlay": "traffic-style",
+			"severity": "warning",
+			"what": "one feature without an icon",
+			"file": "invalid/traffic-style.coverage.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "traffic-style.state.reserved",
+			"rule": "traffic-style.state.reserved",
+			"overlay": "traffic-style",
+			"severity": "warning",
+			"what": "state set by the producer",
+			"file": "invalid/traffic-style.state.reserved.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": null
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "app-style.property.type",
+			"rule": "app-style.property.type",
+			"overlay": "app-style",
+			"severity": "error",
+			"what": "boolean flag as a string",
+			"file": "invalid/app-style.property.type.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": "example-app"
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "app-style.property.type#pattern",
+			"rule": "app-style.property.type",
+			"overlay": "app-style",
+			"severity": "error",
+			"what": "category without sort prefix",
+			"file": "invalid/app-style.property.type--pattern.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": "example-app"
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "app-style.property.type#enum",
+			"rule": "app-style.property.type",
+			"overlay": "app-style",
+			"severity": "error",
+			"what": "status outside declared enum",
+			"file": "invalid/app-style.property.type--enum.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": "example-app"
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		},
+		{
+			"id": "app-style.property.required",
+			"rule": "app-style.property.required",
+			"overlay": "app-style",
+			"severity": "error",
+			"what": "required flag missing",
+			"file": "invalid/app-style.property.required.geojson",
+			"at": 0,
+			"options": {
+				"listIcons": false,
+				"app": "example-app"
+			},
+			"strictAlso": [],
+			"composedAlso": []
+		}
+	]
+}

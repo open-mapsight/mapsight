@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-mapsight.org/schemas/geojson-profile/detect/feature-list.detect.schema.json",
+  "title": "Applicability probe: Feature list / search / details",
+  "type": "object",
+  "required": [
+    "features"
+  ],
+  "properties": {
+    "features": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "required": [
+          "properties"
+        ],
+        "properties": {
+          "properties": {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": [
+                  "group"
+                ]
+              },
+              {
+                "required": [
+                  "listName"
+                ]
+              },
+              {
+                "required": [
+                  "listInformation"
+                ]
+              },
+              {
+                "required": [
+                  "detailsUrl"
+                ]
+              },
+              {
+                "required": [
+                  "overrideListHtml"
+                ]
+              },
+              {
+                "required": [
+                  "isIncompleteSuggest"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
