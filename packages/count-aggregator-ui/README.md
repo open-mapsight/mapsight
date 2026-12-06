@@ -139,9 +139,49 @@ Main exports include `CountAggregatorShell`, `CountAggregatorWizard`, `TimeSerie
 The `/headless` entry also exports `CountAggregatorProvider`, `createStationTypeAppsConfig`, and chart data helpers
 (`prepareChartValues`, `mapTimeSeriesToChartPoints`) for custom UIs that do not use the styled wizard.
 
-**Runnable example:** showcase
-[`/count-aggregator/headless`](https://github.com/open-mapsight/mapsight/blob/main/apps/showcase/src/count-aggregator/count-aggregator-headless-page.tsx)
-(mock API via `pnpm --filter @mapsight/showcase dev`).
+**Runnable example:** headless demo
+[`/count-aggregator/headless`](https://github.com/open-mapsight/mapsight/blob/main/apps/demos/src/count-aggregator/count-aggregator-headless-page.tsx)
+(mock API via `pnpm --filter @mapsight/demos dev`).
+
+## Comparison charts
+
+Full station labels remain the tooltip default. A host application can opt into a compact tooltip
+for charts with more than one series by setting `comparisonTooltip` on its app config:
+
+```ts
+config.apps.bicycleSensorTotal = {
+	...config.apps.bicycleSensorTotal,
+	comparisonTooltip: "compact", // default: "full"
+};
+```
+
+Compact tooltips show a colour swatch, a short station identifier, the metric (such as minimum,
+maximum or average), and the bucket value. They use the station's existing `originId` when it is
+unique within the comparison and at most 20 characters; otherwise they use `#` plus the numeric
+station ID. Identifiers beginning with `#` also use the numeric fallback to avoid collisions.
+The full series label remains available as a title. Width and height are bounded on small screens;
+long comparisons scroll within the tooltip. Single-series charts keep full labels in either mode.
+This setting applies to the wizard, overview charts and direct `TimeSeriesChart` use.
+
+Intraday axis ticks include dates when the selected range crosses a calendar-day boundary, and the
+year when it crosses a year boundary. Single-day charts retain time-only ticks.
+
+Line and area charts break at missing resolution buckets. Missing stations or metrics remain null,
+are omitted from tooltips, and never become zero measurements or contribute to bucket statistics.
+Gap rows exist only in the merged chart data; source measurements and exports remain unchanged.
+Daily, weekly, monthly and yearly steps follow calendar dates, so DST changes never add gap rows.
+API datetimes are parsed into UTC fields and step in UTC; `Date` values built from local fields
+step in local time.
+Gap expansion is limited to 5,000 rows plus one break marker for each remaining gap, so long outages
+stay bounded while lines still break. Raw values have no fixed step, so the wizard keeps connecting
+them; pass `breakAtGaps={false}` to `TimeSeriesChart` for other irregular series.
+
+Station selections, result labels and full chart tooltips disambiguate duplicate display names
+using an existing section description, type name, origin ID, or numeric ID, in that order. Unique
+names keep their existing formatting. When the section description disambiguates, selections and
+result labels show it as their usual description text, including selected values that otherwise
+hide descriptions. Custom selectors can use the exported `buildStationLabels`
+helper with the complete station collection to get the same labels.
 
 ## CMS app-shell embed
 
@@ -168,12 +208,12 @@ Mark the paste-ready region in your HTML entry with `<!-- mapsight:snippet:start
 
 ## Run the demo locally
 
-The [Mapsight showcase](https://github.com/open-mapsight/mapsight/tree/main/apps/showcase) app includes a stepped `bicycleSensorTotal` wizard backed by a **mock API** — no live tenant or `.env` secrets.
+The [developer demos](https://github.com/open-mapsight/mapsight/tree/main/apps/demos) app includes a stepped `bicycleSensorTotal` wizard backed by a **mock API** — no live tenant or `.env` secrets.
 
 ```bash
 # from repo root
 pnpm install
-pnpm --filter @mapsight/showcase dev
+pnpm --filter @mapsight/demos dev
 ```
 
 Open [http://localhost:5173/count-aggregator](http://localhost:5173/count-aggregator) for the styled wizard, or
@@ -181,13 +221,13 @@ Open [http://localhost:5173/count-aggregator](http://localhost:5173/count-aggreg
 custom UI using only the `/headless` entry (default Vite port).
 
 The dev server serves JSON and CSV from `/mock/msp/public/count-aggregator`, reusing fixtures from
-`@mapsight/count-aggregator-api`. Implementation: `apps/showcase/count-aggregator-mock/` and
-`apps/showcase/src/count-aggregator/`.
+`@mapsight/count-aggregator-api`. Implementation: `apps/demos/count-aggregator-mock/` and
+`apps/demos/src/count-aggregator/`.
 
 For package development with live rebuilds:
 
 ```bash
-pnpm --filter @mapsight/showcase dev:linked
+pnpm --filter @mapsight/demos dev:linked
 ```
 
 ## Smart-city metrics
@@ -200,10 +240,10 @@ feature-detail panels via placeholder markup. These use the same API base URL pa
 
 ```bash
 pnpm --filter @mapsight/count-aggregator-ui test
-pnpm --filter @mapsight/showcase test:e2e
+pnpm --filter @mapsight/demos test:e2e
 ```
 
-Current unit coverage focuses on feature-details metrics helpers, date utilities, API mappers, chart data preparation, and metric widget config. The showcase e2e opens the mock count-aggregator demo, selects a station in the stepped wizard, advances to the result step, and asserts the chart/CSV path.
+Current unit coverage focuses on feature-details metrics helpers, date utilities, API mappers, chart data preparation, and metric widget config. The demos e2e suite opens the mock count-aggregator demo, selects a station in the stepped wizard, advances to the result step, and asserts the chart/CSV path.
 
 ## Configuration
 
@@ -247,6 +287,9 @@ the matching feature is enabled, for example `features.events` with `endpoints.e
 Set `locale: "de"` or `locale: "en"` on `CountAggregatorConfig` to choose built-in UI labels. Omit `locale` to derive it
 from `document.documentElement.lang` with German fallback. Use `translations` for individual label overrides while the
 project keeps the long-term i18n library decision open.
+
+Set `sectionHeadingAs` on `CountAggregatorConfig` to match wizard and chart section headings to the host page outline,
+for example `"h2"` below a page's `h1`. The default remains `"h4"`.
 
 ## Related packages
 

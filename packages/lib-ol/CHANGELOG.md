@@ -1,5 +1,41 @@
 # @mapsight/lib-ol
 
+## 4.4.0
+
+### Minor Changes
+
+- 3fbb08f: Support `minOpacity` on fill and stroke declarations as a lower bound for the effective paint alpha, and `widthOffset` on strokes to widen the resolved width.
+
+## 4.3.4
+
+### Patch Changes
+
+- a648019: Add the compact `fa-restroom+fa-wheelchair` composite to the existing optional Font Awesome pictogram pack, reusing its restroom and wheelchair glyphs. Support horizontal compositions with one shared frame and full-sized glyphs across all variants. Carry independent bitmap dimensions through runtime styles, OpenLayers and proportional UI/list rendering; preserve existing square icons and compact text labels. Include the runtime dimension helper in compiler imports and IDE metadata.
+
+    Convert computed circle radii to numbers before constructing OpenLayers selection halos. Declare traffic-style’s direct lib-js dependency used by its precompiled style.
+
+## 4.3.3
+
+### Patch Changes
+
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+
+## 4.3.2
+
+### Patch Changes
+
+- 2f975c0: Keep library builds cached after test-only edits and reuse incremental Core/UI typechecks during local development.
+- Updated dependencies [`2f975c0`]:
+    - `@mapsight/lib-js@3.0.10 → 3.0.11` (patch)
+
+## 4.3.1
+
+### Patch Changes
+
+- 7a399a1: Bump dependencies from Dependabot ([#397](https://github.com/open-mapsight/mapsight/pull/397)):
+
+    - `tsc-alias` `^1.9.7` → `^1.9.8` (patch)
+
 ## 4.3.0
 
 ### Minor Changes

@@ -557,6 +557,15 @@
 			"groups": ["smart-city"],
 			"render": "composable"
 		},
+		"fa-crow": {
+			"label": {
+				"de": "Rabe",
+				"en": "Crow"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
+			"render": "composable"
+		},
 		"fa-dog": {
 			"label": {
 				"de": "Hund",
@@ -582,6 +591,15 @@
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-services"],
+			"render": "composable"
+		},
+		"fa-frog": {
+			"label": {
+				"de": "Frosch",
+				"en": "Frog"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
 			"render": "composable"
 		},
 		"fa-flag-checkered": {
@@ -627,6 +645,15 @@
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-services"],
+			"render": "composable"
+		},
+		"fa-helicopter": {
+			"label": {
+				"de": "Hubschrauber",
+				"en": "Helicopter"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-transport"],
 			"render": "composable"
 		},
 		"fa-hippo": {
@@ -714,6 +741,15 @@
 			"groups": ["poi", "poi-services"],
 			"render": "composable"
 		},
+		"fa-person-skating": {
+			"label": {
+				"de": "Person Skating",
+				"en": "Person Skating"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
+			"render": "composable"
+		},
 		"fa-person-walking": {
 			"label": {
 				"de": "Fußgänger",
@@ -745,6 +781,15 @@
 			"label": {
 				"de": "Toilette",
 				"en": "Restroom"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-services"],
+			"render": "composable"
+		},
+		"fa-restroom+fa-wheelchair": {
+			"label": {
+				"de": "Barrierefreie Toilette",
+				"en": "Accessible restroom"
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-services"],

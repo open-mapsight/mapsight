@@ -1,5 +1,67 @@
 # mapsight-vite-spa-starter
 
+## 0.1.11
+
+### Patch Changes
+
+- ac8c29c: Bump dependencies from Dependabot ([#496](https://github.com/open-mapsight/mapsight/pull/496)):
+
+    - `react-router-dom` `^7.18.5` → `^7.18.7` (patch)
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `@types/node` `^24.19.2` → `^24.19.4` (patch)
+    - `@types/react` `^19.3.0` → `^19.3.3` (patch)
+
+- Updated dependencies [`d60a54b`, `fa97ce4`, `01ebb3a`, `d6368b3`, `6b103f6`, `275d18e`, `7afdb15`, `4826cb8`, `62cfd95`]:
+    - `@mapsight/ui@7.13.0 → 7.14.0` (minor)
+
+## 0.1.10
+
+### Patch Changes
+
+- 37abb0e: Bump dependencies from Dependabot ([#464](https://github.com/open-mapsight/mapsight/pull/464)):
+
+    - `rimraf` `^6.1.3` → `^6.1.4` (patch)
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `sass` `^1.107.1` → `^1.108.2` (minor)
+
+- 3741cca: Bump dependencies from Dependabot ([#487](https://github.com/open-mapsight/mapsight/pull/487)):
+
+    - `vite` `^8.3.5` → `^8.3.8` (patch)
+
+- Updated dependencies [`37abb0e`, `898baf5`, `3fbb08f`, `0e943b2`, `5aeedad`, `e97c0f7`, `457a760`, `02cbd9f`]:
+    - `@mapsight/traffic-style@5.7.0 → 5.8.0` (minor)
+    - `@mapsight/ui@7.12.1 → 7.13.0` (minor)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 0.1.9
+
+### Patch Changes
+
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`6f5e113`, `374a3e4`, `b4d67eb`]:
+    - `@mapsight/ui@7.10.0 → 7.10.1` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
+## 0.1.8
+
+### Patch Changes
+
+- 133cf96: Bump dependencies from Dependabot ([#396](https://github.com/open-mapsight/mapsight/pull/396)):
+
+    - `react` `^19.3.0` → `^19.3.1` (patch)
+    - `react-dom` `^19.3.0` → `^19.3.1` (patch)
+    - `sass` `^1.105.0` → `1.105.1` (patch)
+
+- Updated dependencies [`4e0a815`, `133cf96`, `7a399a1`, `f96b0e4`, `c823f15`, `926e08f`, `017e11c`, `8ce5ee0`]:
+    - `@mapsight/ui@7.8.0 → 7.9.0` (minor)
+    - `@mapsight/lib-ol@4.3.0 → 4.3.1` (patch)
+    - `@mapsight/traffic-style@5.5.3 → 5.5.4` (patch)
+
 ## 0.1.7
 
 ### Patch Changes

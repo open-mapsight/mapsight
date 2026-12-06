@@ -24,6 +24,7 @@ import type {MapsightUiPlacesData} from "./components/feature-list-sorting/featu
 import type {View} from "./config/constants/app";
 import type {TAG_FILTER, TIME_FILTER} from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
+import type {HeadingOptions} from "./headings";
 import type {MapsightUiComponents} from "./helpers/components";
 import type {FETCH_JSON_STATUS, FETCH_TEXT_STATUS} from "./store/actions";
 import type {RootStateSlice} from "./store/selectors";
@@ -58,6 +59,12 @@ export type MapsightUiContext = {
 	initialState?: DeepPartial<{app: UiState}>;
 	/** indicates if the instance has been re-hydrated (available after init) */
 	isStateReHydrated?: boolean;
+	/**
+	 * Set by a plugin in `afterInit` when the page address fixes the initial map
+	 * view. Plugins that would otherwise recentre the map at startup leave the
+	 * view alone then.
+	 */
+	initialViewFromAddress?: boolean;
 	/** map of controllers (available after init) */
 	controllers?: Record<string, BaseController>;
 	/** redux store enhancer (available after create) */
@@ -121,6 +128,7 @@ export type InternalMapsightUiRendererProps = {
 	components: MapsightUiComponents;
 	appChannelListeners: AppChannelListenerDefinition[];
 	future?: FutureFlags;
+	headings?: HeadingOptions;
 };
 
 export type ExternalMapsightUiRendererProps = {
@@ -225,6 +233,13 @@ export type FullUiState = {
 	}>;
 
 	searchInMap: boolean;
+	/** Set false for SSR-safe search embedding inside a host form. Defaults to true. */
+	searchRenderForm?: boolean;
+	/**
+	 * Opt in to skip links ("Skip to the map / list / search") at the start of
+	 * the instance, shown on keyboard focus. Default false; planned default in v8.
+	 */
+	skipLinks?: boolean;
 	searchQuery: string;
 	searchResult: FeatureSourceState & {
 		status: "error" | "loading" | "success" | null;
@@ -249,8 +264,21 @@ export type FullUiState = {
 	lastListScrollPosition: number;
 
 	featureSelectionInfo: {
+		/** Opt in to trapping Tab focus in the non-modal details region. Default false. */
+		trapFocus?: boolean;
 		stuckHeaderHeight: number;
 		stickyHeader: boolean;
+		/**
+		 * Details presentation in the map-only view: `"panel"` (default) docks
+		 * a fixed-height panel below the map, `"bottomSheet"` shows a
+		 * resizable bottom sheet (`components/feature-selection-sheet`).
+		 */
+		mapOnlyPresentation?: "panel" | "bottomSheet";
+		/**
+		 * Bottom sheet heights as fractions (0–1] of the viewport height,
+		 * smallest first. The sheet opens at the smallest. Default `[0.5, 0.8]`.
+		 */
+		bottomSheetSnaps?: number[];
 	};
 	pageTitle: {
 		show: boolean;
@@ -273,12 +301,19 @@ export type FullUiState = {
 		itemsPerPage: number;
 		stickyHeader: boolean;
 		highlightOnMouse: boolean;
+		/**
+		 * Show each item's distance to the user's geolocation once it is known.
+		 * Never requests the position. Default false. An explicit
+		 * `itemDistanceLabelAs` prop on `FeatureList` takes precedence.
+		 */
+		distanceLabel?: boolean;
 		sortControl: boolean;
 		layerSwitcherControl: boolean;
 		tagSwitcherControl: boolean;
 		detailsInList: boolean;
 		integratedList: boolean;
 		renderAs: string;
+		/** Falsy disables grouping; "auto" uses contextual headings (h3 without the flag). */
 		renderGroupAs: string;
 	};
 	viewToggle: {
@@ -368,6 +403,21 @@ export type FutureFlags = {
 	 * visible label + input (7.x host CSS). This will be the only behavior in v8.
 	 */
 	v8_listSearchButton?: boolean;
+	/**
+	 * Render `metaData.attribution` as plain text instead of HTML. Default `false`
+	 * keeps HTML. Use `metaData.dangerouslySetAttributionHtml` for markup, which
+	 * is always rendered as HTML. This will be the only behavior in v8.
+	 */
+	v8_attributionText?: boolean;
+	/** Derive native heading ranks from headings.baseLevel (default 2). Default false in 7.x. */
+	v8_automaticHeadings?: boolean;
+	/**
+	 * `unset(path)` deletes the key of its parent object from the Redux state
+	 * instead of leaving it there with an `undefined` value (core future flag
+	 * `v15_unsetRemovesKey`). Array elements and plain `set(path, undefined)`
+	 * are unchanged. Default `false`. This will be the only behavior in v8.
+	 */
+	v8_unsetRemovesKey?: boolean;
 };
 
 export type CreateOptions = {
@@ -378,6 +428,8 @@ export type CreateOptions = {
 	 * Opt into next-major behavior. See Decision 012.
 	 */
 	future?: FutureFlags;
+	/** Page-outline placement and exceptions. Read when future.v8_automaticHeadings is true. */
+	headings?: HeadingOptions;
 
 	// store
 	storeEnhancer?: StoreEnhancer;

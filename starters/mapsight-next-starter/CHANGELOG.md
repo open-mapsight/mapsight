@@ -1,5 +1,83 @@
 # mapsight-next-starter
 
+## 0.1.11
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `@types/node` `^24.19.2` → `^24.19.4` (patch)
+    - `@types/react` `^19.3.0` → `^19.3.3` (patch)
+    - `postcss` `^8.5.32` → `^8.5.33` (patch)
+
+- Updated dependencies [`d60a54b`, `fa97ce4`, `01ebb3a`, `d6368b3`, `6b103f6`, `275d18e`, `7afdb15`, `4826cb8`, `62cfd95`]:
+    - `@mapsight/ui@7.13.0 → 7.14.0` (minor)
+
+## 0.1.10
+
+### Patch Changes
+
+- 2f8fff8: Bump dependencies from Dependabot ([#460](https://github.com/open-mapsight/mapsight/pull/460)):
+
+    - `next` `^16.4.3` → `^16.4.5` (patch)
+
+- b74b9b7: Bump dependencies from Dependabot ([#461](https://github.com/open-mapsight/mapsight/pull/461)):
+
+    - `@tailwindcss/postcss` `^4.3.3` → `^4.3.4` (patch)
+    - `tailwindcss` `^4.3.3` → `^4.3.4` (patch)
+
+- 37abb0e: Bump dependencies from Dependabot ([#464](https://github.com/open-mapsight/mapsight/pull/464)):
+
+    - `rimraf` `^6.1.3` → `^6.1.4` (patch)
+
+- 06ee386: Bump dependencies from Dependabot ([#484](https://github.com/open-mapsight/mapsight/pull/484)):
+
+    - `next` `^16.4.5` → `^16.4.6` (patch)
+
+- 93f193b: Bump dependencies from Dependabot ([#485](https://github.com/open-mapsight/mapsight/pull/485)):
+
+    - `@tailwindcss/postcss` `^4.3.4` → `^4.3.5` (patch)
+    - `tailwindcss` `^4.3.4` → `^4.3.5` (patch)
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `sass` `^1.107.1` → `^1.108.2` (minor)
+
+- Updated dependencies [`37abb0e`, `898baf5`, `3fbb08f`, `0e943b2`, `5aeedad`, `e97c0f7`, `457a760`, `02cbd9f`]:
+    - `@mapsight/traffic-style@5.7.0 → 5.8.0` (minor)
+    - `@mapsight/ui@7.12.1 → 7.13.0` (minor)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 0.1.9
+
+### Patch Changes
+
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`6f5e113`, `374a3e4`, `b4d67eb`]:
+    - `@mapsight/ui@7.10.0 → 7.10.1` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
+## 0.1.8
+
+### Patch Changes
+
+- 0b3a645: Bump dependencies from Dependabot ([#394](https://github.com/open-mapsight/mapsight/pull/394)):
+
+    - `next` `^16.4.1` → `^16.4.2` (patch)
+
+- 133cf96: Bump dependencies from Dependabot ([#396](https://github.com/open-mapsight/mapsight/pull/396)):
+
+    - `postcss` `^8.5.30` → `^8.5.31` (patch)
+    - `react` `^19.3.0` → `^19.3.1` (patch)
+    - `react-dom` `^19.3.0` → `^19.3.1` (patch)
+    - `sass` `^1.105.0` → `1.105.1` (patch)
+
+- Updated dependencies [`4e0a815`, `133cf96`, `7a399a1`, `f96b0e4`, `c823f15`, `926e08f`, `017e11c`, `8ce5ee0`]:
+    - `@mapsight/ui@7.8.0 → 7.9.0` (minor)
+    - `@mapsight/lib-ol@4.3.0 → 4.3.1` (patch)
+    - `@mapsight/traffic-style@5.5.3 → 5.5.4` (patch)
+
 ## 0.1.7
 
 ### Patch Changes

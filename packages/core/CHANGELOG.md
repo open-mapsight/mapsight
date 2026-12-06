@@ -1,5 +1,119 @@
 # @mapsight/core
 
+## 14.8.0
+
+### Minor Changes
+
+- d60a54b: Add the optional layer metadata field `dangerouslySetAttributionHtml` for attribution markup, and the selector `visibleLayerAttributionPartsSelector`, which returns `{text?, html?}` per visible layer so renderers can treat plain text and HTML deliberately. `layerAttributionsSelector` and `visibleLayerAttributionsSelector` are unchanged.
+- 4826cb8: Add `getFeatureSourceLoadState` (`@mapsight/core/lib/feature-sources/load-state`) and `whenFeatureSourcesSettled` / `whenFeatureSourceSettled` (`@mapsight/core/lib/feature-sources/when-settled`) so host code can wait for the data of feature sources without watching actions. `load()` and `dispatch` behave as before.
+- 2139f72: `MapboxVectorLayer` accepts an initial `styleTransforms` option that applies `setLayerProperties` transforms (in the tile-proxy format, with stricter validation) to the style document in the browser. The transform function is also exported as `applyMapboxStyleTransforms` from `@mapsight/core/ol-proxy/definitions/layer/mapboxStyleTransforms`. Layers without `styleTransforms` behave as before. A disposed `MapboxVectorLayer` now cancels its pending style load and no longer gets a source attached when that load finishes.
+- 275d18e: Add supported read selectors for host applications: map view (`viewSelector`, `viewCenterSelector`, `viewZoomSelector`, `viewRotationSelector`, `viewResolutionSelector`, `viewExtentSelector`) and feature sources (`hasFeatureSourceLocalEdits`, `hasFeatureSourceFeatureId`). The exported `MapViewState` type describes what `viewSelector` returns; `MapState` itself is unchanged. `viewExtentSelector` returns the visible extent in the coordinate system of the view center, which is the user projection when one is set (for example via `useGeographic()`). The Redux architecture guide lists the supported selectors; state paths without a selector are internal.
+- 6b103f6: Add `removeKey(path)`, `removeLayer(controllerName, layerId)` and `removeFeatureSource(controllerName, id)` so a host application can remove a single layer or feature source at runtime. `removeLayer` leaves the layer's feature source and all selections untouched, and releases what the layer's vector source subscribed to: it no longer fits the map or syncs features after the layer is gone (also when a layer object is replaced), while other layers on the same feature source keep working. Reducers, controllers and selectors now skip `undefined` layer and source entries, so `unset` of a layer or source no longer throws. Actions addressed to a feature source id that is not in the state are now ignored (`setData`, `setError`, `loadSuccess`, `loadFailure`, `pauseRefreshUntilNextLoad`, feature edits, `undo` and `redo`); before, `setData`, `loadSuccess`, feature edits and `undo`/`redo` threw for unknown ids, while `setError`, `loadFailure` without a request number and the pause action created a partial source. Create a source through configuration before you write to it. The map controller now removes layer groups that are empty after a layer update; a recreated group goes to the end of the group order. `bindFeatureSourceToStore` now returns a teardown function that stops the binding and cancels its queued writes, and the binding ends by itself when its target source is removed. Requires the matching `@mapsight/lib-redux` release.
+- 7afdb15: Add the per-store `v15_unsetRemovesKey` future flag to `createMapsightStore` (`options.future`) and `v8_unsetRemovesKey` to `createOptions.future` of `@mapsight/ui`. With the flag enabled, `unset(path)` deletes a key from its plain object parent before JSON serialization. Array elements and a plain `set(path, undefined)` still store `undefined`. The next major enables deletion by default. Until then, use `removeKey`, `removeLayer` and `removeFeatureSource` to delete keys in both modes.
+
+    Complete Node embed snapshots carry deletions from the server's initial state through hydration. Unmarked partial states still merge over the client base config.
+
+- 01ebb3a: The `WMTSSource` ol-proxy definition now accepts `layer`, `style` and `requestEncoding` and builds its tile grid from a plain JSON description (`origin`/`origins`, `resolutions`, `matrixIds`, `tileSize`/`tileSizes` and optionally `extent`, `sizes`, `tileRanges`), so WMTS layers can be configured as JSON. Tile grid instances are still accepted. The description is validated before the source is created (`validateWMTSTileGridDescription` and `createWMTSTileGrid` are exported); an invalid or missing tile grid logs one error and no source is created. `tileRanges` take precedence over `extent`. The `dimensions` object is copied instead of being handed to OpenLayers, so frozen config is never mutated, and changing or removing a dimension creates a new source.
+
+### Patch Changes
+
+- 68b9eeb: Config validation messages now describe the most relevant branch of a failed union with its full path instead of a generic "Invalid input", and a string `options.source` on a `MapboxVectorLayer` points to `options.sourceId`. Which configs pass or fail validation is unchanged.
+- d6368b3: The feature source config schema now accepts an optional initial `data` GeoJSON FeatureCollection, matching the TypeScript type, so configs with initial data no longer trigger a validation warning.
+- 275d18e: Fix the map view state ignoring zero values: after rotating a map back to exactly 0 the stored `view.rotation` kept the previous angle, and zoom level 0 was never written. The map controller now writes every defined zoom, resolution and rotation. Host code that read a stale rotation or an unset zoom at level 0 now sees the actual values.
+- 62cfd95: Skip empty layer definitions during dependent layer visibility updates so legacy layer unsets can coexist with the view permalink plugin.
+- Updated dependencies [`f7b795f`, `6b103f6`]:
+    - `@mapsight/lib-redux@2.3.0 → 2.4.0` (minor)
+
+## 14.7.2
+
+### Patch Changes
+
+- 3741cca: Bump dependencies from Dependabot ([#487](https://github.com/open-mapsight/mapsight/pull/487)):
+
+    - `@redux-devtools/extension` `^4.0.0` → `^4.0.1` (patch)
+    - `vite` `^8.3.5` → `^8.3.8` (patch)
+
+- Updated dependencies [`3fbb08f`]:
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 14.7.1
+
+### Patch Changes
+
+- 4f27c44: Avoid repeatedly comparing unchanged combined-source results after a member is replaced with equal feature data. Combined sources still retain their previous data for equal replacements and update when member contents, errors, or bindings change.
+- 1960566: Remove the unused minimatch runtime dependency.
+
+## 14.7.0
+
+### Minor Changes
+
+- dedaf83: Preserve unchanged loaded feature data and derived indexes when applying JSON-style configuration. Add opt-in `mergeConfig`/`mergeConfigAll` actions and use them in `resetMapsightCore`, retaining selection resets, path routing and existing deep-merge value semantics.
+
+### Patch Changes
+
+- 6e1979d: Index feature IDs such as constructor, toString and **proto** as ordinary own
+  entries in runtime and filtered feature lookups. Preserve first-feature lookup
+  semantics for duplicate IDs, including after full or compact SSR hydration.
+- 8394258: Ignore obsolete feature-source load completions after URL/type replacement,
+  removal, a newer request, or an intervening data edit. Clear retired lookup,
+  loading, error and history metadata with the old collection so the replacement
+  can load immediately, while preserving refresh configuration and manual
+  completion action compatibility.
+- Updated dependencies [`dedaf83`]:
+    - `@mapsight/lib-redux@2.2.5 → 2.3.0` (minor)
+
+## 14.6.8
+
+### Patch Changes
+
+- ab13ef7: Reuse combined feature-source results while member feature arrays are unchanged, avoiding array copies and deep observer comparisons during map interactions. Build changed combinations in a single pass.
+- 2270229: Keep the filtered feature source selector's result stable while neither the source state nor its filter values change. The featuresKey fast path rebuilt the result on every call, so every `SharedReadonlyVectorFeatureSource` (and list) subscriber ran on every Redux dispatch and fingerprinted all features of its source again; with a few thousand features that cost 10–100 ms per dispatch and dropped pinch zoom on mid-range phones to ~25 fps. `SharedReadonlyVectorFeatureSource` also skips the fingerprint when only collection metadata changed and the features array is the same.
+- eed3ab3: Keep integrated and external layer-switcher id arrays stable across map view updates and layer changes that leave switcher membership and order unchanged. Memoize filtering from the layers state instead of allocating arrays in input selectors, avoiding unnecessary renders in layer switchers.
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+- 2d13e3d: Validate immutable feature-source objects once and normalize only sources that need runtime fields. Adding or reconfiguring one source no longer rehashes all loaded GeoJSON or replaces unrelated source objects.
+- 957ed95: Run the map's first feature hit detection while the page is idle. OpenLayers 10 benchmarks canvas reads on the first hit detection of a rendered vector layer (three 50 ms busy loops in `ExecutorGroup`), which froze the user's first hover or tap on the map for ~150 ms. Maps with feature interactions now trigger it once after a visible vector layer with features has rendered.
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- 59c334d: Expose the `webfonts` CSS URL template on lazy Mapbox vector layers so hosts can route fallback fonts through their own proxy.
+- Updated dependencies [`b4d67eb`]:
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
+## 14.6.7
+
+### Patch Changes
+
+- 2f975c0: Keep library builds cached after test-only edits and reuse incremental Core/UI typechecks during local development.
+- a27f576: PointInputControls confirm with Enter or Space and wait for a running pan to end, so the point lands under the crosshair. The status updates once the map stops moving and reports confirmation while the stored point is at the centre. The source projection is derived from the editor, and a `crs` is only written for non-geographic sources or to keep an existing one accurate.
+
+    Keyboard measure and share-position drawing also wait for a running pan. Every keyboard crosshair follows view padding and only appears with the map's keyboard focus indicator (`:focus-visible`), not after a pointer click. The measure and share overlays keep their instructions to one sentence and list the keys in a collapsed “Keyboard controls” disclosure (react-aria-components `Disclosure`, styleable via `[data-expanded]`/`[data-focus-visible]`). While a keyboard tool is open, a “Skip to the map” link in its overlay and a “Back to …” link right after the map connect the two without trapping focus; both appear only on keyboard focus (`.ms3-skip-link`). Tool actions use the shared 3 px focus ring. The measure overlay shows a labelled “Distance” output above the keyboard help, live while drawing; “Done” only appears while measuring and stays `aria-disabled` (focusable, announced as unavailable) until there are two points. Native keyboard pan/zoom only read the motion preference for key events, and in-flight reduced-motion handling falls back to execution-time behaviour if OpenLayers' internal animation queue changes.
+
+- Updated dependencies [`2f975c0`]:
+    - `@mapsight/lib-js@3.0.10 → 3.0.11` (patch)
+    - `@mapsight/lib-ol@4.3.1 → 4.3.2` (patch)
+    - `@mapsight/lib-redux@2.2.4 → 2.2.5` (patch)
+
+## 14.6.6
+
+### Patch Changes
+
+- 86c0fe8: Read feature collections without a `crs` in the vector source's configured `projection`, the projection its own writes use, and fall back to EPSG:4326 only when none is configured. Previously the configured projection was ignored when reading, so an editor with a non-geographic `projection` misplaced the features it had just written. A named `crs` still takes precedence.
+
+## 14.6.5
+
+### Patch Changes
+
+- 4e0a815: Add the Mapsight brand header to the package README so it shows on the npm package page.
+- 7a399a1: Bump dependencies from Dependabot ([#397](https://github.com/open-mapsight/mapsight/pull/397)):
+
+    - `ol-mapbox-style` `^13.5.1` → `^13.8.0` (minor)
+    - `tsc-alias` `^1.9.7` → `^1.9.8` (patch)
+
+- c823f15: Respect reduced motion in core map transitions, feature fits, keyboard pan/zoom, and UI scrolling. Add opt-in PointInputControls with a focused-map keyboard path and explicit confirmation through the editor's point source.
+
+    Preserve point source CRS and collection metadata, retain original fit destinations and exactly-once OL callbacks across motion changes, and finish concurrent/keyboard transitions without cancelling unrelated work. Allow SSR-safe address search inside host forms with `uiState.searchRenderForm: false`.
+
+- Updated dependencies [`7a399a1`]:
+    - `@mapsight/lib-ol@4.3.0 → 4.3.1` (patch)
+
 ## 14.6.4
 
 ### Patch Changes

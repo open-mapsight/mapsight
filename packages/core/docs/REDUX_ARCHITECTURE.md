@@ -112,12 +112,15 @@ Default controller keys (`packages/ui/src/js/config/constants/controllers.ts`):
   size: [width, height],
   layers: {
     "base-osm": {
-      type: "OSM",
-      options: { visible: true },
+      type: "TileLayer",
+      options: {
+        visible: true,
+        source: { type: "OsmSource", options: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png" } }
+      },
       metaData: { title: "…", isBaseLayer: true, group: "base" }
     },
     "poi-layer": {
-      type: "Vector",
+      type: "VectorLayer",
       options: {
         visible: true,
         source: { type: "VectorFeatureSource", options: { featureSourceId: "pois" } }
@@ -131,6 +134,36 @@ Default controller keys (`packages/ui/src/js/config/constants/controllers.ts`):
 ```
 
 Layer definitions use the **ol-proxy `Description`** shape: `{ type, options?, metaData? }`. Types map to registered OpenLayers constructors in the dependency injector (`packages/core/src/js/ol-proxy`).
+
+---
+
+## Reading state
+
+Host code reads state through selectors and hooks. **State paths and fields without a selector below are internal and may change without notice** — do not read `state.map.view.center`, `source.dataHistory` and the like directly. If you need a field that has no selector, ask for one.
+
+Map selectors (`@mapsight/core/lib/map/selectors`) take the map slice (`state[controllerName]`); the `make…Selector(id)` factories take an id and return such a selector. Feature-source selectors (`@mapsight/core/lib/feature-sources/selectors`) take one source state, except the `find…` lookups, which take all sources of the slice, and `createFilteredFeatureSourceSelector(…)`, whose selector takes the full state. Selection selectors take the full state. One selector takes two arguments: the selector returned by `makeFeatureSourceFromLayerIdSelector(layerId)` is called with the map slice **and** the full state, `selector(state[controllerName], state)`.
+
+| Area                       | Selectors                                                                                                                                         | Hook (`@mapsight/ui/hooks/<name>`)                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Map view                   | `viewSelector`, `viewCenterSelector`, `viewZoomSelector`, `viewRotationSelector`, `viewResolutionSelector`, `viewExtentSelector` (visible extent) | `useMapView`, `useMapZoom` (`zoom`, `zoomIn`, `zoomOut`) |
+| Map size and anchor        | `mapSizeSelector`, `viewportAnchorSelector`                                                                                                       |                                                          |
+| Layers                     | `layersSelector`, `makeLayerTitleSelector`, `makeLayerVisibleSelector`, `layerIdsIntegratedSwitcherSelector`, `layerIdsExternalSwitcherSelector`  | `useLayerVisibility` (`[visible, setVisible]`)           |
+| Rendered layers            | `visibleLayersSelector`                                                                                                                           |                                                          |
+| Attributions and legends   | `layerAttributionsSelector`, `visibleLayerAttributionsSelector`, `layersWithLegendsSelector`, `visibleLayersWithLegendsSelector`                  | `useVisibleLayerAttributions`                            |
+| Feature source status      | `getFeatureSourceStatus`, `hasFeatureSourceLoadError`, `getFeatureSourceError`, `hasFeatureSourceLocalEdits`, `canUndo`, `canRedo`                |                                                          |
+| Feature source data/lookup | `getSourceData`, `getAllFeatures`, `hasFeatureSourceFeatureId`, `findFeatureSourceIdForFeatureId`, `findFeatureInFeatureSourcesById`              |                                                          |
+| Feature source of a layer  | `makeFeatureSourceFromLayerIdSelector`, `createFilteredFeatureSourceSelector`                                                                     |                                                          |
+| Selections                 | `createFeatureSelectionSelector`, `createAllFeatureIdsSelector` (`@mapsight/core/lib/feature-selections/selectors`)                               |                                                          |
+
+The hooks take the controller name as optional last argument, defaulting to the one in `@mapsight/ui/config/constants/controllers`. A few details:
+
+- `viewZoomSelector` is the rounded zoom level; derive exact positions from `viewResolutionSelector`, which is in view projection units (EPSG:3857) per pixel.
+- Coordinate systems: `viewCenterSelector` returns the center as the OpenLayers view reports it, which is in view projection coordinates (EPSG:3857) by default and in the user projection when one is set (for example after `useGeographic()` from `ol/proj`, then in degrees). `viewExtentSelector` is the visible extent in the same coordinate system as the center, like `view.calculateExtent()` (internally the extent is computed in the view projection and converted back). For a rotated view it is the bounding box of the visible area. For state without a matching controller snapshot, the stored center is interpreted in the active coordinate system. A global OpenLayers projection change by itself does not trigger a React render.
+- `viewRotationSelector` is in radians and 0 for a view that was never rotated. `viewExtentSelector` is `undefined` until center, resolution and map size are known, and keeps its reference while the extent is unchanged.
+- `MapViewState` (`@mapsight/core/lib/map/types`) describes what `viewSelector` returns. `MapState` itself does not type its `view`, so host objects and interfaces stay assignable to it.
+- `useLayerVisibility` follows OpenLayers' visible default for existing layers with no visibility option. `makeLayerVisibleSelector` reads the configured visibility flag.
+- `hasFeatureSourceLocalEdits` is `true` when the data was changed by editing (add, update or remove features) after it was loaded or set as a whole; with `enableHistory`, undoing all edits makes it `false` again (redo makes it `true` again). It stays `true` while a reload is pending and after a reload failed, because the edited data is kept; a successful reload, setting the data as a whole and a config change that clears the data make it `false`.
+- `hasFeatureSourceFeatureId` looks at the source state it is given, so pass a filtered source to ask about visible features only. It uses the `ids` index and falls back to the features when a source has none, for example one built with `mapFeaturesToFeatureSource`.
 
 ---
 
@@ -172,14 +205,15 @@ Each mixin’s `init()` registers `getAndObserveUncontrolled` handlers that diff
 
 Generic mutation API in `packages/core/src/js/lib/base/actions.ts`:
 
-| Function                    | Effect                         |
-| --------------------------- | ------------------------------ |
-| `set(path, value)`          | Replace value at path          |
-| `merge(path, value)`        | Shallow-merge object at path   |
-| `addTo(path, element)`      | Append to array at path        |
-| `removeFrom(path, element)` | Remove from array at path      |
-| `unset(path)`               | `set(path, undefined)`         |
-| `setAll` / `mergeAll` / …   | Batch variant over object keys |
+| Function                    | Effect                                                                   |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `set(path, value)`          | Replace value at path                                                    |
+| `merge(path, value)`        | Shallow-merge object at path                                             |
+| `addTo(path, element)`      | Append to array at path                                                  |
+| `removeFrom(path, element)` | Remove from array at path                                                |
+| `removeKey(path)`           | Delete object key at path                                                |
+| `unset(path)`               | `set(path, undefined)`; key stays, or deleted with `v15_unsetRemovesKey` |
+| `setAll` / `mergeAll` / …   | Batch variant over object keys                                           |
 
 Paths are arrays: `["map", "layers", "foo", "options", "visible"]`.
 
@@ -193,6 +227,15 @@ Actions use generic types: `MAPSIGHT_SET`, `MAPSIGHT_MERGE`, etc. The path lives
 - Otherwise → ignore (return previous state).
 
 This lets one action type work across all slices without slice-specific action creators.
+
+### Future flags
+
+`createMapsightStore(…, {future})` takes per-store opt-ins to the next major's behavior (booleans, `true` = next major,
+see [Decision 012](../../../docs/architecture/decisions/012-future-flags-for-next-major-ui.md)). The flag is read in the
+reducer that `createMapsightStore` builds for each controller, after the path routing above: with
+`v15_unsetRemovesKey`, an `unset` action whose parent is a plain object is handed to `controller.reduce` as a
+`MAPSIGHT_REMOVE_KEY` action. Everything else (array parents, missing parents, plain `set`) is passed on unchanged,
+and without the flag the action is never touched. See the [action guide](./ACTION_GUIDE.md).
 
 ### Immutability
 
@@ -211,6 +254,7 @@ This lets one action type work across all slices without slice-specific action c
 | Controlled | `MAPSIGHT_CONTROLLED_ACTION` | “This update came from OL, don’t sync back to OL.” Skipped by `observeUncontrolled`.                   |
 | Async      | `MAPSIGHT_ASYNC_ACTION`      | Queue dispatch to avoid dispatch-during-dispatch. Often wraps thunks that dispatch controlled actions. |
 | Quiet      | `MAPSIGHT_QUIET_ACTION`      | Hide from Redux DevTools (high-frequency updates like zoom).                                           |
+| Unset      | `MAPSIGHT_UNSET_ACTION`      | Set by `unset(path)` on its `MAPSIGHT_SET` action. Only read by stores with `v15_unsetRemovesKey`.     |
 
 Helpers: `controlled(action)`, `async(action)`, `quiet(action)` — recursively applied inside batched actions. See [Batched actions caveat](#batched-actions-caveat-redux-batched-actions) below for why that recursion matters.
 
@@ -324,7 +368,7 @@ See also: `packages/lib-redux/src/js/flatten-actions.ts` (deep flatten for neste
 2. If type changed or options require reconstruction → create new OL object.
 3. Otherwise → `setOptions` to patch existing object.
 
-The dependency injector (`di`) maps `type: "Vector"` → constructor, `optionMap`, `eventMap`.
+The dependency injector (`di`) maps `type: "VectorLayer"` → constructor, `optionMap`, `eventMap`.
 
 This is the same pattern React uses (declarative description → imperative DOM), but for OpenLayers.
 

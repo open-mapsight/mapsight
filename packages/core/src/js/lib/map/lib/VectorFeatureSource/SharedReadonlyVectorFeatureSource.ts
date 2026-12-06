@@ -20,7 +20,10 @@ import type {EnhancedStore} from "@/types";
 
 import {updateFeaturesInSource} from "./updateFeaturesInSource";
 
-const listenerStoreMaps = new WeakMap();
+const listenerStoreMaps = new WeakMap<
+	EnhancedStore,
+	Map<string, SharedReadonlyVectorFeatureSource>
+>();
 
 type FeatureSourceListener = () => void;
 
@@ -44,6 +47,7 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 
 	private _listeners: Array<FeatureSourceListener>;
 	private _unsubscribeFromStore: (() => void) | undefined = undefined;
+	private _cacheKey?: string;
 	private _format: GeoJSONFormat;
 	private _corePropertyKeys: ReadonlySet<string> = DEFAULT_CORE_PROPERTY_KEYS;
 	private _lastFeaturesKey: string | undefined;
@@ -93,10 +97,8 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 		listener: FeatureSourceListener,
 		corePropertyKeys: ReadonlySet<string> = DEFAULT_CORE_PROPERTY_KEYS,
 	) {
-		let map;
-		if (listenerStoreMaps.has(store)) {
-			map = listenerStoreMaps.get(store);
-		} else {
+		let map = listenerStoreMaps.get(store);
+		if (!map) {
 			map = new Map();
 			listenerStoreMaps.set(store, map);
 		}
@@ -110,8 +112,8 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 			format.constructor.name,
 		]);
 
-		let instance: SharedReadonlyVectorFeatureSource & {__hash?: string};
-		if (!map.has(hash)) {
+		let instance = map.get(hash);
+		if (!instance) {
 			instance = new SharedReadonlyVectorFeatureSource(
 				store,
 				controllerName,
@@ -122,10 +124,9 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 				externalProjection,
 				corePropertyKeys,
 			);
-			instance.__hash = hash;
+			instance._cacheKey = hash;
 			map.set(hash, instance);
 		} else {
-			instance = map.get(hash);
 			instance.setCorePropertyKeys(corePropertyKeys);
 		}
 
@@ -139,7 +140,8 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 	subscribe(listener: FeatureSourceListener) {
 		const wasAbandoned = this.isAbandoned();
 		const featuresBefore = this.getFeatures().length;
-		this._listeners.push(listener);
+		const notify = () => listener();
+		this._listeners.push(notify);
 
 		if (wasAbandoned) {
 			this._unsubscribeFromStore = this._subscribeToSource();
@@ -157,11 +159,23 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 		}
 
 		return () => {
-			this._listeners = this._listeners.filter((f) => f !== listener);
+			this._listeners = this._listeners.filter((f) => f !== notify);
 			if (this._unsubscribeFromStore && this.isAbandoned()) {
 				this._unsubscribeFromStore();
+				this._unsubscribeFromStore = undefined;
+				this._evictFromCache();
+				this._lastData = undefined;
+				this._lastFeaturesKey = undefined;
+				this.clear(true);
 			}
 		};
+	}
+
+	private _evictFromCache() {
+		const map = listenerStoreMaps.get(this._store);
+		if (this._cacheKey !== undefined && map?.get(this._cacheKey) === this) {
+			map.delete(this._cacheKey);
+		}
 	}
 
 	private _applyFeatureSourceData(
@@ -169,6 +183,18 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 		{force = false}: {force?: boolean} = {},
 	) {
 		if (!force && data === this._lastData) {
+			return;
+		}
+		// Same features array (and crs): only collection metadata changed, e.g.
+		// the selector reused the features of a poll whose fingerprint matched.
+		// Skip the fingerprint, which serialises every feature.
+		if (
+			!force &&
+			this._lastData != null &&
+			data.features === this._lastData.features &&
+			data.crs === this._lastData.crs
+		) {
+			this._lastData = data;
 			return;
 		}
 		const featuresKey = featureCollectionFeaturesKey(data);
@@ -182,10 +208,17 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 		}
 
 		try {
+			// A named `crs` wins, then the source's configured projection (the one
+			// its writes use), then GeoJSON's EPSG:4326 default. readProjection
+			// alone returns that default for every collection without a `crs`.
+			const dataProjection =
+				(data.crs != null
+					? this._format.readProjection(data)
+					: undefined) ??
+				this._externalProjection ??
+				this._format.readProjection(data);
 			const newFeatures = this._format.readFeatures(data, {
-				dataProjection:
-					this._format.readProjection(data) ||
-					this._externalProjection,
+				dataProjection,
 				featureProjection: this._internalProjection,
 			}) as Array<OlFeature>;
 
@@ -201,8 +234,14 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 	private _subscribeToSource(): Unsubscribe {
 		const handleFeatureSourceStateChange = (
 			sourceState: FeatureSourceState | undefined,
+			previousSource: FeatureSourceState | null | undefined,
 		) => {
 			if (!sourceState) {
+				// Mounted layers keep their last display. A new layer must
+				// subscribe without any features from the deleted source.
+				if (previousSource) {
+					this._evictFromCache();
+				}
 				return;
 			}
 

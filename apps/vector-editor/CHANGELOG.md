@@ -1,5 +1,72 @@
 # @mapsight/vector-editor
 
+## 1.2.12
+
+### Patch Changes
+
+- f7b795f: Bump dependencies from Dependabot ([#499](https://github.com/open-mapsight/mapsight/pull/499)):
+
+    - `autoprefixer` `^10.6.2` → `^10.7.0` (minor)
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `react-tooltip` `^6.0.11` → `^6.0.13` (patch)
+
+- Updated dependencies [`d60a54b`, `68b9eeb`, `f7b795f`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+    - `@mapsight/lib-redux@2.3.0 → 2.4.0` (minor)
+
+## 1.2.11
+
+### Patch Changes
+
+- b74b9b7: Bump dependencies from Dependabot ([#461](https://github.com/open-mapsight/mapsight/pull/461)):
+
+    - `@tailwindcss/postcss` `^4.3.3` → `^4.3.4` (patch)
+
+- 93f193b: Bump dependencies from Dependabot ([#485](https://github.com/open-mapsight/mapsight/pull/485)):
+
+    - `@tailwindcss/postcss` `^4.3.4` → `^4.3.5` (patch)
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `react-tooltip` `^6.0.9` → `^6.0.11` (patch)
+
+- 3741cca: Bump dependencies from Dependabot ([#487](https://github.com/open-mapsight/mapsight/pull/487)):
+
+    - `vite` `^8.3.5` → `^8.3.8` (patch)
+
+- Updated dependencies [`37abb0e`, `3741cca`, `3fbb08f`, `0e943b2`, `5aeedad`, `457a760`]:
+    - `@mapsight/traffic-style@5.7.0 → 5.8.0` (minor)
+    - `@mapsight/core@14.7.1 → 14.7.2` (patch)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 1.2.10
+
+### Patch Changes
+
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`ab13ef7`, `2270229`, `eed3ab3`, `374a3e4`, `2d13e3d`, `957ed95`, `b4d67eb`, `59c334d`]:
+    - `@mapsight/core@14.6.7 → 14.6.8` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
+## 1.2.9
+
+### Patch Changes
+
+- 133cf96: Bump dependencies from Dependabot ([#396](https://github.com/open-mapsight/mapsight/pull/396)):
+
+    - `react-tooltip` `^6.0.8` → `^6.0.9` (patch)
+
+- 2e0f362: Bump dependencies from Dependabot ([#399](https://github.com/open-mapsight/mapsight/pull/399)):
+
+    - `postcss-nested` `^8.0.1` → `^9.0.0` (major)
+
+- Updated dependencies [`4e0a815`, `7a399a1`, `f96b0e4`, `c823f15`]:
+    - `@mapsight/core@14.6.4 → 14.6.5` (patch)
+    - `@mapsight/lib-ol@4.3.0 → 4.3.1` (patch)
+    - `@mapsight/traffic-style@5.5.3 → 5.5.4` (patch)
+
 ## 1.2.8
 
 ### Patch Changes

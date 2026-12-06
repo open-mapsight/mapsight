@@ -1,0 +1,1565 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-01",
+			"properties": {
+				"id": "muster-ladepunkt-01",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 1 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.46,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-02",
+			"properties": {
+				"id": "muster-ladepunkt-02",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 2 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.472000000000001,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-03",
+			"properties": {
+				"id": "muster-ladepunkt-03",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 3 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.484,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-04",
+			"properties": {
+				"id": "muster-ladepunkt-04",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 4 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.496,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-05",
+			"properties": {
+				"id": "muster-ladepunkt-05",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 5 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.508000000000001,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-06",
+			"properties": {
+				"id": "muster-ladepunkt-06",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 6 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.520000000000001,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-07",
+			"properties": {
+				"id": "muster-ladepunkt-07",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 7 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.532,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-08",
+			"properties": {
+				"id": "muster-ladepunkt-08",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 8 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.544,
+					52.23
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-09",
+			"properties": {
+				"id": "muster-ladepunkt-09",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 9 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.46,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-10",
+			"properties": {
+				"id": "muster-ladepunkt-10",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 10 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.472000000000001,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-11",
+			"properties": {
+				"id": "muster-ladepunkt-11",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 11 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.484,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-12",
+			"properties": {
+				"id": "muster-ladepunkt-12",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 12 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.496,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-13",
+			"properties": {
+				"id": "muster-ladepunkt-13",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 13 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.508000000000001,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-14",
+			"properties": {
+				"id": "muster-ladepunkt-14",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 14 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.520000000000001,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-15",
+			"properties": {
+				"id": "muster-ladepunkt-15",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 15 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.532,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-16",
+			"properties": {
+				"id": "muster-ladepunkt-16",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 16 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.544,
+					52.244
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-17",
+			"properties": {
+				"id": "muster-ladepunkt-17",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 17 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.46,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-18",
+			"properties": {
+				"id": "muster-ladepunkt-18",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 18 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.472000000000001,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-19",
+			"properties": {
+				"id": "muster-ladepunkt-19",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 19 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.484,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-20",
+			"properties": {
+				"id": "muster-ladepunkt-20",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 20 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.496,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-21",
+			"properties": {
+				"id": "muster-ladepunkt-21",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 21 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.508000000000001,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-22",
+			"properties": {
+				"id": "muster-ladepunkt-22",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 22 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.520000000000001,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-23",
+			"properties": {
+				"id": "muster-ladepunkt-23",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 23 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.532,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-24",
+			"properties": {
+				"id": "muster-ladepunkt-24",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 24 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.544,
+					52.257999999999996
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-25",
+			"properties": {
+				"id": "muster-ladepunkt-25",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 25 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.46,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-26",
+			"properties": {
+				"id": "muster-ladepunkt-26",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 26 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.472000000000001,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-27",
+			"properties": {
+				"id": "muster-ladepunkt-27",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 27 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.484,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-28",
+			"properties": {
+				"id": "muster-ladepunkt-28",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 28 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.496,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-29",
+			"properties": {
+				"id": "muster-ladepunkt-29",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 29 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.508000000000001,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-30",
+			"properties": {
+				"id": "muster-ladepunkt-30",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 30 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.520000000000001,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-31",
+			"properties": {
+				"id": "muster-ladepunkt-31",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 31 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.532,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-32",
+			"properties": {
+				"id": "muster-ladepunkt-32",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 32 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.544,
+					52.272
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-33",
+			"properties": {
+				"id": "muster-ladepunkt-33",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 33 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.46,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-34",
+			"properties": {
+				"id": "muster-ladepunkt-34",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 34 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.472000000000001,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-35",
+			"properties": {
+				"id": "muster-ladepunkt-35",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 35 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.484,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-36",
+			"properties": {
+				"id": "muster-ladepunkt-36",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 36 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.496,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-37",
+			"properties": {
+				"id": "muster-ladepunkt-37",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 37 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.508000000000001,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-38",
+			"properties": {
+				"id": "muster-ladepunkt-38",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 38 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.520000000000001,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-39",
+			"properties": {
+				"id": "muster-ladepunkt-39",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 39 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Normalladen, 22 kW, 2 Ladepunkte.</p><p>Anschluss: AC Steckdose Typ 2. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "22 kW, Normalladen; 2 Ladepunkte; AC Steckdose Typ 2 · fiktiv",
+				"chargingPower": "22 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Normalladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"AC Steckdose Typ 2"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"22 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.532,
+					52.285999999999994
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "muster-ladepunkt-40",
+			"properties": {
+				"id": "muster-ladepunkt-40",
+				"mapsightIconId": "charging-station",
+				"name": "Muster-Ladepunkt 40 (fiktiv)",
+				"description": "<p>Fiktive Demodaten – kein realer Standort oder Betreiber.</p><p>Schnellladen, 150 kW, 2 Ladepunkte.</p><p>Anschluss: DC Kupplung Combo. Beispielbetrieb Musterenergie.</p>",
+				"listInformation": "150 kW, Schnellladen; 2 Ladepunkte; DC Kupplung Combo · fiktiv",
+				"chargingPower": "150 kW",
+				"tagGroups": {
+					"Art": {
+						"andJunction": false,
+						"tags": [
+							"Schnellladen"
+						]
+					},
+					"Anschluss": {
+						"andJunction": false,
+						"tags": [
+							"DC Kupplung Combo"
+						]
+					},
+					"Leistung": {
+						"andJunction": false,
+						"tags": [
+							"150 kW"
+						]
+					}
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					10.544,
+					52.285999999999994
+				]
+			}
+		}
+	]
+}

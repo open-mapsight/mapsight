@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/traffic-style",
 	"description": "Mapsight Traffic Style",
-	"version": "5.5.3",
+	"version": "5.8.0",
 	"type": "module",
 	"bin": {
 		"traffic-composable-icons": "scripts/traffic-composable-icons.js",
@@ -10,23 +10,20 @@
 		"traffic-optimize-icons": "scripts/optimize-icons.js"
 	},
 	"dependencies": {
-		"@fortawesome/free-solid-svg-icons": "^7.3.1",
+		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
-		"chokidar": "^5.0.0",
-		"fs-extra": "^11.4.1",
+		"chokidar": "^6.0.0",
 		"lru-cache": "^11.5.3",
-		"merge-stream": "^2.0.0",
 		"ol": "catalog:",
 		"sharp": "^0.35.5",
 		"svgo": "^4.1.0",
-		"vinyl": "^3.0.1",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@fortawesome/free-solid-svg-icons": "^7.3.1",
 		"@mapsight/vector-style-compiler": "workspace:^",
-		"@types/fs-extra": "^11.0.4",
 		"@types/node": "catalog:",
-		"markdown-table": "^3.0.4",
+		"markdown-table": "^3.1.0",
 		"vitest": "catalog:"
 	},
 	"exports": {
@@ -65,6 +62,42 @@
 	},
 	"license": "MIT",
 	"main": "default.js",
+	"mapsight": {
+		"preview": {
+			"generated": [
+				{
+					"inputs": [
+						"src/icons/",
+						"src/meta.json",
+						"scripts/dev/create-meta-json.ts",
+						"scripts/optimize-icons.ts"
+					],
+					"consumers": [
+						"src/lib/icon-meta.ts"
+					]
+				},
+				{
+					"inputs": [
+						"src/pictograms/",
+						"scripts/dev/import-pictograms.ts",
+						"scripts/dev/import-fontawesome.ts"
+					],
+					"outputs": [
+						"src/generated/pictograms/"
+					]
+				},
+				{
+					"inputs": [
+						"src/signs/",
+						"scripts/dev/build-sign-artwork.ts"
+					],
+					"outputs": [
+						"src/generated/sign-artwork.ts"
+					]
+				}
+			]
+		}
+	},
 	"peerDependencies": {
 		"ol": "catalog:",
 		"react": "catalog:"
@@ -87,7 +120,7 @@
 		"directory": "packages/traffic-style"
 	},
 	"scripts": {
-		"build": "npm-run-all build:setup build:pictograms build:meta --parallel build:scripts build:icons build:composable-icons build:docs --sequential build:icon-sprites build:styles copy",
+		"build": "npm-run-all build:setup build:pictograms build:meta build:icons --parallel build:scripts build:composable-icons build:docs --sequential build:icon-sprites build:styles copy",
 		"build:composable-icons": "run-p build:composable-icons:*",
 		"build:composable-icons:1x": "node scripts/dev/build-composable-icons.ts --scale 1",
 		"build:composable-icons:2x": "node scripts/dev/build-composable-icons.ts --scale 2",
@@ -102,18 +135,19 @@
 		"build:icons:2x": "node scripts/optimize-icons.ts --target png --scale 2 --src ./src/icons/ --dest ./dist/img/mapsight-icons-2x/",
 		"build:icons:svg": "node scripts/optimize-icons.ts --target svg --src ./src/icons/ --dest ./dist/img/mapsight-icons-svg/",
 		"build:meta": "node scripts/dev/create-meta-json.ts ./src/meta.json ./src/icons/ > dist/meta.json",
-		"build:pictograms": "run-s build:pictograms:traffic-style build:pictograms:fontawesome build:pictograms:modules",
+		"build:pictograms": "run-s build:pictograms:traffic-style build:pictograms:fontawesome build:sign-artwork build:pictograms:modules",
 		"build:pictograms:fontawesome": "node scripts/dev/import-fontawesome.ts",
 		"build:pictograms:modules": "tsc --project tsconfig.lib.json",
 		"build:pictograms:traffic-style": "node scripts/dev/import-pictograms.ts",
 		"build:scripts": "rimraf dist/scripts && tsc --project tsconfig.scripts.json",
 		"build:setup": "mkdirp dist/docs && mkdirp dist/img",
+		"build:sign-artwork": "node scripts/dev/build-sign-artwork.ts",
 		"build:styles": "vector-style-compiler src/scss/default.scss --output tmp/mapsight-vector-styles --name default && cp tmp/mapsight-vector-styles/default.js dist && cp tmp/mapsight-vector-styles/default.css dist",
 		"clean": "rimraf tmp/* dist/*",
 		"clean-build": "run-s clean build",
 		"copy": "run-p copy:src copy:misc",
-		"copy:misc": "node scripts/dev/write-dist-package.json.ts && cp README.md base.scss full.scss dist/",
-		"copy:src": "mkdirp dist/src; cp -r src/scss dist/src/",
+		"copy:misc": "node scripts/dev/write-dist-package.json.ts && cp README.md THIRD_PARTY_NOTICES.md base.scss full.scss dist/",
+		"copy:src": "mkdirp dist/src; cp -r src/scss dist/src/ && cp -r src/signs dist/src/",
 		"lint": "eslint scripts scripts/dev src/lib/icon src/lib/runtime",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.lib.json",

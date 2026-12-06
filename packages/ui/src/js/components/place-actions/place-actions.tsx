@@ -14,6 +14,7 @@ import {useDispatch, useSelector} from "react-redux";
 import {animate} from "@mapsight/core/lib/map/actions";
 
 import {MAP} from "../../config/constants/controllers";
+import {announceStatus} from "../../helpers/announce-status";
 import {mapExtentFromFeature} from "../../helpers/geo";
 import {translate} from "../../helpers/i18n";
 import {isMapOutOfViewportSelector} from "../../store/selectors";
@@ -161,8 +162,10 @@ function Share({
 		try {
 			await window.navigator.clipboard.writeText(share.href);
 			setCopied(true);
+			announceStatus(translate("ui.place-actions.share.copy-success"));
 		} catch {
 			setCopied(false);
+			announceStatus(translate("ui.place-actions.copy-failed"));
 		}
 	}, [share]);
 
@@ -198,7 +201,6 @@ function Share({
 		translate("ui.place-actions.share.tooltip"),
 		label,
 	);
-	const permalinkLabel = translate("ui.place-actions.share.permalink");
 
 	return (
 		<span className={classNames("ms3-place-actions__share", className)}>
@@ -217,12 +219,6 @@ function Share({
 					{chrome.visible}
 				</T>
 			</PlaceActionTooltip>
-			<a
-				className="ms3-place-actions__permalink ms3-visuallyhidden"
-				href={share.href}
-			>
-				{permalinkLabel}
-			</a>
 			<NativeDialog
 				isOpen={dialogOpen}
 				onClose={closeDialog}
@@ -329,8 +325,12 @@ function CopyCoords({
 		try {
 			await window.navigator.clipboard.writeText(copyCoords.text);
 			setCopied(true);
+			announceStatus(
+				translate("ui.place-actions.copy-coords.copy-success"),
+			);
 		} catch {
 			setCopied(false);
+			announceStatus(translate("ui.place-actions.copy-failed"));
 		}
 	}, [copyCoords]);
 

@@ -4,7 +4,7 @@ import type {Extent} from "ol/extent";
 
 import {batchActions} from "redux-batched-actions";
 
-import {mergeAll} from "@mapsight/core/lib/base/actions";
+import {mergeConfigAll} from "@mapsight/core/lib/base/actions";
 import {deselectAll} from "@mapsight/core/lib/feature-selections/actions";
 import {isDevelopment} from "@mapsight/core/lib/helpers";
 import {animate as animateMap} from "@mapsight/core/lib/map/actions";
@@ -26,7 +26,7 @@ import {validateMapsightConfig} from "../config/schema/validate";
 import type {
 	FetchTextState,
 	FullUiState,
-	MapsightUiFeatureId,
+	MapsightUiFeature,
 	UiState,
 } from "../types";
 import type {RootStateSlice} from "./selectors";
@@ -49,7 +49,7 @@ export function resetMapsightCore(config: Partial<State>) {
 		deselectAll(c.FEATURE_SELECTIONS, FEATURE_SELECTION_HIGHLIGHT),
 		deselectAll(c.FEATURE_SELECTIONS, FEATURE_SELECTION_PRESELECT),
 		deselectAll(c.FEATURE_SELECTIONS, FEATURE_SELECTION_SELECT),
-		mergeAll(validatedConfig),
+		mergeConfigAll(validatedConfig),
 	]);
 }
 
@@ -564,7 +564,7 @@ export const search = (query: string | null): ActionOrThunk =>
 
 export const SELECT_SEARCH_RESULT = "SELECT_SEARCH_RESULT";
 
-export const selectSearchResult = (feature: MapsightUiFeatureId) => ({
+export const selectSearchResult = (feature: MapsightUiFeature) => ({
 	type: SELECT_SEARCH_RESULT,
 	feature: feature,
 });

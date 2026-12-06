@@ -1,5 +1,7 @@
 # @mapsight/core
 
+![Mapsight Core (@mapsight/core): Redux Store. Work in progress; used in controlled production deployments, not yet turnkey.](https://raw.githubusercontent.com/open-mapsight/mapsight/main/docs/assets/brand/core-npm-header-en.png)
+
 **Mapsight Core** — the Redux GIS runtime for web mapping with OpenLayers. The entire map (layers, view, controls, interactions, feature data) lives as serializable JSON in one store; **controllers** sync that state to OpenLayers and back. React is optional — [`@mapsight/ui`](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/README.md) is the default view layer on top.
 
 See the [documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md) for architecture, integration patterns, and licensing.
@@ -8,7 +10,7 @@ See the [documentation hub](https://github.com/open-mapsight/mapsight/blob/main/
 
 Most apps use `@mapsight/ui` `create()`, which wires core internally. To use core directly, instantiate the store and controllers from the package exports (see Redux docs below).
 
-For a full working example with default styles, start with [`apps/showcase`](https://github.com/open-mapsight/mapsight/tree/main/apps/showcase) or the [`@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md) quick start.
+For a full working example with default styles, start with [`apps/demos`](https://github.com/open-mapsight/mapsight/tree/main/apps/demos) or the [`@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md) quick start.
 
 ## Documentation
 

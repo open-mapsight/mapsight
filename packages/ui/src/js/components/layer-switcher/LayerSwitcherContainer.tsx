@@ -24,6 +24,10 @@ export type LayerSwitcherContainerProps = {
 	onClose?: () => void;
 	layerIdsSelector?: (state: MapState) => string[];
 	grouped?: boolean;
+	/** Explicit group/section element. Otherwise contextual with the flag, h3 without it. */
+	headlineAs?: ElementType;
+	/** Explicit split-mode overlay group element. Otherwise contextual, or h4 without the flag. */
+	groupHeadlineAs?: ElementType;
 	splitBaseLayers?: boolean;
 	/** Opt-in: overlay groups collapse and show visible/total counts. Only with `splitBaseLayers`. */
 	collapsibleGroups?: boolean;
@@ -42,6 +46,8 @@ function LayerSwitcherContainer({
 	collapsibleGroups = false,
 	setFeatureSourceIdPath,
 	renderEntryEnd,
+	headlineAs,
+	groupHeadlineAs,
 	...attributes
 }: LayerSwitcherContainerProps) {
 	const createLayerEntry = useCallback(
@@ -96,16 +102,20 @@ function LayerSwitcherContainer({
 					renderBaseLayerEntry={renderBaseLayerEntry}
 					renderEntry={renderLayerEntry}
 					collapsibleGroups={collapsibleGroups}
+					headlineAs={headlineAs}
+					groupHeadlineAs={groupHeadlineAs}
 					{...attributes}
 				/>
 			) : grouped ? (
 				<GroupedLayerSwitcher
+					headlineAs={headlineAs}
 					layerIdsSelector={layerIdsSelector}
 					renderEntry={renderLayerEntry}
 					{...attributes}
 				/>
 			) : (
 				<LayerSwitcher
+					headlineAs={headlineAs}
 					layerIdsSelector={layerIdsSelector}
 					renderEntry={renderLayerEntry}
 					{...attributes}

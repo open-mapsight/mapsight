@@ -17,6 +17,7 @@
 @use "blocks/error-boundary";
 @use "blocks/feature-link";
 @use "blocks/feature-selection-info";
+@use "blocks/feature-selection-sheet";
 @use "blocks/features-sorting";
 @use "blocks/filter-toggle-control";
 @use "blocks/filter";
@@ -59,6 +60,7 @@
 @use "blocks/search-overlay";
 @use "blocks/search-result";
 @use "blocks/share-link";
+@use "blocks/skip-link";
 @use "blocks/sticky-header";
 @use "blocks/switcher-header";
 @use "blocks/tool-overlay";
