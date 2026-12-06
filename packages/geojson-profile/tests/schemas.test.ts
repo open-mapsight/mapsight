@@ -4,10 +4,10 @@ import {execFileSync} from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import {Ajv2020} from "ajv/dist/2020.js";
+import {Ajv2020, type ValidateFunction} from "ajv/dist/2020.js";
 import {describe, test} from "vitest";
 
-import {composeProfile} from "../src/compose.ts";
+import {composeProfile, profileKey} from "../src/compose.ts";
 import {allRules} from "../src/overlays/index.ts";
 import {KNOWN_ICON_IDS} from "../src/overlays/style.ts";
 import {EXAMPLE_APP, ROOT, buildSchemaFiles} from "../src/schemas.ts";
@@ -258,25 +258,34 @@ describe("rewrites preserve semantics", () => {
 	});
 
 	test("the vocabulary gap: a validator that ignores x-mapsight-* misses exactly the semantic-rule fixtures", () => {
+		const ajv = plainAjv();
+		for (const k of Object.keys(VOCABULARY)) {
+			if (!ajv.getKeyword(k)) ajv.addKeyword({keyword: k});
+		}
+		const validators = new Map<string, ValidateFunction>();
 		const missed: string[] = [];
 		for (const f of manifest().fixtures) {
-			const p = composeProfile({
-				overlays: [f.overlay],
-				level: f.severity === "warning" ? "strict" : "error",
-				options: {
-					app: f.options.app ? EXAMPLE_APP : undefined,
-					listIcons: f.options.listIcons,
-				},
-			});
-			const {$id: _id, ...schema} = toJsonSchema(p);
-			const ajv = plainAjv();
-			for (const k of collectAnnotationKeywords(schema)) {
-				if (!ajv.getKeyword(k)) ajv.addKeyword({keyword: k});
+			const level = f.severity === "warning" ? "strict" : "error";
+			const options = {
+				app: f.options.app ? EXAMPLE_APP : undefined,
+				listIcons: f.options.listIcons,
+			};
+			const key = profileKey([f.overlay], level, options);
+			let validate = validators.get(key);
+			if (!validate) {
+				const p = composeProfile({
+					overlays: [f.overlay],
+					level,
+					options,
+				});
+				const {$id: _id, ...schema} = toJsonSchema(p);
+				for (const k of collectAnnotationKeywords(schema)) {
+					if (!ajv.getKeyword(k)) ajv.addKeyword({keyword: k});
+				}
+				validate = ajv.compile(schema);
+				validators.set(key, validate);
 			}
-			for (const k of Object.keys(VOCABULARY)) {
-				if (!ajv.getKeyword(k)) ajv.addKeyword({keyword: k});
-			}
-			if (ajv.compile(schema)(readJson(path.join(FIXTURE_DIR, f.file)))) {
+			if (validate(readJson(path.join(FIXTURE_DIR, f.file)))) {
 				missed.push(f.rule);
 			}
 		}
