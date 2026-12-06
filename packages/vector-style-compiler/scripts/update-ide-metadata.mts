@@ -69,6 +69,7 @@ const segmentCaseAliases = new Map([
 	["linedash", "lineDash"],
 	["offsetx", "offsetX"],
 	["offsety", "offsetY"],
+	["regularshape", "regularShape"],
 	["sizex", "sizeX"],
 	["sizey", "sizeY"],
 	["snaptopixel", "snapToPixel"],

@@ -97,9 +97,10 @@ Maintainer deployments currently exercise:
 
 ## Development
 
-| Document                             | About                                                       |
-| ------------------------------------ | ----------------------------------------------------------- |
-| [Development](development/README.md) | Contributor workflow, standards, releases, maintainer tasks |
+| Document                                                                             | About                                                                   |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [Development](development/README.md)                                                 | Contributor workflow, standards, releases, maintainer tasks             |
+| [Feature-source eviction & V8 heap](development/FEATURE_SOURCE_EVICTION_AND_HEAP.md) | V8 heap calibration, GDSF eviction policy, hysteresis, protection graph |
 
 ## Implementation deep dives
 

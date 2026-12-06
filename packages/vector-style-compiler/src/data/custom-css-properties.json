@@ -141,8 +141,64 @@
 	},
 	{
 		"name": "image-type",
-		"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind, such as a circle or icon, for point rendering.",
+		"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind (circle, icon, regularShape, or none) for point rendering.",
 		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-angle",
+		"description": "Shape angle in radians for regularShape point symbols (0 places one point facing up). Use camelCase regularShape-angle in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-fill-color",
+		"description": "Fill color for regularShape point symbols. Accepts OpenLayers color values such as CSS color strings, RGBA arrays, gradients, patterns, or null. Use camelCase regularShape-fill-color in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-points",
+		"description": "Number of points (sides for regular polygons, or star vertices when paired with regularShape-radius2) for regularShape point symbols. Use camelCase regularShape-points in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-radius",
+		"description": "Outer radius in pixels for regularShape point symbols. Use camelCase regularShape-radius in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-radius2",
+		"description": "Inner (second) radius in pixels to draw stars or crosses with regularShape point symbols. Use camelCase regularShape-radius2 in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-rotation",
+		"description": "Clockwise rotation in radians for regularShape point symbols. Use camelCase regularShape-rotation in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-stroke-color",
+		"description": "Stroke color for the outline of regularShape point symbols. Accepts OpenLayers stroke color values. Use camelCase regularShape-stroke-color in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
+		"deprecated": false,
+		"sinceVersion": "v0.0.0"
+	},
+	{
+		"name": "regularshape-stroke-width",
+		"description": "Stroke width in pixels for the outline of regularShape point symbols. Use camelCase regularShape-stroke-width in stylesheets.",
+		"docUrl": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html",
 		"deprecated": false,
 		"sinceVersion": "v0.0.0"
 	},

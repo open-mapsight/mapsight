@@ -124,6 +124,7 @@ correct features-stable ETag should 304 instead.
 - [PULP.md](PULP.md) — scheduled GeoJSON writers
 - [CONFIG_REFERENCE.md](CONFIG_REFERENCE.md) — `featureSources` in embed config
 - [SSR_HYDRATION.md](SSR_HYDRATION.md) — dehydrated state and sidecar warm/purge
+- [Feature-source V8 heap calibration and eviction design notes](../development/FEATURE_SOURCE_EVICTION_AND_HEAP.md) — retained heap estimation and browser L0/L1 eviction findings
 - [`@mapsight/core` Redux architecture](../../packages/core/docs/REDUX_ARCHITECTURE.md)
 
 For request ownership, URL/type invalidation, edits during loading, and refresh
