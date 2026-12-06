@@ -408,6 +408,38 @@ describe("ol-bitmap", () => {
 		}
 	});
 
+	it("accepts legacy raster content types and reads the format from the header", async () => {
+		const png = paintTile(0, 0, 0);
+		const server = await startServer((req, res) => {
+			const type = (req.url ?? "").startsWith("/x-png/")
+				? "image/x-png"
+				: "image/jpeg";
+			res.writeHead(200, {"content-type": type});
+			res.end(png);
+		});
+		try {
+			for (const prefix of ["/x-png/", "/labelled-jpeg/"]) {
+				const result = await renderPng({
+					width: 64,
+					height: 64,
+					view: {center: [10.5218, 52.264], zoom: 14},
+					failOnTileError: true,
+					layers: [
+						{
+							type: "xyz",
+							url: `${server.origin}${prefix}{z}/{x}/{y}.png`,
+						},
+					],
+				});
+				expect(result.buffer.subarray(0, 4).equals(PNG_MAGIC)).toBe(
+					true,
+				);
+			}
+		} finally {
+			await server.close();
+		}
+	});
+
 	it("rejects tiles without a raster content type or with oversized dimensions", async () => {
 		const huge = Buffer.from(paintTile(0, 0, 0));
 		huge.writeUInt32BE(5000, 16);

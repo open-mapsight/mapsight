@@ -14,8 +14,8 @@ import Stroke from "ol/style/Stroke.js";
 import Style from "ol/style/Style.js";
 
 import {createMapBitmapRenderer} from "./create-renderer.ts";
-import {installWorkerEgressGuard} from "./egress-guard.ts";
-import type {LayerSpec} from "./types.ts";
+import {egressStats, installWorkerEgressGuard} from "./egress-guard.ts";
+import type {LayerSpec, MapBitmapRenderer} from "./types.ts";
 import type {
 	SerializedPattern,
 	WorkerInboundMessage,
@@ -139,19 +139,45 @@ async function handleRender(
 		};
 	});
 
-	const renderer = await createMapBitmapRenderer({
-		width: request.width,
-		height: request.height,
-		view: request.view,
-		layers,
-		pixelRatio: request.pixelRatio,
-		timeoutMs: request.timeoutMs,
-		userAgent: request.userAgent,
-		background: request.background,
-		failOnTileError: request.failOnTileError ?? true,
-	});
+	let renderer: MapBitmapRenderer;
+	try {
+		renderer = await createMapBitmapRenderer({
+			width: request.width,
+			height: request.height,
+			view: request.view,
+			layers,
+			pixelRatio: request.pixelRatio,
+			timeoutMs: request.timeoutMs,
+			userAgent: request.userAgent,
+			background: request.background,
+			failOnTileError: request.failOnTileError ?? true,
+		});
+	} catch (error) {
+		// Building the renderer only parses the request (size, view, GeoJSON),
+		// so a failure here is the caller's error, not the worker's.
+		send({
+			type: "error",
+			id,
+			message: errorText(error),
+			invalidRequest: true,
+		});
+		return;
+	}
+	// Workers run one job at a time, so any refusal during this render
+	// belongs to this request.
+	const blockedBefore = egressStats().blocked;
 	try {
 		const bitmap = await renderer.render();
+		if (egressStats().blocked > blockedBefore) {
+			send({
+				type: "error",
+				id,
+				message:
+					"@mapsight/ol-bitmap: a tile URL was refused by the egress allowlist",
+				blocked: true,
+			});
+			return;
+		}
 		send({
 			type: "result",
 			id,
@@ -160,9 +186,31 @@ async function handleRender(
 			height: bitmap.height,
 			elapsedMs: bitmap.elapsedMs,
 		});
+	} catch (error) {
+		const text = errorText(error);
+		const blocked = egressStats().blocked > blockedBefore;
+		const timedOut =
+			!blocked &&
+			error instanceof Error &&
+			(error.name === "TimeoutError" ||
+				/timed out|aborted due to timeout/i.test(text));
+		send({
+			type: "error",
+			id,
+			message: text,
+			...(blocked ? {blocked: true} : {}),
+			...(timedOut ? {timedOut: true} : {}),
+		});
 	} finally {
 		renderer.dispose();
 	}
+}
+
+function errorText(error: unknown): string {
+	return (error instanceof Error ? error.message : String(error)).slice(
+		0,
+		300,
+	);
 }
 
 process.on("message", (message: WorkerInboundMessage) => {
@@ -173,22 +221,10 @@ process.on("message", (message: WorkerInboundMessage) => {
 	if (message?.type === "render") {
 		void handleRender(message.id, message.request).catch(
 			(error: unknown) => {
-				const text =
-					error instanceof Error
-						? error.message.slice(0, 300)
-						: String(error).slice(0, 300);
-				const blocked = /egress blocked/.test(text);
-				const timedOut =
-					!blocked &&
-					error instanceof Error &&
-					(error.name === "TimeoutError" ||
-						/timed out|aborted due to timeout/i.test(text));
 				send({
 					type: "error",
 					id: message.id,
-					message: text,
-					...(blocked ? {blocked: true} : {}),
-					...(timedOut ? {timedOut: true} : {}),
+					message: errorText(error),
 				});
 			},
 		);

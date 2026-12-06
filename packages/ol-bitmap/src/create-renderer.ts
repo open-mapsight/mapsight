@@ -164,6 +164,32 @@ function createMapBitmapRendererSync(
 	// OpenLayers keeps failed tiles in its cache in the ERROR state and never
 	// reloads them, so refresh the tile sources before the next render.
 	let tileFailedSinceRefresh = false;
+	// Tile loads still decoding when a frame ends must report into that frame,
+	// not the next one, so each frame waits for its loads to settle.
+	let pendingTileLoads = 0;
+	const tileIdleWaiters = new Set<() => void>();
+	function tileLoadSettled(): void {
+		pendingTileLoads -= 1;
+		if (pendingTileLoads === 0) {
+			for (const waiter of tileIdleWaiters) {
+				waiter();
+			}
+		}
+	}
+	function waitForTileLoadsToSettle(maxMs: number): Promise<void> {
+		if (pendingTileLoads === 0) {
+			return Promise.resolve();
+		}
+		return new Promise((resolve) => {
+			const done = () => {
+				clearTimeout(timer);
+				tileIdleWaiters.delete(done);
+				resolve();
+			};
+			const timer = setTimeout(done, maxMs);
+			tileIdleWaiters.add(done);
+		});
+	}
 	let activeTileAbort: AbortController | null = null;
 	let activeTileSignal: AbortSignal | undefined;
 
@@ -180,12 +206,17 @@ function createMapBitmapRendererSync(
 				transition: 0,
 				tileLoadFunction: createXyzTileLoadFunction(userAgent, {
 					getSignal: () => activeTileSignal,
+					onTileStart: () => {
+						pendingTileLoads += 1;
+					},
 					onTileLoad: () => {
 						totalTilesLoaded += 1;
+						tileLoadSettled();
 					},
 					onTileError: (error) => {
 						tileFailedSinceRefresh = true;
 						tileErrors.push(error.message);
+						tileLoadSettled();
 					},
 				}),
 			});
@@ -263,6 +294,7 @@ function createMapBitmapRendererSync(
 				activeTileAbort = null;
 				activeTileSignal = undefined;
 			}
+			await waitForTileLoadsToSettle(1000);
 		}
 		if (
 			failOnTileError &&
@@ -284,6 +316,7 @@ function createMapBitmapRendererSync(
 			encodeTarget = composed;
 		}
 		const buffer = Buffer.from(await encodeTarget.encode("png"));
+		assertOpen();
 		return {
 			buffer,
 			elapsedMs: performance.now() - started,

@@ -210,8 +210,9 @@ Pass `userAgent` to override the default
   functions). `WebGLVectorLayer` and other WebGL layers are not supported.
 - Process-wide DOM/canvas shims. Do not import this package in a browser bundle.
 - Tile hosts that block unknown User-Agents need `userAgent` or a proxy.
-- XYZ tiles must be PNG, JPEG, GIF, or WebP, served with a matching image
-  `content-type`, at most 8 MiB and 4096 px per side.
+- XYZ tiles must be PNG, JPEG, GIF, or WebP, served with one of those image
+  content types, at most 8 MiB and 4096 px per side. The format is read from
+  the file header.
 
 ## Monorepo
 

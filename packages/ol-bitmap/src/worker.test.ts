@@ -11,6 +11,7 @@ import {deflateSync} from "node:zlib";
 
 import {afterAll, beforeAll, describe, expect, it} from "vitest";
 
+import {verifyPngDimensions} from "./worker-protocol.ts";
 import {
 	MapBitmapWorkerError,
 	createMapBitmapWorkerPool,
@@ -394,6 +395,20 @@ describe("ol-bitmap worker pool", () => {
 				}),
 			).rejects.toMatchObject({code: "invalid-request"});
 
+			// A refused path is a caller error even when tile errors are tolerated.
+			await expect(
+				pool.render({
+					...baseRequest,
+					failOnTileError: false,
+					layers: [
+						{
+							type: "xyz",
+							url: `${tileOrigin}/secret/{z}/{x}/{y}.png`,
+						},
+					],
+				}),
+			).rejects.toMatchObject({code: "invalid-request"});
+
 			expect(honeypotHits()).toBe(0);
 			expect(pool.stats().breaker.consecutiveFailures).toBe(
 				failuresBefore,
@@ -626,6 +641,41 @@ describe("ol-bitmap worker pool", () => {
 				view,
 				layers: [{type: "xyz", url: `${template}?token=1`}],
 			},
+			{
+				width: 64,
+				height: 64,
+				view,
+				layers: [
+					{
+						type: "vector",
+						style: {strokeColor: "#dc2626"},
+						features: {
+							type: "FeatureCollection",
+							features: [
+								{
+									type: "Feature",
+									properties: {},
+									geometry: {
+										type: "Unknown",
+										coordinates: [],
+									},
+								},
+							],
+						},
+					},
+				],
+			},
+			{
+				width: 64,
+				height: 64,
+				view,
+				layers: [
+					{
+						type: "xyz",
+						url: `${tileOrigin}/{9007199254740991-9007199254740992}/{z}/{x}/{y}.png`,
+					},
+				],
+			},
 		];
 
 		try {
@@ -687,5 +737,16 @@ describe("ol-bitmap worker pool", () => {
 		await expect(pool.waitForReady()).rejects.toMatchObject({
 			code: "closed",
 		});
+	});
+	it("accepts only complete worker PNGs of the requested size", () => {
+		const png = solidPng(4, 3, 10, 20, 30);
+		expect(() => verifyPngDimensions(png, 4, 3)).not.toThrow();
+		expect(() => verifyPngDimensions(png, 3, 4)).toThrow(/do not match/);
+		expect(() => verifyPngDimensions(png.subarray(0, 24), 4, 3)).toThrow(
+			/not a valid PNG/,
+		);
+		expect(() =>
+			verifyPngDimensions(png.subarray(0, png.length - 1), 4, 3),
+		).toThrow(/not a valid PNG/);
 	});
 });

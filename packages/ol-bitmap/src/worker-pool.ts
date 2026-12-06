@@ -516,6 +516,7 @@ export function createMapBitmapWorkerPool(
 			buffer?: unknown;
 			elapsedMs?: unknown;
 			id?: unknown;
+			invalidRequest?: unknown;
 			message?: unknown;
 			timedOut?: unknown;
 			type?: unknown;
@@ -538,6 +539,10 @@ export function createMapBitmapWorkerPool(
 		}
 		if (message.type !== "result" && message.type !== "error") {
 			protocolViolation(handle, "sent an unknown message type");
+			return;
+		}
+		if (typeof message.id !== "number") {
+			protocolViolation(handle, "sent a reply without a job id");
 			return;
 		}
 		const job = handle.job;
@@ -584,9 +589,10 @@ export function createMapBitmapWorkerPool(
 				typeof message.message === "string"
 					? message.message.slice(0, 300)
 					: "@mapsight/ol-bitmap: render failed";
-			if (message.blocked === true) {
-				// The request asked for a URL outside the allowlist; that is the
-				// caller's error, not a sign the pool is unhealthy.
+			if (message.blocked === true || message.invalidRequest === true) {
+				// The request was malformed or asked for a URL outside the
+				// allowlist; that is the caller's error, not a sign the pool is
+				// unhealthy.
 				counters.invalidRequests += 1;
 				breaker.release();
 				job.reject(new MapBitmapWorkerError("invalid-request", text));

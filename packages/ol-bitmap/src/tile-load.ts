@@ -12,8 +12,10 @@ const RASTER_CONTENT_TYPES = new Set([
 	"image/gif",
 	"image/jpeg",
 	"image/jpg",
+	"image/pjpeg",
 	"image/png",
 	"image/webp",
+	"image/x-png",
 ]);
 
 async function readTileBody(
@@ -80,6 +82,8 @@ type TileCanvas = {
 
 export type XyzTileLoadOptions = {
 	getSignal?: () => AbortSignal | undefined;
+	/** Called when a tile load starts; every start ends in onTileLoad or onTileError. */
+	onTileStart?: () => void;
 	onTileError?: (error: Error) => void;
 	onTileLoad?: () => void;
 };
@@ -106,6 +110,7 @@ export function createXyzTileLoadFunction(
 		}
 
 		const signal = options.getSignal?.();
+		options.onTileStart?.();
 		void fetch(src, {
 			mode,
 			credentials,

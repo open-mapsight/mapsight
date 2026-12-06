@@ -145,6 +145,8 @@ export type WorkerOutboundMessage =
 			/** The worker's egress guard refused a request. */
 			blocked?: boolean;
 			id: number;
+			/** The request could not be turned into a map (size, view, GeoJSON). */
+			invalidRequest?: boolean;
 			message: string;
 			timedOut?: boolean;
 			type: "error";
@@ -182,6 +184,15 @@ const COLOR_KEYS = [
 	"pointStrokeColor",
 	"strokeColor",
 ] as const;
+const GEOMETRY_TYPES = new Set([
+	"GeometryCollection",
+	"LineString",
+	"MultiLineString",
+	"MultiPoint",
+	"MultiPolygon",
+	"Point",
+	"Polygon",
+]);
 const SIZE_KEYS = [
 	"haloWidth",
 	"pointRadius",
@@ -242,7 +253,12 @@ function expandUrlTemplate(template: string): string[] {
 	if (digits) {
 		const start = Number(digits[1]);
 		const stop = Number(digits[2]);
-		if (stop < start || stop - start + 1 > MAX_URL_RANGE) {
+		if (
+			(digits[1] as string).length > 9 ||
+			(digits[2] as string).length > 9 ||
+			stop < start ||
+			stop - start + 1 > MAX_URL_RANGE
+		) {
 			invalid(
 				`URL range ${digits[0]} must cover 1..${MAX_URL_RANGE} values`,
 			);
@@ -302,13 +318,30 @@ function checkVectorLayer(layer: Record<string, unknown>, index: number): void {
 	if (
 		!isRecord(features) ||
 		features.type !== "FeatureCollection" ||
-		!Array.isArray(features.features) ||
-		!features.features.every(isRecord)
+		!Array.isArray(features.features)
 	) {
 		invalid(
 			`layers[${index}].features must be a GeoJSON FeatureCollection`,
 		);
 	}
+	features.features.forEach((feature: unknown, featureIndex) => {
+		const geometry = isRecord(feature) ? feature.geometry : undefined;
+		const valid =
+			isRecord(feature) &&
+			feature.type === "Feature" &&
+			(geometry === null ||
+				(isRecord(geometry) &&
+					typeof geometry.type === "string" &&
+					GEOMETRY_TYPES.has(geometry.type) &&
+					(geometry.type === "GeometryCollection"
+						? Array.isArray(geometry.geometries)
+						: Array.isArray(geometry.coordinates))));
+		if (!valid) {
+			invalid(
+				`layers[${index}].features.features[${featureIndex}] must be a GeoJSON Feature`,
+			);
+		}
+	});
 	if (!isRecord(style)) {
 		invalid(`layers[${index}].style must be an object`);
 	}
@@ -505,16 +538,25 @@ export function tilePathPatternForTemplate(template: string): RegExp {
 	return new RegExp(`^${pattern}$`);
 }
 
-/** Verify a worker buffer is a valid PNG matching the requested width × height. */
+const PNG_IEND = Buffer.from([
+	0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+]);
+
+/**
+ * Verify a worker buffer is a complete PNG (signature, 13-byte IHDR, IEND
+ * trailer) matching the requested width × height.
+ */
 export function verifyPngDimensions(
 	buffer: Buffer,
 	expectedWidth: number,
 	expectedHeight: number,
 ): void {
 	if (
-		buffer.length < 24 ||
+		buffer.length < PNG_SIGNATURE.length + 25 + PNG_IEND.length ||
 		!buffer.subarray(0, 8).equals(PNG_SIGNATURE) ||
-		buffer.toString("ascii", 12, 16) !== "IHDR"
+		buffer.readUInt32BE(8) !== 13 ||
+		buffer.toString("ascii", 12, 16) !== "IHDR" ||
+		!buffer.subarray(buffer.length - PNG_IEND.length).equals(PNG_IEND)
 	) {
 		throw new Error("output is not a valid PNG");
 	}
