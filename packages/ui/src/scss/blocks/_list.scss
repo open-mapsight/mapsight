@@ -10,6 +10,8 @@
 	padding: 0;
 
 	&__filter-box {
+		flex: 1 1 0;
+		min-width: 0;
 	}
 
 	&__item,
