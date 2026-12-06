@@ -5,7 +5,7 @@ import type {
 } from "./cssToRules/mapDeclaration.ts";
 
 /** Roots whose properties only take effect when an `image-type` selects the symbol. */
-const IMAGE_ROOTS = ["circle", "icon"] as const;
+const IMAGE_ROOTS = ["circle", "icon", "regularShape"] as const;
 
 function isLeaf(
 	node: DeclarationNode | DeclarationLeaf,
@@ -30,14 +30,14 @@ function collectPropertyNames(
 type GroupUsage = {
 	/** Some rule of this style/group declares `image-type` (any value, any state or condition). */
 	hasImageType: boolean;
-	/** `circle-*` / `icon-*` properties declared by rules of this style/group. */
+	/** `circle-*` / `icon-*` / `regularShape-*` properties declared by rules of this style/group. */
 	imageProps: Set<string>;
 };
 
 /**
- * Finds styles that declare `circle-*` or `icon-*` properties without any
- * `image-type`. The runtime only builds a point symbol if `image-type` is
- * set, so such properties silently draw nothing.
+ * Finds styles that declare `circle-*`, `icon-*` or `regularShape-*`
+ * properties without any `image-type`. The runtime only builds a point symbol
+ * if `image-type` is set, so such properties silently draw nothing.
  *
  * The check is deliberately conservative (a warning must never be a false
  * positive). Style groups (`.group`) are independent runtime styles and are
@@ -108,7 +108,7 @@ export default function findStyleWarnings(rules: Rules["rules"]): string[] {
 			const name =
 				style === "" ? "Style without #name" : `Style "${style}"`;
 			warnings.push(
-				`${name}${groupLabel} declares ${[...entry.imageProps].join(", ")} but no image-type, so no point symbol is drawn. Add e.g. "image-type: circle;" (or "icon") to the style.`,
+				`${name}${groupLabel} declares ${[...entry.imageProps].join(", ")} but no image-type, so no point symbol is drawn. Add e.g. "image-type: circle;" (or "icon" or "regularShape") to the style.`,
 			);
 		}
 	}

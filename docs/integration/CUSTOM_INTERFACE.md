@@ -345,9 +345,16 @@ the lookup returns the first source that contains one. See [Publishing data](PUB
 ## Draw order
 
 Layers are drawn by `options.zIndex`: a higher value is above a lower one, layers without it count as `0`, and layers
-with equal `zIndex` keep the order in which they were added. Selection and highlight overlays use `zIndex` `1000`, so
-keep your layers below it and set `zIndex` explicitly wherever order matters. Layer groups and the full rules are in
-the [Draw order](CONFIG_REFERENCE.md#draw-order) section of the Config reference.
+with equal `zIndex` keep the order in which they were added. Selection and highlight overlays lift active features out
+of their source layer and draw them at `zIndex` `1000`, above every regular layer below `1000` regardless of the source
+layer's own `zIndex`. Keep your layers below `1000` and set `zIndex` explicitly wherever order matters. Layer groups
+and the full rules are in the [Draw order](CONFIG_REFERENCE.md#draw-order) section of the Config reference.
+
+Selecting a feature also fits the map view to it by default (`fitFeaturesInViewSelections: ["select"]`,
+`keepFeaturesInViewSelections: ["select"]` on resize) unless the feature is already inside the padded viewport
+(`skipIfInView: true`). Pass `{fitFeaturesInViewSelections: [], keepFeaturesInViewSelections: []}` as `sourceOptions`
+to `interactiveFeatures(...)` when restoring a saved view and selection or when your interface manages view movement
+itself.
 
 ---
 
@@ -396,8 +403,11 @@ without notice; do not read `state.map.view.center` and similar paths directly. 
 | Attribution strings    | `useVisibleLayerAttributions()`                                              |
 | Load state of a source | `useFeatureSourceLoadState(id)`                                              |
 
-The map hooks take the map controller name as optional last argument (default `"map"`). The selection selectors exist
-today in `@mapsight/core/lib/feature-selections/selectors`; they take the full state:
+The map hooks take the map controller name as optional last argument (default `"map"`). Other stable slices — such as
+map container size (`mapSizeSelector` in `@mapsight/core/lib/map/selectors`) and loaded feature collections
+(`getSourceData`, `getAllFeatures` in `@mapsight/core/lib/feature-sources/selectors`) — are read through their
+selectors. The selection selectors exist today in `@mapsight/core/lib/feature-selections/selectors`; they take the full
+state:
 
 ```tsx
 import {useSelector} from "react-redux";
