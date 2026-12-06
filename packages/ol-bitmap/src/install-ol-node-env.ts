@@ -35,8 +35,21 @@ function installDomEvents(target: object): void {
 	});
 }
 
-class CanvasGradient {}
-class CanvasPattern {}
+// OpenLayers tells gradient and pattern fills apart from colour strings with
+// `instanceof`, so expose the classes of the native canvas objects.
+function nativeCanvasStyleClasses(): {
+	CanvasGradient: unknown;
+	CanvasPattern: unknown;
+} {
+	const probe = new Canvas(1, 1);
+	const ctx = probe.getContext("2d");
+	return {
+		CanvasGradient: ctx.createLinearGradient(0, 0, 1, 1).constructor,
+		CanvasPattern:
+			ctx.createPattern(probe, "repeat")?.constructor ??
+			class CanvasPattern {},
+	};
+}
 
 class WorkerGlobalScope {
 	static [Symbol.hasInstance](instance: unknown): boolean {
@@ -105,8 +118,7 @@ function installOlNodeEnv(): void {
 	Object.assign(globalThis, {
 		WorkerGlobalScope,
 		OffscreenCanvas,
-		CanvasGradient,
-		CanvasPattern,
+		...nativeCanvasStyleClasses(),
 		Image,
 		HTMLImageElement: Image,
 		self: globalThis,

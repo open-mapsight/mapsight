@@ -504,7 +504,11 @@ export function normalizeOriginList(origins: readonly string[]): string[] {
 	return out;
 }
 
-/** Build a strict pathname `RegExp` matching one XYZ URL template (`{z}`, `{x}`, `{y}`). */
+/**
+ * Build a strict pathname `RegExp` matching one XYZ URL template (`{z}`, `{x}`,
+ * `{y}`). It accepts zoom 0..30, the same range as request validation, and
+ * tile coordinates up to 10 digits (2^30 tiles per axis at zoom 30).
+ */
 export function tilePathPatternForTemplate(template: string): RegExp {
 	const value = template.trim();
 	for (const token of ["{z}", "{x}", "{y}"]) {
@@ -532,9 +536,9 @@ export function tilePathPatternForTemplate(template: string): RegExp {
 	}
 	const escaped = url.pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const pattern = escaped
-		.replaceAll("__Z__", "(?:[0-9]|1[0-9]|2[0-2])")
-		.replaceAll("__X__", "\\d{1,7}")
-		.replaceAll("__Y__", "\\d{1,7}");
+		.replaceAll("__Z__", "(?:[0-9]|[12][0-9]|30)")
+		.replaceAll("__X__", "\\d{1,10}")
+		.replaceAll("__Y__", "\\d{1,10}");
 	return new RegExp(`^${pattern}$`);
 }
 

@@ -723,8 +723,13 @@ export function createMapBitmapWorkerPool(
 					),
 				);
 			}
+			let snapshot: WorkerRenderRequest;
 			try {
-				validateWorkerRenderRequest(request, allowedOrigins);
+				// Queued jobs keep their own copy, so changes to the caller's
+				// object after this point cannot reach a validated job.
+				const copy: unknown = structuredClone(request);
+				validateWorkerRenderRequest(copy, allowedOrigins);
+				snapshot = copy;
 			} catch (error) {
 				counters.invalidRequests += 1;
 				return Promise.reject(
@@ -755,14 +760,14 @@ export function createMapBitmapWorkerPool(
 			}
 			ensureStarted();
 			const timeoutMs =
-				request.timeoutMs === undefined
+				snapshot.timeoutMs === undefined
 					? defaultTimeoutMs
-					: Math.max(250, Math.round(request.timeoutMs));
+					: Math.max(250, Math.round(snapshot.timeoutMs));
 			const deadline = performance.now() + timeoutMs;
 			return new Promise<MapBitmap>((resolve, reject) => {
 				const job: Job = {
 					id: (jobSeq += 1),
-					request,
+					request: snapshot,
 					deadline,
 					resolve,
 					reject,

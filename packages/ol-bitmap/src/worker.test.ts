@@ -226,6 +226,9 @@ describe("ol-bitmap worker pool", () => {
 		expect(pattern.test("/maps/14/8622/5411.png")).toBe(true);
 		expect(pattern.test("/maps/14/8622/5411.png?token=1")).toBe(false);
 		expect(pattern.test("/maps/99/8622/5411.png")).toBe(false);
+		expect(pattern.test("/maps/24/12345678/5411.png")).toBe(true);
+		expect(pattern.test("/maps/30/1073741823/1073741823.png")).toBe(true);
+		expect(pattern.test("/maps/31/0/0.png")).toBe(false);
 		expect(pattern.test("/other/14/8622/5411.png")).toBe(false);
 	});
 
@@ -715,6 +718,25 @@ describe("ol-bitmap worker pool", () => {
 				layers: [{type: "xyz", url: template}],
 			});
 			expect(bitmap.width).toBe(96);
+		} finally {
+			await pool.close();
+		}
+	});
+
+	it("renders a queued request as it was when render() was called", async () => {
+		const pool = createMapBitmapWorkerPool({timeoutMs: 6000});
+		try {
+			const request = {
+				width: 64,
+				height: 48,
+				view: {center: [8.54, 47.37] as [number, number], zoom: 14},
+				layers: [],
+			};
+			const pending = pool.render(request);
+			request.width = 32;
+			request.height = 32;
+			const bitmap = await pending;
+			expect([bitmap.width, bitmap.height]).toEqual([64, 48]);
 		} finally {
 			await pool.close();
 		}

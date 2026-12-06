@@ -8,8 +8,8 @@ import Stroke from "ol/style/Stroke.js";
 import Style from "ol/style/Style.js";
 import Text from "ol/style/Text.js";
 
-import {createCanvas} from "@napi-rs/canvas";
-import {afterAll, beforeAll, describe, expect, it} from "vitest";
+import {createCanvas, loadImage} from "@napi-rs/canvas";
+import {afterAll, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {
 	DEFAULT_USER_AGENT,
@@ -374,6 +374,82 @@ describe("ol-bitmap", () => {
 			renderer.dispose();
 			await hanging.close();
 		}
+	});
+
+	it("aborts tile loads that start before the first render on dispose", async () => {
+		let opened = 0;
+		let closed = 0;
+		const hanging = await startServer((_request, response) => {
+			opened += 1;
+			response.on("close", () => {
+				closed += 1;
+			});
+		});
+		const renderer = await createMapBitmapRenderer({
+			width: 64,
+			height: 64,
+			timeoutMs: 30_000,
+			view: {center: [10.5218, 52.264], zoom: 14},
+			layers: [{type: "xyz", url: `${hanging.origin}/{z}/{x}/{y}.png`}],
+		});
+		try {
+			await vi.waitFor(() => expect(opened).toBeGreaterThan(0), {
+				timeout: 2000,
+			});
+			renderer.dispose();
+			await vi.waitFor(() => expect(closed).toBe(opened), {
+				timeout: 2000,
+			});
+		} finally {
+			renderer.dispose();
+			await hanging.close();
+		}
+	});
+
+	it("fills styles with native canvas gradients and patterns", async () => {
+		const ctx = createCanvas(24, 24).getContext("2d");
+		const gradient = ctx.createLinearGradient(0, 0, 24, 24);
+		gradient.addColorStop(0, "#dc2626");
+		gradient.addColorStop(1, "#2563eb");
+		const tile = createCanvas(4, 4);
+		tile.getContext("2d").fillRect(0, 0, 2, 2);
+		const pattern = ctx.createPattern(tile, "repeat");
+		const result = await renderPng({
+			width: 96,
+			height: 96,
+			view: {center: [10.5, 52.27], zoom: 14},
+			layers: [
+				{
+					type: "vector",
+					style: [
+						new Style({
+							image: new CircleStyle({
+								radius: 16,
+								fill: new Fill({
+									color: gradient,
+								}),
+							}),
+						}),
+						new Style({
+							image: new CircleStyle({
+								radius: 6,
+								fill: new Fill({
+									color: pattern as unknown as CanvasPattern,
+								}),
+							}),
+						}),
+					],
+					features: poiCollection(1),
+				},
+			],
+		});
+		const image = await loadImage(result.buffer);
+		const probe = createCanvas(96, 96).getContext("2d");
+		probe.drawImage(image, 0, 0);
+		// Inside the gradient circle, outside the pattern circle.
+		expect(probe.getImageData(48 + 10, 48, 1, 1).data[3]).toBeGreaterThan(
+			0,
+		);
 	});
 
 	it("draws text in a named font without unhandled rejections", async () => {

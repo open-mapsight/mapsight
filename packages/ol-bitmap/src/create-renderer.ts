@@ -192,6 +192,19 @@ function createMapBitmapRendererSync(
 	}
 	let activeTileAbort: AbortController | null = null;
 	let activeTileSignal: AbortSignal | undefined;
+	// OpenLayers also loads tiles outside a frame: once the map gets its
+	// target, and when a late tile triggers another pass. Those loads still
+	// end on dispose() and after the render timeout.
+	const lifetimeAbort = new AbortController();
+	function tileSignal(): AbortSignal {
+		return (
+			activeTileSignal ??
+			AbortSignal.any([
+				lifetimeAbort.signal,
+				AbortSignal.timeout(Math.max(100, Math.round(timeoutMs))),
+			])
+		);
+	}
 
 	const layers = options.layers.map((spec) => {
 		if (spec.type === "layer") {
@@ -205,7 +218,7 @@ function createMapBitmapRendererSync(
 				maxZoom: spec.maxZoom,
 				transition: 0,
 				tileLoadFunction: createXyzTileLoadFunction(userAgent, {
-					getSignal: () => activeTileSignal,
+					getSignal: tileSignal,
 					onTileStart: () => {
 						pendingTileLoads += 1;
 					},
@@ -348,9 +361,11 @@ function createMapBitmapRendererSync(
 				return;
 			}
 			disposed = true;
-			activeTileAbort?.abort(
-				new Error("@mapsight/ol-bitmap: renderer has been disposed"),
+			const reason = new Error(
+				"@mapsight/ol-bitmap: renderer has been disposed",
 			);
+			activeTileAbort?.abort(reason);
+			lifetimeAbort.abort(reason);
 			activeTileAbort = null;
 			activeTileSignal = undefined;
 			map.setTarget(undefined);
