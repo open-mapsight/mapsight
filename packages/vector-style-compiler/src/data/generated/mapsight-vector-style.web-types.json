@@ -44,9 +44,9 @@
 				},
 				{
 					"name": "radius",
-					"description": "Nested form of Mapsight vector style property circle-radius.",
+					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
 					"deprecated": false,
-					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
+					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
 				},
 				{
 					"name": "circle-stroke-color",
@@ -254,7 +254,7 @@
 				},
 				{
 					"name": "image-type",
-					"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind, such as a circle or icon, for point rendering.",
+					"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind (circle, icon, regularShape, or none) for point rendering.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html"
 				},
@@ -269,6 +269,96 @@
 					"description": "Nested form of Mapsight vector style property image-type.",
 					"deprecated": false,
 					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html"
+				},
+				{
+					"name": "regularShape-angle",
+					"description": "Shape angle in radians for regularShape point symbols (0 places one point facing up).",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape",
+					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
+					"deprecated": false,
+					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
+				},
+				{
+					"name": "angle",
+					"description": "Nested form of Mapsight vector style property regularShape-angle.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-fill-color",
+					"description": "Fill color for regularShape point symbols. Accepts OpenLayers color values such as CSS color strings, RGBA arrays, gradients, patterns, or null.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-fill",
+					"description": "Sass nested namespace for Mapsight vector style properties matching regularShape-fill-*.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-points",
+					"description": "Number of points (sides for regular polygons, or star vertices when paired with regularShape-radius2) for regularShape point symbols.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "points",
+					"description": "Nested form of Mapsight vector style property regularShape-points.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-radius",
+					"description": "Outer radius in pixels for regularShape point symbols.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-radius2",
+					"description": "Inner (second) radius in pixels to draw stars or crosses with regularShape point symbols.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "radius2",
+					"description": "Nested form of Mapsight vector style property regularShape-radius2.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-rotation",
+					"description": "Clockwise rotation in radians for regularShape point symbols.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "rotation",
+					"description": "Nested form of Mapsight vector style property regularShape-rotation.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-stroke-color",
+					"description": "Stroke color for the outline of regularShape point symbols. Accepts OpenLayers stroke color values.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
+				},
+				{
+					"name": "regularShape-stroke",
+					"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
+					"deprecated": false,
+					"doc-url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
+				},
+				{
+					"name": "regularShape-stroke-width",
+					"description": "Stroke width in pixels for the outline of regularShape point symbols.",
+					"deprecated": false,
+					"doc-url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
 				},
 				{
 					"name": "stroke",

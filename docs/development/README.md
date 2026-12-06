@@ -16,3 +16,5 @@ Maintainer and contributor documentation for working on the Mapsight monorepo.
 [Feature-list view subscriptions](FEATURE_LIST_VIEW_SUBSCRIPTIONS.md) describes shared view observations, compatibility and callback measurements.
 
 [Combined-source observation](COMBINED_SOURCE_OBSERVATION.md) explains equal-replacement comparison caching and its regression coverage.
+
+[Feature-source V8 heap calibration and eviction design notes](FEATURE_SOURCE_EVICTION_AND_HEAP.md) summarizes measured V8 retained heap vs flat multipliers, GDSF eviction with 80% hysteresis, and the transitive protection graph.

@@ -5,6 +5,7 @@ import Point from "ol/geom/Point";
 import Polygon from "ol/geom/Polygon";
 import type CircleStyle from "ol/style/Circle";
 import type Icon from "ol/style/Icon";
+import type RegularShape from "ol/style/RegularShape";
 
 import {describe, expect, it} from "vitest";
 
@@ -186,6 +187,37 @@ describe("IDE metadata properties", () => {
 		expect(icon.getOrigin()).toEqual([4, 8]);
 
 		for (const name of declaredNames(iconCss)) {
+			verified.add(name);
+		}
+
+		const regularShapeCss = `* {
+			image-type: regularShape;
+			regularShape-angle: 0.5;
+			regularShape-fill-color: blue;
+			regularShape-points: 5;
+			regularShape-radius: 10;
+			regularShape-radius2: 4;
+			regularShape-rotation: 1;
+			regularShape-stroke-color: red;
+			regularShape-stroke-width: 2;
+		}`;
+		const regularShapeStyleFn = await loadStyleModule(
+			compile(regularShapeCss),
+		);
+		const [regularShapeResult] = regularShapeStyleFn(
+			{},
+			new Feature(new Point([0, 0])),
+		);
+		const regularShape = regularShapeResult?.getImage() as RegularShape;
+		expect(regularShape.getAngle()).toBe(0.5);
+		expect(regularShape.getFill()?.getColor()).toBe("blue");
+		expect(regularShape.getPoints()).toBe(5);
+		expect(regularShape.getRadius()).toBe(10);
+		expect(regularShape.getRadius2()).toBe(4);
+		expect(regularShape.getRotation()).toBe(1);
+		expect(regularShape.getStroke()?.getColor()).toBe("red");
+		expect(Number(regularShape.getStroke()?.getWidth())).toBe(2);
+		for (const name of declaredNames(regularShapeCss)) {
 			verified.add(name);
 		}
 

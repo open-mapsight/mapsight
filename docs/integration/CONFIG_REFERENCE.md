@@ -90,9 +90,20 @@ sorts it by `options.zIndex`. Layers without a `zIndex` count as `0`. The sort i
 `zIndex` keep the group and insertion order; group order therefore only decides between layers with the same
 `zIndex`. A layer with a higher `zIndex` is drawn above one with a lower value, regardless of its group.
 
-Selection and highlight overlays are drawn with the fixed `zIndex` `1000` (`Z_INDEX_OVERLAY` in
-`@mapsight/core`), so keep host layers below that value. Set `options.zIndex` explicitly whenever order matters
-instead of relying on the order of the `layers` object.
+Selection and highlight overlays lift active features out of their source layer into a separate `VectorOverlayLayer`
+drawn with the fixed `zIndex` `1000` (`Z_INDEX_OVERLAY` in `@mapsight/core`). A selected or highlighted feature is
+therefore drawn above every regular layer below `1000`, even layers whose `zIndex` is higher than its source layer's.
+Keep host layers below `1000`, and set `options.zIndex` explicitly wherever order matters instead of relying on the
+order of the `layers` object.
+
+#### Selection view fitting
+
+By default, `VectorFeatureSource` attaches `MapAnimationManager` with `fitFeaturesInViewSelections: ["select"]` and
+`keepFeaturesInViewSelections: ["select"]` (the resize path keeps the current zoom). Selecting a feature fits the map
+view to it unless it is already inside the padded viewport (`skipIfInView: true`; default padding `[60, 100, 60, 100]`,
+`maxZoom: 17`, `duration: 300`). When restoring a saved view together with a saved selection — or when a custom UI owns
+camera movement — pass `fitFeaturesInViewSelections: []` (and `keepFeaturesInViewSelections: []` if resize refits are
+not wanted) in `VectorFeatureSource` options.
 
 ### `list`
 
