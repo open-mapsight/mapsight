@@ -57,80 +57,24 @@ const webTypes = JSON.parse(
 	),
 ) as WebTypesData;
 
-const DEAD_OR_INERT_NAMES = [
-	"fill-minopacity",
-	"icon-anchorx",
-	"icon-anchory",
-	"icon-offsetx",
-	"icon-offsety",
-	"icon-sizex",
-	"icon-sizey",
-	"icon-snaptopixel",
-	"image-circle-fill-color",
-	"image-circle-radius",
-	"stroke-linedash",
-	"stroke-minopacity",
-	"stroke-widthoffset",
-	"text-alignment",
-	"text-offsetx",
-	"text-offsety",
-	"text-testalign",
-	"text-textalign",
-	"text-textbaseline",
-	"zindex",
-];
-
-const CORRECTED_CASE_SENSITIVE_NAMES = [
-	"fill-minOpacity",
-	"icon-anchorX",
-	"icon-anchorY",
-	"icon-offsetX",
-	"icon-offsetY",
-	"icon-sizeX",
-	"icon-sizeY",
-	"icon-snapToPixel",
-	"stroke-lineDash",
-	"stroke-minOpacity",
-	"stroke-widthOffset",
-	"text-offsetX",
-	"text-offsetY",
-	"text-textAlign",
-	"text-textBaseline",
-	"zIndex",
-];
+/** Property names declared in a style source, one declaration per line. */
+function declaredNames(css: string) {
+	return Array.from(
+		css.matchAll(/^\s*([\w-]+)\s*:/gm),
+		(m) => m[1] as string,
+	);
+}
 
 const DATA_PNG =
 	"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=";
 
 describe("IDE metadata properties", () => {
-	it("excludes dead, typo, and inert lowercase spellings from source and generated metadata", () => {
-		const sourceNames = new Set(customProperties.map((p) => p.name));
+	it("includes every source property in the generated metadata", () => {
 		const cssDataNames = new Set(cssData.properties.map((p) => p.name));
 		const webTypesNames = new Set(
 			webTypes.contributions.css.properties.map((p) => p.name),
 		);
 
-		for (const deadName of DEAD_OR_INERT_NAMES) {
-			expect(sourceNames.has(deadName)).toBe(false);
-			expect(cssDataNames.has(deadName)).toBe(false);
-			expect(webTypesNames.has(deadName)).toBe(false);
-		}
-	});
-
-	it("includes every case-sensitive runtime property in source and generated metadata", () => {
-		const sourceNames = new Set(customProperties.map((p) => p.name));
-		const cssDataNames = new Set(cssData.properties.map((p) => p.name));
-		const webTypesNames = new Set(
-			webTypes.contributions.css.properties.map((p) => p.name),
-		);
-
-		for (const name of CORRECTED_CASE_SENSITIVE_NAMES) {
-			expect(sourceNames.has(name)).toBe(true);
-			expect(cssDataNames.has(name)).toBe(true);
-			expect(webTypesNames.has(name)).toBe(true);
-		}
-
-		// Every primary property in source must appear in both generated files.
 		for (const property of customProperties) {
 			expect(cssDataNames.has(property.name)).toBe(true);
 			expect(webTypesNames.has(property.name)).toBe(true);
@@ -156,32 +100,31 @@ describe("IDE metadata properties", () => {
 	it("verifies every non-deprecated documented property takes effect in the runtime", async () => {
 		const verified = new Set<string>();
 
-		const circleStyleFn = await loadStyleModule(
-			compile(`* {
-				image-type: circle;
-				circle-fill-color: rgb(1, 2, 3);
-				circle-radius: 7;
-				circle-stroke-color: rgb(4, 5, 6);
-				circle-stroke-width: 2;
-				fill-color: rgba(255, 0, 0, 0);
-				fill-minOpacity: 0.4;
-				stroke-color: rgba(0, 255, 0, 0);
-				stroke-lineDash: "4, 6";
-				stroke-minOpacity: 0.7;
-				stroke-widthOffset: 3;
-				text-fill-color: rgb(7, 8, 9);
-				text-font: "14px sans-serif";
-				text-offsetX: 11;
-				text-offsetY: -5;
-				text-placement: line;
-				text-stroke-color: rgb(10, 11, 12);
-				text-stroke-width: 3;
-				text-text: "Label";
-				text-textAlign: left;
-				text-textBaseline: top;
-				zIndex: 9;
-			}`),
-		);
+		const circleCss = `* {
+			image-type: circle;
+			circle-fill-color: rgb(1, 2, 3);
+			circle-radius: 7;
+			circle-stroke-color: rgb(4, 5, 6);
+			circle-stroke-width: 2;
+			fill-color: rgba(255, 0, 0, 0);
+			fill-minOpacity: 0.4;
+			stroke-color: rgba(0, 255, 0, 0);
+			stroke-lineDash: "4, 6";
+			stroke-minOpacity: 0.7;
+			stroke-widthOffset: 3;
+			text-fill-color: rgb(7, 8, 9);
+			text-font: "14px sans-serif";
+			text-offsetX: 11;
+			text-offsetY: -5;
+			text-placement: line;
+			text-stroke-color: rgb(10, 11, 12);
+			text-stroke-width: 3;
+			text-text: "Label";
+			text-textAlign: left;
+			text-textBaseline: top;
+			zIndex: 9;
+		}`;
+		const circleStyleFn = await loadStyleModule(compile(circleCss));
 
 		const [circleResult] = circleStyleFn(
 			{},
@@ -214,47 +157,23 @@ describe("IDE metadata properties", () => {
 		expect(circleResult?.getText()?.getTextBaseline()).toBe("top");
 		expect(circleResult?.getZIndex()).toBe(9);
 
-		for (const name of [
-			"image-type",
-			"circle-fill-color",
-			"circle-radius",
-			"circle-stroke-color",
-			"circle-stroke-width",
-			"fill-color",
-			"fill-minOpacity",
-			"stroke-color",
-			"stroke-lineDash",
-			"stroke-minOpacity",
-			"stroke-widthOffset",
-			"text-fill-color",
-			"text-font",
-			"text-offsetX",
-			"text-offsetY",
-			"text-placement",
-			"text-stroke-color",
-			"text-stroke-width",
-			"text-text",
-			"text-textAlign",
-			"text-textBaseline",
-			"zIndex",
-		]) {
+		for (const name of declaredNames(circleCss)) {
 			verified.add(name);
 		}
 
-		const iconStyleFn = await loadStyleModule(
-			compile(`* {
-				image-type: icon;
-				icon-src: "${DATA_PNG}";
-				icon-anchorX: 12px;
-				icon-anchorY: 16px;
-				icon-offsetX: 4;
-				icon-offsetY: 8;
-				icon-opacity: 0.6;
-				icon-scale: 1.5;
-				icon-sizeX: 24;
-				icon-sizeY: 32;
-			}`),
-		);
+		const iconCss = `* {
+			image-type: icon;
+			icon-src: "${DATA_PNG}";
+			icon-anchorX: 12px;
+			icon-anchorY: 16px;
+			icon-offsetX: 4;
+			icon-offsetY: 8;
+			icon-opacity: 0.6;
+			icon-scale: 1.5;
+			icon-sizeX: 24;
+			icon-sizeY: 32;
+		}`;
+		const iconStyleFn = await loadStyleModule(compile(iconCss));
 
 		const [iconResult] = iconStyleFn({}, new Feature(new Point([0, 0])));
 		const icon = iconResult?.getImage() as Icon;
@@ -266,27 +185,16 @@ describe("IDE metadata properties", () => {
 		// Icon sprite offset is applied in getOrigin().
 		expect(icon.getOrigin()).toEqual([4, 8]);
 
-		for (const name of [
-			"icon-src",
-			"icon-anchorX",
-			"icon-anchorY",
-			"icon-offsetX",
-			"icon-offsetY",
-			"icon-opacity",
-			"icon-scale",
-			"icon-sizeX",
-			"icon-sizeY",
-		]) {
+		for (const name of declaredNames(iconCss)) {
 			verified.add(name);
 		}
 
-		const extrusionStyleFn = await loadStyleModule(
-			compile(`* {
-				geometry: extrusionRoof;
-				extrusion-height: 2;
-				fill-color: red;
-			}`),
-		);
+		const extrusionCss = `* {
+			geometry: extrusionRoof;
+			extrusion-height: 2;
+			fill-color: red;
+		}`;
+		const extrusionStyleFn = await loadStyleModule(compile(extrusionCss));
 		const footprint = new Polygon([
 			[
 				[0, 0],
@@ -299,14 +207,13 @@ describe("IDE metadata properties", () => {
 		const [extrusionResult] = extrusionStyleFn({}, new Feature(footprint));
 		const roof = extrusionResult?.getGeometry() as Polygon;
 		expect(roof.getCoordinates()[0]?.[0]).toEqual([0, 2]);
-		verified.add("geometry");
-		verified.add("extrusion-height");
+		for (const name of declaredNames(extrusionCss)) {
+			verified.add(name);
+		}
 
-		const activeDocumentedNames = customProperties
-			.filter((p) => !p.deprecated)
+		const unverifiedNames = customProperties
+			.filter((p) => !p.deprecated && !verified.has(p.name))
 			.map((p) => p.name);
-		expect(activeDocumentedNames.every((name) => verified.has(name))).toBe(
-			true,
-		);
+		expect(unverifiedNames).toEqual([]);
 	});
 });

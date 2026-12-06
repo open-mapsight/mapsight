@@ -28,7 +28,7 @@ object, merged with map state (zoom, etc.) on every render:
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui/index";
+import {create} from "@mapsight/ui";
 
 create(container, styleFunction, {/* layers, controllers, … */});
 
@@ -61,7 +61,7 @@ Import the precompiled default style and pass it to `create()`:
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui/index";
+import {create} from "@mapsight/ui";
 
 create(container, styleFunction, baseMapsightConfig);
 ```

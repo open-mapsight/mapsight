@@ -18,7 +18,7 @@ integration patterns, and licensing.
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui/index";
+import {create} from "@mapsight/ui";
 
 // Declarative layer/view/list config — builders in @mapsight/ui/config
 import mapsightConfig from "./mapsight-config";
@@ -39,7 +39,7 @@ Next.js host).
 
 | Import                                              | Role                                                                           |
 | --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui/index`                                | `create()` entry point                                                         |
+| `@mapsight/ui`                                      | `create()` entry point                                                         |
 | `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
 | `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
 | `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
