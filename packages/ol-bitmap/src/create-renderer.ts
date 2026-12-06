@@ -1,5 +1,6 @@
 import type Feature from "ol/Feature.js";
 import OlMap from "ol/Map.js";
+import {unByKey} from "ol/Observable.js";
 import View from "ol/View.js";
 import GeoJSON from "ol/format/GeoJSON.js";
 import {WORKER_OFFSCREEN_CANVAS} from "ol/has.js";
@@ -77,19 +78,42 @@ function readFeatures(features: VectorFeatures): Feature[] {
 	return features;
 }
 
-function waitForRender(map: OlMap, timeoutMs: number): Promise<void> {
+function waitForRender(
+	map: OlMap,
+	timeoutMs: number,
+	signal: AbortSignal,
+): Promise<void> {
 	return new Promise((resolve, reject) => {
+		const onAbort = () => {
+			cleanup();
+			reject(
+				signal.reason instanceof Error
+					? signal.reason
+					: new Error("@mapsight/ol-bitmap: render aborted"),
+			);
+		};
 		const timeout = setTimeout(() => {
+			cleanup();
 			reject(
 				new Error(
 					`@mapsight/ol-bitmap: rendercomplete timed out after ${timeoutMs}ms`,
 				),
 			);
 		}, timeoutMs);
-		map.once("rendercomplete", () => {
-			clearTimeout(timeout);
+		const key = map.once("rendercomplete", () => {
+			cleanup();
 			resolve();
 		});
+		function cleanup(): void {
+			clearTimeout(timeout);
+			signal.removeEventListener("abort", onAbort);
+			unByKey(key);
+		}
+		if (signal.aborted) {
+			onAbort();
+			return;
+		}
+		signal.addEventListener("abort", onAbort, {once: true});
 		map.render();
 	});
 }
@@ -134,9 +158,12 @@ function createMapBitmapRendererSync(
 	const canvas = new OffscreenCanvas(options.width, options.height);
 	const vectorSources = new Map<string, VectorSource>();
 	let unnamedVectorCount = 0;
-	let hasXyzLayer = false;
+	const xyzSources: XYZ[] = [];
 	let totalTilesLoaded = 0;
 	const tileErrors: string[] = [];
+	// OpenLayers keeps failed tiles in its cache in the ERROR state and never
+	// reloads them, so refresh the tile sources before the next render.
+	let tileFailedSinceRefresh = false;
 	let activeTileAbort: AbortController | null = null;
 	let activeTileSignal: AbortSignal | undefined;
 
@@ -145,25 +172,25 @@ function createMapBitmapRendererSync(
 			return spec.layer;
 		}
 		if (spec.type === "xyz") {
-			hasXyzLayer = true;
-			return new TileLayer({
-				source: new XYZ({
-					url: spec.url,
-					attributions: spec.attributions,
-					crossOrigin: spec.crossOrigin ?? "anonymous",
-					maxZoom: spec.maxZoom,
-					transition: 0,
-					tileLoadFunction: createXyzTileLoadFunction(userAgent, {
-						getSignal: () => activeTileSignal,
-						onTileLoad: () => {
-							totalTilesLoaded += 1;
-						},
-						onTileError: (error) => {
-							tileErrors.push(error.message);
-						},
-					}),
+			const source = new XYZ({
+				url: spec.url,
+				attributions: spec.attributions,
+				crossOrigin: spec.crossOrigin ?? "anonymous",
+				maxZoom: spec.maxZoom,
+				transition: 0,
+				tileLoadFunction: createXyzTileLoadFunction(userAgent, {
+					getSignal: () => activeTileSignal,
+					onTileLoad: () => {
+						totalTilesLoaded += 1;
+					},
+					onTileError: (error) => {
+						tileFailedSinceRefresh = true;
+						tileErrors.push(error.message);
+					},
 				}),
 			});
+			xyzSources.push(source);
+			return new TileLayer({source});
 		}
 		const key =
 			spec.key ??
@@ -197,6 +224,8 @@ function createMapBitmapRendererSync(
 	});
 
 	let disposed = false;
+	// Renders share one map and one canvas, so run them one at a time.
+	let renderChain: Promise<unknown> = Promise.resolve();
 
 	function assertOpen(): void {
 		if (disposed) {
@@ -204,59 +233,71 @@ function createMapBitmapRendererSync(
 		}
 	}
 
+	async function renderFrame(
+		view: Partial<ViewSpec> | undefined,
+	): Promise<MapBitmap> {
+		assertOpen();
+		if (view) {
+			applyView(map.getView(), view);
+		}
+		if (tileFailedSinceRefresh) {
+			tileFailedSinceRefresh = false;
+			totalTilesLoaded = 0;
+			for (const source of xyzSources) {
+				source.refresh();
+			}
+		}
+		tileErrors.length = 0;
+		const tileAbort = new AbortController();
+		activeTileAbort = tileAbort;
+		activeTileSignal = AbortSignal.any([
+			tileAbort.signal,
+			AbortSignal.timeout(Math.max(100, Math.round(timeoutMs))),
+		]);
+		const started = performance.now();
+		try {
+			await waitForRender(map, timeoutMs, tileAbort.signal);
+		} finally {
+			tileAbort.abort();
+			if (activeTileAbort === tileAbort) {
+				activeTileAbort = null;
+				activeTileSignal = undefined;
+			}
+		}
+		if (
+			failOnTileError &&
+			(tileErrors.length > 0 ||
+				(xyzSources.length > 0 && totalTilesLoaded === 0))
+		) {
+			const detail = tileErrors[0] ? `: ${tileErrors[0]}` : "";
+			throw new Error(
+				`@mapsight/ol-bitmap: tile load failed (${tileErrors.length} error(s), ${totalTilesLoaded} loaded${detail})`,
+			);
+		}
+		let encodeTarget: OffscreenCanvas = canvas;
+		if (options.background) {
+			const composed = new OffscreenCanvas(canvas.width, canvas.height);
+			const ctx = composed.getContext("2d");
+			ctx.fillStyle = options.background;
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+			ctx.drawImage(canvas, 0, 0);
+			encodeTarget = composed;
+		}
+		const buffer = Buffer.from(await encodeTarget.encode("png"));
+		return {
+			buffer,
+			elapsedMs: performance.now() - started,
+			height: canvas.height,
+			mimeType: "image/png",
+			width: canvas.width,
+		} satisfies MapBitmap;
+	}
+
 	return {
-		async render(view) {
-			assertOpen();
-			if (view) {
-				applyView(map.getView(), view);
-			}
-			tileErrors.length = 0;
-			const tileAbort = new AbortController();
-			activeTileAbort = tileAbort;
-			activeTileSignal = AbortSignal.any([
-				tileAbort.signal,
-				AbortSignal.timeout(Math.max(100, Math.round(timeoutMs))),
-			]);
-			const started = performance.now();
-			try {
-				await waitForRender(map, timeoutMs);
-			} finally {
-				tileAbort.abort();
-				if (activeTileAbort === tileAbort) {
-					activeTileAbort = null;
-					activeTileSignal = undefined;
-				}
-			}
-			if (
-				failOnTileError &&
-				(tileErrors.length > 0 ||
-					(hasXyzLayer && totalTilesLoaded === 0))
-			) {
-				const detail = tileErrors[0] ? `: ${tileErrors[0]}` : "";
-				throw new Error(
-					`@mapsight/ol-bitmap: tile load failed (${tileErrors.length} error(s), ${totalTilesLoaded} loaded${detail})`,
-				);
-			}
-			let encodeTarget: OffscreenCanvas = canvas;
-			if (options.background) {
-				const composed = new OffscreenCanvas(
-					canvas.width,
-					canvas.height,
-				);
-				const ctx = composed.getContext("2d");
-				ctx.fillStyle = options.background;
-				ctx.fillRect(0, 0, canvas.width, canvas.height);
-				ctx.drawImage(canvas, 0, 0);
-				encodeTarget = composed;
-			}
-			const buffer = Buffer.from(await encodeTarget.encode("png"));
-			return {
-				buffer,
-				elapsedMs: performance.now() - started,
-				height: canvas.height,
-				mimeType: "image/png",
-				width: canvas.width,
-			} satisfies MapBitmap;
+		render(view) {
+			const run = renderChain.then(() => renderFrame(view));
+			renderChain = run.catch(() => {});
+			return run;
 		},
 		setVectorFeatures(features, key = "vector") {
 			assertOpen();
@@ -274,7 +315,9 @@ function createMapBitmapRendererSync(
 				return;
 			}
 			disposed = true;
-			activeTileAbort?.abort();
+			activeTileAbort?.abort(
+				new Error("@mapsight/ol-bitmap: renderer has been disposed"),
+			);
 			activeTileAbort = null;
 			activeTileSignal = undefined;
 			map.setTarget(undefined);

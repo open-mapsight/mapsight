@@ -107,10 +107,11 @@ export function installWorkerEgressGuard(
 			return block(`unparseable:${href}`);
 		}
 		if (
+			(url.protocol === "http:" || url.protocol === "https:") &&
 			allow.has(url.origin) &&
 			url.username === "" &&
 			url.password === "" &&
-			url.search === "" &&
+			!url.href.includes("?") &&
 			(pathPatterns.length === 0 ||
 				pathPatterns.some((pattern) => pattern.test(url.pathname)))
 		) {

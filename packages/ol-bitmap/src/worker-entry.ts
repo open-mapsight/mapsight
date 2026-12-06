@@ -17,6 +17,7 @@ import {createMapBitmapRenderer} from "./create-renderer.ts";
 import {installWorkerEgressGuard} from "./egress-guard.ts";
 import type {LayerSpec} from "./types.ts";
 import type {
+	SerializedPattern,
 	WorkerInboundMessage,
 	WorkerOutboundMessage,
 	WorkerRenderRequest,
@@ -52,8 +53,8 @@ function parsePatterns(raw: string | undefined): RegExp[] {
 	if (!raw) {
 		return [];
 	}
-	const parsed = JSON.parse(raw) as string[];
-	return parsed.map((source) => new RegExp(source));
+	const parsed = JSON.parse(raw) as SerializedPattern[];
+	return parsed.map(({source, flags}) => new RegExp(source, flags));
 }
 
 installWorkerEgressGuard({
@@ -176,13 +177,17 @@ process.on("message", (message: WorkerInboundMessage) => {
 					error instanceof Error
 						? error.message.slice(0, 300)
 						: String(error).slice(0, 300);
+				const blocked = /egress blocked/.test(text);
 				const timedOut =
+					!blocked &&
 					error instanceof Error &&
-					(error.name === "TimeoutError" || /timed out/i.test(text));
+					(error.name === "TimeoutError" ||
+						/timed out|aborted due to timeout/i.test(text));
 				send({
 					type: "error",
 					id: message.id,
 					message: text,
+					...(blocked ? {blocked: true} : {}),
 					...(timedOut ? {timedOut: true} : {}),
 				});
 			},

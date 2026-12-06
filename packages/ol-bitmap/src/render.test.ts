@@ -6,6 +6,7 @@ import Fill from "ol/style/Fill.js";
 import Icon from "ol/style/Icon.js";
 import Stroke from "ol/style/Stroke.js";
 import Style from "ol/style/Style.js";
+import Text from "ol/style/Text.js";
 
 import {createCanvas} from "@napi-rs/canvas";
 import {afterAll, beforeAll, describe, expect, it} from "vitest";
@@ -79,6 +80,25 @@ async function startTileServer(): Promise<{
 		userAgents,
 		close: () =>
 			new Promise((resolve, reject) => {
+				server.close((error) => (error ? reject(error) : resolve()));
+			}),
+	};
+}
+
+async function startServer(
+	handler: Parameters<typeof createServer>[1],
+): Promise<{close: () => Promise<void>; origin: string; server: Server}> {
+	const server: Server = createServer(handler);
+	await new Promise<void>((resolve) => {
+		server.listen(0, "127.0.0.1", resolve);
+	});
+	const port = (server.address() as {port: number}).port;
+	return {
+		server,
+		origin: `http://127.0.0.1:${port}`,
+		close: () =>
+			new Promise((resolve, reject) => {
+				server.closeAllConnections();
 				server.close((error) => (error ? reject(error) : resolve()));
 			}),
 	};
@@ -273,5 +293,175 @@ describe("ol-bitmap", () => {
 				layers: [],
 			}),
 		).rejects.toThrow(/positive integers/);
+	});
+	it("retries tiles that failed on an earlier render of a reused renderer", async () => {
+		const seen = new Set<string>();
+		let hits = 0;
+		const flaky = await startServer((req, res) => {
+			hits += 1;
+			const url = req.url ?? "";
+			if (!seen.has(url)) {
+				seen.add(url);
+				res.writeHead(502, {"content-type": "text/plain"});
+				res.end("upstream error");
+				return;
+			}
+			res.writeHead(200, {"content-type": "image/png"});
+			res.end(paintTile(1, 2, 3));
+		});
+		const renderer = await createMapBitmapRenderer({
+			width: 128,
+			height: 128,
+			view: {center: [10.5218, 52.264], zoom: 14},
+			failOnTileError: true,
+			layers: [
+				{type: "xyz", url: `${flaky.origin}/tiles/{z}/{x}/{y}.png`},
+			],
+		});
+		try {
+			await expect(renderer.render()).rejects.toThrow(/tile load failed/);
+			const hitsAfterFailure = hits;
+			const retried = await renderer.render();
+			expect(retried.buffer.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
+			expect(hits).toBeGreaterThan(hitsAfterFailure);
+		} finally {
+			renderer.dispose();
+			await flaky.close();
+		}
+	});
+
+	it("runs overlapping renders one at a time", async () => {
+		const options = {
+			width: 96,
+			height: 96,
+			view: {center: [10.5218, 52.264] as [number, number], zoom: 14},
+			layers: [
+				{type: "xyz" as const, url: `${origin}/tiles/{z}/{x}/{y}.png`},
+			],
+		};
+		const renderer = await createMapBitmapRenderer(options);
+		try {
+			const [atZoom14, atZoom3] = await Promise.all([
+				renderer.render(),
+				renderer.render({zoom: 3}),
+			]);
+			const fresh = await renderPng(options);
+			expect(atZoom14.buffer.equals(fresh.buffer)).toBe(true);
+			expect(atZoom3.buffer.equals(atZoom14.buffer)).toBe(false);
+		} finally {
+			renderer.dispose();
+		}
+	});
+
+	it("rejects an in-flight render as soon as the renderer is disposed", async () => {
+		const hanging = await startServer(() => {
+			// never respond
+		});
+		const renderer = await createMapBitmapRenderer({
+			width: 64,
+			height: 64,
+			timeoutMs: 5000,
+			view: {center: [10.5218, 52.264], zoom: 14},
+			layers: [{type: "xyz", url: `${hanging.origin}/{z}/{x}/{y}.png`}],
+		});
+		try {
+			const started = performance.now();
+			const pending = renderer.render();
+			setTimeout(() => renderer.dispose(), 50);
+			await expect(pending).rejects.toThrow(/disposed/);
+			expect(performance.now() - started).toBeLessThan(2000);
+		} finally {
+			renderer.dispose();
+			await hanging.close();
+		}
+	});
+
+	it("draws text in a named font without unhandled rejections", async () => {
+		const unhandled: unknown[] = [];
+		const onUnhandled = (reason: unknown) => {
+			unhandled.push(reason);
+		};
+		process.on("unhandledRejection", onUnhandled);
+		try {
+			const result = await renderPng({
+				width: 96,
+				height: 96,
+				view: {center: [10.5, 52.27], zoom: 14},
+				layers: [
+					{
+						type: "vector",
+						style: new Style({
+							text: new Text({
+								text: "A",
+								font: "bold 24px Arial",
+							}),
+						}),
+						features: poiCollection(1),
+					},
+				],
+			});
+			expect(result.buffer.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
+			await new Promise((resolve) => setTimeout(resolve, 250));
+			expect(unhandled).toEqual([]);
+		} finally {
+			process.off("unhandledRejection", onUnhandled);
+		}
+	});
+
+	it("rejects tiles without a raster content type or with oversized dimensions", async () => {
+		const huge = Buffer.from(paintTile(0, 0, 0));
+		huge.writeUInt32BE(5000, 16);
+		const responses: Record<string, [Record<string, string>, Buffer]> = {
+			"/missing/": [{}, paintTile(0, 0, 0)],
+			"/svg/": [
+				{"content-type": "image/svg+xml"},
+				Buffer.from(
+					'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+				),
+			],
+			"/disguised/": [
+				{"content-type": "image/png"},
+				Buffer.from(
+					'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+				),
+			],
+			"/huge/": [{"content-type": "image/png"}, huge],
+		};
+		const server = await startServer((req, res) => {
+			const prefix = Object.keys(responses).find((key) =>
+				(req.url ?? "").startsWith(key),
+			);
+			const [headers, body] = responses[prefix ?? ""] ?? [
+				{},
+				Buffer.alloc(0),
+			];
+			res.writeHead(200, headers);
+			res.end(body);
+		});
+		try {
+			for (const [prefix, pattern] of [
+				["/missing/", /content-type \(missing\)/],
+				["/svg/", /content-type image\/svg\+xml/],
+				["/disguised/", /not a PNG, JPEG, GIF, or WebP/],
+				["/huge/", /exceed 4096px/],
+			] as const) {
+				await expect(
+					renderPng({
+						width: 64,
+						height: 64,
+						view: {center: [10.5218, 52.264], zoom: 14},
+						failOnTileError: true,
+						layers: [
+							{
+								type: "xyz",
+								url: `${server.origin}${prefix}{z}/{x}/{y}.png`,
+							},
+						],
+					}),
+				).rejects.toThrow(pattern);
+			}
+		} finally {
+			await server.close();
+		}
 	});
 });

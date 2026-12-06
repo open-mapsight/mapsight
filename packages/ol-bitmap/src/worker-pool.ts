@@ -17,9 +17,10 @@ import {
 	type MapBitmapWorkerPool,
 	type MapBitmapWorkerPoolOptions,
 	type MapBitmapWorkerPoolStats,
-	type WorkerOutboundMessage,
 	type WorkerRenderRequest,
 	normalizeOriginList,
+	serializePathPatterns,
+	validateWorkerRenderRequest,
 	verifyPngDimensions,
 } from "./worker-protocol.ts";
 
@@ -27,7 +28,6 @@ const WORKER_EXT = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
 const WORKER_SCRIPT = fileURLToPath(
 	new URL(`./worker-entry${WORKER_EXT}`, import.meta.url),
 );
-const PAGE_SIZE = 4096;
 const SOFT_MARGIN_MS = 150;
 
 type Job = {
@@ -55,14 +55,33 @@ type WorkerHandle = {
 	stderrTail: string;
 };
 
+/** Resident set size from `/proc/<pid>/status`, independent of page size. */
 function readRssBytes(pid: number): number | null {
+	if (pid <= 0) {
+		return null;
+	}
 	try {
-		const statm = readFileSync(`/proc/${pid}/statm`, "latin1").split(" ");
-		const pages = Number(statm[1]);
-		return Number.isFinite(pages) ? pages * PAGE_SIZE : null;
+		const status = readFileSync(`/proc/${pid}/status`, "latin1");
+		const match = /^VmRSS:\s+(\d+)\s+kB$/m.exec(status);
+		return match ? Number(match[1]) * 1024 : null;
 	} catch {
 		return null;
 	}
+}
+
+function numberOption(
+	name: string,
+	value: number | undefined,
+	fallback: number,
+	min: number,
+): number {
+	if (value === undefined) {
+		return fallback;
+	}
+	if (typeof value !== "number" || !Number.isFinite(value)) {
+		throw new Error(`@mapsight/ol-bitmap: ${name} must be a finite number`);
+	}
+	return Math.max(min, Math.round(value));
 }
 
 class Breaker {
@@ -141,39 +160,56 @@ export function createMapBitmapWorkerPool(
 			"@mapsight/ol-bitmap: poolSize must be an integer 1..8",
 		);
 	}
-	const defaultTimeoutMs = Math.max(
+	const defaultTimeoutMs = numberOption(
+		"timeoutMs",
+		options.timeoutMs,
+		4000,
 		250,
-		Math.round(options.timeoutMs ?? 4000),
 	);
-	const maxHeapMb = Math.max(64, Math.round(options.maxHeapMb ?? 256));
-	const maxRssMb = Math.max(128, Math.round(options.maxRssMb ?? 512));
-	const maxJobsPerWorker = Math.max(
+	const maxHeapMb = numberOption("maxHeapMb", options.maxHeapMb, 256, 64);
+	const maxRssMb = numberOption("maxRssMb", options.maxRssMb, 512, 128);
+	const rssLimitBytes = maxRssMb * 1048576;
+	const maxJobsPerWorker = numberOption(
+		"maxJobsPerWorker",
+		options.maxJobsPerWorker,
+		500,
 		1,
-		Math.round(options.maxJobsPerWorker ?? 500),
 	);
-	const startupTimeoutMs = Math.max(
+	const startupTimeoutMs = numberOption(
+		"startupTimeoutMs",
+		options.startupTimeoutMs,
+		10_000,
 		1000,
-		Math.round(options.startupTimeoutMs ?? 10_000),
 	);
-	const maxQueue = Math.max(1, Math.round(options.maxQueue ?? 8));
+	const maxQueue = numberOption("maxQueue", options.maxQueue, 8, 1);
+	const breakerThreshold = numberOption(
+		"breakerThreshold",
+		options.breakerThreshold,
+		5,
+		1,
+	);
+	const breakerCooldownMs = numberOption(
+		"breakerCooldownMs",
+		options.breakerCooldownMs,
+		5000,
+		100,
+	);
 	const allowedOrigins = normalizeOriginList(
 		options.allowedTileOrigins ?? [],
 	);
-	const allowedPathSources = (options.allowedTilePathPatterns ?? []).map(
-		(pattern) => pattern.source,
+	const allowedPathPatterns = serializePathPatterns(
+		options.allowedTilePathPatterns ?? [],
 	);
 	const defaultUserAgent = options.userAgent;
 
 	const events = new EventEmitter();
 	const workers = new Set<WorkerHandle>();
 	const queue: Job[] = [];
-	const breaker = new Breaker(
-		Math.max(1, Math.round(options.breakerThreshold ?? 5)),
-		Math.max(100, Math.round(options.breakerCooldownMs ?? 5000)),
-	);
+	const breaker = new Breaker(breakerThreshold, breakerCooldownMs);
 
 	let started = false;
 	let closing = false;
+	let closePromise: Promise<void> | null = null;
 	let jobSeq = 0;
 	let startupBackoffMs = 0;
 	let respawnTimer: NodeJS.Timeout | null = null;
@@ -181,6 +217,7 @@ export function createMapBitmapWorkerPool(
 	const counters = {
 		completed: 0,
 		crashes: 0,
+		invalidRequests: 0,
 		memoryKills: 0,
 		renderErrors: 0,
 		retired: 0,
@@ -260,7 +297,8 @@ export function createMapBitmapWorkerPool(
 			TMPDIR: process.env.TMPDIR ?? "/tmp",
 			LANG: "C.UTF-8",
 			OL_BITMAP_ALLOWED_ORIGINS: allowedOrigins.join(","),
-			OL_BITMAP_ALLOWED_PATH_PATTERNS: JSON.stringify(allowedPathSources),
+			OL_BITMAP_ALLOWED_PATH_PATTERNS:
+				JSON.stringify(allowedPathPatterns),
 			...(process.env.SSL_CERT_FILE
 				? {SSL_CERT_FILE: process.env.SSL_CERT_FILE}
 				: {}),
@@ -303,10 +341,18 @@ export function createMapBitmapWorkerPool(
 				handle.stderrTail + chunk.toString("utf8")
 			).slice(-1500);
 		});
-		child.on("message", (message: WorkerOutboundMessage) =>
-			onMessage(handle, message),
-		);
-		child.on("exit", (code, signal) => {
+		child.on("message", (message: unknown) => onMessage(handle, message));
+		// Spawn failures and IPC errors arrive as asynchronous `error` events;
+		// without a listener they would crash the host process.
+		child.on("error", (error) => {
+			handle.stderrTail = `${handle.stderrTail}\n${error.message}`.slice(
+				-1500,
+			);
+			killWorker(handle, "child-error");
+		});
+		// `close` follows `exit`, and also follows `error` when spawning failed
+		// and `exit` never fires.
+		child.on("close", (code, signal) => {
 			resolveExit();
 			onExit(handle, code, signal);
 		});
@@ -356,10 +402,9 @@ export function createMapBitmapWorkerPool(
 			killWorker(handle, "deadline");
 		}, remaining);
 
-		const rssLimit = maxRssMb * 1048576;
 		handle.rssTimer = setInterval(() => {
 			const rss = readRssBytes(handle.pid);
-			if (rss !== null && rss > rssLimit && handle.job === job) {
+			if (rss !== null && rss > rssLimitBytes && handle.job === job) {
 				finishJob(handle);
 				counters.memoryKills += 1;
 				breaker.failure();
@@ -380,19 +425,32 @@ export function createMapBitmapWorkerPool(
 			timeoutMs: softBudget,
 			userAgent: job.request.userAgent ?? defaultUserAgent,
 		};
-		try {
-			handle.child.send({type: "render", id: job.id, request});
-		} catch (error) {
+		const onSendError = (error: Error): void => {
+			if (handle.job !== job) {
+				return;
+			}
 			finishJob(handle);
 			counters.crashes += 1;
 			breaker.failure();
 			job.reject(
 				new MapBitmapWorkerError(
 					"crash",
-					`@mapsight/ol-bitmap: IPC send failed: ${(error as Error).message}`,
+					`@mapsight/ol-bitmap: IPC send failed: ${error.message}`,
 				),
 			);
 			killWorker(handle, "ipc-send-failed");
+		};
+		try {
+			handle.child.send(
+				{type: "render", id: job.id, request},
+				(error) => {
+					if (error) {
+						onSendError(error);
+					}
+				},
+			);
+		} catch (error) {
+			onSendError(error as Error);
 		}
 	}
 
@@ -429,14 +487,44 @@ export function createMapBitmapWorkerPool(
 		}
 	}
 
-	function onMessage(
-		handle: WorkerHandle,
-		message: WorkerOutboundMessage,
-	): void {
+	/** Reject the worker's active job and kill it for breaking the protocol. */
+	function protocolViolation(handle: WorkerHandle, detail: string): void {
+		const job = handle.job;
+		finishJob(handle);
+		if (job) {
+			breaker.failure();
+			job.reject(
+				new MapBitmapWorkerError(
+					"invalid-output",
+					`@mapsight/ol-bitmap: worker ${handle.pid} ${detail}`,
+				),
+			);
+		}
+		killWorker(handle, "protocol");
+	}
+
+	function onMessage(handle: WorkerHandle, raw: unknown): void {
 		if (handle.state === "dead") {
 			return;
 		}
+		if (typeof raw !== "object" || raw === null) {
+			protocolViolation(handle, "sent a malformed message");
+			return;
+		}
+		const message = raw as {
+			blocked?: unknown;
+			buffer?: unknown;
+			elapsedMs?: unknown;
+			id?: unknown;
+			message?: unknown;
+			timedOut?: unknown;
+			type?: unknown;
+		};
 		if (message.type === "ready") {
+			if (handle.state !== "starting") {
+				protocolViolation(handle, "sent an unexpected ready message");
+				return;
+			}
 			if (handle.startupTimer) {
 				clearTimeout(handle.startupTimer);
 				handle.startupTimer = null;
@@ -448,53 +536,77 @@ export function createMapBitmapWorkerPool(
 			dispatch();
 			return;
 		}
-		const job = handle.job;
-		if (!job || message.id !== job.id) {
+		if (message.type !== "result" && message.type !== "error") {
+			protocolViolation(handle, "sent an unknown message type");
 			return;
 		}
-		finishJob(handle);
+		const job = handle.job;
+		if (!job || message.id !== job.id) {
+			// Stale reply for a job that already settled (deadline, close).
+			return;
+		}
 		if (message.type === "result") {
-			const buffer = Buffer.from(message.buffer);
+			let buffer: Buffer;
 			try {
+				if (!(message.buffer instanceof Uint8Array)) {
+					throw new Error("result carries no PNG data");
+				}
+				buffer = Buffer.from(message.buffer);
 				verifyPngDimensions(
 					buffer,
 					job.request.width,
 					job.request.height,
 				);
 			} catch (error) {
-				breaker.failure();
-				job.reject(
-					new MapBitmapWorkerError(
-						"invalid-output",
-						`@mapsight/ol-bitmap: ${(error as Error).message}`,
-					),
+				protocolViolation(
+					handle,
+					`returned ${(error as Error).message}`,
 				);
-				killWorker(handle, "invalid-output");
 				return;
 			}
+			finishJob(handle);
 			counters.completed += 1;
 			breaker.success();
 			job.resolve({
 				buffer,
-				width: message.width,
-				height: message.height,
-				elapsedMs: message.elapsedMs,
+				width: job.request.width,
+				height: job.request.height,
+				elapsedMs:
+					typeof message.elapsedMs === "number" &&
+					Number.isFinite(message.elapsedMs)
+						? message.elapsedMs
+						: 0,
 				mimeType: "image/png",
 			});
-		} else if (message.timedOut) {
-			counters.timeouts += 1;
-			breaker.failure();
-			job.reject(new MapBitmapWorkerError("timeout", message.message));
 		} else {
-			counters.renderErrors += 1;
-			breaker.failure();
-			job.reject(
-				new MapBitmapWorkerError("render-error", message.message),
-			);
+			finishJob(handle);
+			const text =
+				typeof message.message === "string"
+					? message.message.slice(0, 300)
+					: "@mapsight/ol-bitmap: render failed";
+			if (message.blocked === true) {
+				// The request asked for a URL outside the allowlist; that is the
+				// caller's error, not a sign the pool is unhealthy.
+				counters.invalidRequests += 1;
+				breaker.release();
+				job.reject(new MapBitmapWorkerError("invalid-request", text));
+			} else if (message.timedOut === true) {
+				counters.timeouts += 1;
+				breaker.failure();
+				job.reject(new MapBitmapWorkerError("timeout", text));
+			} else {
+				counters.renderErrors += 1;
+				breaker.failure();
+				job.reject(new MapBitmapWorkerError("render-error", text));
+			}
 		}
 
 		handle.jobs += 1;
-		if (handle.jobs >= maxJobsPerWorker) {
+		const rss = readRssBytes(handle.pid);
+		if (
+			handle.jobs >= maxJobsPerWorker ||
+			(rss !== null && rss > rssLimitBytes)
+		) {
 			counters.retired += 1;
 			killWorker(handle, "retired");
 			return;
@@ -546,6 +658,51 @@ export function createMapBitmapWorkerPool(
 		fillWorkers();
 	}
 
+	async function shutdown(): Promise<void> {
+		closing = true;
+		events.emit("closed");
+		process.off("exit", onProcessExit);
+		if (respawnTimer) {
+			clearTimeout(respawnTimer);
+			respawnTimer = null;
+		}
+		for (const job of queue.splice(0)) {
+			if (job.timer) {
+				clearTimeout(job.timer);
+			}
+			job.reject(
+				new MapBitmapWorkerError(
+					"closed",
+					"@mapsight/ol-bitmap: worker pool closed",
+				),
+			);
+		}
+		const exits: Promise<void>[] = [];
+		for (const worker of workers) {
+			if (worker.job) {
+				const active = worker.job;
+				finishJob(worker);
+				active.reject(
+					new MapBitmapWorkerError(
+						"closed",
+						"@mapsight/ol-bitmap: worker pool closed",
+					),
+				);
+			}
+			exits.push(worker.exited);
+			killWorker(worker, "close");
+		}
+		let fallback: NodeJS.Timeout | undefined;
+		await Promise.race([
+			Promise.all(exits),
+			new Promise<void>((resolve) => {
+				fallback = setTimeout(resolve, 3000);
+				fallback.unref();
+			}),
+		]);
+		clearTimeout(fallback);
+	}
+
 	if (options.eagerStart) {
 		ensureStarted();
 	}
@@ -558,6 +715,19 @@ export function createMapBitmapWorkerPool(
 						"closed",
 						"@mapsight/ol-bitmap: worker pool is closed",
 					),
+				);
+			}
+			try {
+				validateWorkerRenderRequest(request, allowedOrigins);
+			} catch (error) {
+				counters.invalidRequests += 1;
+				return Promise.reject(
+					error instanceof MapBitmapWorkerError
+						? error
+						: new MapBitmapWorkerError(
+								"invalid-request",
+								(error as Error).message,
+							),
 				);
 			}
 			if (!breaker.tryAcquire()) {
@@ -578,10 +748,10 @@ export function createMapBitmapWorkerPool(
 				);
 			}
 			ensureStarted();
-			const timeoutMs = Math.max(
-				250,
-				Math.round(request.timeoutMs ?? defaultTimeoutMs),
-			);
+			const timeoutMs =
+				request.timeoutMs === undefined
+					? defaultTimeoutMs
+					: Math.max(250, Math.round(request.timeoutMs));
 			const deadline = performance.now() + timeoutMs;
 			return new Promise<MapBitmap>((resolve, reject) => {
 				const job: Job = {
@@ -612,6 +782,14 @@ export function createMapBitmapWorkerPool(
 		},
 
 		waitForReady(timeoutMs = startupTimeoutMs) {
+			if (closing) {
+				return Promise.reject(
+					new MapBitmapWorkerError(
+						"closed",
+						"@mapsight/ol-bitmap: worker pool is closed",
+					),
+				);
+			}
 			ensureStarted();
 			return new Promise<void>((resolve, reject) => {
 				const check = () => {
@@ -619,6 +797,15 @@ export function createMapBitmapWorkerPool(
 						cleanup();
 						resolve();
 					}
+				};
+				const onClosed = () => {
+					cleanup();
+					reject(
+						new MapBitmapWorkerError(
+							"closed",
+							"@mapsight/ol-bitmap: worker pool closed",
+						),
+					);
 				};
 				const timer = setTimeout(() => {
 					cleanup();
@@ -632,8 +819,10 @@ export function createMapBitmapWorkerPool(
 				const cleanup = () => {
 					clearTimeout(timer);
 					events.off("ready", check);
+					events.off("closed", onClosed);
 				};
 				events.on("ready", check);
+				events.once("closed", onClosed);
 				check();
 			});
 		},
@@ -653,48 +842,9 @@ export function createMapBitmapWorkerPool(
 				.map((worker) => worker.pid);
 		},
 
-		async close() {
-			if (closing) {
-				return;
-			}
-			closing = true;
-			process.off("exit", onProcessExit);
-			if (respawnTimer) {
-				clearTimeout(respawnTimer);
-				respawnTimer = null;
-			}
-			for (const job of queue.splice(0)) {
-				if (job.timer) {
-					clearTimeout(job.timer);
-				}
-				job.reject(
-					new MapBitmapWorkerError(
-						"closed",
-						"@mapsight/ol-bitmap: worker pool closed",
-					),
-				);
-			}
-			const exits: Promise<void>[] = [];
-			for (const worker of workers) {
-				if (worker.job) {
-					const active = worker.job;
-					finishJob(worker);
-					active.reject(
-						new MapBitmapWorkerError(
-							"closed",
-							"@mapsight/ol-bitmap: worker pool closed",
-						),
-					);
-				}
-				exits.push(worker.exited);
-				killWorker(worker, "close");
-			}
-			await Promise.race([
-				Promise.all(exits),
-				new Promise<void>((resolve) => {
-					setTimeout(resolve, 3000);
-				}),
-			]);
+		close() {
+			closePromise ??= shutdown();
+			return closePromise;
 		},
 	};
 }

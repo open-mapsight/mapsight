@@ -366,8 +366,10 @@ describe("ol-bitmap worker pool", () => {
 				});
 			}
 
-			// Disallowed origin and disallowed path on allowed origin must fail closed
+			// Disallowed origin and disallowed path on allowed origin must fail
+			// closed as caller errors that do not count against the breaker.
 			setMode("ok");
+			const failuresBefore = pool.stats().breaker.consecutiveFailures;
 			await expect(
 				pool.render({
 					...baseRequest,
@@ -378,7 +380,7 @@ describe("ol-bitmap worker pool", () => {
 						},
 					],
 				}),
-			).rejects.toMatchObject({code: "render-error"});
+			).rejects.toMatchObject({code: "invalid-request"});
 
 			await expect(
 				pool.render({
@@ -390,9 +392,12 @@ describe("ol-bitmap worker pool", () => {
 						},
 					],
 				}),
-			).rejects.toMatchObject({code: "render-error"});
+			).rejects.toMatchObject({code: "invalid-request"});
 
 			expect(honeypotHits()).toBe(0);
+			expect(pool.stats().breaker.consecutiveFailures).toBe(
+				failuresBefore,
+			);
 
 			// Recovery on valid tile source immediately succeeds
 			const recovered = await pool.render({
@@ -549,5 +554,138 @@ describe("ol-bitmap worker pool", () => {
 			setMode("ok");
 			await pool.close();
 		}
+	});
+	it("rejects invalid options and requests without spawning or tripping the breaker", async () => {
+		for (const options of [
+			{maxQueue: Number.NaN},
+			{timeoutMs: Number.NaN},
+			{maxRssMb: Number.POSITIVE_INFINITY},
+			{breakerThreshold: Number.NaN},
+		]) {
+			expect(() => createMapBitmapWorkerPool(options)).toThrow(
+				/must be a finite number/,
+			);
+		}
+
+		const template = `${tileOrigin}/tiles/{z}/{x}/{y}.png`;
+		const pool = createMapBitmapWorkerPool({
+			allowedTileOrigins: [tileOrigin],
+			breakerThreshold: 1,
+		});
+		const view = {center: [8.54, 47.37] as [number, number], zoom: 14};
+		const point = {
+			type: "FeatureCollection" as const,
+			features: [
+				{
+					type: "Feature",
+					properties: {},
+					geometry: {type: "Point", coordinates: [8.54, 47.37]},
+				},
+			],
+		};
+		const invalidRequests: unknown[] = [
+			// A `{src}` colour would make OpenLayers load an image from disk.
+			{
+				width: 64,
+				height: 64,
+				view,
+				layers: [
+					{
+						type: "vector",
+						style: {fillColor: {src: "/etc/hosts"}},
+						features: point,
+					},
+				],
+			},
+			{width: Number.NaN, height: 64, view, layers: []},
+			{width: 5000, height: 64, view, layers: []},
+			{width: 64, height: 64, view: {center: [8.54, 47.37]}, layers: []},
+			{width: 64, height: 64, view, layers: {}},
+			{
+				width: 64,
+				height: 64,
+				view,
+				layers: [
+					{
+						type: "xyz",
+						url: `${tileOrigin}/{0-99999999}/{z}/{x}/{y}.png`,
+					},
+				],
+			},
+			{
+				width: 64,
+				height: 64,
+				view,
+				layers: [
+					{type: "xyz", url: `${honeypotOrigin}/{z}/{x}/{y}.png`},
+				],
+			},
+			{
+				width: 64,
+				height: 64,
+				view,
+				layers: [{type: "xyz", url: `${template}?token=1`}],
+			},
+		];
+
+		try {
+			for (const request of invalidRequests) {
+				await expect(
+					pool.render(request as Parameters<typeof pool.render>[0]),
+				).rejects.toMatchObject({
+					name: "MapBitmapWorkerError",
+					code: "invalid-request",
+				});
+			}
+			const stats = pool.stats();
+			expect(stats.invalidRequests).toBe(invalidRequests.length);
+			expect(stats.spawned).toBe(0);
+			expect(stats.breaker).toMatchObject({
+				state: "closed",
+				consecutiveFailures: 0,
+			});
+			expect(honeypotHits()).toBe(0);
+		} finally {
+			await pool.close();
+		}
+	});
+
+	it("keeps RegExp flags on allowed path patterns", async () => {
+		const template = `${tileOrigin}/tiles/{z}/{x}/{y}.png`;
+		const pool = createMapBitmapWorkerPool({
+			allowedTileOrigins: [tileOrigin],
+			allowedTilePathPatterns: [/^\/TILES\/\d+\/\d+\/\d+\.PNG$/gi],
+			timeoutMs: 6000,
+		});
+		try {
+			const bitmap = await pool.render({
+				width: 96,
+				height: 96,
+				view: {center: [8.54, 47.37], zoom: 14},
+				layers: [{type: "xyz", url: template}],
+			});
+			expect(bitmap.width).toBe(96);
+		} finally {
+			await pool.close();
+		}
+	});
+
+	it("shares one close() and rejects pending waitForReady() promptly", async () => {
+		const pool = createMapBitmapWorkerPool({eagerStart: true});
+		const ready = pool.waitForReady(10_000);
+		const pids = pool.workerPids();
+		const started = performance.now();
+		const first = pool.close();
+		const second = pool.close();
+		expect(second).toBe(first);
+		await expect(ready).rejects.toMatchObject({code: "closed"});
+		await second;
+		expect(performance.now() - started).toBeLessThan(2500);
+		for (const pid of pids) {
+			expect(isPidAlive(pid)).toBe(false);
+		}
+		await expect(pool.waitForReady()).rejects.toMatchObject({
+			code: "closed",
+		});
 	});
 });

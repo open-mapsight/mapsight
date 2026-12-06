@@ -52,6 +52,7 @@ export type MapBitmapWorkerErrorCode =
 	| "closed"
 	| "crash"
 	| "invalid-output"
+	| "invalid-request"
 	| "memory"
 	| "queue-full"
 	| "render-error"
@@ -84,7 +85,11 @@ export type MapBitmapWorkerPoolOptions = {
 	maxJobsPerWorker?: number;
 	/** Max pending jobs before fast-failing with `queue-full`. Default: `8`. */
 	maxQueue?: number;
-	/** Parent-side Linux `/proc/<pid>/statm` RSS kill cap in MB. Default: `512`. */
+	/**
+	 * Per-worker RSS cap in MB, read from Linux `/proc/<pid>/status`. A worker
+	 * over the cap during a render is killed; one over it after a render is
+	 * retired. Default: `512`.
+	 */
 	maxRssMb?: number;
 	/** Number of isolated worker processes (1..8). Default: `1`. */
 	poolSize?: number;
@@ -104,6 +109,7 @@ export type MapBitmapWorkerPoolStats = {
 	};
 	completed: number;
 	crashes: number;
+	invalidRequests: number;
 	memoryKills: number;
 	queue: number;
 	readyWorkers: number;
@@ -135,7 +141,298 @@ export type WorkerOutboundMessage =
 			type: "result";
 			width: number;
 	  }
-	| {id: number; message: string; timedOut?: boolean; type: "error"};
+	| {
+			/** The worker's egress guard refused a request. */
+			blocked?: boolean;
+			id: number;
+			message: string;
+			timedOut?: boolean;
+			type: "error";
+	  };
+
+/** RegExp source and flags, as sent to workers. */
+export type SerializedPattern = {flags: string; source: string};
+
+/** Serialize path patterns for workers, dropping stateful `g`/`y` flags. */
+export function serializePathPatterns(
+	patterns: readonly RegExp[],
+): SerializedPattern[] {
+	return patterns.map((pattern) => {
+		if (!(pattern instanceof RegExp)) {
+			throw new Error(
+				"@mapsight/ol-bitmap: allowedTilePathPatterns must be RegExp values",
+			);
+		}
+		return {
+			source: pattern.source,
+			flags: pattern.flags.replace(/[gy]/g, ""),
+		};
+	});
+}
+
+/** Largest `width` or `height` a worker render may request, in pixels. */
+export const MAX_RENDER_DIMENSION = 4096;
+const MAX_LAYERS = 16;
+const MAX_URL_RANGE = 32;
+const MAX_ZOOM = 30;
+const COLOR_KEYS = [
+	"fillColor",
+	"haloColor",
+	"pointFillColor",
+	"pointStrokeColor",
+	"strokeColor",
+] as const;
+const SIZE_KEYS = [
+	"haloWidth",
+	"pointRadius",
+	"pointStrokeWidth",
+	"strokeWidth",
+] as const;
+
+function invalid(message: string): never {
+	throw new MapBitmapWorkerError(
+		"invalid-request",
+		`@mapsight/ol-bitmap: invalid render request: ${message}`,
+	);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value);
+}
+
+function hasControlCharacter(value: string): boolean {
+	for (let index = 0; index < value.length; index += 1) {
+		const code = value.charCodeAt(index);
+		if (code < 0x20 || code === 0x7f) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function checkString(value: unknown, name: string, maxLength = 256): void {
+	if (
+		value !== undefined &&
+		(typeof value !== "string" ||
+			value.length > maxLength ||
+			hasControlCharacter(value))
+	) {
+		invalid(`${name} must be a string of at most ${maxLength} characters`);
+	}
+}
+
+/** Expand OpenLayers `{a-c}` / `{0-3}` URL ranges, rejecting large ones. */
+function expandUrlTemplate(template: string): string[] {
+	const chars = /\{([a-z])-([a-z])\}/.exec(template);
+	if (chars) {
+		const start = (chars[1] as string).charCodeAt(0);
+		const stop = (chars[2] as string).charCodeAt(0);
+		if (stop < start) {
+			invalid(`empty URL range ${chars[0]}`);
+		}
+		return Array.from({length: stop - start + 1}, (_, index) =>
+			template.replace(chars[0], String.fromCharCode(start + index)),
+		);
+	}
+	const digits = /\{(\d+)-(\d+)\}/.exec(template);
+	if (digits) {
+		const start = Number(digits[1]);
+		const stop = Number(digits[2]);
+		if (stop < start || stop - start + 1 > MAX_URL_RANGE) {
+			invalid(
+				`URL range ${digits[0]} must cover 1..${MAX_URL_RANGE} values`,
+			);
+		}
+		return Array.from({length: stop - start + 1}, (_, index) =>
+			template.replace(digits[0], String(start + index)),
+		);
+	}
+	return [template];
+}
+
+function checkXyzLayer(
+	layer: Record<string, unknown>,
+	index: number,
+	allowedOrigins: readonly string[],
+): void {
+	const {url, maxZoom} = layer;
+	if (typeof url !== "string" || url.length > 2048) {
+		invalid(`layers[${index}].url must be a string`);
+	}
+	if (
+		maxZoom !== undefined &&
+		(!Number.isInteger(maxZoom) ||
+			(maxZoom as number) < 0 ||
+			(maxZoom as number) > MAX_ZOOM)
+	) {
+		invalid(`layers[${index}].maxZoom must be an integer 0..${MAX_ZOOM}`);
+	}
+	for (const expanded of expandUrlTemplate(url)) {
+		let parsed: URL;
+		try {
+			parsed = new URL(expanded.replaceAll(/\{-?[xyz]\}/g, "0"));
+		} catch {
+			invalid(`layers[${index}].url is not a valid URL`);
+		}
+		if (
+			(parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+			parsed.username !== "" ||
+			parsed.password !== "" ||
+			parsed.href.includes("?") ||
+			parsed.hash !== ""
+		) {
+			invalid(
+				`layers[${index}].url must be http(s) without credentials, query, or fragment`,
+			);
+		}
+		if (!allowedOrigins.includes(parsed.origin)) {
+			invalid(
+				`layers[${index}].url origin ${parsed.origin} is not in allowedTileOrigins`,
+			);
+		}
+	}
+}
+
+function checkVectorLayer(layer: Record<string, unknown>, index: number): void {
+	const {features, style} = layer;
+	if (
+		!isRecord(features) ||
+		features.type !== "FeatureCollection" ||
+		!Array.isArray(features.features) ||
+		!features.features.every(isRecord)
+	) {
+		invalid(
+			`layers[${index}].features must be a GeoJSON FeatureCollection`,
+		);
+	}
+	if (!isRecord(style)) {
+		invalid(`layers[${index}].style must be an object`);
+	}
+	for (const key of COLOR_KEYS) {
+		checkString(style[key], `layers[${index}].style.${key}`, 128);
+	}
+	for (const key of SIZE_KEYS) {
+		const value = style[key];
+		if (
+			value !== undefined &&
+			(!isFiniteNumber(value) || value < 0 || value > 256)
+		) {
+			invalid(`layers[${index}].style.${key} must be a number 0..256`);
+		}
+	}
+	const {lineDash} = style;
+	if (
+		lineDash !== undefined &&
+		(!Array.isArray(lineDash) ||
+			lineDash.length > 16 ||
+			!lineDash.every(
+				(value) => isFiniteNumber(value) && value >= 0 && value <= 1024,
+			))
+	) {
+		invalid(`layers[${index}].style.lineDash must be up to 16 numbers`);
+	}
+}
+
+/**
+ * Check a worker render request before it is queued. Requests are plain data
+ * crossing a process boundary, so their shape is enforced at runtime rather
+ * than trusted from the TypeScript types.
+ */
+export function validateWorkerRenderRequest(
+	request: unknown,
+	allowedOrigins: readonly string[],
+): asserts request is WorkerRenderRequest {
+	if (!isRecord(request)) {
+		invalid("request must be an object");
+	}
+	const {width, height, pixelRatio, timeoutMs, view, layers} = request;
+	for (const [name, value] of [
+		["width", width],
+		["height", height],
+	] as const) {
+		if (
+			!Number.isInteger(value) ||
+			(value as number) < 1 ||
+			(value as number) > MAX_RENDER_DIMENSION
+		) {
+			invalid(`${name} must be an integer 1..${MAX_RENDER_DIMENSION}`);
+		}
+	}
+	if (
+		pixelRatio !== undefined &&
+		(!isFiniteNumber(pixelRatio) || pixelRatio <= 0 || pixelRatio > 4)
+	) {
+		invalid("pixelRatio must be a number greater than 0 and at most 4");
+	}
+	if (
+		timeoutMs !== undefined &&
+		(!isFiniteNumber(timeoutMs) || timeoutMs <= 0)
+	) {
+		invalid("timeoutMs must be a positive number");
+	}
+	if (
+		request.failOnTileError !== undefined &&
+		typeof request.failOnTileError !== "boolean"
+	) {
+		invalid("failOnTileError must be a boolean");
+	}
+	checkString(request.background, "background", 128);
+	checkString(request.userAgent, "userAgent", 512);
+
+	if (!isRecord(view)) {
+		invalid("view must be an object");
+	}
+	const {center, zoom, resolution, projection} = view;
+	if (
+		!Array.isArray(center) ||
+		center.length !== 2 ||
+		!center.every(isFiniteNumber)
+	) {
+		invalid("view.center must be two finite numbers");
+	}
+	if (
+		projection !== undefined &&
+		projection !== "EPSG:4326" &&
+		projection !== "EPSG:3857"
+	) {
+		invalid('view.projection must be "EPSG:4326" or "EPSG:3857"');
+	}
+	if (zoom === undefined && resolution === undefined) {
+		invalid("view.zoom or view.resolution is required");
+	}
+	if (
+		zoom !== undefined &&
+		(!isFiniteNumber(zoom) || zoom < 0 || zoom > MAX_ZOOM)
+	) {
+		invalid(`view.zoom must be a number 0..${MAX_ZOOM}`);
+	}
+	if (
+		resolution !== undefined &&
+		(!isFiniteNumber(resolution) || resolution <= 0)
+	) {
+		invalid("view.resolution must be a positive number");
+	}
+
+	if (!Array.isArray(layers) || layers.length > MAX_LAYERS) {
+		invalid(`layers must be an array of at most ${MAX_LAYERS} layers`);
+	}
+	layers.forEach((layer: unknown, index) => {
+		if (!isRecord(layer)) {
+			invalid(`layers[${index}] must be an object`);
+		}
+		if (layer.type === "xyz") {
+			checkXyzLayer(layer, index, allowedOrigins);
+		} else if (layer.type === "vector") {
+			checkVectorLayer(layer, index);
+		} else {
+			invalid(`layers[${index}].type must be "xyz" or "vector"`);
+		}
+	});
+}
 
 const PNG_SIGNATURE = Buffer.from([
 	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,

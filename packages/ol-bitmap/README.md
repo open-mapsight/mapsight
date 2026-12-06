@@ -108,6 +108,10 @@ renderer.dispose();
 `renderPng` creates a renderer, renders once, and disposes. Prefer
 `createMapBitmapRenderer` for more than one frame.
 
+A renderer draws one frame at a time: overlapping `render()` calls wait for the
+previous one. Tiles that failed are fetched again on the next `render()`, and
+`dispose()` rejects a render that is still in progress.
+
 ## Isolated worker pool (`@mapsight/ol-bitmap/worker`)
 
 For long-lived HTTP or SSR servers, import `@mapsight/ol-bitmap/worker` instead
@@ -162,16 +166,29 @@ await pool.close();
 
 Each worker enforces:
 
+- **Request validation** — the pool checks every request before queueing it:
+  `width` and `height` up to 4096, finite numbers, string colours, a known
+  view, and XYZ URLs on an allowed origin. Invalid requests reject with
+  `invalid-request` and never reach a worker.
 - **Fail-closed egress allowlist** — `fetch` only permits exact
   `allowedTileOrigins` (no query strings, no credentials, `redirect: "error"`)
   plus optional `allowedTilePathPatterns`, backed by a `net.Socket` connect
-  guard.
-- **Fail-closed tile loading** — non-2xx, non-`image/*`, or empty tile
-  responses reject the render instead of returning a blank map
-  (`failOnTileError` defaults to `true`).
+  guard. Origins are matched by hostname; the resolved IP address is not
+  pinned, so only allowlist hosts whose DNS you trust.
+- **Fail-closed tile loading** — non-2xx responses, responses without a PNG,
+  JPEG, GIF, or WebP content type, empty or unrecognised bodies, bodies over
+  8 MiB, and images wider or taller than 4096 px reject the render instead of
+  returning a blank map (`failOnTileError` defaults to `true`).
 - **Hard limits & recovery** — V8 `--max-old-space-size`, Linux `/proc` RSS
   cap, hard `SIGKILL` deadline + automatic respawn, `maxJobsPerWorker`
-  retirement, and a consecutive-failure circuit breaker.
+  retirement, and a consecutive-failure circuit breaker. A worker still over
+  the RSS cap after a render is retired before it takes the next job.
+
+`render()` rejects with a `MapBitmapWorkerError` whose `code` is one of
+`invalid-request`, `queue-full`, `breaker-open`, `timeout`, `memory`, `crash`,
+`invalid-output`, `render-error`, or `closed`. Only worker failures count
+toward the circuit breaker; `invalid-request` (including tile URLs the egress
+guard refuses) does not.
 
 ## Layers
 
@@ -193,6 +210,8 @@ Pass `userAgent` to override the default
   functions). `WebGLVectorLayer` and other WebGL layers are not supported.
 - Process-wide DOM/canvas shims. Do not import this package in a browser bundle.
 - Tile hosts that block unknown User-Agents need `userAgent` or a proxy.
+- XYZ tiles must be PNG, JPEG, GIF, or WebP, served with a matching image
+  `content-type`, at most 8 MiB and 4096 px per side.
 
 ## Monorepo
 

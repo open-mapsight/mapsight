@@ -112,7 +112,23 @@ function installOlNodeEnv(): void {
 		self: globalThis,
 		window: globalThis,
 		devicePixelRatio: 1,
-		fonts: {check: () => true},
+		// Minimal FontFaceSet: OpenLayers awaits `ready` and iterates the set
+		// when a style names a non-generic font family.
+		fonts: {
+			add() {
+				return this;
+			},
+			addEventListener: () => {},
+			check: () => true,
+			clear: () => {},
+			delete: () => false,
+			forEach: () => {},
+			has: () => false,
+			load: () => Promise.resolve([]),
+			ready: Promise.resolve(),
+			removeEventListener: () => {},
+			status: "loaded",
+		},
 		createImageBitmap: createImageBitmapPolyfill,
 		addEventListener: host.addEventListener ?? (() => {}),
 		removeEventListener: host.removeEventListener ?? (() => {}),
