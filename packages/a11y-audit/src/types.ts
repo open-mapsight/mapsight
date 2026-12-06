@@ -117,6 +117,12 @@ export interface MapOptions {
 	viewport: string;
 	/** Selectors inside the map that are controls, not the map surface. */
 	controls: string;
+	/**
+	 * Selector of a spatial explorer that moves between map features by
+	 * direction (default: the @mapsight/ui "Explore by direction" control).
+	 * Checked as part of `map`; an empty string turns the check off.
+	 */
+	spatialNavigation?: string;
 }
 
 export interface AuditConfig {

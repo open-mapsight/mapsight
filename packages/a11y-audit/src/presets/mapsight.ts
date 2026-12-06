@@ -22,6 +22,7 @@ export const MAPSIGHT_MAP: MapOptions = {
 	viewport: ".ol-viewport",
 	controls:
 		'.ol-control, .ol-overlaycontainer-stopevent > *, button, a[href], input, select, [role="button"]',
+	spatialNavigation: "[data-ms3-spatial-nav-visible]",
 };
 
 /**
@@ -132,6 +133,10 @@ export const MAPSIGHT_ENGLISH_LEXICON: string[] = [
 	"Click on the map to share a position",
 	"Share marked position",
 	"Link to share",
+	"Explore by direction",
+	"Nearest stop",
+	"Next stop at this location",
+	"Start at the stop nearest to the map centre",
 	// single words: whole-string matches only
 	"Share",
 	"Call",

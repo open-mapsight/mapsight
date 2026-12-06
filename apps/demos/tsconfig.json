@@ -5,6 +5,7 @@
 		"src/**/*",
 		"e2e/**/*.ts",
 		"playwright.config.ts",
+		"spatial-navigation.playwright.config.ts",
 		"vite.config.ts",
 		"vite.count-aggregator-mock.ts",
 		"count-aggregator-mock/**/*.ts",

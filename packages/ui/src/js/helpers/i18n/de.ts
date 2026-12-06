@@ -281,6 +281,59 @@ const de: Record<string, string> = {
 	"ui.measure-distance.keyboard.add": "Punkt in der Kartenmitte setzen",
 	"ui.measure-distance.keyboard.finish": "Strecke beenden (ab zwei Punkten)",
 	"ui.measure-distance.keyboard.remove": "Letzten Punkt entfernen",
+
+	"ui.spatial-navigation.title": "Nach Richtung erkunden",
+	"ui.spatial-navigation.hint":
+		"Pfeiltasten springen zur nächsten sichtbaren Station in dieser Richtung. Eingabe öffnet ihre Details. Pos1 springt zur nächstgelegenen Station, Bild ab wechselt zwischen Stationen am selben Ort.",
+	"ui.spatial-navigation.current": "Aktuelle Station: {name}",
+	"ui.spatial-navigation.current.none": "Noch keine Station gewählt",
+	"ui.spatial-navigation.current.hidden":
+		"{name} ist ausgeblendet. Es geht von ihrer letzten Position aus weiter.",
+	"ui.spatial-navigation.count.one": "1 sichtbare Station",
+	"ui.spatial-navigation.count.other": "{count} sichtbare Stationen",
+	"ui.spatial-navigation.stack": "{index} von {size} an diesem Ort",
+	"ui.spatial-navigation.start":
+		"Bei der Station beginnen, die der Kartenmitte am nächsten ist",
+	"ui.spatial-navigation.nearest": "Nächstgelegene Station",
+	"ui.spatial-navigation.next-in-stack": "Nächste Station an diesem Ort",
+	"ui.spatial-navigation.move": "Nach {direction}",
+	"ui.spatial-navigation.move.rotated": "Nach {screen} (Richtung {compass})",
+	"ui.spatial-navigation.direction.on-screen":
+		"{compass} (auf dem Bildschirm {screen})",
+	"ui.spatial-navigation.screen.up": "oben",
+	"ui.spatial-navigation.screen.right": "rechts",
+	"ui.spatial-navigation.screen.down": "unten",
+	"ui.spatial-navigation.screen.left": "links",
+	"ui.spatial-navigation.compass.north": "Norden",
+	"ui.spatial-navigation.compass.north-east": "Nordosten",
+	"ui.spatial-navigation.compass.east": "Osten",
+	"ui.spatial-navigation.compass.south-east": "Südosten",
+	"ui.spatial-navigation.compass.south": "Süden",
+	"ui.spatial-navigation.compass.south-west": "Südwesten",
+	"ui.spatial-navigation.compass.west": "Westen",
+	"ui.spatial-navigation.compass.north-west": "Nordwesten",
+	"ui.spatial-navigation.origin.last-position":
+		"der letzten Position von {name}",
+	"ui.spatial-navigation.origin.view-center": "der Kartenmitte",
+	"ui.spatial-navigation.announce.moved":
+		"{name}: {distance}Richtung {direction} von {origin} aus",
+	"ui.spatial-navigation.announce.nearest":
+		"{name}: nächstgelegene sichtbare Station, {distance}Richtung {direction} von {origin} aus",
+	"ui.spatial-navigation.announce.nearest-here":
+		"{name}: nächstgelegene sichtbare Station, bei {origin}",
+	"ui.spatial-navigation.announce.empty":
+		"Keine sichtbare Station Richtung {direction} von {origin} aus. Andere Richtung versuchen.",
+	"ui.spatial-navigation.announce.cycled": "{name}",
+	"ui.spatial-navigation.announce.single":
+		"{name} ist die einzige Station an diesem Ort.",
+	"ui.spatial-navigation.announce.none-visible":
+		"Im Kartenausschnitt sind keine Stationen sichtbar. Karte verschieben, herauszoomen oder Filter ändern.",
+	"ui.spatial-navigation.announce.hidden":
+		"{name} ist nicht mehr sichtbar. Pfeiltasten gehen von ihrer letzten Position aus weiter, Pos1 springt zur nächstgelegenen sichtbaren Station.",
+	"ui.spatial-navigation.announce.not-ready":
+		"Die Karte ist noch nicht bereit.",
+	"ui.spatial-navigation.announce.stack-hint":
+		"{stack}, Bild ab für die nächste",
 };
 
 export default de;

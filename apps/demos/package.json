@@ -92,6 +92,7 @@
 		"start": "vite preview",
 		"test:a11y": "playwright test --config a11y.playwright.config.ts",
 		"test:e2e": "playwright test",
+		"test:e2e:spatial-navigation": "playwright test --config spatial-navigation.playwright.config.ts",
 		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit --composite false --incremental false -p tsconfig.node.json"
 	}
 }
