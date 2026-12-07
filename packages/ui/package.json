@@ -29,6 +29,7 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@napi-rs/canvas": "catalog:",
 		"@tanstack/react-query": "^5.108.4",
 		"@testing-library/react": "^16.3.3",
 		"@types/lodash": "catalog:",
