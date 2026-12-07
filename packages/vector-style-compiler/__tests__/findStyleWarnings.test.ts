@@ -24,6 +24,18 @@ describe("image-type warning", () => {
 		expect(warnings[1]).toContain("icon-src, icon-sizex");
 	});
 
+	it("warns for regularShape-* properties without image-type and stays quiet when image-type is set", () => {
+		const warnings = warningsOf(`
+			#arrow { regularShape-points: 3; regularShape-radius: 6; }
+			#diamond { image-type: regularShape; regularShape-points: 4; regularShape-radius: 6; }
+		`);
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0]).toContain('"arrow"');
+		expect(warnings[0]).toContain("regularShape-points");
+		expect(warnings[0]).toContain("regularShape-radius");
+		expect(warnings[0]).toContain("regularShape");
+	});
+
 	it("warns for style-less rules when no rule declares image-type", () => {
 		expect(warningsOf("* { circle-radius: 5; }")).toHaveLength(1);
 	});
@@ -31,6 +43,11 @@ describe("image-type warning", () => {
 	it("handles nested property blocks", () => {
 		const [warning] = warningsOf("#s { circle { radius: 5; } }");
 		expect(warning).toContain("circle-radius");
+	});
+
+	it("reports properties ending in -value without colliding with the leaf marker", () => {
+		const [warning] = warningsOf("#s { circle-value: 5; }");
+		expect(warning).toContain("circle-value");
 	});
 
 	it("does not warn when the style declares image-type", () => {

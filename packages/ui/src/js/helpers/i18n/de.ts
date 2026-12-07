@@ -22,6 +22,9 @@ const de: Record<string, string> = {
 	// BottomSheet accessibility defaults.
 	"ui.bottom-sheet.resize": "Höhe ändern",
 	"ui.bottom-sheet.snap-value": "Position {position} von {count}",
+	"ui.feature-selection-sheet.label": "Objektdetails",
+	"ui.feature-selection-sheet.resize": "Höhe der Objektdetails ändern",
+	"ui.feature-selection-sheet.snap-value": "{percent} % der Fensterhöhe",
 	// UE: search status and previously missing shared labels.
 	shareLink: "Link teilen",
 	marker: "Markierung",

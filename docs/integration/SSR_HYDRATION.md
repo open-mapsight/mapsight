@@ -18,6 +18,11 @@ Server (or build-time SSR) emits:
 Client [`browserEmbed`](../../packages/ui/src/js/embed/browser.ts) reads the attribute when `reHydratedState` is not
 passed explicitly, merges into create options, and runs the initial render.
 
+Complete snapshots from `nodeEmbed` include metadata for keys deleted from the server's initial state.
+The client applies those deletions before it starts controllers or captures React's hydration snapshot.
+Feature arrays present in a complete snapshot replace the corresponding base arrays before lookup indexes are rebuilt.
+Unmarked payloads merge as partial overlays and preserve base config keys omitted from the payload.
+
 In-flight work does not survive the process boundary. `isLoading` / fetch
 `status: "loading"` is cleared on emit and again on rehydrate; unfinished
 feature sources are loaded on the client. Otherwise the client would see
@@ -158,6 +163,11 @@ Monorepo entry points today:
 
 Hosts that run Mapsight on the server through the simulated browser environment
 (`@mapsight/core/env/ssr-simulated-browser`) need `jsdom` in their own dependencies.
+
+PNG bitmaps are a separate path. [`@mapsight/ol-bitmap`](../../packages/ol-bitmap/README.md)
+renders an OpenLayers Canvas-2D map to a PNG in Node (static images, Open Graph
+cards, print). It does not emit the HTML shell or `data-dehydrated-state` used
+by `browserEmbed`.
 
 **Maintainer CMS path for this phase:** PHP → **Node LTS** sidecar (Decision 006 still
 lists Bun/framework alternatives as open for other hosts).

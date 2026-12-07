@@ -1,13 +1,13 @@
 {
 	"name": "@mapsight/a11y-audit",
 	"description": "Rerunnable accessibility audit for Mapsight integrations: axe-core plus keyboard, dialog, map, reflow and language checks, with ownership, baselines and a WCAG coverage matrix",
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"type": "module",
 	"bin": {
 		"mapsight-a11y-audit": "./dist/cli.js"
 	},
 	"dependencies": {
-		"axe-core": "^4.14.0",
+		"axe-core": "^4.14.1",
 		"playwright": "catalog:"
 	},
 	"devDependencies": {

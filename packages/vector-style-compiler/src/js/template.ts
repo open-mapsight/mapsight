@@ -45,6 +45,11 @@ const unwrapTag = (content: string, tag: string) => {
 	);
 };
 
+const withStateBinding = (program: string) =>
+	program.includes("switch (state) {")
+		? `const state = props["state"];${program}`
+		: program;
+
 const defaultTemplate = ({
 	__meta,
 	program1,
@@ -72,9 +77,9 @@ const defaultTemplate = ({
 	result = replaceTag(result, "constructorMap", constructorMap);
 	result = replaceTag(result, "styleNames", JSON.stringify(styleNames));
 	result = replaceTag(result, "styleProps", JSON.stringify(styleProps));
-	result = replaceTag(result, "program0", program0);
-	result = replaceTag(result, "program1", program1);
-	result = replaceTag(result, "program2", program2);
+	result = replaceTag(result, "program0", withStateBinding(program0));
+	result = replaceTag(result, "program1", withStateBinding(program1));
+	result = replaceTag(result, "program2", withStateBinding(program2));
 
 	// Strip source map comments injected by tsc or other tooling.
 	result = result.replace(/\/\/# sourceMappingURL=[^\n]*/g, "");

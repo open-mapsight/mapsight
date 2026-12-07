@@ -3,6 +3,7 @@ import Fill from "ol/style/Fill";
 import Icon from "ol/style/Icon";
 import Stroke from "ol/style/Stroke";
 import Style from "ol/style/Style";
+import Text from "ol/style/Text";
 
 import {expect, it} from "vitest";
 
@@ -14,6 +15,7 @@ const constructorsMap = {
 	icon: Icon,
 	stroke: Stroke,
 	style: Style,
+	text: Text,
 };
 
 it("skips Icon construction when icon is none so fill styles still apply", () => {
@@ -182,4 +184,23 @@ it("adds widthOffset to the resolved stroke width", () => {
 	expect(widened?.getStroke()?.getWidth()).toBe(7);
 	expect(defaulted?.getStroke()?.getWidth()).toBe(3);
 	expect(clamped?.getStroke()?.getWidth()).toBe(0);
+});
+
+it("constructs nested styles even when a nested property is named value", () => {
+	const style = declarationToStyle(
+		constructorsMap,
+		{
+			text: {
+				text: {value: "Label"},
+				font: {value: "14px sans-serif"},
+				value: {value: "Hello"},
+			} as unknown as Record<string, {value: string | number}>,
+		},
+		"style",
+		"nested-value-prop",
+	);
+
+	expect(style?.getText()).toBeInstanceOf(Text);
+	expect(style?.getText()?.getText()).toBe("Label");
+	expect(style?.getText()?.getFont()).toBe("14px sans-serif");
 });

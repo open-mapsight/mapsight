@@ -1,5 +1,21 @@
 # @mapsight/vector-editor
 
+## 1.2.12
+
+### Patch Changes
+
+- f7b795f: Bump dependencies from Dependabot ([#499](https://github.com/open-mapsight/mapsight/pull/499)):
+
+    - `autoprefixer` `^10.6.2` → `^10.7.0` (minor)
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `react-tooltip` `^6.0.11` → `^6.0.13` (patch)
+
+- Updated dependencies [`d60a54b`, `68b9eeb`, `f7b795f`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+    - `@mapsight/lib-redux@2.3.0 → 2.4.0` (minor)
+
 ## 1.2.11
 
 ### Patch Changes

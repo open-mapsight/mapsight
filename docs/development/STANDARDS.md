@@ -175,6 +175,7 @@ packages, reusing prior checks and preparing generated dependencies.
 | `check:starter-pins`            | Starter apps pin published `@mapsight/*` (no workspace:)    |
 | `check:node-ts-runtime`         | Node scripts use plain `node file.ts` — no ts-node/tsx/jiti |
 | `check:typecheck-test-coverage` | Packages with tests must include them in `tsconfig.json`    |
+| `check:package-licenses`        | Non-private packages ship a copy of the root `LICENSE`      |
 
 Run before opening PRs. CI runs the same `check` job.
 

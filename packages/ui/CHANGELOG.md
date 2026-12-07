@@ -1,5 +1,40 @@
 # @mapsight/ui
 
+## 7.15.0
+
+### Minor Changes
+
+- b649691: Add the opt-in `uiState.list.distanceLabel` option. When `true`, `FeatureList` renders the built-in `DistanceLabel` for each standard list item, so apps that mount the default `App` can show distances to the user's geolocation without replacing the list (legacy `overrideListHtml` rows bypass the distance slot). Labels appear only once a position is known; the option never requests one. An explicit `itemDistanceLabelAs` prop, including `null`, still takes precedence.
+- 338841b: Add an opt-in bottom sheet for feature details in the default app's map-only view. Set `uiState.featureSelectionInfo.mapOnlyPresentation` to `"bottomSheet"` to replace the fixed panel below the map with a resizable `BottomSheet` that has a drag handle; `bottomSheetSnaps` sets its heights as fractions of the viewport (default `[0.5, 0.8]`). The default `"panel"` keeps the current layout. The new `FeatureSelectionSheet` component is exported from `@mapsight/ui/components/feature-selection-sheet`.
+
+## 7.14.0
+
+### Minor Changes
+
+- d60a54b: Add the future flag `v8_attributionText`. When enabled, `metaData.attribution` is rendered as plain text; the default still renders it as HTML. Layers can set `dangerouslySetAttributionHtml` (new helper `metaDataWithAttributionHtml`) for attribution markup, which is always rendered as HTML and takes precedence over `attribution`. Hosts that build layer metadata from text they do not control should move HTML attributions to the new field and enable the flag.
+- 01ebb3a: Add `wmsCapabilitiesToLayers` (`@mapsight/ui/config/ogc/wms`) and `wmtsCapabilitiesToLayers` (`@mapsight/ui/config/ogc/wmts`). They turn a WMS or WMTS capabilities document, supplied by the host application, into plain data and ready-to-use layer definitions; text from the document is returned as data only and never written to `metaData`. The optional `queryable` field of a WMS entry is omitted when it is not known (for example for an already parsed object); parameters that the WMS source generates itself are removed from the `GetMap` URL; WMTS layers with malformed tile matrix data are left out; identifiers are compared case-sensitively.
+- d6368b3: `plain()` accepts optional initial GeoJSON data, for example `plain(featureCollection)`, for host-filled feature sources. `plain()` without arguments is unchanged.
+- 275d18e: Add the hooks `useMapView`, `useMapZoom`, `useLayerVisibility` and `useVisibleLayerAttributions`, importable as `@mapsight/ui/hooks/<name>`, for host interfaces built on `Instance` and `Map` that read map state without the Mapsight chrome. Each takes an optional map controller name and tolerates a controller that has no state yet.
+- 7afdb15: Add the per-store `v15_unsetRemovesKey` future flag to `createMapsightStore` (`options.future`) and `v8_unsetRemovesKey` to `createOptions.future` of `@mapsight/ui`. With the flag enabled, `unset(path)` deletes a key from its plain object parent before JSON serialization. Array elements and a plain `set(path, undefined)` still store `undefined`. The next major enables deletion by default. Until then, use `removeKey`, `removeLayer` and `removeFeatureSource` to delete keys in both modes.
+
+    Complete Node embed snapshots carry deletions from the server's initial state through hydration. Unmarked partial states still merge over the client base config.
+
+- 4826cb8: Add the `useFeatureSourceLoadState(id, controllerName?)` hook (`@mapsight/ui/hooks/useFeatureSourceLoadState`), which returns `missing`, `idle`, `loading`, `ok` or `error` for one feature source.
+- 62cfd95: Add the opt-in `@mapsight/ui/plugins/browser/view-permalink` plugin, which keeps the map view (`#map=zoom/lat/lon[/rotation]`) and the visibility of switchable layers (`layers=id,id`) in the page address so a copied link reopens the same view. Hosts add it to their plugin list; it is not part of the default browser plugins.
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `@tanstack/react-query` `^5.107.1` → `^5.108.4` (minor)
+    - `focus-trap-react` `^12.0.3` → `^12.0.4` (patch)
+
+- 6b103f6: Handle feature sources that are removed at runtime. A feature list bound to a source that is not in the state, or a combined list whose members were removed, now shows its empty state instead of loading forever (`featureSourceToView` treats a missing source and missing combined members as settled). The `combinedVisibleLayers` plugin no longer recreates a removed combined source when a layer is toggled, and synchronises again when the source is added back.
+- 62cfd95: The share position link plugin no longer recentres or rezooms the map for a marker link when another plugin has fixed the initial view from the page address (new optional `initialViewFromAddress` context flag); the marker is still placed. Permalink address writes preserve the active feature selection, while explicit feature navigation and browser history traversal still apply.
+- Updated dependencies [`d60a54b`, `68b9eeb`, `f7b795f`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+    - `@mapsight/lib-redux@2.3.0 → 2.4.0` (minor)
+
 ## 7.13.0
 
 ### Minor Changes

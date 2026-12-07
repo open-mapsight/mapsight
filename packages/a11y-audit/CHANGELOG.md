@@ -1,5 +1,13 @@
 # @mapsight/a11y-audit
 
+## 0.2.3
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `axe-core` `^4.14.0` → `^4.14.1` (patch)
+
 ## 0.2.2
 
 ### Patch Changes

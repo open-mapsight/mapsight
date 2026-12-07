@@ -37,17 +37,18 @@ Next.js host).
 
 ## Package layout
 
-| Import                                 | Role                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui`                         | `create()`, React components, plugins, hooks                                   |
-| `@mapsight/ui/config`                  | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
-| `@mapsight/ui/headings`                | Contextual native headings and scopes for host-composed UI                     |
-| `@mapsight/ui/async-status`            | Loading / error / empty view model + adapters (no Query peer)                  |
-| `@mapsight/ui/async-status/components` | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
-| `@mapsight/ui/react-query`             | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
-| `@mapsight/ui/embed/browser`           | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
-| `@mapsight/ui/embed/node`              | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
-| `@mapsight/ui/components/tooltip`      | Hover/focus tooltip for host controls (accessible name stays on the control)   |
+| Import                                              | Role                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `@mapsight/ui`                                      | `create()` entry point                                                         |
+| `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
+| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
+| `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
+| `@mapsight/ui/async-status`                         | Loading / error / empty view model + adapters (no Query peer)                  |
+| `@mapsight/ui/async-status/components`              | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
+| `@mapsight/ui/react-query`                          | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
+| `@mapsight/ui/embed/browser`                        | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
+| `@mapsight/ui/embed/node`                           | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
+| `@mapsight/ui/components/tooltip`                   | Hover/focus tooltip for host controls (accessible name stays on the control)   |
 
 Peer dependency: `react`, `react-dom`. Optional peer for Query helpers: `@tanstack/react-query`.
 
@@ -344,10 +345,12 @@ When shown, use the artwork unmodified (no opacity, filters or cropping). See th
 | [Documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md)                                        | —                         | Architecture, ecosystem, integration overview         |
 | [Mapsight Redux Architecture](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/REDUX_ARCHITECTURE.md)    | `@mapsight/core`          | GIS state layer — store, controllers, OpenLayers sync |
 | [Mapsight Action API — Decision Guide](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/ACTION_GUIDE.md) | `@mapsight/core`          | Which action API to dispatch for a given task         |
+| [View permalink plugin](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/VIEW_PERMALINK.md)                | `@mapsight/ui`            | Map view and layer state in the page address          |
 | [SSR and hydration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md)                     | —                         | CMS embed + `data-dehydrated-state` contract          |
 | [CMS PHP integration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CMS_PHP.md)                         | —                         | Classic PHP host pattern                              |
 | [React SPA](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/REACT_SPA.md)                                 | —                         | Standalone React apps                                 |
 | [Next.js](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/NEXTJS.md)                                      | —                         | Next.js host notes                                    |
+| [Bring your own interface](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CUSTOM_INTERFACE.md)           | —                         | `Instance` and `Map` with your own interface          |
 | [Default icons and vector styles](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md)        | `@mapsight/traffic-style` | Precompiled style function and icon catalog           |
 
 ## Related packages

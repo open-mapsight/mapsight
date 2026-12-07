@@ -33,6 +33,7 @@ import AdditionalContainer from "./layout/additional-container";
 import AdditionalContent from "./layout/additional-container/content";
 import Marginal from "./layout/additional-container/marginal";
 import MainContainer from "./layout/main-container";
+import MapOnlyDetails from "./layout/map-only-details";
 import MapRow from "./layout/map-row";
 import TitleBar from "./layout/title-bar";
 // Layout
@@ -202,16 +203,7 @@ function App() {
 						</MapRow>
 					</VisibilityWrapper>
 
-					{isMapOnly && (
-						<MainPanelContextProvider
-							panelPosition="below"
-							showSelectionInfo={true}
-						>
-							<MainPanelContainer>
-								<MainPanel />
-							</MainPanelContainer>
-						</MainPanelContextProvider>
-					)}
+					{isMapOnly && <MapOnlyDetails />}
 				</HeadingContent>
 			</MainContainer>
 
