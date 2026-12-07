@@ -3,4 +3,4 @@
 "@mapsight/ui": patch
 ---
 
-Raise the optional `jsdom` peer dependency to `^31.0.1`. jsdom 31 provides `<canvas>` support through the optional `@napi-rs/canvas` package instead of `canvas`; hosts that render OpenLayers maps inside jsdom need `@napi-rs/canvas` installed.
+Accept jsdom 31 as well as jsdom 30 for the optional `jsdom` peer dependency (`^30.1.3 || ^31.0.1`). jsdom 31 draws `<canvas>` through the optional `@napi-rs/canvas` package instead of `canvas`, so hosts that move to jsdom 31 and render OpenLayers maps inside it need `@napi-rs/canvas` installed.
