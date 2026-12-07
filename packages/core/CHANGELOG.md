@@ -1,5 +1,13 @@
 # @mapsight/core
 
+## 14.8.1
+
+### Patch Changes
+
+- 1614a12: Accept jsdom 31 as well as jsdom 30 for the optional `jsdom` peer dependency (`^30.1.3 || ^31.0.1`). jsdom 31 draws `<canvas>` through the optional `@napi-rs/canvas` package instead of `canvas`, so hosts that move to jsdom 31 and render OpenLayers maps inside it need `@napi-rs/canvas` installed.
+- Updated dependencies [`ed0c2c9`]:
+    - `@mapsight/lib-ol@4.4.0 → 4.4.1` (patch)
+
 ## 14.8.0
 
 ### Minor Changes

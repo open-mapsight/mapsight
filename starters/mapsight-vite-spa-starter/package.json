@@ -6,9 +6,9 @@
 	"type": "module",
 	"dependencies": {
 		"@mapsight/lib-js": "^3.0.11",
-		"@mapsight/lib-ol": "^4.4.0",
-		"@mapsight/traffic-style": "^5.8.0",
-		"@mapsight/ui": "^7.15.0",
+		"@mapsight/lib-ol": "^4.4.1",
+		"@mapsight/traffic-style": "^5.8.1",
+		"@mapsight/ui": "^7.16.0",
 		"breakpoint-sass": "^3.0.0",
 		"hint.css": "^3.0.0",
 		"ol": "^10.11.0",
@@ -19,7 +19,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@mapsight/vector-style-compiler": "^13.3.2",
+		"@mapsight/vector-style-compiler": "^13.3.3",
 		"@types/node": "^24.19.4",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "~19.3.0",
