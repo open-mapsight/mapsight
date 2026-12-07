@@ -81,8 +81,7 @@ descriptions, state pseudo-classes, and Mapsight CSS function names.
 
 The generated file includes:
 
-- documented vector style properties from `custom-css-properties.json`
-- case-preserving aliases such as `text-textAlign`
+- documented case-sensitive vector style properties from `custom-css-properties.json` (such as `text-textAlign`, `stroke-lineDash`, and `zIndex`)
 - Sass nesting helpers for property namespaces and nested segments
 - `:selected` and `:highlighted` pseudo-classes
 - `attr(...)`, `replace(...)`, and `mapsightRuntimeIcon(...)` function metadata

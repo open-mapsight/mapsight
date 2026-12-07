@@ -29,6 +29,15 @@ function isNoneShorthand(declaration: object): boolean {
 	return value === "none" || value === "unset";
 }
 
+function isNestedValueDeclaration(value: unknown): boolean {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		Object.getPrototypeOf(value) === Object.prototype &&
+		"value" in value
+	);
+}
+
 const unitFromAnchorValue = (a?: string | null) =>
 	a && typeof a === "string" && a.indexOf("px") > -1 ? "pixels" : "fraction";
 const boolishValue = (a?: BoolishStyleValue) =>
@@ -181,7 +190,10 @@ function _declarationToStyle(
 		}
 
 		const declarationValueValue =
-			"value" in declarationValue ? declarationValue.value : undefined;
+			"value" in declarationValue &&
+			!isNestedValueDeclaration(declarationValue.value)
+				? declarationValue.value
+				: undefined;
 
 		if (declarationValueValue === undefined) {
 			if (key in constructorsMap) {

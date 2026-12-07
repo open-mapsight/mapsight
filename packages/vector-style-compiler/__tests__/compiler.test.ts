@@ -138,3 +138,86 @@ describe("generated module helpers", () => {
 		expect(output).not.toContain("const replace =");
 	});
 });
+
+describe("property names colliding with the {value} leaf marker", () => {
+	it("compiles properties ending in -value to valid JS without corrupting sibling declarations", async () => {
+		const output = compile(`
+			* {
+				text-font: "14px sans-serif";
+				text-text: "Label";
+				text-value: "Hello";
+			}
+		`);
+		expect(output).not.toContain("[object Object]");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, new Feature(new Point([0, 0])));
+		expect(result?.getText()?.getFont()).toBe("14px sans-serif");
+		expect(result?.getText()?.getText()).toBe("Label");
+	});
+
+	it("compiles a standalone text-value property into a loadable module", async () => {
+		const output = compile(`* { text-value: "Hello"; }`);
+		expect(output).not.toContain("[object Object]");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, new Feature(new Point([0, 0])));
+		expect(result).toBeDefined();
+	});
+
+	it("compiles a root-level value property without colliding with the group node", async () => {
+		const output = compile(`* { value: "foo"; stroke-color: red; }`);
+		expect(output).not.toContain("[object Object]");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, new Feature(new Point([0, 0])));
+		expect(result?.getStroke()?.getColor()).toBe("red");
+	});
+});
+
+describe("pseudo-state selectors", () => {
+	it("binds state from feature props for standalone and descendant pseudo-state selectors", async () => {
+		const output = compile(`
+			#features { stroke-color: blue; }
+			#features :selected { stroke-color: red; }
+			:highlighted { stroke-width: 5; }
+		`);
+		const style = await loadStyleModule(output);
+		expect(style.allowedProps).toContain("state");
+
+		const feature = new Feature(new Point([0, 0]));
+		expect(
+			style({style: "features"}, feature)[0]?.getStroke()?.getColor(),
+		).toBe("blue");
+
+		feature.set("state", "selected");
+		expect(
+			style({style: "features"}, feature)[0]?.getStroke()?.getColor(),
+		).toBe("red");
+
+		feature.set("state", "highlighted");
+		const highlighted = style({style: "features"}, feature)[0];
+		expect(highlighted?.getStroke()?.getColor()).toBe("blue");
+		expect(Number(highlighted?.getStroke()?.getWidth())).toBe(5);
+
+		feature.unset("state");
+		expect(
+			style({style: "features"}, feature)[0]?.getStroke()?.getColor(),
+		).toBe("blue");
+	});
+
+	it("binds state in volatileHashFunction when volatile calcs appear under pseudo-state selectors", () => {
+		const output = compile(`
+			#features :selected {
+				image-type: icon;
+				icon-src: calc(mapsightRuntimeIcon(attr(mapsightIconId), "default"));
+			}
+		`);
+		const stateBindings = output.match(/const state = props\["state"\];/g);
+		expect(stateBindings).toHaveLength(3);
+	});
+
+	it("does not emit a state binding when no pseudo-state selector is used", () => {
+		const output = compile(
+			`#features [state="select"] { stroke-color: red; }`,
+		);
+		expect(output).not.toContain('const state = props["state"];');
+	});
+});

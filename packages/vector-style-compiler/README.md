@@ -407,7 +407,7 @@ property`, and add the following string under `Options -> Custom CSS Properties`
 
 <!-- CUSTOM_CSS_PROPERTIES_LIST: -->
 
-circle-fill-color,circle-radius,circle-stroke-color,circle-stroke-width,extrusion-height,fill-color,fill-minopacity,geometry,icon-anchorx,icon-anchory,icon-offsetx,icon-offsety,icon-opacity,icon-scale,icon-sizex,icon-sizey,icon-snaptopixel,icon-src,image-circle-fill-color,image-circle-radius,image-type,regularshape-angle,regularshape-fill-color,regularshape-points,regularshape-radius,regularshape-radius2,regularshape-rotation,regularshape-stroke-color,regularshape-stroke-width,stroke-color,stroke-linedash,stroke-minopacity,stroke-widthoffset,text-alignment,text-fill-color,text-font,text-offsetx,text-offsety,text-placement,text-stroke-color,text-stroke-width,text-testalign,text-text,text-textalign,text-textbaseline,zindex<!-- :CUSTOM_CSS_PROPERTIES_LIST -->
+circle-fill-color,circle-radius,circle-stroke-color,circle-stroke-width,extrusion-height,fill-color,fill-minOpacity,geometry,icon-anchorX,icon-anchorY,icon-offsetX,icon-offsetY,icon-opacity,icon-scale,icon-sizeX,icon-sizeY,icon-snapToPixel,icon-src,image-type,regularShape-angle,regularShape-fill-color,regularShape-points,regularShape-radius,regularShape-radius2,regularShape-rotation,regularShape-stroke-color,regularShape-stroke-width,stroke-color,stroke-lineDash,stroke-minOpacity,stroke-widthOffset,text-fill-color,text-font,text-offsetX,text-offsetY,text-placement,text-stroke-color,text-stroke-width,text-text,text-textAlign,text-textBaseline,zIndex<!-- :CUSTOM_CSS_PROPERTIES_LIST -->
 </code>
 
 ### Custom CSS properties
@@ -450,7 +450,7 @@ Description: Fill color for polygon interiors. Accepts OpenLayers color values s
 
 Since version: v0.0.0
 
-#### fill-minopacity
+#### fill-minOpacity
 
 Description: Lower bound for the effective fill alpha from 0 to 1, applied after fill-opacity. Keeps the color's RGB channels, so it can reveal a transparent fill. Has no effect without a fill color.
 
@@ -462,25 +462,25 @@ Description: Draws this style group on a geometry derived from the feature's: ve
 
 Since version: v0.0.0
 
-#### icon-anchorx
+#### icon-anchorX
 
 Description: Horizontal icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.
 
 Since version: v0.0.0
 
-#### icon-anchory
+#### icon-anchorY
 
 Description: Vertical icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.
 
 Since version: v0.0.0
 
-#### icon-offsetx
+#### icon-offsetX
 
 Description: Horizontal sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.
 
 Since version: v0.0.0
 
-#### icon-offsety
+#### icon-offsetY
 
 Description: Vertical sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.
 
@@ -498,39 +498,29 @@ Description: Icon scale factor. OpenLayers accepts a single number or a two-dime
 
 Since version: v0.0.0
 
-#### icon-sizex
+#### icon-sizeX
 
 Description: Width in pixels of the icon image or sprite sub-rectangle selected from the source image.
 
 Since version: v0.0.0
 
-#### icon-sizey
+#### icon-sizeY
 
 Description: Height in pixels of the icon image or sprite sub-rectangle selected from the source image.
 
 Since version: v0.0.0
 
-#### icon-snaptopixel
+#### icon-snapToPixel
 
-Description: Whether icon rendering should align to device pixels where supported by the OpenLayers image style renderer.
+Description: Legacy Mapsight option parsed as a boolean for icon pixel alignment. Ignored by OpenLayers 10.
 
 Since version: v0.0.0
+
+NOTE: Deprecated: Removed in OpenLayers 10; kept only for legacy stylesheets.
 
 #### icon-src
 
 Description: Image URL used for icon point symbols. OpenLayers requires a source image or loaded image to render an Icon style.
-
-Since version: v0.0.0
-
-#### image-circle-fill-color
-
-Description: Fill color for a circle image symbol nested under the style image property.
-
-Since version: v0.0.0
-
-#### image-circle-radius
-
-Description: Radius in pixels for a circle image symbol nested under the style image property.
 
 Since version: v0.0.0
 
@@ -540,51 +530,51 @@ Description: Mapsight image symbolizer selector. Use it to choose the OpenLayers
 
 Since version: v0.0.0
 
-#### regularshape-angle
+#### regularShape-angle
 
-Description: Shape angle in radians for regularShape point symbols (0 places one point facing up). Use camelCase regularShape-angle in stylesheets.
-
-Since version: v0.0.0
-
-#### regularshape-fill-color
-
-Description: Fill color for regularShape point symbols. Accepts OpenLayers color values such as CSS color strings, RGBA arrays, gradients, patterns, or null. Use camelCase regularShape-fill-color in stylesheets.
+Description: Shape angle in radians for regularShape point symbols (0 places one point facing up).
 
 Since version: v0.0.0
 
-#### regularshape-points
+#### regularShape-fill-color
 
-Description: Number of points (sides for regular polygons, or star vertices when paired with regularShape-radius2) for regularShape point symbols. Use camelCase regularShape-points in stylesheets.
-
-Since version: v0.0.0
-
-#### regularshape-radius
-
-Description: Outer radius in pixels for regularShape point symbols. Use camelCase regularShape-radius in stylesheets.
+Description: Fill color for regularShape point symbols. Accepts OpenLayers color values such as CSS color strings, RGBA arrays, gradients, patterns, or null.
 
 Since version: v0.0.0
 
-#### regularshape-radius2
+#### regularShape-points
 
-Description: Inner (second) radius in pixels to draw stars or crosses with regularShape point symbols. Use camelCase regularShape-radius2 in stylesheets.
-
-Since version: v0.0.0
-
-#### regularshape-rotation
-
-Description: Clockwise rotation in radians for regularShape point symbols. Use camelCase regularShape-rotation in stylesheets.
+Description: Number of points (sides for regular polygons, or star vertices when paired with regularShape-radius2) for regularShape point symbols.
 
 Since version: v0.0.0
 
-#### regularshape-stroke-color
+#### regularShape-radius
 
-Description: Stroke color for the outline of regularShape point symbols. Accepts OpenLayers stroke color values. Use camelCase regularShape-stroke-color in stylesheets.
+Description: Outer radius in pixels for regularShape point symbols.
 
 Since version: v0.0.0
 
-#### regularshape-stroke-width
+#### regularShape-radius2
 
-Description: Stroke width in pixels for the outline of regularShape point symbols. Use camelCase regularShape-stroke-width in stylesheets.
+Description: Inner (second) radius in pixels to draw stars or crosses with regularShape point symbols.
+
+Since version: v0.0.0
+
+#### regularShape-rotation
+
+Description: Clockwise rotation in radians for regularShape point symbols.
+
+Since version: v0.0.0
+
+#### regularShape-stroke-color
+
+Description: Stroke color for the outline of regularShape point symbols. Accepts OpenLayers stroke color values.
+
+Since version: v0.0.0
+
+#### regularShape-stroke-width
+
+Description: Stroke width in pixels for the outline of regularShape point symbols.
 
 Since version: v0.0.0
 
@@ -594,29 +584,23 @@ Description: Stroke color for line strings and polygon boundaries. Accepts OpenL
 
 Since version: v0.0.0
 
-#### stroke-linedash
+#### stroke-lineDash
 
 Description: Line dash pattern for strokes: an array of numbers specifying alternating drawn segment and gap lengths.
 
 Since version: v0.0.0
 
-#### stroke-minopacity
+#### stroke-minOpacity
 
 Description: Lower bound for the effective stroke alpha from 0 to 1, applied after stroke-opacity. Keeps the color's RGB channels. Has no effect without a stroke color.
 
 Since version: v13.3.0
 
-#### stroke-widthoffset
+#### stroke-widthOffset
 
 Description: Pixels added to the resolved stroke width (1 when no width is set), for example to widen a data-driven width on hover or selection. The result is never negative.
 
 Since version: v13.3.0
-
-#### text-alignment
-
-Description: Mapsight text alignment helper for label placement. Prefer text-textAlign when mapping directly to OpenLayers Text textAlign.
-
-Since version: v0.0.0
 
 #### text-fill-color
 
@@ -630,13 +614,13 @@ Description: CSS font string for labels, as accepted by CanvasRenderingContext2D
 
 Since version: v0.0.0
 
-#### text-offsetx
+#### text-offsetX
 
 Description: Horizontal label offset in pixels. OpenLayers defaults to 0.
 
 Since version: v0.0.0
 
-#### text-offsety
+#### text-offsetY
 
 Description: Vertical label offset in pixels. OpenLayers defaults to 0.
 
@@ -660,31 +644,25 @@ Description: Stroke width in pixels for label outlines.
 
 Since version: v0.0.0
 
-#### text-testalign
-
-Description: Legacy or misspelled Mapsight text alignment property. Prefer text-textAlign.
-
-Since version: v0.0.0
-
 #### text-text
 
 Description: Label text content. OpenLayers accepts plain strings with line breaks or rich text arrays; Mapsight values can also be dynamic via attr(...).
 
 Since version: v0.0.0
 
-#### text-textalign
+#### text-textAlign
 
 Description: Horizontal label alignment. OpenLayers supports 'left', 'right', 'center', 'end', and 'start'.
 
 Since version: v0.0.0
 
-#### text-textbaseline
+#### text-textBaseline
 
 Description: Vertical label baseline. OpenLayers supports 'bottom', 'top', 'middle', 'alphabetic', 'hanging', and 'ideographic'.
 
 Since version: v0.0.0
 
-#### zindex
+#### zIndex
 
 Description: Z index for this style. OpenLayers uses it to order style rendering; higher values draw above lower values.
 

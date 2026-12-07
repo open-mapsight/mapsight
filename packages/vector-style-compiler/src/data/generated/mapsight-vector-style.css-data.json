@@ -230,7 +230,7 @@
 			]
 		},
 		{
-			"name": "fill-minopacity",
+			"name": "fill-minOpacity",
 			"description": "Lower bound for the effective fill alpha from 0 to 1, applied after fill-opacity. Keeps the color's RGB channels, so it can reveal a transparent fill. Has no effect without a fill color.",
 			"status": "nonstandard",
 			"references": [
@@ -245,7 +245,7 @@
 			]
 		},
 		{
-			"name": "minopacity",
+			"name": "minOpacity",
 			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
 			"status": "nonstandard",
 			"references": [
@@ -271,23 +271,8 @@
 			]
 		},
 		{
-			"name": "icon-anchorx",
-			"description": "Horizontal icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "icon-anchorX",
-			"description": "Case-preserving alias for Mapsight vector style property icon-anchorx.",
+			"description": "Horizontal icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -312,38 +297,8 @@
 			]
 		},
 		{
-			"name": "anchorx",
-			"description": "Nested form of Mapsight vector style property icon-anchorx.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "anchorX",
-			"description": "Nested form of Mapsight vector style property icon-anchorx.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "icon-anchory",
-			"description": "Vertical icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
+			"description": "Nested form of Mapsight vector style property icon-anchorX.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -358,22 +313,7 @@
 		},
 		{
 			"name": "icon-anchorY",
-			"description": "Case-preserving alias for Mapsight vector style property icon-anchory.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "anchory",
-			"description": "Nested form of Mapsight vector style property icon-anchory.",
+			"description": "Vertical icon anchor. The anchor defaults to the icon center; numeric Mapsight values are passed to OpenLayers icon anchor handling.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -388,22 +328,7 @@
 		},
 		{
 			"name": "anchorY",
-			"description": "Nested form of Mapsight vector style property icon-anchory.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "icon-offsetx",
-			"description": "Horizontal sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.",
+			"description": "Nested form of Mapsight vector style property icon-anchorY.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -418,24 +343,13 @@
 		},
 		{
 			"name": "icon-offsetX",
-			"description": "Case-preserving alias for Mapsight vector style property icon-offsetx.",
+			"description": "Horizontal sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.",
 			"status": "nonstandard",
 			"references": [
 				{
 					"name": "OpenLayers style docs",
 					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "offsetx",
-			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-			"status": "nonstandard",
-			"references": [
 				{
 					"name": "Mapsight vector style properties",
 					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
@@ -454,7 +368,7 @@
 			]
 		},
 		{
-			"name": "icon-offsety",
+			"name": "icon-offsetY",
 			"description": "Vertical sprite offset in pixels. Used with icon size to select a sub-rectangle from the source image.",
 			"status": "nonstandard",
 			"references": [
@@ -462,32 +376,6 @@
 					"name": "OpenLayers style docs",
 					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
 				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "icon-offsetY",
-			"description": "Case-preserving alias for Mapsight vector style property icon-offsety.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "offsety",
-			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-			"status": "nonstandard",
-			"references": [
 				{
 					"name": "Mapsight vector style properties",
 					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
@@ -566,7 +454,7 @@
 			]
 		},
 		{
-			"name": "icon-sizex",
+			"name": "icon-sizeX",
 			"description": "Width in pixels of the icon image or sprite sub-rectangle selected from the source image.",
 			"status": "nonstandard",
 			"references": [
@@ -581,53 +469,8 @@
 			]
 		},
 		{
-			"name": "icon-sizeX",
-			"description": "Case-preserving alias for Mapsight vector style property icon-sizex.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "sizex",
-			"description": "Nested form of Mapsight vector style property icon-sizex.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "sizeX",
-			"description": "Nested form of Mapsight vector style property icon-sizex.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "icon-sizey",
-			"description": "Height in pixels of the icon image or sprite sub-rectangle selected from the source image.",
+			"description": "Nested form of Mapsight vector style property icon-sizeX.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -642,22 +485,7 @@
 		},
 		{
 			"name": "icon-sizeY",
-			"description": "Case-preserving alias for Mapsight vector style property icon-sizey.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "sizey",
-			"description": "Nested form of Mapsight vector style property icon-sizey.",
+			"description": "Height in pixels of the icon image or sprite sub-rectangle selected from the source image.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -672,22 +500,7 @@
 		},
 		{
 			"name": "sizeY",
-			"description": "Nested form of Mapsight vector style property icon-sizey.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "icon-snaptopixel",
-			"description": "Whether icon rendering should align to device pixels where supported by the OpenLayers image style renderer.",
+			"description": "Nested form of Mapsight vector style property icon-sizeY.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -702,23 +515,8 @@
 		},
 		{
 			"name": "icon-snapToPixel",
-			"description": "Case-preserving alias for Mapsight vector style property icon-snaptopixel.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Icon.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "snaptopixel",
-			"description": "Nested form of Mapsight vector style property icon-snaptopixel.",
-			"status": "nonstandard",
+			"description": "Legacy Mapsight option parsed as a boolean for icon pixel alignment. Ignored by OpenLayers 10.",
+			"status": "obsolete",
 			"references": [
 				{
 					"name": "OpenLayers style docs",
@@ -732,8 +530,8 @@
 		},
 		{
 			"name": "snapToPixel",
-			"description": "Nested form of Mapsight vector style property icon-snaptopixel.",
-			"status": "nonstandard",
+			"description": "Nested form of Mapsight vector style property icon-snapToPixel.",
+			"status": "obsolete",
 			"references": [
 				{
 					"name": "OpenLayers style docs",
@@ -776,13 +574,13 @@
 			]
 		},
 		{
-			"name": "image-circle-fill-color",
-			"description": "Fill color for a circle image symbol nested under the style image property.",
+			"name": "image-type",
+			"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind (circle, icon, regularShape, or none) for point rendering.",
 			"status": "nonstandard",
 			"references": [
 				{
 					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
+					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Style.html"
 				},
 				{
 					"name": "Mapsight vector style properties",
@@ -792,59 +590,7 @@
 		},
 		{
 			"name": "image",
-			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "image-circle",
-			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "image-circle-fill",
-			"description": "Sass nested namespace for Mapsight vector style properties matching image-circle-fill-*.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "image-circle-radius",
-			"description": "Radius in pixels for a circle image symbol nested under the style image property.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Circle.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "image-type",
-			"description": "Mapsight image symbolizer selector. Use it to choose the OpenLayers image style kind (circle, icon, regularShape, or none) for point rendering.",
+			"description": "Sass nested namespace for Mapsight vector style properties matching image-*.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -873,40 +619,14 @@
 			]
 		},
 		{
-			"name": "regularshape-angle",
-			"description": "Shape angle in radians for regularShape point symbols (0 places one point facing up). Use camelCase regularShape-angle in stylesheets.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "regularShape-angle",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-angle.",
+			"description": "Shape angle in radians for regularShape point symbols (0 places one point facing up).",
 			"status": "nonstandard",
 			"references": [
 				{
 					"name": "OpenLayers style docs",
 					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
 				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape",
-			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-			"status": "nonstandard",
-			"references": [
 				{
 					"name": "Mapsight vector style properties",
 					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
@@ -926,22 +646,7 @@
 		},
 		{
 			"name": "angle",
-			"description": "Nested form of Mapsight vector style property regularshape-angle.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-fill-color",
-			"description": "Fill color for regularShape point symbols. Accepts OpenLayers color values such as CSS color strings, RGBA arrays, gradients, patterns, or null. Use camelCase regularShape-fill-color in stylesheets.",
+			"description": "Nested form of Mapsight vector style property regularShape-angle.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -956,22 +661,7 @@
 		},
 		{
 			"name": "regularShape-fill-color",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-fill-color.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-fill",
-			"description": "Sass nested namespace for Mapsight vector style properties matching regularshape-fill-*.",
+			"description": "Fill color for regularShape point symbols. Accepts OpenLayers color values such as CSS color strings, RGBA arrays, gradients, patterns, or null.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1000,23 +690,8 @@
 			]
 		},
 		{
-			"name": "regularshape-points",
-			"description": "Number of points (sides for regular polygons, or star vertices when paired with regularShape-radius2) for regularShape point symbols. Use camelCase regularShape-points in stylesheets.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "regularShape-points",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-points.",
+			"description": "Number of points (sides for regular polygons, or star vertices when paired with regularShape-radius2) for regularShape point symbols.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1031,22 +706,7 @@
 		},
 		{
 			"name": "points",
-			"description": "Nested form of Mapsight vector style property regularshape-points.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-radius",
-			"description": "Outer radius in pixels for regularShape point symbols. Use camelCase regularShape-radius in stylesheets.",
+			"description": "Nested form of Mapsight vector style property regularShape-points.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1061,22 +721,7 @@
 		},
 		{
 			"name": "regularShape-radius",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-radius.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-radius2",
-			"description": "Inner (second) radius in pixels to draw stars or crosses with regularShape point symbols. Use camelCase regularShape-radius2 in stylesheets.",
+			"description": "Outer radius in pixels for regularShape point symbols.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1091,7 +736,7 @@
 		},
 		{
 			"name": "regularShape-radius2",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-radius2.",
+			"description": "Inner (second) radius in pixels to draw stars or crosses with regularShape point symbols.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1106,22 +751,7 @@
 		},
 		{
 			"name": "radius2",
-			"description": "Nested form of Mapsight vector style property regularshape-radius2.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-rotation",
-			"description": "Clockwise rotation in radians for regularShape point symbols. Use camelCase regularShape-rotation in stylesheets.",
+			"description": "Nested form of Mapsight vector style property regularShape-radius2.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1136,7 +766,7 @@
 		},
 		{
 			"name": "regularShape-rotation",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-rotation.",
+			"description": "Clockwise rotation in radians for regularShape point symbols.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1151,22 +781,7 @@
 		},
 		{
 			"name": "rotation",
-			"description": "Nested form of Mapsight vector style property regularshape-rotation.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-stroke-color",
-			"description": "Stroke color for the outline of regularShape point symbols. Accepts OpenLayers stroke color values. Use camelCase regularShape-stroke-color in stylesheets.",
+			"description": "Nested form of Mapsight vector style property regularShape-rotation.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1181,24 +796,13 @@
 		},
 		{
 			"name": "regularShape-stroke-color",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-stroke-color.",
+			"description": "Stroke color for the outline of regularShape point symbols. Accepts OpenLayers stroke color values.",
 			"status": "nonstandard",
 			"references": [
 				{
 					"name": "OpenLayers style docs",
 					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
 				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "regularshape-stroke",
-			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
-			"status": "nonstandard",
-			"references": [
 				{
 					"name": "Mapsight vector style properties",
 					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
@@ -1217,23 +821,8 @@
 			]
 		},
 		{
-			"name": "regularshape-stroke-width",
-			"description": "Stroke width in pixels for the outline of regularShape point symbols. Use camelCase regularShape-stroke-width in stylesheets.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_RegularShape.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "regularShape-stroke-width",
-			"description": "Case-preserving alias for Mapsight vector style property regularshape-stroke-width.",
+			"description": "Stroke width in pixels for the outline of regularShape point symbols.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1258,7 +847,7 @@
 			]
 		},
 		{
-			"name": "stroke-linedash",
+			"name": "stroke-lineDash",
 			"description": "Line dash pattern for strokes: an array of numbers specifying alternating drawn segment and gap lengths.",
 			"status": "nonstandard",
 			"references": [
@@ -1277,46 +866,8 @@
 			]
 		},
 		{
-			"name": "stroke-lineDash",
-			"description": "Case-preserving alias for Mapsight vector style property stroke-linedash.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
-				},
-				{
-					"name": "OpenLayers line styles example",
-					"url": "https://openlayers.org/en/latest/examples/line-styles.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "linedash",
-			"description": "Nested form of Mapsight vector style property stroke-linedash.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Stroke.html"
-				},
-				{
-					"name": "OpenLayers line styles example",
-					"url": "https://openlayers.org/en/latest/examples/line-styles.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "lineDash",
-			"description": "Nested form of Mapsight vector style property stroke-linedash.",
+			"description": "Nested form of Mapsight vector style property stroke-lineDash.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1334,7 +885,7 @@
 			]
 		},
 		{
-			"name": "stroke-minopacity",
+			"name": "stroke-minOpacity",
 			"description": "Lower bound for the effective stroke alpha from 0 to 1, applied after stroke-opacity. Keeps the color's RGB channels. Has no effect without a stroke color.",
 			"status": "nonstandard",
 			"references": [
@@ -1349,7 +900,7 @@
 			]
 		},
 		{
-			"name": "stroke-widthoffset",
+			"name": "stroke-widthOffset",
 			"description": "Pixels added to the resolved stroke width (1 when no width is set), for example to widen a data-driven width on hover or selection. The result is never negative.",
 			"status": "nonstandard",
 			"references": [
@@ -1364,8 +915,8 @@
 			]
 		},
 		{
-			"name": "widthoffset",
-			"description": "Nested form of Mapsight vector style property stroke-widthoffset.",
+			"name": "widthOffset",
+			"description": "Nested form of Mapsight vector style property stroke-widthOffset.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1379,8 +930,8 @@
 			]
 		},
 		{
-			"name": "text-alignment",
-			"description": "Mapsight text alignment helper for label placement. Prefer text-textAlign when mapping directly to OpenLayers Text textAlign.",
+			"name": "text-fill-color",
+			"description": "Fill color for label text. OpenLayers uses a dark default fill (#333) when no text fill is provided; use null for no fill.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1398,36 +949,6 @@
 			"description": "Nested Mapsight vector style property segment. The exact OpenLayers option depends on the surrounding Sass property namespace.",
 			"status": "nonstandard",
 			"references": [
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "alignment",
-			"description": "Nested form of Mapsight vector style property text-alignment.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "text-fill-color",
-			"description": "Fill color for label text. OpenLayers uses a dark default fill (#333) when no text fill is provided; use null for no fill.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
 				{
 					"name": "Mapsight vector style properties",
 					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
@@ -1480,7 +1001,7 @@
 			]
 		},
 		{
-			"name": "text-offsetx",
+			"name": "text-offsetX",
 			"description": "Horizontal label offset in pixels. OpenLayers defaults to 0.",
 			"status": "nonstandard",
 			"references": [
@@ -1495,38 +1016,8 @@
 			]
 		},
 		{
-			"name": "text-offsetX",
-			"description": "Case-preserving alias for Mapsight vector style property text-offsetx.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "text-offsety",
-			"description": "Vertical label offset in pixels. OpenLayers defaults to 0.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "text-offsetY",
-			"description": "Case-preserving alias for Mapsight vector style property text-offsety.",
+			"description": "Vertical label offset in pixels. OpenLayers defaults to 0.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1611,36 +1102,6 @@
 			]
 		},
 		{
-			"name": "text-testalign",
-			"description": "Legacy or misspelled Mapsight text alignment property. Prefer text-textAlign.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "testalign",
-			"description": "Nested form of Mapsight vector style property text-testalign.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "text-text",
 			"description": "Label text content. OpenLayers accepts plain strings with line breaks or rich text arrays; Mapsight values can also be dynamic via attr(...).",
 			"status": "nonstandard",
@@ -1656,7 +1117,7 @@
 			]
 		},
 		{
-			"name": "text-textalign",
+			"name": "text-textAlign",
 			"description": "Horizontal label alignment. OpenLayers supports 'left', 'right', 'center', 'end', and 'start'.",
 			"status": "nonstandard",
 			"references": [
@@ -1671,53 +1132,8 @@
 			]
 		},
 		{
-			"name": "text-textAlign",
-			"description": "Case-preserving alias for Mapsight vector style property text-textalign.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "textalign",
-			"description": "Nested form of Mapsight vector style property text-textalign.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
 			"name": "textAlign",
-			"description": "Nested form of Mapsight vector style property text-textalign.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "text-textbaseline",
-			"description": "Vertical label baseline. OpenLayers supports 'bottom', 'top', 'middle', 'alphabetic', 'hanging', and 'ideographic'.",
+			"description": "Nested form of Mapsight vector style property text-textAlign.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1732,22 +1148,7 @@
 		},
 		{
 			"name": "text-textBaseline",
-			"description": "Case-preserving alias for Mapsight vector style property text-textbaseline.",
-			"status": "nonstandard",
-			"references": [
-				{
-					"name": "OpenLayers style docs",
-					"url": "https://openlayers.org/en/latest/apidoc/module-ol_style_Text.html"
-				},
-				{
-					"name": "Mapsight vector style properties",
-					"url": "https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md"
-				}
-			]
-		},
-		{
-			"name": "textbaseline",
-			"description": "Nested form of Mapsight vector style property text-textbaseline.",
+			"description": "Vertical label baseline. OpenLayers supports 'bottom', 'top', 'middle', 'alphabetic', 'hanging', and 'ideographic'.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1762,7 +1163,7 @@
 		},
 		{
 			"name": "textBaseline",
-			"description": "Nested form of Mapsight vector style property text-textbaseline.",
+			"description": "Nested form of Mapsight vector style property text-textBaseline.",
 			"status": "nonstandard",
 			"references": [
 				{
@@ -1776,7 +1177,7 @@
 			]
 		},
 		{
-			"name": "zindex",
+			"name": "zIndex",
 			"description": "Z index for this style. OpenLayers uses it to order style rendering; higher values draw above lower values.",
 			"status": "nonstandard",
 			"references": [

@@ -5,7 +5,10 @@ export type BlockTree = {
 };
 
 const isValueNode = (node: unknown): node is NodeValue =>
-	node !== null && typeof node === "object" && "value" in node;
+	node !== null &&
+	typeof node === "object" &&
+	"value" in node &&
+	(node.value === null || typeof node.value !== "object");
 
 const getPropertyAccess = (key: string): string => {
 	const isValidIdentifier = /^[a-zA-Z_$][0-9a-zA-Z_$]*$/.test(key);

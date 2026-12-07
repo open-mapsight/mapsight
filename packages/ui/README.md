@@ -37,17 +37,18 @@ Next.js host).
 
 ## Package layout
 
-| Import                                 | Role                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui`                         | `create()`, React components, plugins, hooks                                   |
-| `@mapsight/ui/config`                  | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
-| `@mapsight/ui/headings`                | Contextual native headings and scopes for host-composed UI                     |
-| `@mapsight/ui/async-status`            | Loading / error / empty view model + adapters (no Query peer)                  |
-| `@mapsight/ui/async-status/components` | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
-| `@mapsight/ui/react-query`             | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
-| `@mapsight/ui/embed/browser`           | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
-| `@mapsight/ui/embed/node`              | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
-| `@mapsight/ui/components/tooltip`      | Hover/focus tooltip for host controls (accessible name stays on the control)   |
+| Import                                              | Role                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `@mapsight/ui`                                      | `create()` entry point                                                         |
+| `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
+| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
+| `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
+| `@mapsight/ui/async-status`                         | Loading / error / empty view model + adapters (no Query peer)                  |
+| `@mapsight/ui/async-status/components`              | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
+| `@mapsight/ui/react-query`                          | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
+| `@mapsight/ui/embed/browser`                        | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
+| `@mapsight/ui/embed/node`                           | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
+| `@mapsight/ui/components/tooltip`                   | Hover/focus tooltip for host controls (accessible name stays on the control)   |
 
 Peer dependency: `react`, `react-dom`. Optional peer for Query helpers: `@tanstack/react-query`.
 

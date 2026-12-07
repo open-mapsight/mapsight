@@ -45,6 +45,11 @@ describe("image-type warning", () => {
 		expect(warning).toContain("circle-radius");
 	});
 
+	it("reports properties ending in -value without colliding with the leaf marker", () => {
+		const [warning] = warningsOf("#s { circle-value: 5; }");
+		expect(warning).toContain("circle-value");
+	});
+
 	it("does not warn when the style declares image-type", () => {
 		expect(
 			warningsOf("#s { image-type: circle; circle-radius: 5; }"),
