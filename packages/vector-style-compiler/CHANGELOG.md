@@ -1,5 +1,11 @@
 # @mapsight/vector-style-compiler
 
+## 13.3.2
+
+### Patch Changes
+
+- 8778796: Warn when `regularShape-*` properties are declared without `image-type`, document `regularShape-*` properties in the README and generated IDE metadata, and note runtime dependencies of generated style modules.
+
 ## 13.3.1
 
 ### Patch Changes

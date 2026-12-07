@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/ol-bitmap",
 	"description": "Render OpenLayers Canvas-2D maps to PNG on Node without a browser",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"type": "module",
 	"dependencies": {
 		"@napi-rs/canvas": "catalog:"

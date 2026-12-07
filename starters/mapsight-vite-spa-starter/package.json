@@ -19,7 +19,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@mapsight/vector-style-compiler": "^13.3.1",
+		"@mapsight/vector-style-compiler": "^13.3.2",
 		"@types/node": "^24.19.4",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "~19.3.0",
