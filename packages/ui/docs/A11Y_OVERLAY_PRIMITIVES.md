@@ -34,6 +34,34 @@ Existing (keep / migrate toward):
 2. Later: migrate public map-overlay mobile modals from react-modal → `NativeDialog` where a sheet layout is needed (opt-in, not a breaking flip).
 3. Host apps adopt shells; optional SCSS for `ms3-bottom-sheet` / popover later.
 
+### NativeDialog notes
+
+- `useNativeDialog` hides an `autofocus` attribute from `showModal()` and
+  focuses that element itself, with `preventScroll`, in the same task. When
+  `showModal()` focuses it, WebKit scrolls the page to reveal it, and iOS draws
+  the dialog shifted while the on-screen keyboard comes in.
+- `fullScreen` covers the screen edge to edge with an opaque dialog, for
+  example for search on phones. Its layout comes with
+  `scss/blocks/_native-dialog.scss`. The panel keeps to the visual viewport
+  (`useVisualViewportFit`), so the keyboard and the browser's toolbars never
+  cover it, and the page behind does not scroll. Closing through the close
+  button, Escape or the backdrop returns the page to where it was scrolled
+  when the dialog opened. Closing through `isOpen`, for example after a
+  selection, leaves the page as it is.
+
+```tsx
+<NativeDialog
+	isOpen={searchOpen}
+	onClose={() => setSearchOpen(false)}
+	fullScreen
+	portal
+	title="Search"
+	closeLabel="Close search"
+>
+	<Search autoFocus />
+</NativeDialog>
+```
+
 ### BottomSheet notes
 
 - In-flow (not modal): no focus trap; Escape only if `onDismiss` is passed.
