@@ -221,6 +221,14 @@ const de: Record<string, string> = {
 	"ui.user-geo-location-button.requesting": "Standort wird ermittelt …",
 	"ui.user-geo-location-button.error":
 		"Standort konnte nicht ermittelt werden.",
+	"ui.user-geolocation.error.permissionDenied":
+		"Der Standortzugriff ist in den Browser- oder Geräteeinstellungen blockiert.",
+	"ui.user-geolocation.error.unavailable":
+		"Ihr Standort ist derzeit nicht verfügbar.",
+	"ui.user-geolocation.error.timeout":
+		"Die Standortbestimmung hat zu lange gedauert. Bitte versuchen Sie es erneut.",
+	"ui.user-geolocation.error.unsupported":
+		"Dieser Browser kann Ihren Standort nicht bestimmen.",
 
 	// List chrome accessibility.
 	"ui.pagination.label": "Seitennavigation",
