@@ -26,6 +26,7 @@ import {
 	bindMapTargetKeyboard,
 	whenViewSettled,
 } from "../../helpers/map-target-keyboard";
+import Button from "../button";
 import Modal from "../modal";
 
 export type PointInputControlsProps = {
@@ -303,23 +304,23 @@ export default function PointInputControls({
 					{translate("ui.point-input.instructions")}
 				</p>
 				<div className="ms3-point-input-controls__actions">
-					<button
-						type="button"
+					<Button
+						variant="primary"
 						className="ms3-point-input-controls__confirm"
 						disabled={!available}
 						onClick={confirm}
 					>
 						{translate("ui.point-input.confirm")}
-					</button>
+					</Button>
 					{helpDialog ? (
-						<button
-							type="button"
+						<Button
+							variant="icon"
 							className="ms3-point-input-controls__help"
 							aria-label={translate("ui.point-input.help")}
 							onClick={() => setShowHelp(true)}
 						>
 							?
-						</button>
+						</Button>
 					) : null}
 				</div>
 				<p role="status" className="ms3-point-input-controls__status">

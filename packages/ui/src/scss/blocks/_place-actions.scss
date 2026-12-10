@@ -62,30 +62,20 @@
 
 	&__navigate-list {
 		margin: 0;
-		@if surface.$unified {
-			padding: 4px 0;
-		} @else {
-			padding: 0;
-		}
+		padding: 4px 0;
 		list-style: none;
 	}
 
 	&__navigate-target {
-		@if surface.$unified {
-			@include surface.menu-item;
-		} @else {
-			text-decoration: none;
-		}
+		@include surface.menu-item;
 	}
 
-	@if surface.$unified {
-		&__share-url {
-			margin: 0 0 surface.$padding;
-			overflow-wrap: anywhere;
-		}
+	&__share-url {
+		margin: 0 0 surface.$padding;
+		overflow-wrap: anywhere;
+	}
 
-		&__copy {
-			@include button.secondary;
-		}
+	&__copy {
+		@include button.secondary;
 	}
 }

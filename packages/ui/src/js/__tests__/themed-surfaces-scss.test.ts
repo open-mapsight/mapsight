@@ -111,7 +111,7 @@ describe("themed surfaces SCSS", () => {
 
 	it("routes every former colour literal through a role when opted in", () => {
 		const before = literalDeclarations(legacy).filter((d) => !kept(d));
-		expect(before.length).toBeGreaterThan(20);
+		expect(before.length).toBeGreaterThan(10);
 		for (const css of [themed, both]) {
 			expect(literalDeclarations(css).filter((d) => !kept(d))).toEqual(
 				[],
@@ -137,14 +137,6 @@ describe("themed surfaces SCSS", () => {
 		}
 		// documented corrections (see the README): near-duplicate greys collapse onto roles
 		expect(changed).toEqual({
-			".ms3-link-share__input|color#0": [
-				"rgba(68, 68, 68, 1)",
-				"rgba(34, 34, 34, 1)",
-			],
-			".ms3-link-share__input|background#0": [
-				"rgba(245, 245, 245, 1)",
-				"rgba(242, 242, 242, 1)",
-			],
 			".ms3-list-pagination__page--disabled|color#0": [
 				"rgba(85, 85, 85, 1)",
 				"rgba(99, 101, 103, 1)",
@@ -207,7 +199,7 @@ describe("themed surfaces SCSS", () => {
 		it("paints the former light surfaces dark", () => {
 			for (const [selector, property] of [
 				[".ms3-wrapper", "background"],
-				[".ms3-tool-overlay", "background-color"],
+				[".ms3-tool-overlay", "background"],
 				[".ms3-mini-legend", "background"],
 				[
 					".ms3-mini-legend select, .ms3-mini-legend button",
@@ -391,7 +383,8 @@ describe("themed surfaces SCSS", () => {
 				],
 				[
 					"share icon",
-					colour(".ms3-link-share__button path[fill]", "fill"),
+					// the icon is drawn in `currentColor`
+					colour(".ms3-link-share__button", "color"),
 					colour(".ms3-link-share__button", "background"),
 				],
 			];

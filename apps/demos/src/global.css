@@ -242,13 +242,6 @@ body {
 	padding: 4px 0;
 }
 
-/* A host's styling for the unstyled NativeDialog shell. The type selector
-   keeps it weaker than the shared surface, which replaces it under the flag. */
-dialog:where(.surfaces-demo__native-dialog) {
-	margin: auto;
-	padding: 12px;
-}
-
 .point-input-demo__options {
 	display: flex;
 	flex-wrap: wrap;

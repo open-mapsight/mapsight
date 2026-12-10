@@ -31,10 +31,7 @@
 	&:focus-visible {
 		background-color: var(--ms3-primary-color);
 		color: var(--ms3-inverted-primary-color);
-		@include focus-ring.ring-or-legacy(
-			2px solid var(--ms3-primary-color),
-			2px
-		);
+		@include focus-ring.ring;
 	}
 
 	&--full-width {
