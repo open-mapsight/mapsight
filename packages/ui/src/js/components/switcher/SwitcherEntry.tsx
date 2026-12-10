@@ -2,6 +2,12 @@ import type {ElementType, ReactNode} from "react";
 import {Fragment, memo} from "react";
 
 import {
+	STATUS_ACTIVE,
+	STATUS_INACTIVE,
+	type SwitcherEntryStatus,
+} from "@mapsight/ui-headless/config/constants/switcher";
+
+import {
 	type FeatureSourceStatus,
 	STATUS_ERROR,
 	STATUS_LOADING,
@@ -12,10 +18,7 @@ import {translate} from "../../helpers/i18n";
 import SwitcherButton from "./SwitcherButton";
 import SwitcherStatusIcon from "./SwitcherStatusIcon";
 
-type SwitcherEntryStatus = "active" | "inactive" | "error" | "loading";
-
-export const STATUS_ACTIVE = "active";
-export const STATUS_INACTIVE = "inactive";
+export {STATUS_ACTIVE, STATUS_INACTIVE};
 
 const mapStatusClassName = (status: SwitcherEntryStatus) =>
 	({
