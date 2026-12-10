@@ -1,5 +1,13 @@
 # @mapsight/vite-host-embed
 
+## 1.1.9
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `vite` `^8.3.8` → `^8.4.1` (minor)
+
 ## 1.1.8
 
 ### Patch Changes

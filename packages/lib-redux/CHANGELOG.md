@@ -1,5 +1,16 @@
 # @mapsight/lib-redux
 
+## 2.4.1
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `cpx2` `^9.1.0` → `^9.1.1` (patch)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+
 ## 2.4.0
 
 ### Minor Changes

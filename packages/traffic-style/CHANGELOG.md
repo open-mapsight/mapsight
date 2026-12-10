@@ -1,5 +1,18 @@
 # @mapsight/traffic-style
 
+## 5.8.2
+
+### Patch Changes
+
+- 39de4ee: Bump dependencies from Dependabot ([#518](https://github.com/open-mapsight/mapsight/pull/518)):
+
+    - `lru-cache` `^11.5.3` → `^11.5.4` (patch)
+    - `sharp` `^0.35.5` → `^0.35.6` (patch)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+
 ## 5.8.1
 
 ### Patch Changes
