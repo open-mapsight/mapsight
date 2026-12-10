@@ -2,8 +2,11 @@ import type {ChangeEvent, ReactElement} from "react";
 import {memo, useCallback, useId} from "react";
 
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
+import {STATUS_ERROR} from "@mapsight/core/lib/user-geolocation/selectors";
 
+import {geolocationErrorMessage} from "../../helpers/geolocation-error-message";
 import {translate} from "../../helpers/i18n";
+import AsyncStatusIndicator from "../async-status/AsyncStatusIndicator";
 import FilterToggleControl from "../filter-toggle-control/FilterToggleControl";
 import StatusIndicator from "./status-indicator";
 
@@ -50,12 +53,14 @@ function FeatureSorter({
 	places,
 	sorting,
 	geolocationStatus,
+	geolocationError,
 	onChange,
 	requestGeolocation,
 }: {
 	places: MapsightUiPlacesData;
 	sorting: string | undefined;
 	geolocationStatus: string;
+	geolocationError?: unknown;
 	onChange: (value: string) => void;
 	requestGeolocation: () => void;
 }) {
@@ -103,6 +108,16 @@ function FeatureSorter({
 			</select>
 
 			<StatusIndicator status={geolocationStatus} />
+
+			{sorting === "geolocation" && geolocationStatus === STATUS_ERROR ? (
+				// Visual only: the map's location button announces it.
+				<AsyncStatusIndicator
+					phase="error"
+					variant="inline"
+					aria-live="off"
+					message={geolocationErrorMessage(geolocationError)}
+				/>
+			) : null}
 		</FilterToggleControl>
 	);
 }

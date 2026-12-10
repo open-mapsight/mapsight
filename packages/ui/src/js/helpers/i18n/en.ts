@@ -214,6 +214,14 @@ const en: Record<string, string> = {
 	"ui.user-geo-location-button.requesting": "Requesting your location …",
 	"ui.user-geo-location-button.error":
 		"Your location could not be determined.",
+	"ui.user-geolocation.error.permissionDenied":
+		"Location access is blocked in your browser or device settings.",
+	"ui.user-geolocation.error.unavailable":
+		"Your location is currently unavailable.",
+	"ui.user-geolocation.error.timeout":
+		"Finding your location took too long. Please try again.",
+	"ui.user-geolocation.error.unsupported":
+		"This browser cannot determine your location.",
 
 	// List chrome accessibility.
 	"ui.pagination.label": "Page navigation",

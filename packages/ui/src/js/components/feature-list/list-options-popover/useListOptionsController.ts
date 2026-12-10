@@ -113,6 +113,9 @@ export default function useListOptionsController() {
 	const geolocationStatus = useSelector((state: ListOptionsState) =>
 		geolocationStatusSelector(state[USER_GEOLOCATION]),
 	);
+	const geolocationError = useSelector(
+		(state: ListOptionsState) => state[USER_GEOLOCATION]?.error,
+	);
 	const listSearchButton = useFutureFlag("v8_listSearchButton");
 
 	const activeFilterCount =
@@ -147,6 +150,7 @@ export default function useListOptionsController() {
 		sorting: sorting || "",
 		places,
 		geolocationStatus,
+		geolocationError,
 		activeFilterCount,
 		canResetOptions,
 		hasCustomSorting: customSorting !== undefined && customSorting !== "",
