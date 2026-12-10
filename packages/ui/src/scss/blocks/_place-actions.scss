@@ -1,4 +1,6 @@
+@use "../mixins/button";
 @use "../mixins/icon";
+@use "../mixins/surface";
 @use "../variables";
 
 // Structural place-actions layout. Visual chrome belongs in a theme or host stylesheet.
@@ -84,11 +86,30 @@
 
 	&__navigate-list {
 		margin: 0;
-		padding: 0;
+		@if surface.$unified {
+			padding: 4px 0;
+		} @else {
+			padding: 0;
+		}
 		list-style: none;
 	}
 
 	&__navigate-target {
-		text-decoration: none;
+		@if surface.$unified {
+			@include surface.menu-item;
+		} @else {
+			text-decoration: none;
+		}
+	}
+
+	@if surface.$unified {
+		&__share-url {
+			margin: 0 0 surface.$padding;
+			overflow-wrap: anywhere;
+		}
+
+		&__copy {
+			@include button.secondary;
+		}
 	}
 }

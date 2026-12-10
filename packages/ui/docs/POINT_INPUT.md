@@ -14,8 +14,9 @@ Use the source ID created by `EditorMixin`, with `draw.type: "Point"` and
 KeyboardPan/KeyboardZoom interactions (the UI defaults). Tab to the map, pan with
 the arrows and zoom with +/−. While the map shows its keyboard focus indicator
 (`:focus-visible`), a crosshair marks the view centre; pointer clicks do not show
-it. Enter or Space
-on the focused map, or the visible **Use map centre** button, confirms it. While
+it. The crosshair also stays while focus is in the controls, so it still shows
+where the point will land. Enter or Space
+on the focused map, or the visible **Set point at crosshair** button, confirms it. While
 the map is still moving (e.g. a keyboard pan), confirmation waits until it stops,
 so the point lands under the crosshair. Tab can leave the map normally. The status
 reports latitude/longitude once the map stops moving, and says the position is
@@ -24,6 +25,18 @@ The **Keyboard help** button opens the full instructions in a dialog, keeping
 the controls usable on small map cards. Configure the modal app element in the
 host with `configureReactModalAppElement` from `@mapsight/ui/react-modal-app-element`.
 The instructions also remain attached to the focused map's accessible description.
+
+Three props adapt the controls to the host's map. All defaults keep the existing
+behaviour:
+
+| Prop         | Values                                     | Effect                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `visibility` | `"always"` (default), `"keyboard"`         | `"keyboard"` hides the controls like a skip link until the map has keyboard focus (`:focus-visible`, not a pointer click) or focus moves into them. They stay in the tab order and the accessibility tree. Pointer users click the map instead. |
+| `help`       | `"dialog"` (default), `"inline"`, `"none"` | `"inline"` shows the instructions above the buttons and drops the help button and dialog. `"none"` shows no instructions, for hosts that explain the input elsewhere.                                                                           |
+| `layout`     | `"card"` (default), `"compact"`            | `"compact"` renders the buttons alone, without the card, for small maps where the card would cover the crosshair. The status stays for assistive technology.                                                                                    |
+
+The instructions always remain the map's accessible description, and the status
+is still announced, whatever these props say.
 
 Confirmation replaces the source's FeatureCollection with a single Point,
 projected from the actual OL view/user projection into the editor source's

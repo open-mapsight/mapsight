@@ -1,4 +1,6 @@
 @use "breakpoint-sass/stylesheets/breakpoint";
+@use "../mixins/button";
+@use "../mixins/focus-ring";
 @use "../mixins/visually-hidden";
 @use "../mixins/icon";
 @use "../variables";
@@ -304,36 +306,62 @@
 }
 
 .ms3-map-tool-action {
-	display: block;
-	min-width: 24px;
-	min-height: 32px;
-	max-width: calc(100% - 12px);
-	margin: 6px;
-	padding: 4px 8px;
-	border: 1px solid var(--ms3-border-color);
-	border-radius: var(--ms3-border-radius);
-	background: var(--ms3-background-color);
-	color: var(--ms3-foreground-color);
+	@if surface.$unified {
+		@include button.secondary;
+		display: flex;
+		max-width: calc(100% - #{2 * surface.$padding});
+		margin: 6px surface.$padding 10px;
+	} @else {
+		display: block;
+		min-width: 24px;
+		min-height: 32px;
+		max-width: calc(100% - 12px);
+		margin: 6px;
+		padding: 4px 8px;
+		border: 1px solid var(--ms3-border-color);
+		border-radius: var(--ms3-border-radius);
+		background: var(--ms3-background-color);
+		color: var(--ms3-foreground-color);
 
-	&:focus-visible {
-		outline: 3px solid var(--ms3-focus-ring-color, #005fcc);
-		outline-offset: 2px;
-	}
+		@include focus-ring.focus-visible;
 
-	// Kept focusable (aria-disabled) so users learn when it becomes available.
-	&[aria-disabled="true"] {
-		opacity: 0.55;
-		cursor: not-allowed;
+		// Kept focusable (aria-disabled) so users learn when it becomes available.
+		&[aria-disabled="true"] {
+			opacity: 0.55;
+			cursor: not-allowed;
+
+			// the opacity would fade the focus ring below 3:1: fade the colours
+			// instead, as the opacity does over the overlay background
+			&:focus-visible {
+				opacity: 1;
+				border-color: color-mix(
+					in srgb,
+					var(--ms3-border-color) 55%,
+					var(--ms3-background-color)
+				);
+				color: color-mix(
+					in srgb,
+					var(--ms3-foreground-color) 55%,
+					var(--ms3-background-color)
+				);
+			}
+		}
 	}
 
 	// Alternative to clicking the map (keyboard, voice and switch users):
 	// still recognisably a button, but compact and unfilled so the map click
 	// stays the obvious main path for pointer users.
 	&--secondary {
-		display: inline-block;
-		min-height: 24px;
-		padding: 2px 8px;
-		background: transparent;
-		font-size: 0.875em;
+		@if surface.$unified {
+			@include button.quiet($base: false);
+			display: inline-flex;
+			margin: 4px surface.$padding 10px;
+		} @else {
+			display: inline-block;
+			min-height: 24px;
+			padding: 2px 8px;
+			background: transparent;
+			font-size: 0.875em;
+		}
 	}
 }

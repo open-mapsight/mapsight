@@ -1,0 +1,18 @@
+@use "../mixins/surface";
+
+// PopoverDialog has no styles of its own; hosts style it through `className`.
+// With `$ms3-future-v8-unifiedSurfaces` it is a shared surface.
+@if surface.$unified {
+	.ms3-popover-dialog {
+		@include surface.surface;
+		overflow: auto;
+
+		&__header {
+			@include surface.header;
+		}
+
+		&__title {
+			@include surface.title;
+		}
+	}
+}

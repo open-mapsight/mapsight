@@ -70,6 +70,14 @@ describe("PopoverDialog with react-aria", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
+	it("marks the panel as a popover dialog next to host classes", () => {
+		render(<Example className="host-menu" portal={false} />);
+		open();
+		expect(screen.getByRole("dialog", {name: "Options"}).className).toBe(
+			"ms3-popover-dialog host-menu",
+		);
+	});
+
 	it.each([
 		[{title: undefined, "aria-label": "Filters"}, "Filters"],
 		[{title: undefined, labelledBy: "external-title"}, "External filters"],

@@ -1,9 +1,17 @@
 
+@use "../mixins/button";
+@use "../mixins/surface";
+
 .ms3-features-sorting {
 	select {
+		@if surface.$unified {
+			@include button.field;
+		}
 		display: block;
 		width: 100%;
-		min-height: 24px;
+		@if not surface.$unified {
+			min-height: 24px;
+		}
 		margin: 5px 0 5px 3px;
 		font-size: var(--ms3-font-size-input);
 	}

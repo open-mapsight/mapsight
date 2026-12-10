@@ -1,3 +1,4 @@
+import type {ComponentProps} from "react";
 import {Provider} from "react-redux";
 
 import Feature from "ol/Feature";
@@ -94,11 +95,15 @@ function setup(projection = "EPSG:4326") {
 		map.dispose();
 		target.remove();
 	});
-	const tree = (enabled = true) => (
+	const tree = (
+		enabled = true,
+		props: Partial<ComponentProps<typeof PointInputControls>> = {},
+	) => (
 		<Provider store={store}>
 			<PointInputControls
 				featureSourceId="pointInput_featureSource"
 				enabled={enabled}
+				{...props}
 			/>
 		</Provider>
 	);
@@ -147,7 +152,7 @@ describe("PointInputControls", () => {
 		expect(point.geometry.coordinates[0]).toBeGreaterThan(10.52);
 		expect(point.geometry.coordinates[1]).toBeCloseTo(52.27, 5);
 		expect(screen.getByRole("status").textContent).toContain(
-			"Position übernommen",
+			"Punkt gesetzt",
 		);
 		expect(target.classList.contains("ms3-map-target--point-input")).toBe(
 			true,
@@ -170,7 +175,7 @@ describe("PointInputControls", () => {
 		await waitFor(() => expect(features()?.[0]?.id).toBe("pointer-point"));
 		render(tree());
 		fireEvent.click(
-			screen.getByRole("button", {name: "Kartenmitte übernehmen"}),
+			screen.getByRole("button", {name: "Punkt am Fadenkreuz setzen"}),
 		);
 		expect(features()).toHaveLength(1);
 		expect(features()![0]!.geometry.coordinates[0]).toBeCloseTo(10.52);
@@ -183,7 +188,7 @@ describe("PointInputControls", () => {
 		expect(layer.getSource()!.getFeatures()).toHaveLength(1);
 		act(() => map.getView().setCenter(fromLonLat([11, 53])));
 		fireEvent.click(
-			screen.getByRole("button", {name: "Kartenmitte übernehmen"}),
+			screen.getByRole("button", {name: "Punkt am Fadenkreuz setzen"}),
 		);
 		expect(features()).toHaveLength(1);
 		expect(features()![0]!.geometry.coordinates[1]).toBeCloseTo(53);
@@ -267,7 +272,7 @@ describe("PointInputControls", () => {
 		expect(point[0]).toBeCloseTo(10.6, 6);
 		expect(point[1]).toBeCloseTo(52.3, 6);
 		expect(screen.getByRole("status").textContent).toContain(
-			"Position übernommen",
+			"Punkt gesetzt",
 		);
 	});
 
@@ -303,7 +308,7 @@ describe("PointInputControls", () => {
 		fireEvent.keyDown(target, {key: " "});
 		expect(features()).toHaveLength(1);
 		const status = screen.getByRole("status");
-		expect(status.textContent).toContain("Position übernommen");
+		expect(status.textContent).toContain("Punkt gesetzt");
 		// A pointer edit elsewhere replaces the point; the centre is no longer it.
 		act(() => {
 			store.dispatch(
@@ -320,14 +325,14 @@ describe("PointInputControls", () => {
 				}),
 			);
 		});
-		expect(status.textContent).toContain("Kartenmitte (");
+		expect(status.textContent).toContain("Fadenkreuz (");
 	});
 
 	it("writes no CRS member for a geographic source without one", () => {
 		const {store, tree} = setup();
 		render(tree());
 		fireEvent.click(
-			screen.getByRole("button", {name: "Kartenmitte übernehmen"}),
+			screen.getByRole("button", {name: "Punkt am Fadenkreuz setzen"}),
 		);
 		const data = (
 			store.getState() as unknown as {
@@ -343,9 +348,108 @@ describe("PointInputControls", () => {
 		act(() => map.getView().setCenter([9, 51]));
 		setDocumentLanguage("en");
 		render(tree());
-		fireEvent.click(screen.getByRole("button", {name: "Use map centre"}));
+		fireEvent.click(
+			screen.getByRole("button", {name: "Set point at crosshair"}),
+		);
 		expect(features()![0]!.geometry.coordinates[0]).toBeCloseTo(9);
 		expect(features()![0]!.geometry.coordinates[1]).toBeCloseTo(51);
+	});
+
+	it('reveals the controls only while the map has keyboard focus with visibility="keyboard"', () => {
+		const {target, tree} = setup();
+		const {container} = render(tree(true, {visibility: "keyboard"}));
+		const controls = container.querySelector(".ms3-point-input-controls")!;
+		expect(controls.classList).toContain(
+			"ms3-point-input-controls--keyboard",
+		);
+		expect(controls.classList).not.toContain(
+			"ms3-point-input-controls--revealed",
+		);
+		// Still in the accessibility tree while out of sight.
+		expect(
+			screen.getByRole("button", {name: "Punkt am Fadenkreuz setzen"}),
+		).toBeTruthy();
+
+		act(() => target.focus());
+		expect(controls.classList).toContain(
+			"ms3-point-input-controls--revealed",
+		);
+
+		act(() => target.blur());
+		expect(controls.classList).not.toContain(
+			"ms3-point-input-controls--revealed",
+		);
+	});
+
+	it("does not show the crosshair or the controls after a pointer click on the map", () => {
+		const {target, tree} = setup();
+		const matches = target.matches.bind(target);
+		vi.spyOn(target, "matches").mockImplementation((selector: string) =>
+			selector === ":focus-visible" ? false : matches(selector),
+		);
+		const {container} = render(tree(true, {visibility: "keyboard"}));
+		act(() => target.focus());
+		expect(target.classList).not.toContain("ms3-map-target--point-input");
+		expect(
+			container.querySelector(".ms3-point-input-controls--revealed"),
+		).toBeNull();
+	});
+
+	it("keeps the crosshair while the controls have keyboard focus", () => {
+		const {target, tree} = setup();
+		render(tree());
+		act(() => target.focus());
+		expect(target.classList).toContain("ms3-map-target--point-input");
+		const confirm = screen.getByRole("button", {
+			name: "Punkt am Fadenkreuz setzen",
+		});
+		act(() => confirm.focus());
+		expect(target.classList).toContain("ms3-map-target--point-input");
+		act(() => confirm.blur());
+		expect(target.classList).not.toContain("ms3-map-target--point-input");
+	});
+
+	it('shows the instructions in place of the help dialog with help="inline"', () => {
+		const {target, tree} = setup();
+		render(tree(true, {help: "inline"}));
+		expect(
+			screen.queryByRole("button", {name: "Tastaturhilfe"}),
+		).toBeNull();
+		const id = target.getAttribute("aria-describedby")!.split(" ")[1]!;
+		const instructions = document.getElementById(id)!;
+		expect(instructions.className).toBe(
+			"ms3-point-input-controls__instructions",
+		);
+		expect(instructions.textContent).toContain("Fadenkreuz");
+	});
+
+	it('drops the help button and keeps the map description with help="none"', () => {
+		const {target, tree} = setup();
+		render(tree(true, {help: "none"}));
+		expect(
+			screen.queryByRole("button", {name: "Tastaturhilfe"}),
+		).toBeNull();
+		const id = target.getAttribute("aria-describedby")!.split(" ")[1]!;
+		expect(document.getElementById(id)!.className).toBe(
+			"ms3-visuallyhidden",
+		);
+	});
+
+	it('keeps only the buttons visible with layout="compact"', () => {
+		const {tree} = setup();
+		const {container} = render(
+			tree(true, {layout: "compact", help: "inline"}),
+		);
+		expect(
+			container.querySelector(".ms3-point-input-controls--compact"),
+		).toBeTruthy();
+		// Compact never shows the instructions; they stay the map's description.
+		expect(
+			container.querySelector(".ms3-point-input-controls__instructions"),
+		).toBeNull();
+		expect(
+			container.querySelector(".ms3-point-input-controls__status"),
+		).toBeTruthy();
 	});
 });
 
@@ -364,7 +468,7 @@ it.each(["EPSG:3857", "EPSG:4326"])(
 		);
 		render(tree());
 		fireEvent.click(
-			screen.getByRole("button", {name: "Kartenmitte übernehmen"}),
+			screen.getByRole("button", {name: "Punkt am Fadenkreuz setzen"}),
 		);
 		const current = (
 			store.getState() as unknown as {
@@ -406,7 +510,7 @@ it.each([undefined, "EPSG:4326"])(
 		);
 		render(tree());
 		fireEvent.click(
-			screen.getByRole("button", {name: "Kartenmitte übernehmen"}),
+			screen.getByRole("button", {name: "Punkt am Fadenkreuz setzen"}),
 		);
 		map.renderSync();
 		const layer = map

@@ -91,7 +91,11 @@
 			left: 0;
 			top: calc(var(--ms3-search-height) + 5px);
 			width: 100%;
-			box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
+			@if surface.$unified {
+				@include surface.surface;
+			} @else {
+				box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
+			}
 		}
 	}
 

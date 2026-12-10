@@ -57,7 +57,11 @@ describe("chrome icon SCSS", () => {
 
 	it("keeps background-image icons unless the host opts in", () => {
 		expect(compile(false)).toBe(legacy);
-		expect(legacy).not.toMatch(/mask/);
+		// Only inline shapes (the shared close button's ×) are masks without the flag:
+		// a data URI needs no request, so the CORS caveat of themed icons does not apply.
+		expect(
+			legacy.replace(/(?:-webkit-)?mask: url\("data:[^"]*"\)[^;]*;/g, ""),
+		).not.toMatch(/mask/);
 		expect(legacy).not.toMatch(/--ms3-icon-color/);
 		for (const {property} of iconDeclarations(legacy)) {
 			expect(property).toMatch(/^background(-image)?$/);

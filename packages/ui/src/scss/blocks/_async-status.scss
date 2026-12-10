@@ -1,5 +1,6 @@
 @use "breakpoint-sass/stylesheets/breakpoint";
 @use "../mixins/icon";
+@use "../mixins/surface";
 @use "../variables";
 @use "../mixins/reduced-motion";
 
@@ -120,6 +121,9 @@
 
 		&:has(> .ms3-dialog-close-button) {
 			padding-right: 42px;
+			@if surface.$unified {
+				min-height: 44px;
+			}
 		}
 
 		@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
