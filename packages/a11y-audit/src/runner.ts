@@ -11,6 +11,7 @@ import {keyboardWalk} from "./checks/keyboard.ts";
 import {languageCheck} from "./checks/language.ts";
 import {reflowCheck, textSpacingCheck} from "./checks/layout.ts";
 import {mapChecks} from "./checks/map.ts";
+import {spatialNavigationChecks} from "./checks/spatial-navigation.ts";
 import {resolveConfig, targetUrl} from "./config.ts";
 import {computeCoverage} from "./coverage.ts";
 import {type RawEntry, aggregate} from "./findings.ts";
@@ -318,6 +319,12 @@ async function auditViewport(
 			}
 			if (checks.includes("text-spacing")) {
 				await attempt("text-spacing", () => textSpacingCheck(context));
+			}
+			// changes the feature selection; `dialogs` reloads the page next
+			if (checks.includes("map")) {
+				await attempt("spatial-navigation", () =>
+					spatialNavigationChecks(context),
+				);
 			}
 			if (checks.includes("dialogs")) {
 				await attempt("dialogs", async () => {

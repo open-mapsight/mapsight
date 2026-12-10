@@ -1,0 +1,117 @@
+// "Explore by direction" companion control. Tokens fall back to neutral
+// values so the control also works outside `.ms3-wrapper`.
+.ms3-spatial-nav {
+	--ms3-spatial-nav-accent: var(--ms3-primary-color, #0b5cad);
+	--ms3-spatial-nav-fg: var(--ms3-foreground-color, #1a1a1a);
+	--ms3-spatial-nav-bg: var(--ms3-background-color, #fff);
+	--ms3-spatial-nav-border: var(--ms3-border-color, #8a8a8a);
+	--ms3-spatial-nav-muted: var(--ms3-secondary-color, #4d4d4d);
+
+	display: grid;
+	gap: 0.5em;
+	padding: 0.75em;
+	border: 1px solid var(--ms3-spatial-nav-border);
+	border-radius: var(--ms3-border-radius, 4px);
+	background: var(--ms3-spatial-nav-bg);
+	color: var(--ms3-spatial-nav-fg);
+
+	&__title {
+		margin: 0;
+		font-weight: bold;
+	}
+
+	&__pad {
+		display: grid;
+		grid-template-columns: 2.75em minmax(10em, 1fr) 2.75em;
+		grid-template-rows: 2.75em minmax(2.75em, auto) 2.75em;
+		grid-template-areas:
+			". up ."
+			"left current right"
+			". down .";
+		gap: 0.25em;
+		align-items: stretch;
+	}
+
+	&__current,
+	&__direction,
+	&__action {
+		border: 1px solid var(--ms3-spatial-nav-border);
+		border-radius: var(--ms3-border-radius, 4px);
+		background: var(--ms3-spatial-nav-bg);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+
+		&:hover {
+			border-color: var(--ms3-spatial-nav-accent);
+		}
+
+		&:focus-visible {
+			outline: 3px solid var(--ms3-spatial-nav-accent);
+			outline-offset: 2px;
+		}
+	}
+
+	&__icon {
+		display: block;
+		flex: none;
+	}
+
+	&__current {
+		grid-area: current;
+		padding: 0.35em 0.6em;
+		text-align: center;
+		border-width: 2px;
+		border-color: var(--ms3-spatial-nav-accent);
+	}
+
+	&__direction {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 24px;
+		min-height: 24px;
+		line-height: 1;
+
+		&--up {
+			grid-area: up;
+		}
+
+		&--right {
+			grid-area: right;
+		}
+
+		&--down {
+			grid-area: down;
+		}
+
+		&--left {
+			grid-area: left;
+		}
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25em;
+	}
+
+	&__action {
+		min-height: 24px;
+		padding: 0.25em 0.6em;
+	}
+
+	&__status,
+	&__hint {
+		margin: 0;
+		color: var(--ms3-spatial-nav-muted);
+		font-size: 0.9em;
+	}
+
+	// Always rendered and exposed: a live region must exist before its content
+	// changes, or assistive technology may miss the first announcement.
+	&__announcement {
+		min-height: 1.5em;
+		margin: 0;
+	}
+}

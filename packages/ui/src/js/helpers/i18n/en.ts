@@ -274,6 +274,57 @@ const en: Record<string, string> = {
 	"ui.measure-distance.keyboard.add": "Add a point at the map centre",
 	"ui.measure-distance.keyboard.finish": "Finish the line (from two points)",
 	"ui.measure-distance.keyboard.remove": "Remove the last point",
+
+	"ui.spatial-navigation.title": "Explore by direction",
+	"ui.spatial-navigation.hint":
+		"Arrow keys move to the nearest visible stop in that direction. Enter opens its details. Home jumps to the nearest stop, Page Down steps through stops at the same location.",
+	"ui.spatial-navigation.current": "Current stop: {name}",
+	"ui.spatial-navigation.current.none": "No stop chosen yet",
+	"ui.spatial-navigation.current.hidden":
+		"{name} is hidden. Moves continue from its last position.",
+	"ui.spatial-navigation.count.one": "1 visible stop",
+	"ui.spatial-navigation.count.other": "{count} visible stops",
+	"ui.spatial-navigation.stack": "{index} of {size} at this location",
+	"ui.spatial-navigation.start":
+		"Start at the stop nearest to the map centre",
+	"ui.spatial-navigation.nearest": "Nearest stop",
+	"ui.spatial-navigation.next-in-stack": "Next stop at this location",
+	"ui.spatial-navigation.move": "Move {direction}",
+	"ui.spatial-navigation.move.rotated": "Move {screen} (towards {compass})",
+	"ui.spatial-navigation.direction.on-screen":
+		"{compass} ({screen} on screen)",
+	"ui.spatial-navigation.screen.up": "up",
+	"ui.spatial-navigation.screen.right": "right",
+	"ui.spatial-navigation.screen.down": "down",
+	"ui.spatial-navigation.screen.left": "left",
+	"ui.spatial-navigation.compass.north": "north",
+	"ui.spatial-navigation.compass.north-east": "north-east",
+	"ui.spatial-navigation.compass.east": "east",
+	"ui.spatial-navigation.compass.south-east": "south-east",
+	"ui.spatial-navigation.compass.south": "south",
+	"ui.spatial-navigation.compass.south-west": "south-west",
+	"ui.spatial-navigation.compass.west": "west",
+	"ui.spatial-navigation.compass.north-west": "north-west",
+	"ui.spatial-navigation.origin.last-position": "the last position of {name}",
+	"ui.spatial-navigation.origin.view-center": "the map centre",
+	"ui.spatial-navigation.announce.moved":
+		"{name}: {distance}{direction} of {origin}",
+	"ui.spatial-navigation.announce.nearest":
+		"{name}: nearest visible stop, {distance}{direction} of {origin}",
+	"ui.spatial-navigation.announce.nearest-here":
+		"{name}: nearest visible stop, at {origin}",
+	"ui.spatial-navigation.announce.empty":
+		"No visible stop {direction} of {origin}. Try another direction.",
+	"ui.spatial-navigation.announce.cycled": "{name}",
+	"ui.spatial-navigation.announce.single":
+		"{name} is the only stop at this location.",
+	"ui.spatial-navigation.announce.none-visible":
+		"No stops are visible in the map view. Pan, zoom out or change the filter.",
+	"ui.spatial-navigation.announce.hidden":
+		"{name} is no longer visible. Arrow keys continue from its last position; Home jumps to the nearest visible stop.",
+	"ui.spatial-navigation.announce.not-ready": "The map is not ready yet.",
+	"ui.spatial-navigation.announce.stack-hint":
+		"{stack}, Page Down for the next",
 };
 
 export default en;

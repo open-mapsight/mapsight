@@ -12,7 +12,7 @@ What a run does, per target and viewport:
 | `axe`          | [axe-core](https://github.com/dequelabs/axe-core) with WCAG 2.0–2.2 A/AA and best-practice rules, scoped to the integration root plus dialogs portalled outside it. Violations are failures; “incomplete” results (e.g. contrast over the map canvas) are _needs review_.                                                                                    | many                                             |
 | `keyboard`     | Tabs from just before the integration until focus leaves it. Each stop: role and name (Chromium accessibility tree), visible while focused, not fully covered, and a visible focus indicator (computed styles and pixels compared focused vs. blurred). Detects traps, long sequences without a skip link, and pointer-clickable elements Tab never reaches. | 2.1.1, 2.1.2, 2.4.1, 2.4.3, 2.4.7, 2.4.11, 4.1.2 |
 | `dialogs`      | Every `aria-expanded` / `aria-haspopup` trigger: opens it with Enter (then Space, then a click — a click-only control fails), checks `aria-expanded`, the dialog’s name, initial focus, focus containment in modals, Escape, and focus return. Runs axe on each opened state.                                                                                | 2.1.1, 2.4.3, 4.1.2                              |
-| `map`          | The map surface has a role and name, can take keyboard focus, and pans with the arrow keys (map pixels compared).                                                                                                                                                                                                                                            | 1.1.1, 2.1.1, 4.1.2                              |
+| `map`          | The map surface has a role and name, can take keyboard focus, and pans with the arrow keys (map pixels compared). A spatial explorer (see below), when present, must move by Home and arrow keys, keep focus, announce politely and get focus back after its details close.                                                                                  | 1.1.1, 2.1.1, 2.4.3, 4.1.2, 4.1.3                |
 | `language`     | Names, labels, titles and placeholders against a lexicon of English Mapsight/OpenLayers UI strings, on pages in other languages.                                                                                                                                                                                                                             | 3.1.2                                            |
 | `text-spacing` | Applies the 1.4.12 spacing values and reports text that becomes clipped.                                                                                                                                                                                                                                                                                     | 1.4.12                                           |
 | `reflow`       | At 320 CSS px: elements that cause horizontal page scrolling (the map itself is exempt) and controls clipped away.                                                                                                                                                                                                                                           | 1.4.10                                           |
@@ -137,6 +137,37 @@ runs all but `reflow`, mobile runs `axe`, `keyboard`, `dialogs`, reflow runs
 
 A target with `skip: "reason"` (e.g. not public yet) is listed in the report
 and only runs when selected with `--target`.
+
+## Spatial explorer
+
+Integrations can offer a keyboard explorer that moves between map features by
+direction, such as the „Explore by direction“ control of `@mapsight/ui`
+(`@mapsight/ui/components/spatial-navigation`). The `map` check finds it with
+`map.spatialNavigation` (Mapsight preset: `[data-ms3-spatial-nav-visible]`;
+set `""` to skip) inside the integration root and reads two attributes from it
+(exported as `SPATIAL_NAVIGATION_ATTRIBUTES`):
+
+| Attribute                      | Value                                                   |
+| ------------------------------ | ------------------------------------------------------- |
+| `data-ms3-spatial-nav-visible` | Number of features the explorer can reach in the view.  |
+| `data-ms3-spatial-nav-current` | Id of the current feature; empty before the first move. |
+
+It focuses the first tab stop in the explorer and presses Home, then
+ArrowRight, ArrowDown, ArrowLeft and ArrowUp until the current id changes, then
+Enter and Escape. Rules:
+
+- `map/spatial-nav-move` (2.1.1): Home chooses no feature although some are
+  reachable; _needs review_ when no arrow key moves (correct only if all
+  features share one location).
+- `map/spatial-nav-announcement` (4.1.3): no polite live region in the
+  explorer, or its text did not change after a key press.
+- `map/spatial-nav-focus` (2.4.3): focus left the explorer during a move.
+- `map/spatial-nav-focus-return` (2.4.3): Enter moved focus into the details
+  and Escape did not bring it back.
+
+The check changes the feature selection, so it runs after the read-only checks
+and before `dialogs` reloads the page. What a screen reader actually speaks is
+manual test `MAN-SR-05`.
 
 ## Programmatic use
 

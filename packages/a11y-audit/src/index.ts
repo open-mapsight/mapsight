@@ -9,6 +9,7 @@ export {
 export {computeCoverage} from "./coverage.ts";
 export {aggregate, fingerprint, groupIssues} from "./findings.ts";
 export {matchLexicon} from "./checks/language.ts";
+export {SPATIAL_NAVIGATION_ATTRIBUTES} from "./checks/spatial-navigation.ts";
 export {MANUAL_TESTS, manualTestsFor} from "./manual-tests.ts";
 export {
 	MAPSIGHT_ENGLISH_LEXICON,

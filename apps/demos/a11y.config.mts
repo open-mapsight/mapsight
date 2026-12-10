@@ -113,6 +113,17 @@ const config: AuditConfig = {
 			],
 		},
 		{
+			id: "ui-spatial-navigation",
+			title: "Explore by direction (offline stops, rotation, filter)",
+			url: "/ui/spatial-navigation",
+			// The explorer sits next to the app, so audit the whole demo frame.
+			root: ".ui-demo",
+			// Narrow viewports show fewer stops; the check reads the live count.
+			readySelector: ".ui-demo .ms3-list__item",
+			settleMs: 1500,
+			features: ["map", "list", "details", "filters"],
+		},
+		{
 			id: "count-aggregator",
 			title: "Count aggregator dashboard",
 			url: "/count-aggregator",

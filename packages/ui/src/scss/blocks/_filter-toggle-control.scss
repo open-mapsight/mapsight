@@ -1,11 +1,26 @@
 
 .ms3-filter-toggle-control {
+	.ms3-list-header & {
+		display: contents;
+
+		> .ms3-filter-button {
+			flex: 0 0 auto;
+		}
+	}
+
 	&__panel {
 		padding: 12px 20px 12px 10px;
 		margin-top: 10px;
 		border: 1px solid var(--ms3-border-color);
 		background: var(--ms3-page-background-color);
 		text-align: left;
+
+		.ms3-list-header & {
+			flex: 1 0 100%;
+			order: 1;
+			box-sizing: border-box;
+			min-width: 0;
+		}
 	}
 
 	.ms3-wrapper--mobile & {
