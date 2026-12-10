@@ -1,5 +1,35 @@
+@use "../mixins/surface";
+
 // NativeDialog has no styles of its own; hosts style it through `className`
-// and `sheetClassName`. Only `fullScreen` brings a layout:
+// and `sheetClassName`. With `$ms3-future-v8-unifiedSurfaces` it is a shared
+// surface; host classes still win (same specificity, loaded later).
+@if surface.$unified {
+	.ms3-native-dialog:where(:not(.ms3-native-dialog--full-screen)) {
+		@include surface.surface;
+		// centred like the browser's own modal dialog, also under a CSS reset
+		margin: auto;
+		padding: 0;
+
+		&::backdrop {
+			@include surface.backdrop;
+		}
+	}
+
+	:where(.ms3-native-dialog:not(.ms3-native-dialog--full-screen))
+		.ms3-native-dialog__body {
+		@include surface.body;
+	}
+
+	.ms3-native-dialog__header {
+		@include surface.header;
+	}
+
+	.ms3-native-dialog__title {
+		@include surface.title;
+	}
+}
+
+// Only `fullScreen` brings a layout:
 //
 // An opaque dialog from edge to edge, so nothing of the page shows behind the
 // translucent keyboard or browser toolbars. The panel keeps to the visible

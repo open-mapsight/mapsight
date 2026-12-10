@@ -100,14 +100,42 @@ const config: AuditConfig = {
 						await context.root
 							.getByRole("status")
 							.filter({
-								hasText:
-									/Position übernommen|Position confirmed/,
+								hasText: /Punkt gesetzt|Point set/,
 							})
 							.waitFor({timeout: 5000});
 					},
-					expectAnnouncement:
-						/Position übernommen|Position confirmed/,
+					expectAnnouncement: /Punkt gesetzt|Point set/,
 					expectFocusWithin: ".ms3-map-target",
+					checks: ["axe", "keyboard"],
+				},
+			],
+		},
+		{
+			id: "ui-surfaces",
+			title: "Shared surfaces, buttons and dialogs",
+			url: "/ui/surfaces",
+			root: ".surfaces-demo",
+			readySelector: ".surfaces-demo .ms3-button--primary",
+			viewports: ["desktop", "reflow"],
+			scenarios: [
+				{
+					id: "open-native-dialog",
+					title: "Open the native dialog with Enter",
+					viewports: ["desktop"],
+					run: async (context) => {
+						const trigger = context.root.getByRole("button", {
+							name: "Open native dialog",
+						});
+						context.step(
+							'focus "Open native dialog" and press Enter',
+						);
+						await trigger.focus();
+						await trigger.press("Enter");
+						await context.page
+							.locator("dialog[open]")
+							.waitFor({timeout: 5000});
+					},
+					expectFocusWithin: "dialog[open]",
 					checks: ["axe", "keyboard"],
 				},
 			],

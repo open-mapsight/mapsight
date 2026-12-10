@@ -1,5 +1,13 @@
+@use "../mixins/button";
+@use "../mixins/focus-ring";
 @use "../mixins/icon";
 @use "../mixins/surface";
+
+// side padding of the text rows
+$text-inset: 6px;
+@if surface.$unified {
+	$text-inset: surface.$padding;
+}
 
 .ms3-tool-overlay {
 	position: relative;
@@ -11,11 +19,17 @@
 	min-width: 240px;
 	margin-left: 15px;
 
-	box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
-	@if surface.$themed {
-		background-color: var(--ms3-background-color);
+	@if surface.$unified {
+		@include surface.surface;
+		max-width: calc(100% - 30px);
+		padding-bottom: 4px;
 	} @else {
-		background-color: white;
+		box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
+		@if surface.$themed {
+			background-color: var(--ms3-background-color);
+		} @else {
+			background-color: white;
+		}
 	}
 
 	pointer-events: auto;
@@ -34,20 +48,29 @@
 	}
 
 	&__header {
-		margin: 0;
-		padding: 4px 6px;
-		font-weight: bold;
-		color: var(--ms3-secondary-color);
+		@if surface.$unified {
+			@include surface.header;
+			@include surface.title;
+		} @else {
+			margin: 0;
+			padding: 4px 6px;
+			font-weight: bold;
+			color: var(--ms3-secondary-color);
+		}
 	}
 
 	&__text {
 		margin: 10px 0;
-		padding: 0 6px;
+		padding: 0 $text-inset;
 	}
 
 	// Labelled tool output (e.g. the measured distance), like the share link.
 	&__output {
-		margin: 6px;
+		@if surface.$unified {
+			margin: 10px surface.$padding;
+		} @else {
+			margin: 6px;
+		}
 	}
 
 	&__output-label {
@@ -57,16 +80,13 @@
 	}
 
 	// Focus target of the "back to tool" skip link after the map.
-	&:focus-visible {
-		outline: 3px solid var(--ms3-focus-ring-color, #005fcc);
-		outline-offset: 2px;
-	}
+	@include focus-ring.focus-visible;
 
 	// react-aria-components Disclosure: style [data-expanded] and
 	// [data-focus-visible] like the UI's other RAC parts.
 	&__keyboard-help {
 		margin: 6px 0;
-		padding: 0 6px;
+		padding: 0 $text-inset;
 		font-size: 0.875em;
 	}
 
@@ -74,9 +94,16 @@
 		display: inline-flex;
 		gap: 4px;
 		align-items: center;
-		min-height: 24px;
+		@if surface.$unified {
+			min-height: button.$size;
+		} @else {
+			min-height: 24px;
+		}
 		padding: 0;
 		border: 0;
+		@if surface.$unified {
+			border-radius: var(--ms3-border-radius);
+		}
 		background: none;
 		color: inherit;
 		font: inherit;
@@ -96,8 +123,7 @@
 		}
 
 		&[data-focus-visible] {
-			outline: 3px solid var(--ms3-focus-ring-color, #005fcc);
-			outline-offset: 2px;
+			@include focus-ring.ring;
 		}
 	}
 

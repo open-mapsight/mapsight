@@ -103,7 +103,11 @@ export default function PopoverDialog({
 			<div
 				{...popoverProps}
 				ref={popoverRef}
-				className={className}
+				className={
+					className
+						? `ms3-popover-dialog ${className}`
+						: "ms3-popover-dialog"
+				}
 				style={{...popoverProps.style, ...style}}
 			>
 				<DismissButton onDismiss={onClose} />

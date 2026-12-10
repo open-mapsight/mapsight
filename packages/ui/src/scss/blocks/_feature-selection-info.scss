@@ -1,3 +1,6 @@
+@use "../mixins/button";
+@use "../mixins/focus-ring";
+@use "../mixins/surface";
 @use "../variables";
 @use "../mixins/reduced-motion";
 
@@ -50,44 +53,55 @@
 		position: absolute;
 		top: 0;
 		right: 0;
-		display: block;
-		width: 25px;
-		height: 25px;
-		margin-top: 10px;
-		background: transparent;
-		border: 0;
 		z-index: 3;
-		margin-right: 10px;
 		opacity: 1;
-		transition: opacity 100ms ease-in-out;
-		@include reduced-motion.respect-reduced-motion;
-		transition-delay: 300ms;
-
-		&::before,
-		&::after {
-			content: "";
-			position: absolute;
-			top: 11px;
-			right: 2px;
+		@if surface.$unified {
+			@include button.close;
+			margin: 4px 4px 0 0;
+			transition:
+				opacity 100ms ease-in-out 300ms,
+				background-color 200ms ease-in-out;
+		} @else {
 			display: block;
-			width: 20px;
-			height: 3px;
-			background: var(--ms3-theme-color-a);
-			border-radius: 2px;
-			transform: rotate(-45deg);
-		}
+			width: 25px;
+			height: 25px;
+			margin-top: 10px;
+			background: transparent;
+			border: 0;
+			margin-right: 10px;
+			transition: opacity 100ms ease-in-out;
+			transition-delay: 300ms;
 
-		&::after {
-			transform: rotate(45deg);
-		}
-
-		&:hover,
-		&:focus {
 			&::before,
 			&::after {
-				background: var(--ms3-theme-color-b);
+				content: "";
+				position: absolute;
+				top: 11px;
+				right: 2px;
+				display: block;
+				width: 20px;
+				height: 3px;
+				background: var(--ms3-theme-color-a);
+				border-radius: 2px;
+				transform: rotate(-45deg);
 			}
+
+			&::after {
+				transform: rotate(45deg);
+			}
+
+			&:hover,
+			&:focus {
+				&::before,
+				&::after {
+					background: var(--ms3-theme-color-b);
+				}
+			}
+
+			// 10 px from the panel edges: room for the outer ring
+			@include focus-ring.focus-visible;
 		}
+		@include reduced-motion.respect-reduced-motion;
 
 		.ms3-panel--empty & {
 			opacity: 0;

@@ -174,12 +174,12 @@ const en: Record<string, string> = {
 		"</dl>",
 	"ui.map.visuallyhidden": "This part of the page shows a geographical map.",
 	"ui.point-input.instructions":
-		"On the focused map, arrow keys pan and + and − zoom. The crosshair marks the map centre. Press Enter or Space, or the “Use map centre” button, to set the point there. Confirming again replaces it.",
-	"ui.point-input.confirm": "Use map centre",
+		"On the focused map, arrow keys pan and + and − zoom. The crosshair marks the map centre. Press Enter or Space, or the “Set point at crosshair” button, to set the point there. Setting it again replaces it.",
+	"ui.point-input.confirm": "Set point at crosshair",
 	"ui.point-input.help": "Keyboard help",
 	"ui.point-input.close-help": "Close keyboard help",
-	"ui.point-input.position": "Map centre (latitude, longitude):",
-	"ui.point-input.confirmed": "Position confirmed (latitude, longitude):",
+	"ui.point-input.position": "Crosshair (latitude, longitude):",
+	"ui.point-input.confirmed": "Point set (latitude, longitude):",
 	"ui.map.label": "Interactive map",
 	"ui.map.roledescription": "Map",
 

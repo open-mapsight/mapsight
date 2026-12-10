@@ -306,6 +306,106 @@ light tiles (`#f2efe9`) and 4.6:1 on `#1a1e23`.
 In v8 this becomes the only behaviour and the flag is removed (see
 [Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
 
+### Shared surfaces and buttons (`$ms3-future-v8-unifiedSurfaces`)
+
+Tool overlays, dialogs, popovers, panels, menus and tooltips share one set of primitives, so a host restyles all of
+them through a few tokens instead of overriding each component. Always available, with no change to existing
+components:
+
+- `.ms3-surface` with `__header`, `__title`, `__close`, `__body`, `__footer` and `__menu-item`, plus
+  `.ms3-surface--tooltip`, `.ms3-surface--modal` (dims the `::backdrop` of a native modal `<dialog>`) and
+  `.ms3-surface-backdrop`, for host markup and custom components (`blocks/surface`).
+- `.ms3-button--primary`, `--secondary`, `--quiet`, `--icon` and `--close` (`blocks/button`). A bare `.ms3-button` stays
+  unstyled.
+- The `Button` component, which renders these classes. `type` defaults to `"button"`, so it never submits a host form.
+  `label` adds visually hidden text for icon-only buttons; `close` defaults it to the translated "close".
+- The Sass mixins behind them, `mixins/surface` and `mixins/button`, for host components.
+
+```tsx
+import Button from "@mapsight/ui/components/button";
+
+<div className="ms3-surface">
+	<header className="ms3-surface__header">
+		<h2 className="ms3-surface__title">Export</h2>
+		<Button
+			variant="close"
+			className="ms3-surface__close"
+			onClick={close}
+		/>
+	</header>
+	<div className="ms3-surface__body">…</div>
+	<footer className="ms3-surface__footer">
+		<Button variant="primary">Download</Button>
+		<Button onClick={close}>Cancel</Button>
+	</footer>
+</div>;
+```
+
+Tokens. `tokens` emits the first four; the rest are optional overrides whose fallbacks resolve on each element, so an
+override on `:root`, `.ms3-wrapper` or any other ancestor applies:
+
+| Token                                   | Default                                                            |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `--ms3-focus-ring-color`                | `#005fcc` (`$ms3-focusRingColor`)                                  |
+| `--ms3-focus-ring-width`                | `3px` (`$ms3-focusRingWidth`)                                      |
+| `--ms3-focus-ring-offset`               | `2px` (`$ms3-focusRingOffset`); inset rings use minus the width    |
+| `--ms3-surface-shadow`                  | `5px 5px 10px rgba(0, 0, 0, 0.5)` (`$ms3-surfaceShadow`)           |
+| `--ms3-surface-radius`                  | `var(--ms3-border-radius)`                                         |
+| `--ms3-surface-border`                  | `1px solid var(--ms3-border-color)`                                |
+| `--ms3-button-primary-background`       | `var(--ms3-theme-color-a)`                                         |
+| `--ms3-button-primary-background-hover` | the primary background mixed 20 % towards `--ms3-foreground-color` |
+| `--ms3-button-primary-color`            | `var(--ms3-inverted-primary-color)`                                |
+| `--ms3-control-border-color`            | `--ms3-foreground-color` mixed 54 % into `--ms3-background-color`  |
+| `--ms3-menu-item-background-hover`      | `var(--ms3-background-highlight-color)`                            |
+| `--ms3-menu-item-color-hover`           | the inherited text colour                                          |
+| `--ms3-tooltip-color`                   | `var(--ms3-primary-color)`                                         |
+| `--ms3-tooltip-shadow`                  | `10px 10px 20px -3px rgba(0, 0, 0, 0.33)`                          |
+| `--ms3-background-color-app-overlay`    | already emitted; now also the backdrop of modal surfaces           |
+
+Accessibility (WCAG 2.1 AA) is built in, and the defaults are checked by tests on the compiled CSS, for the default
+tokens and the dark sample above:
+
+- Text 4.5:1 or more; button boundaries, field borders, icons and the focus ring 3:1 or more, also on hover.
+  `--ms3-control-border-color` is derived from the text and background colours for that reason; a fixed grey such as
+  `#767676` falls below 3:1 on dark hover backgrounds. When you override it, keep 3:1 against
+  `--ms3-background-color` and `--ms3-background-highlight-color`.
+- Buttons and menu rows from the primitives are at least 36 × 36 px (WCAG 2.2 asks for 24).
+- The `:focus-visible` ring is never clipped: close buttons, menu rows and other elements flush with the edge of a
+  scrolling or clipping container draw it inside (`outline-offset` minus the width).
+- The close × is a mask filled with the text colour (`currentColor`), so it follows themes, hover and forced colours
+  (`ButtonText`). It needs no request.
+
+**The flag.** With `$ms3-future-v8-unifiedSurfaces: true` the existing components take their look from these
+primitives:
+
+```scss
+@use "@mapsight/ui/src/scss/variables" with (
+	$ms3-iconPath: "~@mapsight/ui/dist/img/",
+	$ms3-future-v8-unifiedSurfaces: true
+);
+@use "@mapsight/ui/src/scss/default";
+```
+
+| Component                                                                                                                                                    | With the flag                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Tool overlay (measure, share location), modal, native and popover dialog, layer switcher, search results, filter panel, list options popover, map point menu | surface: border, radius and shadow from the tokens; header, title, body and footer from the primitives         |
+| `.ms3-dialog-close-button` (`CloseOverlayButton`), feature selection info close button                                                                       | 36 × 36 × in the text colour, inset ring, instead of the blue 42 × 34 tab with `reset.svg` and the drawn lines |
+| `.ms3-map-tool-action` / `--secondary`, link share button, list options reset, place actions copy, point input buttons                                       | secondary / quiet / icon / primary buttons                                                                     |
+| Map point menu rows, navigate menu of the place actions                                                                                                      | menu rows with an inset ring                                                                                   |
+| Tooltips, control tooltips                                                                                                                                   | tooltip surface                                                                                                |
+| Focus rings of the other UI controls                                                                                                                         | `--ms3-focus-ring-*` instead of each component's own outline                                                   |
+
+The class names and markup stay the same, so host overrides keep matching, but host rules that restyled these
+components one by one become unnecessary and may now fight the primitives. Without the flag the compiled CSS keeps
+today's look. Three keyboard focus fixes apply either way: `.ms3-dialog-close-button` gets a 3 px ring drawn inside
+(before, the browser default, cut off where the button touches the edge of a clipping container), the feature
+selection info close button gets a visible ring, and a focused `aria-disabled` tool action fades its colours instead
+of its opacity, which faded the ring below 3:1. The focus rings that already used `#005fcc` read the `--ms3-focus-ring-*` tokens, with the same
+defaults.
+
+In v8 this becomes the only behaviour, internal buttons render `Button`, and the flag is removed (see
+[Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
+
 Scroll utilities (also from `default`): `.ms3-minimal-scrollbar`, `.ms3-scroll-container`, plus mixins under
 `src/scss/mixins/minimal-scrollbar`.
 

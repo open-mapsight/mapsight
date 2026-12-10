@@ -7,6 +7,7 @@ export const demoItems = [
 	{to: "/ui/full", label: "Full"},
 	{to: "/ui/custom", label: "Custom"},
 	{to: "/ui/point-input", label: "Point input"},
+	{to: "/ui/surfaces", label: "Surfaces"},
 	{to: "/ui/router", label: "Router", end: false},
 ] as const;
 

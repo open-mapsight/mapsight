@@ -1,4 +1,5 @@
 @use "../variables";
+@use "focus-ring";
 
 // Themed surfaces (`$ms3-future-v8-themedSurfaces`).
 //
@@ -17,3 +18,151 @@ $map-control-background: var(
 );
 // hairline that works on light and dark surfaces
 $hairline: color-mix(in srgb, var(--ms3-foreground-color) 10%, transparent);
+
+// Shared surface primitives.
+//
+// One look for everything Mapsight places on a surface: tool overlays, dialogs, popovers, panels,
+// menus and tooltips. The `.ms3-surface*` classes always use it; the existing overlays use it with
+// `$ms3-future-v8-unifiedSurfaces`.
+//
+// `--ms3-surface-shadow` is emitted by `tokens`. `--ms3-surface-radius`, `--ms3-surface-border`,
+// `--ms3-menu-item-*`, `--ms3-tooltip-color` and `--ms3-tooltip-shadow` are optional host
+// overrides; their fallbacks are other tokens and resolve on each element, so overrides on
+// `.ms3-wrapper` or any ancestor apply.
+
+$unified: variables.$ms3-future-v8-unifiedSurfaces;
+
+$radius: var(--ms3-surface-radius, var(--ms3-border-radius));
+$border: var(--ms3-surface-border, 1px solid var(--ms3-border-color));
+$shadow: var(--ms3-surface-shadow, #{variables.$ms3-surfaceShadow});
+$separator: 1px solid var(--ms3-border-color);
+// `::backdrop` does not inherit custom properties in every browser: keep the Sass fallback
+$backdrop: var(
+	--ms3-background-color-app-overlay,
+	#{variables.$ms3-backgroundColorAppOverlay}
+);
+$padding: 12px;
+// room for a close button in the top right corner of a header (`button.close` + its inset)
+$header-end-padding: 48px;
+
+/// A box on top of the page or the map: background, border, corners and shadow.
+@mixin surface {
+	box-sizing: border-box;
+	border: $border;
+	border-radius: $radius;
+	background: var(--ms3-background-color);
+	box-shadow: $shadow;
+	color: var(--ms3-primary-color);
+}
+
+/// Title row of a surface. Leaves room on the right for a close button in the corner.
+@mixin header {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	min-height: 44px;
+	margin: 0;
+	padding: 8px $header-end-padding 8px $padding;
+	border-bottom: $separator;
+}
+
+/// The surface's heading.
+@mixin title {
+	margin: 0;
+	color: inherit;
+	font-size: 1em;
+	font-weight: bold;
+	line-height: 1.25;
+}
+
+/// Content area below the header.
+@mixin body {
+	padding: $padding;
+}
+
+/// Action row at the end of a surface.
+@mixin footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px $padding;
+	border-top: $separator;
+}
+
+/// Dims the page behind a modal surface (a fixed layer or `::backdrop`).
+@mixin backdrop {
+	background-color: $backdrop;
+}
+
+// Tooltips: the colour tokens are emitted by `tokens` (`--ms3-tooltip-background-color`,
+// `--ms3-tooltip-border-color`); `--ms3-tooltip-color` and `--ms3-tooltip-shadow` are optional.
+$tooltip-background: var(
+	--ms3-tooltip-background-color,
+	#{variables.$ms3-tooltipBackgroundColor}
+);
+$tooltip-border: var(
+	--ms3-tooltip-border-color,
+	#{variables.$ms3-tooltipBorderColor}
+);
+$tooltip-color: var(--ms3-tooltip-color, var(--ms3-primary-color));
+$tooltip-shadow: var(
+	--ms3-tooltip-shadow,
+	10px 10px 20px -3px rgba(0, 0, 0, 0.33)
+);
+
+/// Small label surface for a control or a map feature.
+@mixin tooltip {
+	box-sizing: border-box;
+	padding: 4px 8px;
+	border: 1px solid $tooltip-border;
+	border-radius: var(--ms3-border-radius);
+	background: $tooltip-background;
+	box-shadow: $tooltip-shadow;
+	color: $tooltip-color;
+	line-height: 1.3;
+}
+
+// Menu rows. `currentColor` as the `color` fallback keeps the inherited text colour.
+$menu-item-background-hover: var(
+	--ms3-menu-item-background-hover,
+	var(--ms3-background-highlight-color)
+);
+$menu-item-color-hover: var(--ms3-menu-item-color-hover, currentColor);
+
+/// Row in a menu or option list on a surface: full width and flush with the surface edges, so the
+/// focus ring is drawn inside.
+@mixin menu-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75em;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 36px;
+	margin: 0;
+	padding: 6px $padding;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:hover,
+	&[data-hovered],
+	&[data-focused] {
+		background: $menu-item-background-hover;
+		color: $menu-item-color-hover;
+	}
+
+	@include focus-ring.focus-visible($inset: true);
+
+	&[data-focus-visible] {
+		@include focus-ring.ring($inset: true);
+	}
+}

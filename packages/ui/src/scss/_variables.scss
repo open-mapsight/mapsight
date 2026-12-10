@@ -45,6 +45,12 @@ $ms3-future-v8-themedIcons: false !default;
 //   map controls, tool overlay, mini legend, link share, list search input, …) use the `--ms3-*`
 //   colour tokens instead, and form controls follow the host's `color-scheme`
 $ms3-future-v8-themedSurfaces: false !default;
+// - unifiedSurfaces: tool overlays, dialogs, popovers, panels, tooltips and the buttons in them
+//   take one look from the shared primitives (`mixins/surface`, `mixins/button`), themed through
+//   the `--ms3-surface-*`, `--ms3-button-*`, `--ms3-control-*`, `--ms3-menu-item-*`,
+//   `--ms3-tooltip-*` and `--ms3-focus-ring-*` tokens, instead of each drawing its own buttons,
+//   borders, corners, shadows and focus styles
+$ms3-future-v8-unifiedSurfaces: false !default;
 
 // transitions/animations
 $ms3-easing-default: ease-in-out;
@@ -61,6 +67,14 @@ $ms3-tooltipBorderColor: #333 !default;
 $ms3-attributionsBackgroundColor: rgba(255, 255, 255, 0.5) !default;
 $ms3-backgroundColorAppOverlay: rgba(9, 15, 21, 0.75) !default;
 $ms3-mapBackgroundColor: #efece5 !default;
+
+// keyboard focus ring (`mixins/focus-ring`)
+$ms3-focusRingColor: #005fcc !default;
+$ms3-focusRingWidth: 3px !default;
+$ms3-focusRingOffset: 2px !default;
+
+// shared surfaces (`mixins/surface`)
+$ms3-surfaceShadow: 5px 5px 10px rgba(0, 0, 0, 0.5) !default;
 
 // special sizes
 $ms3-listIconWidth: 20px !default;

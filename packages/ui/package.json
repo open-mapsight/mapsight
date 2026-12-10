@@ -171,6 +171,10 @@
 			"types": "./dist/components/tooltip.d.ts",
 			"default": "./dist/components/tooltip.js"
 		},
+		"./components/button": {
+			"types": "./dist/components/button.d.ts",
+			"default": "./dist/components/button.js"
+		},
 		"./components/bottom-sheet": {
 			"types": "./dist/components/bottom-sheet/index.d.ts",
 			"default": "./dist/components/bottom-sheet/index.js"

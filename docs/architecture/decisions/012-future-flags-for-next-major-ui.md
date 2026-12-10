@@ -77,6 +77,10 @@ Behavior that lives only in the SCSS uses a Sass variable with the same contract
   input and narrow-screen map controls keep their fixed light colours by default; hosts set the flag to take them from
   the `--ms3-*` colour tokens and let form controls follow the host's `color-scheme`. See the
   [`@mapsight/ui` README](../../../packages/ui/README.md#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces).
+- `$ms3-future-v8-unifiedSurfaces`: tool overlays, dialogs, popovers, panels, tooltips and the buttons in them keep
+  their own borders, corners, shadows, buttons and focus styles by default; hosts set the flag to take them from the
+  shared surface and button primitives and their `--ms3-*` tokens. See the
+  [`@mapsight/ui` README](../../../packages/ui/README.md#shared-surfaces-and-buttons-ms3-future-v8-unifiedsurfaces).
 
 Do **not** add a `"none"` / density option to this bag. Future flags are not a general preference API.
 
