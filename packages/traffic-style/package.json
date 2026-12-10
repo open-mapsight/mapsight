@@ -13,9 +13,9 @@
 		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
 		"chokidar": "^6.0.0",
-		"lru-cache": "^11.5.3",
+		"lru-cache": "^11.5.4",
 		"ol": "catalog:",
-		"sharp": "^0.35.5",
+		"sharp": "^0.35.6",
 		"svgo": "^4.1.0",
 		"zod": "catalog:"
 	},
