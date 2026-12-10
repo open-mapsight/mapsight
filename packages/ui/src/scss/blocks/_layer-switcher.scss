@@ -1,7 +1,10 @@
+@use "../mixins/button";
+@use "../mixins/focus-ring";
 @use "../mixins/icon";
 @use "../variables";
 @use "async-status";
 @use "../mixins/reduced-motion";
+@use "../mixins/surface";
 
 .ms3-layer-switcher {
 	position: relative;
@@ -140,6 +143,9 @@
 		border-radius: 0 !important;
 		padding: 5px 7px 4px 7px;
 		margin: 0;
+		@if surface.$unified {
+			min-height: button.$size;
+		}
 		background: var(--ms3-background-color);
 		color: var(--ms3-foreground-color);
 		text-align: left;
@@ -160,8 +166,11 @@
 		&:focus-visible:not(:disabled) {
 			background: var(--ms3-background-color-offset-2);
 			color: var(--ms3-foreground-color);
-			outline: 2px solid var(--ms3-primary-color);
-			outline-offset: -2px;
+			@include focus-ring.ring-or-legacy(
+				2px solid var(--ms3-primary-color),
+				-2px,
+				$inset: true
+			);
 		}
 
 		&:disabled {
@@ -197,8 +206,11 @@
 
 	&:focus-visible {
 		background: var(--ms3-background-highlight-color);
-		outline: 2px solid var(--ms3-primary-color);
-		outline-offset: -2px;
+		@include focus-ring.ring-or-legacy(
+			2px solid var(--ms3-primary-color),
+			-2px,
+			$inset: true
+		);
 	}
 }
 

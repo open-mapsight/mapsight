@@ -1,5 +1,9 @@
+@use "../mixins/button";
+@use "../mixins/surface";
+
 // Structural FeatureListOptionsPopover layout. Visual chrome (shadows, density,
-// brand fonts) belongs in `themes/2022-03` or the host stylesheet.
+// brand fonts) belongs in `themes/2022-03` or the host stylesheet; with
+// `$ms3-future-v8-unifiedSurfaces` it comes from the shared surface primitives.
 
 .ms3-list-options {
 	display: contents;
@@ -71,6 +75,38 @@
 
 		&:disabled {
 			cursor: default;
+		}
+	}
+
+	@if surface.$unified {
+		&__popover {
+			@include surface.surface;
+		}
+
+		&__header {
+			@include surface.header;
+		}
+
+		&__title {
+			@include surface.title;
+		}
+
+		&__body {
+			@include surface.body;
+		}
+
+		&__footer {
+			@include surface.footer;
+		}
+
+		&__select {
+			@include button.field;
+		}
+
+		&__reset {
+			@include button.secondary;
+			display: flex;
+			width: 100%;
 		}
 	}
 }

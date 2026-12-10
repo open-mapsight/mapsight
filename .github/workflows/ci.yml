@@ -220,6 +220,9 @@ jobs:
           fetch-depth: 0 # we need the full history to get the correct list of changed files
 
       - uses: $/.github/actions/setup/
+        with:
+          turbo-cache: false
+          sync-main-ref: false
 
       - name: Check formatting
         run: pnpm format:check
@@ -298,6 +301,9 @@ jobs:
           submodules: false
 
       - uses: $/.github/actions/setup/
+        with:
+          turbo-cache: false
+          sync-main-ref: false
 
       - name: Run repository checks
         run: pnpm run check
@@ -353,7 +359,7 @@ jobs:
         shell: bash
 
   accessibility:
-    name: Showcase accessibility
+    name: Demos accessibility
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
@@ -370,18 +376,18 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Build showcase and audit
-        run: pnpm turbo run build --filter=@mapsight/showcase --filter=@mapsight/a11y-audit
+      - name: Build demos and audit
+        run: pnpm turbo run build --filter=@mapsight/demos --filter=@mapsight/a11y-audit
 
       - name: Check accessibility against baseline
-        run: pnpm --filter @mapsight/showcase test:a11y
+        run: pnpm --filter @mapsight/demos test:a11y
 
       - name: Upload accessibility evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: showcase-accessibility
-          path: apps/showcase/a11y-report
+          name: demos-accessibility
+          path: apps/demos/a11y-report
           if-no-files-found: warn
           retention-days: 14
 
@@ -439,6 +445,7 @@ jobs:
 
       - uses: $/.github/actions/setup/
         with:
+          turbo-cache: false
           sync-main-ref: false
 
       - name: Build sidecar package
@@ -484,6 +491,11 @@ jobs:
             -X POST http://127.0.0.1:4123/render)"
           test "$render_code" = "404"
 
+          og="$(curl -s -X POST http://127.0.0.1:4123/v1/og \
+            -H 'content-type: application/json' \
+            -d '{"preset":"test","options":{"containerId":"mapsight-embed-1","requestUrl":"/?feature=1"}}')"
+          echo "$og" | grep -q '"NOT_FOUND"'
+
           unknown_code="$(curl -s -o /dev/null -w '%{http_code}' \
             http://127.0.0.1:4123/foo)"
           test "$unknown_code" = "404"
@@ -502,6 +514,9 @@ jobs:
           fetch-depth: 0 # we need the full history to get the correct list of changed files
 
       - uses: $/.github/actions/setup/
+        with:
+          turbo-cache: false
+          sync-main-ref: false
 
       - name: Check package.json format
         run: pnpm run syncpack:format:check
@@ -523,7 +538,7 @@ jobs:
           submodules: false
 
       - name: Run zizmor 🌈
-        uses: zizmorcore/zizmor-action@85b2b9fb8e3325e7a23d7d0a9d7ba5ae0f999e3e # v0.7.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
 
@@ -542,6 +557,8 @@ jobs:
           fetch-depth: 0 # we need the full history to get the correct list of changed files
 
       - uses: $/.github/actions/setup/
+        with:
+          turbo-cache: false
 
       - name: Check changeset
         run: node scripts/check-changeset-ci.mts
@@ -608,10 +625,10 @@ jobs:
           fetch-depth: 0 # we need the full history to get the correct list of changed files
 
       - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           registry-url: "https://registry.npmjs.org"

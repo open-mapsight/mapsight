@@ -59,6 +59,12 @@ export type MapsightUiContext = {
 	initialState?: DeepPartial<{app: UiState}>;
 	/** indicates if the instance has been re-hydrated (available after init) */
 	isStateReHydrated?: boolean;
+	/**
+	 * Set by a plugin in `afterInit` when the page address fixes the initial map
+	 * view. Plugins that would otherwise recentre the map at startup leave the
+	 * view alone then.
+	 */
+	initialViewFromAddress?: boolean;
 	/** map of controllers (available after init) */
 	controllers?: Record<string, BaseController>;
 	/** redux store enhancer (available after create) */
@@ -261,6 +267,17 @@ export type FullUiState = {
 		trapFocus?: boolean;
 		stuckHeaderHeight: number;
 		stickyHeader: boolean;
+		/**
+		 * Details presentation in the map-only view: `"panel"` (default) docks
+		 * a fixed-height panel below the map, `"bottomSheet"` shows a
+		 * resizable bottom sheet (`components/feature-selection-sheet`).
+		 */
+		mapOnlyPresentation?: "panel" | "bottomSheet";
+		/**
+		 * Bottom sheet heights as fractions (0–1] of the viewport height,
+		 * smallest first. The sheet opens at the smallest. Default `[0.5, 0.8]`.
+		 */
+		bottomSheetSnaps?: number[];
 	};
 	pageTitle: {
 		show: boolean;
@@ -283,6 +300,12 @@ export type FullUiState = {
 		itemsPerPage: number;
 		stickyHeader: boolean;
 		highlightOnMouse: boolean;
+		/**
+		 * Show each item's distance to the user's geolocation once it is known.
+		 * Never requests the position. Default false. An explicit
+		 * `itemDistanceLabelAs` prop on `FeatureList` takes precedence.
+		 */
+		distanceLabel?: boolean;
 		sortControl: boolean;
 		layerSwitcherControl: boolean;
 		tagSwitcherControl: boolean;

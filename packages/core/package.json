@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/core",
 	"description": "Mapsight Core",
-	"version": "14.6.6",
+	"version": "14.8.1",
 	"type": "module",
 	"dependencies": {
 		"@mapsight/lib-js": "workspace:^",
@@ -10,26 +10,26 @@
 		"@reduxjs/toolkit": "catalog:",
 		"eventemitter3": "^5.0.4",
 		"lodash": "catalog:",
-		"minimatch": "^10.2.6",
 		"redux-batched-actions": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@playwright/test": "catalog:",
-		"@redux-devtools/extension": "^4.0.0",
+		"@redux-devtools/extension": "^4.0.1",
 		"@types/geojson": "^7946.0.16",
 		"@types/jsdom": "catalog:",
 		"@types/lodash": "catalog:",
 		"@types/node": "catalog:",
+		"@typescript/native": "catalog:",
 		"canvas": "catalog:",
 		"jsdom": "catalog:",
 		"ol": "catalog:",
-		"ol-mapbox-style": "^13.8.0",
+		"ol-mapbox-style": "^13.10.0",
 		"playwright": "catalog:",
 		"proj4": "catalog:",
-		"tsc-alias": "^1.9.8",
+		"tsc-alias": "^1.9.12",
 		"typescript": "catalog:",
-		"vite": "^8.3.3",
+		"vite": "^8.4.1",
 		"vitest": "catalog:"
 	},
 	"exports": {
@@ -100,10 +100,10 @@
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/core#readme",
 	"license": "MIT",
 	"peerDependencies": {
-		"@redux-devtools/extension": "^4.0.0",
-		"jsdom": "catalog:",
+		"@redux-devtools/extension": "^4.0.1",
+		"jsdom": "^30.1.3 || ^31.0.1",
 		"ol": "catalog:",
-		"ol-mapbox-style": "^13.8.0",
+		"ol-mapbox-style": "^13.10.0",
 		"proj4": "catalog:"
 	},
 	"peerDependenciesMeta": {

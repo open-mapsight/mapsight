@@ -8,15 +8,17 @@ release. For proposed removals that are still under discussion, see the
 ## 1. Prepare the host on v7
 
 Before changing the major version, migrate to the flat embed API and supported
-imports below. On a v7 version that provides them, enable all three future flags
-and the themed-icon Sass flag to preview the v8 behavior:
+imports below. On a v7 version that provides them, enable the future flags and
+the themed-icon Sass flag to preview the v8 behavior:
 
 ```ts
 const createOptions = {
 	future: {
 		v8_ariaControlTooltip: true,
 		v8_listSearchButton: true,
+		v8_attributionText: true,
 		v8_automaticHeadings: true,
+		v8_unsetRemovesKey: true,
 	},
 	headings: {baseLevel: 2},
 	uiState: {skipLinks: true},
@@ -24,7 +26,8 @@ const createOptions = {
 ```
 
 Build and review a representative page with your real host CSS. Check the full
-page heading outline, list search, keyboard navigation, and custom icon assets.
+page heading outline, list search, layer attributions, keyboard navigation, and
+custom icon assets.
 A host already using the v8 behavior still needs to delete the flags when it
 moves to v8: the old keys and compatibility APIs no longer exist.
 
@@ -115,6 +118,12 @@ from `@mapsight/ui/app-channel`; that needs no callback-bridging plugin. Remove
 On v8, remove the entire `future` object from create options, renderer props,
 and custom `AppContext` usage. Remove `FutureFlags`, `FutureFlagsContext`, and
 `useFutureFlag` imports. Setting an old flag to `false` cannot restore v7 behavior.
+
+Two of the removed flags change data handling. A layer's `metaData.attribution`
+renders as plain text, so move HTML attributions to
+`metaData.dangerouslySetAttributionHtml` (or `metaDataWithAttributionHtml`).
+`unset(path)` deletes the key of its parent object instead of leaving it with an
+`undefined` value.
 
 Keep page-outline preferences:
 

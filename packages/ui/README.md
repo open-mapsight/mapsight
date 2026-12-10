@@ -32,9 +32,9 @@ create(document.getElementById("map"), styleFunction, mapsightConfig);
 ```
 
 Copy a working config from [
-`apps/showcase/src/ui-demos/full-config.tsx`](https://github.com/open-mapsight/mapsight/blob/main/apps/showcase/src/ui-demos/full-config.tsx).
+`apps/demos/src/ui-demos/full-config.tsx`](https://github.com/open-mapsight/mapsight/blob/main/apps/demos/src/ui-demos/full-config.tsx).
 
-Runnable apps: [`apps/showcase`](https://github.com/open-mapsight/mapsight/tree/main/apps/showcase) (full UI demo) and [
+Runnable apps: [`apps/demos`](https://github.com/open-mapsight/mapsight/tree/main/apps/demos) (full UI demo) and [
 `starters/mapsight-host-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-host-starter) (
 host embed), [
 `starters/mapsight-next-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-next-starter) (
@@ -42,17 +42,18 @@ Next.js host).
 
 ## Package layout
 
-| Import                                 | Role                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui`                         | `create()`, React components, plugins, hooks                                   |
-| `@mapsight/ui/config`                  | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
-| `@mapsight/ui/headings`                | Contextual native headings and scopes for host-composed UI                     |
-| `@mapsight/ui/async-status`            | Loading / error / empty view model + adapters (no Query peer)                  |
-| `@mapsight/ui/async-status/components` | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
-| `@mapsight/ui/react-query`             | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
-| `@mapsight/ui/embed/browser`           | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
-| `@mapsight/ui/embed/node`              | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
-| `@mapsight/ui/components/tooltip`      | Hover/focus tooltip for host controls (accessible name stays on the control)   |
+| Import                                              | Role                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `@mapsight/ui`                                      | `create()` entry point                                                         |
+| `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
+| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
+| `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
+| `@mapsight/ui/async-status`                         | Loading / error / empty view model + adapters (no Query peer)                  |
+| `@mapsight/ui/async-status/components`              | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
+| `@mapsight/ui/react-query`                          | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
+| `@mapsight/ui/embed/browser`                        | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
+| `@mapsight/ui/embed/node`                           | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
+| `@mapsight/ui/components/tooltip`                   | Hover/focus tooltip for host controls (accessible name stays on the control)   |
 
 Peer dependency: `react`, `react-dom`. Optional peer for Query helpers: `@tanstack/react-query`.
 
@@ -73,12 +74,17 @@ call `props.deferCommit()` before scheduling React and pass the returned callbac
 completion on return. See [SSR and hydration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md#renderer-commit-lifecycle)
 for the contract and migration example.
 
+Server embeds can opt into `compactFeatureSourceIndexes: true` on `nodeEmbed` to
+omit derived lookup indexes from wire JSON. Core restores the indexes before
+hydration. See [Compact SSR state](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/COMPACT_SSR.md)
+for the API and compatibility requirements.
+
 ## SCSS (host builds)
 
 The npm package includes `src/scss/` (variables, reset, default theme partials). Host apps compile their own stylesheet
 with Sass. Point `$ms3-iconPath` at `@mapsight/ui/dist/img/` so your bundler resolves UI chrome icons (`mapsight-ui/*`)
 as assets (Vite/Webpack `~` alias — see starters and [
-`apps/showcase`](https://github.com/open-mapsight/mapsight/tree/main/apps/showcase)):
+`apps/demos`](https://github.com/open-mapsight/mapsight/tree/main/apps/demos)):
 
 ```scss
 @use "@mapsight/ui/src/scss/variables" with (
@@ -137,6 +143,9 @@ per stylesheet, but you can attach that set (or pure CSS overrides) to different
 You can also keep auto-emit on `.ms3-wrapper` and only add modifier overrides — no need for `null`
 unless you want a selector that is not `$ms3-tokens-selector`.
 
+Some surfaces ignore the colour tokens until you set `$ms3-future-v8-themedSurfaces: true`; see
+[Themed surfaces and dark host themes](#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces).
+
 ### Themed chrome icons
 
 UI chrome icons (`mapsight-ui/*.svg`) use CSS masks filled from theme tokens by default.
@@ -184,6 +193,212 @@ watermark (`.ms3-logo`) stays as it is.
 See the [v8 migration inventory](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/UI_V8_MIGRATION.md)
 for the complete removal list and open scope decisions.
 
+### Themed surfaces and dark host themes (`$ms3-future-v8-themedSurfaces`)
+
+By default a few surfaces keep fixed light colours whatever the `--ms3-*` tokens say: the `.ms3-wrapper` background
+(white), the attribution box, the tool overlay, the mini legend, the link share field and button, the list search input,
+and the map controls on narrow screens (`rgba(255, 255, 255, 0.9)`). A host with a dark theme, for example one
+following `prefers-color-scheme: dark`, then gets light boxes with light text in them. Opt in to take these colours from
+the tokens:
+
+```scss
+@use "@mapsight/ui/src/scss/variables" with (
+	$ms3-iconPath: "~@mapsight/ui/dist/img/",
+	$ms3-future-v8-themedSurfaces: true
+);
+@use "@mapsight/ui/src/scss/default";
+```
+
+| Surface or text                                        | Before                     | With the flag                                                                          |
+| ------------------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------- |
+| `.ms3-wrapper` (also map-only and fullscreen)          | `white`                    | `var(--ms3-page-background-color)`                                                     |
+| Attribution backing and text                           | `#fff`, `#222`             | `var(--ms3-background-color)`, `var(--ms3-primary-color)`                              |
+| Tool overlay, mini legend, link share button           | `white`                    | `var(--ms3-background-color)`                                                          |
+| Link share field                                       | `#444` on `#f5f5f5`        | `var(--ms3-primary-color)` on `var(--ms3-background-color-offset)`                     |
+| Link share icon (inline SVG)                           | `#000`                     | `var(--ms3-foreground-color)`                                                          |
+| List search input                                      | `#222` on `#fff`, `#ccc`   | `var(--ms3-primary-color)` on `var(--ms3-background-color)`, `var(--ms3-border-color)` |
+| Map controls on narrow screens                         | `rgba(255, 255, 255, 0.9)` | `var(--ms3-map-control-background-color)`, see below                                   |
+| Search reset circle                                    | `#eee`                     | `var(--ms3-background-color-offset)`                                                   |
+| Disabled page in list pagination                       | `#555`                     | `var(--ms3-secondary-color)`                                                           |
+| Marked point coordinates                               | `#5c5c5c`                  | `var(--ms3-marked-point-coords-fg, var(--ms3-secondary-color))`                        |
+| Map point menu border                                  | `rgb(0 0 0 / 10%)`         | `--ms3-foreground-color` at 10 % opacity                                               |
+| Text in buttons, inputs and selects without own colour | browser default            | inherited, like other text in the wrapper                                              |
+
+Two optional properties, not emitted by `tokens`:
+
+- `--ms3-map-control-background-color`: background of the map controls on narrow screens. Default:
+  `--ms3-background-color` at 90 % opacity.
+- `--ms3-color-scheme`: `color-scheme` of `.ms3-wrapper`. Unset, the wrapper inherits the page's `color-scheme`, so
+  checkboxes, select menus and scrollbars follow the host. Set it (for example to `dark`) when only the Mapsight
+  tokens are dark and the page itself is not.
+
+In the default theme the result matches today's colours, except that four near-duplicate greys now come from the
+tokens: the link share field (`#444` on `#f5f5f5` becomes `#222` on `#f2f2f2`), the disabled page number and the marked
+point coordinates (`#555` and `#5c5c5c` become `#636567`), and the search reset circle (`#eee` becomes `#f2f2f2`).
+
+Text that Mapsight does not colour itself inherits the host's text colour, as before. A dark theme therefore sets the
+colour tokens **and** a light text colour on the page, or on the wrapper and portaled surfaces. Modals and the list
+options popover render under `document.body`, outside `.ms3-wrapper`, so a wrapper-only text colour does not reach
+them. Place actions and outbound links also need their own foreground tokens: the emitted defaults are fixed Sass
+colours, so changing `--ms3-foreground-color` alone does not update them. Load the theme after the Mapsight CSS,
+because `tokens` emits the defaults on the same `:root` selector:
+
+```css
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--ms3-primary-color: #e8ecf1;
+		--ms3-inverted-primary-color: #111418;
+		--ms3-secondary-color: #aeb6c0;
+		--ms3-tertiary-color: #aeb6c0;
+		--ms3-theme-color-a: #7cc0ff;
+		--ms3-theme-color-b: #ff9b8a;
+		--ms3-background-color: #1a1e23;
+		--ms3-background-color-offset: #242a31;
+		--ms3-background-color-offset-2: #2e353e;
+		--ms3-page-background-color: #111418;
+		--ms3-background-highlight-color: #2b323a;
+		--ms3-foreground-color: #f3f5f8;
+		--ms3-place-actions-fg: var(--ms3-foreground-color);
+		--ms3-outbound-fg: var(--ms3-foreground-color);
+		--ms3-border-color: #6b7682;
+		--ms3-table-line-color: #3c444e;
+		--ms3-tooltip-background-color: #242a31;
+		--ms3-tooltip-border-color: #aeb6c0;
+		--ms3-attributions-background-color: rgb(26 30 35 / 85%);
+		--ms3-focus-ring-color: #3b82f6;
+		--ms3-scrollbar-track-color: #1a1e23;
+		--ms3-scrollbar-thumb: rgb(220 228 236 / 30%);
+		--ms3-scrollbar-thumb-hover: rgb(220 228 236 / 50%);
+	}
+
+	.ms3-wrapper,
+	.ms3-modal__inner,
+	.ms3-list-options__popover {
+		color: var(--ms3-primary-color);
+	}
+}
+```
+
+With this sample every text pair stays at 4.5:1 or more, and icons, focus rings and field borders at 3:1 or more. Set
+`--ms3-attributions-background-color` too, because the default is translucent white. Also set `--ms3-focus-ring-color`:
+it draws the map's focus ring on the (still light) tiles and the focus ring of the point input buttons on dark panels,
+so it needs a mid-tone with 3:1 against both. The default `#005fcc` has only 2.8:1 on `#1a1e23`; `#3b82f6` has 3.2:1 on
+light tiles (`#f2efe9`) and 4.6:1 on `#1a1e23`.
+
+**Compatibility.** Without the flag, the compiled CSS is unchanged. With the flag:
+
+- Hosts that already set `--ms3-background-color` or `--ms3-page-background-color` to something other than white now
+  see that colour on the wrapper and the surfaces above.
+- Buttons, inputs and selects that Mapsight does not colour inherit the text colour instead of the browser's
+  `buttontext`/`fieldtext`. The rule has no specificity, so any host rule wins. `reset` already did this.
+- Not covered: map tiles and feature styles (`@mapsight/traffic-style`), the white halos around the map focus ring
+  and keyboard crosshair (they sit on tiles), drop shadows, the deprecated hint.css tooltips, and OpenLayers' own
+  controls (theme those with the `--ol-*` properties).
+
+In v8 this becomes the only behaviour and the flag is removed (see
+[Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
+
+### Shared surfaces and buttons (`$ms3-future-v8-unifiedSurfaces`)
+
+Tool overlays, dialogs, popovers, panels, menus and tooltips share one set of primitives, so a host restyles all of
+them through a few tokens instead of overriding each component. Always available, with no change to existing
+components:
+
+- `.ms3-surface` with `__header`, `__title`, `__close`, `__body`, `__footer` and `__menu-item`, plus
+  `.ms3-surface--tooltip`, `.ms3-surface--modal` (dims the `::backdrop` of a native modal `<dialog>`) and
+  `.ms3-surface-backdrop`, for host markup and custom components (`blocks/surface`).
+- `.ms3-button--primary`, `--secondary`, `--quiet`, `--icon` and `--close` (`blocks/button`). A bare `.ms3-button` stays
+  unstyled.
+- The `Button` component, which renders these classes. `type` defaults to `"button"`, so it never submits a host form.
+  `label` adds visually hidden text for icon-only buttons; `close` defaults it to the translated "close".
+- The Sass mixins behind them, `mixins/surface` and `mixins/button`, for host components.
+
+```tsx
+import Button from "@mapsight/ui/components/button";
+
+<div className="ms3-surface">
+	<header className="ms3-surface__header">
+		<h2 className="ms3-surface__title">Export</h2>
+		<Button
+			variant="close"
+			className="ms3-surface__close"
+			onClick={close}
+		/>
+	</header>
+	<div className="ms3-surface__body">…</div>
+	<footer className="ms3-surface__footer">
+		<Button variant="primary">Download</Button>
+		<Button onClick={close}>Cancel</Button>
+	</footer>
+</div>;
+```
+
+Tokens. `tokens` emits the first four; the rest are optional overrides whose fallbacks resolve on each element, so an
+override on `:root`, `.ms3-wrapper` or any other ancestor applies:
+
+| Token                                   | Default                                                            |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `--ms3-focus-ring-color`                | `#005fcc` (`$ms3-focusRingColor`)                                  |
+| `--ms3-focus-ring-width`                | `3px` (`$ms3-focusRingWidth`)                                      |
+| `--ms3-focus-ring-offset`               | `2px` (`$ms3-focusRingOffset`); inset rings use minus the width    |
+| `--ms3-surface-shadow`                  | `5px 5px 10px rgba(0, 0, 0, 0.5)` (`$ms3-surfaceShadow`)           |
+| `--ms3-surface-radius`                  | `var(--ms3-border-radius)`                                         |
+| `--ms3-surface-border`                  | `1px solid var(--ms3-border-color)`                                |
+| `--ms3-button-primary-background`       | `var(--ms3-theme-color-a)`                                         |
+| `--ms3-button-primary-background-hover` | the primary background mixed 20 % towards `--ms3-foreground-color` |
+| `--ms3-button-primary-color`            | `var(--ms3-inverted-primary-color)`                                |
+| `--ms3-control-border-color`            | `--ms3-foreground-color` mixed 54 % into `--ms3-background-color`  |
+| `--ms3-menu-item-background-hover`      | `var(--ms3-background-highlight-color)`                            |
+| `--ms3-menu-item-color-hover`           | the inherited text colour                                          |
+| `--ms3-tooltip-color`                   | `var(--ms3-primary-color)`                                         |
+| `--ms3-tooltip-shadow`                  | `10px 10px 20px -3px rgba(0, 0, 0, 0.33)`                          |
+| `--ms3-background-color-app-overlay`    | already emitted; now also the backdrop of modal surfaces           |
+
+Accessibility (WCAG 2.1 AA) is built in, and the defaults are checked by tests on the compiled CSS, for the default
+tokens and the dark sample above:
+
+- Text 4.5:1 or more; button boundaries, field borders, icons and the focus ring 3:1 or more, also on hover.
+  `--ms3-control-border-color` is derived from the text and background colours for that reason; a fixed grey such as
+  `#767676` falls below 3:1 on dark hover backgrounds. When you override it, keep 3:1 against
+  `--ms3-background-color` and `--ms3-background-highlight-color`.
+- Buttons and menu rows from the primitives are at least 36 × 36 px (WCAG 2.2 asks for 24).
+- The `:focus-visible` ring is never clipped: close buttons, menu rows and other elements flush with the edge of a
+  scrolling or clipping container draw it inside (`outline-offset` minus the width).
+- The close × is a mask filled with the text colour (`currentColor`), so it follows themes, hover and forced colours
+  (`ButtonText`). It needs no request.
+
+**The flag.** With `$ms3-future-v8-unifiedSurfaces: true` the existing components take their look from these
+primitives:
+
+```scss
+@use "@mapsight/ui/src/scss/variables" with (
+	$ms3-iconPath: "~@mapsight/ui/dist/img/",
+	$ms3-future-v8-unifiedSurfaces: true
+);
+@use "@mapsight/ui/src/scss/default";
+```
+
+| Component                                                                                                                                                    | With the flag                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Tool overlay (measure, share location), modal, native and popover dialog, layer switcher, search results, filter panel, list options popover, map point menu | surface: border, radius and shadow from the tokens; header, title, body and footer from the primitives         |
+| `.ms3-dialog-close-button` (`CloseOverlayButton`), feature selection info close button                                                                       | 36 × 36 × in the text colour, inset ring, instead of the blue 42 × 34 tab with `reset.svg` and the drawn lines |
+| `.ms3-map-tool-action` / `--secondary`, link share button, list options reset, place actions copy, point input buttons                                       | secondary / quiet / icon / primary buttons                                                                     |
+| Map point menu rows, navigate menu of the place actions                                                                                                      | menu rows with an inset ring                                                                                   |
+| Tooltips, control tooltips                                                                                                                                   | tooltip surface                                                                                                |
+| Focus rings of the other UI controls                                                                                                                         | `--ms3-focus-ring-*` instead of each component's own outline                                                   |
+
+The class names and markup stay the same, so host overrides keep matching, but host rules that restyled these
+components one by one become unnecessary and may now fight the primitives. Without the flag the compiled CSS keeps
+today's look. Three keyboard focus fixes apply either way: `.ms3-dialog-close-button` gets a 3 px ring drawn inside
+(before, the browser default, cut off where the button touches the edge of a clipping container), the feature
+selection info close button gets a visible ring, and a focused `aria-disabled` tool action fades its colours instead
+of its opacity, which faded the ring below 3:1. The focus rings that already used `#005fcc` read the `--ms3-focus-ring-*` tokens, with the same
+defaults.
+
+In v8 this becomes the only behaviour, internal buttons render `Button`, and the flag is removed (see
+[Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
+
 Scroll utilities (also from `default`): `.ms3-minimal-scrollbar`, `.ms3-scroll-container`, plus mixins under
 `src/scss/mixins/minimal-scrollbar`.
 
@@ -223,10 +438,12 @@ When shown, use the artwork unmodified (no opacity, filters or cropping). See th
 | [Documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md)                                        | —                         | Architecture, ecosystem, integration overview         |
 | [Mapsight Redux Architecture](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/REDUX_ARCHITECTURE.md)    | `@mapsight/core`          | GIS state layer — store, controllers, OpenLayers sync |
 | [Mapsight Action API — Decision Guide](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/ACTION_GUIDE.md) | `@mapsight/core`          | Which action API to dispatch for a given task         |
+| [View permalink plugin](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/VIEW_PERMALINK.md)                | `@mapsight/ui`            | Map view and layer state in the page address          |
 | [SSR and hydration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md)                     | —                         | CMS embed + `data-dehydrated-state` contract          |
 | [CMS PHP integration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CMS_PHP.md)                         | —                         | Classic PHP host pattern                              |
 | [React SPA](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/REACT_SPA.md)                                 | —                         | Standalone React apps                                 |
 | [Next.js](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/NEXTJS.md)                                      | —                         | Next.js host notes                                    |
+| [Bring your own interface](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CUSTOM_INTERFACE.md)           | —                         | `Instance` and `Map` with your own interface          |
 | [Default icons and vector styles](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md)        | `@mapsight/traffic-style` | Precompiled style function and icon catalog           |
 
 ## Related packages

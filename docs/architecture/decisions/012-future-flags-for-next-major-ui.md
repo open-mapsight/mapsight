@@ -6,10 +6,12 @@
 
 ## v8 preparation
 
-The [v8 draft](../../integration/UI_V8_MIGRATION.md) makes all three JS flags
-(`v8_ariaControlTooltip`, `v8_listSearchButton`, `v8_automaticHeadings`) and the
-Sass `$ms3-future-v8-themedIcons` behavior unconditional, then deletes the keys.
-The record below describes the 7.x migration contract. Future majors can reuse
+The [v8 draft](../../integration/UI_V8_MIGRATION.md) makes all five JS flags
+(`v8_ariaControlTooltip`, `v8_listSearchButton`, `v8_attributionText`,
+`v8_automaticHeadings`, `v8_unsetRemovesKey`) and the Sass
+`$ms3-future-v8-themedIcons` behavior unconditional, then deletes the keys.
+`$ms3-future-v8-themedSurfaces` and `$ms3-future-v8-unifiedSurfaces` still await
+the same step. The record below describes the 7.x migration contract. Future majors can reuse
 the pattern when another behavior needs a transition period.
 
 ## Context
@@ -25,7 +27,8 @@ We needed a host-facing switch that:
 - Does not look like a permanent product setting
 - Does not require a remote/experiment flag system
 
-`@mapsight/ui` is on the 7.x line, so the next major is v8.
+`@mapsight/ui` is on the 7.x line, so the next major is v8. `@mapsight/core` is on the 14.x line (next major v15)
+and has the same need, see below.
 
 ## Decision
 
@@ -55,10 +58,24 @@ Current flags:
 - `v8_automaticHeadings`: derive native heading ranks from `headings.baseLevel` (default 2) and actual titled
   sections. Without the flag, historical heading elements remain. The permanent `headings` preferences stay
   separate from this adoption switch. See [Decision 014](014-automatic-ui-headings.md).
+- `v8_attributionText`: `metaData.attribution` renders as HTML by default; hosts set the flag to render it as plain
+  text. Markup moves to `metaData.dangerouslySetAttributionHtml`, which is always rendered as HTML and wins when both
+  are set. Plain text becomes the only path for `attribution` in v8.
 - `v8_ariaControlTooltip`: leftover hint.css call sites (today: RegionSelector) keep CSS tooltips by default;
   hosts set the flag to use the ARIA `Tooltip` now.
 - `v8_listSearchButton`: list text search keeps a visible label + input by default (7.x host CSS); hosts set
   the flag to expand from a labeled button. That chrome becomes the only path in v8.
+- `v8_unsetRemovesKey`: `unset(path)` keeps the key in the state with an `undefined` value by default (which does
+  not survive serialisation and contradicts the state types); hosts set the flag to delete the key of a plain object
+  parent instead. Array elements and a plain `set(path, undefined)` do not change. The ui flag is forwarded to the
+  core flag below.
+
+`@mapsight/core` has a `future` option on `createMapsightStore` with the same contract, set per store and named for
+core's next major (`v15_*`). `@mapsight/ui` forwards the matching ui flags to it, so a ui host only sets the `v8_*`
+key; a host that creates the core store itself uses the core key:
+
+- `v15_unsetRemovesKey`: the core behavior behind `v8_unsetRemovesKey`. See the
+  [action guide](../../../packages/core/docs/ACTION_GUIDE.md).
 
 Behavior that lives only in the SCSS uses a Sass variable with the same contract, configured with the other
 `@mapsight/ui` variables: `$ms3-future-v8-{behavior}: false !default`.
@@ -66,6 +83,14 @@ Behavior that lives only in the SCSS uses a Sass variable with the same contract
 - `$ms3-future-v8-themedIcons`: UI chrome icons keep the colours baked into their SVG files by default; hosts set
   the flag to paint them as CSS masks filled from `--ms3-icon-color*` / `--ms3-theme-color-*`. See the
   [`@mapsight/ui` README](../../../packages/ui/README.md#themed-chrome-icons).
+- `$ms3-future-v8-themedSurfaces`: the wrapper, attribution, tool overlay, mini legend, link share, list search
+  input and narrow-screen map controls keep their fixed light colours by default; hosts set the flag to take them from
+  the `--ms3-*` colour tokens and let form controls follow the host's `color-scheme`. See the
+  [`@mapsight/ui` README](../../../packages/ui/README.md#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces).
+- `$ms3-future-v8-unifiedSurfaces`: tool overlays, dialogs, popovers, panels, tooltips and the buttons in them keep
+  their own borders, corners, shadows, buttons and focus styles by default; hosts set the flag to take them from the
+  shared surface and button primitives and their `--ms3-*` tokens. See the
+  [`@mapsight/ui` README](../../../packages/ui/README.md#shared-surfaces-and-buttons-ms3-future-v8-unifiedsurfaces).
 
 Do **not** add a `"none"` / density option to this bag. Future flags are not a general preference API.
 
@@ -97,5 +122,6 @@ Do **not** add a `"none"` / density option to this bag. Future flags are not a g
 ## References
 
 - [CreateOptions](../../../packages/ui/src/js/types.ts)
+- [Core `future` option](../../../packages/core/src/js/lib/base/future.ts)
 - [React Router — future flags](https://reactrouter.com/upgrading/future)
 - Hint.css deprecation (first consumer): leftover `ms3-hint--*` vs [`packages/ui/src/js/components/tooltip.tsx`](../../../packages/ui/src/js/components/tooltip.tsx)

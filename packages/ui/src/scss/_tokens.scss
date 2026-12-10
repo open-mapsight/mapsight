@@ -55,6 +55,14 @@
 	--ms3-vertical-panel-content-width: #{variables.$ms3-verticalPanelContentWidth};
 	--ms3-marginal-gap: #{variables.$ms3-marginalGap};
 
+	// keyboard focus ring
+	--ms3-focus-ring-color: #{variables.$ms3-focusRingColor};
+	--ms3-focus-ring-width: #{variables.$ms3-focusRingWidth};
+	--ms3-focus-ring-offset: #{variables.$ms3-focusRingOffset};
+
+	// shared surfaces (more optional tokens in `mixins/surface` and `mixins/button`)
+	--ms3-surface-shadow: #{variables.$ms3-surfaceShadow};
+
 	// motion
 	--ms3-easing-default: #{variables.$ms3-easing-default};
 	--ms3-transition-fast: #{variables.$ms3-transition-fast};

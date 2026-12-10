@@ -22,6 +22,9 @@ const en: Record<string, string> = {
 	// BottomSheet accessibility defaults.
 	"ui.bottom-sheet.resize": "Resize",
 	"ui.bottom-sheet.snap-value": "Position {position} of {count}",
+	"ui.feature-selection-sheet.label": "Feature details",
+	"ui.feature-selection-sheet.resize": "Resize feature details",
+	"ui.feature-selection-sheet.snap-value": "{percent}% of the window height",
 	// UE: search status and previously missing shared labels.
 	shareLink: "Share link",
 	marker: "Marker",
@@ -171,12 +174,12 @@ const en: Record<string, string> = {
 		"</dl>",
 	"ui.map.visuallyhidden": "This part of the page shows a geographical map.",
 	"ui.point-input.instructions":
-		"On the focused map, arrow keys pan and + and − zoom. The crosshair marks the map centre. Press Enter or Space, or the “Use map centre” button, to set the point there. Confirming again replaces it.",
-	"ui.point-input.confirm": "Use map centre",
+		"On the focused map, arrow keys pan and + and − zoom. The crosshair marks the map centre. Press Enter or Space, or the “Set point at crosshair” button, to set the point there. Setting it again replaces it.",
+	"ui.point-input.confirm": "Set point at crosshair",
 	"ui.point-input.help": "Keyboard help",
 	"ui.point-input.close-help": "Close keyboard help",
-	"ui.point-input.position": "Map centre (latitude, longitude):",
-	"ui.point-input.confirmed": "Position confirmed (latitude, longitude):",
+	"ui.point-input.position": "Crosshair (latitude, longitude):",
+	"ui.point-input.confirmed": "Point set (latitude, longitude):",
 	"ui.map.label": "Interactive map",
 	"ui.map.roledescription": "Map",
 
@@ -211,6 +214,14 @@ const en: Record<string, string> = {
 	"ui.user-geo-location-button.requesting": "Requesting your location …",
 	"ui.user-geo-location-button.error":
 		"Your location could not be determined.",
+	"ui.user-geolocation.error.permissionDenied":
+		"Location access is blocked in your browser or device settings.",
+	"ui.user-geolocation.error.unavailable":
+		"Your location is currently unavailable.",
+	"ui.user-geolocation.error.timeout":
+		"Finding your location took too long. Please try again.",
+	"ui.user-geolocation.error.unsupported":
+		"This browser cannot determine your location.",
 
 	// List chrome accessibility.
 	"ui.pagination.label": "Page navigation",

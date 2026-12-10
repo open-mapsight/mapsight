@@ -1,5 +1,55 @@
 # @mapsight/traffic-style
 
+## 5.8.1
+
+### Patch Changes
+
+- ed0c2c9: - `@mapsight/vector-style-compiler`: fix 20 inert lowercase, dead, or misspelled IDE metadata property names in `custom-css-properties.json` and generated IDE metadata; prevent properties ending in `-value` (such as `text-value`) from colliding with the internal `{value}` leaf marker during code generation; bind `state` from `props["state"]` and include `"state"` in `allowedProps` when stylesheets use pseudo-state selectors (`:selected`, `#style :selected`).
+    - `@mapsight/lib-ol`: treat nested `{value: ...}` declarations under style constructors as child properties instead of primitive leaf values in `declarationToStyle`.
+    - `@mapsight/traffic-style`: export `"."` and `"./default"` (with `default.d.ts`) from `package.json` for the precompiled default style function.
+    - `@mapsight/ui`: export `"."` from `package.json` so `import {create} from "@mapsight/ui"` resolves; `@mapsight/ui/index` keeps working. Correct the package layout table in `README.md`.
+- Updated dependencies [`ed0c2c9`]:
+    - `@mapsight/lib-ol@4.4.0 → 4.4.1` (patch)
+
+## 5.8.0
+
+### Minor Changes
+
+- 3fbb08f: Add the opt-in `polygonInteractionEmphasis` mixin, which widens and reveals hovered and selected polygons while keeping data-driven colors.
+
+### Patch Changes
+
+- 37abb0e: Bump dependencies from Dependabot ([#464](https://github.com/open-mapsight/mapsight/pull/464)):
+
+    - `markdown-table` `^3.0.4` → `^3.1.0` (minor)
+
+- 0e943b2: Add Font Awesome pictograms for service POIs
+- 5aeedad: Install fewer dependencies: `vinyl`, `merge-stream` and `fs-extra` are no longer dependencies, and `@fortawesome/free-solid-svg-icons` (used only to generate the shipped Font Awesome pictogram module) is now a development dependency. No API or CLI behaviour changes.
+- 457a760: Generated style modules no longer import `@mapsight/lib-js`. The small path and replace helpers are now emitted inline, and only when a style uses them. After regenerating your styles you can remove a direct `@mapsight/lib-js` dependency from your application if nothing else needs it.
+- Updated dependencies [`3fbb08f`]:
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 5.7.0
+
+### Minor Changes
+
+- e5e27f2: Allow traffic and parking signs to compose from explicit repository-owned SVG bases and symbols with optional
+  background, symbol, and border color overrides. Keep existing sprite ids, original
+  colors, size-specific artwork, and parking fallbacks unchanged by default.
+
+## 5.6.0
+
+### Minor Changes
+
+- a648019: Add the compact `fa-restroom+fa-wheelchair` composite to the existing optional Font Awesome pictogram pack, reusing its restroom and wheelchair glyphs. Support horizontal compositions with one shared frame and full-sized glyphs across all variants. Carry independent bitmap dimensions through runtime styles, OpenLayers and proportional UI/list rendering; preserve existing square icons and compact text labels. Include the runtime dimension helper in compiler imports and IDE metadata.
+
+    Convert computed circle radii to numbers before constructing OpenLayers selection halos. Declare traffic-style’s direct lib-js dependency used by its precompiled style.
+
+### Patch Changes
+
+- Updated dependencies [`a648019`]:
+    - `@mapsight/lib-ol@4.3.3 → 4.3.4` (patch)
+
 ## 5.5.4
 
 ### Patch Changes

@@ -1,5 +1,25 @@
 # @mapsight/a11y-audit
 
+## 0.2.3
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `axe-core` `^4.14.0` → `^4.14.1` (patch)
+
+## 0.2.2
+
+### Patch Changes
+
+- 02dcdf1: Measure the map viewport after focusing it for the keyboard-pan check. Focusing a map below the fold can scroll the host document; the previous rectangle could inspect static content instead of the map, causing false failures or silently unjudged checks. Regression coverage checks both working and broken arrow-key behavior after focus scrolls the page.
+
+## 0.2.1
+
+### Patch Changes
+
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+
 ## 0.2.0
 
 ### Minor Changes

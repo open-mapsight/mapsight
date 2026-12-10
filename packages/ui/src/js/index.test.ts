@@ -1,5 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {set, unset} from "@mapsight/core/lib/base/actions";
+
 import {create} from "./index";
 import type {MapsightUiRendererProps, PluginDefinition} from "./types";
 
@@ -208,5 +210,41 @@ describe("renderer commit lifecycle", () => {
 		commit?.();
 		expect(context.hasRendered).toBe(false);
 		expect(afterRender).not.toHaveBeenCalled();
+	});
+});
+
+describe("unset", () => {
+	const config = {
+		map: {layers: {base: {type: "OSM" as const}}, cursor: "pointer"},
+	};
+
+	function createStore() {
+		const context = create(null, vi.fn(), config, {
+			renderer: vi.fn(),
+			validateConfig: false,
+		});
+		if (!context.store) {
+			throw new Error("store missing");
+		}
+		return context.store;
+	}
+	const mapState = (store: ReturnType<typeof createStore>) =>
+		store.getState().map as Record<string, unknown>;
+
+	it("deletes the key in the store", () => {
+		const store = createStore();
+
+		store.dispatch(unset(["map", "cursor"]));
+
+		expect("cursor" in mapState(store)).toBe(false);
+	});
+
+	it("keeps a plain set to undefined", () => {
+		const store = createStore();
+
+		store.dispatch(set(["map", "cursor"], undefined));
+
+		expect("cursor" in mapState(store)).toBe(true);
+		expect(mapState(store).cursor).toBeUndefined();
 	});
 });

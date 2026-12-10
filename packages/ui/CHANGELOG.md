@@ -1,5 +1,168 @@
 # @mapsight/ui
 
+## 7.16.0
+
+### Minor Changes
+
+- ed0c2c9: - `@mapsight/vector-style-compiler`: fix 20 inert lowercase, dead, or misspelled IDE metadata property names in `custom-css-properties.json` and generated IDE metadata; prevent properties ending in `-value` (such as `text-value`) from colliding with the internal `{value}` leaf marker during code generation; bind `state` from `props["state"]` and include `"state"` in `allowedProps` when stylesheets use pseudo-state selectors (`:selected`, `#style :selected`).
+    - `@mapsight/lib-ol`: treat nested `{value: ...}` declarations under style constructors as child properties instead of primitive leaf values in `declarationToStyle`.
+    - `@mapsight/traffic-style`: export `"."` and `"./default"` (with `default.d.ts`) from `package.json` for the precompiled default style function.
+    - `@mapsight/ui`: export `"."` from `package.json` so `import {create} from "@mapsight/ui"` resolves; `@mapsight/ui/index` keeps working. Correct the package layout table in `README.md`.
+
+### Patch Changes
+
+- 1614a12: Accept jsdom 31 as well as jsdom 30 for the optional `jsdom` peer dependency (`^30.1.3 || ^31.0.1`). jsdom 31 draws `<canvas>` through the optional `@napi-rs/canvas` package instead of `canvas`, so hosts that move to jsdom 31 and render OpenLayers maps inside it need `@napi-rs/canvas` installed.
+- Updated dependencies [`ed0c2c9`, `1614a12`]:
+    - `@mapsight/lib-ol@4.4.0 → 4.4.1` (patch)
+    - `@mapsight/traffic-style@5.8.0 → 5.8.1` (patch)
+    - `@mapsight/core@14.8.0 → 14.8.1` (patch)
+
+## 7.15.0
+
+### Minor Changes
+
+- b649691: Add the opt-in `uiState.list.distanceLabel` option. When `true`, `FeatureList` renders the built-in `DistanceLabel` for each standard list item, so apps that mount the default `App` can show distances to the user's geolocation without replacing the list (legacy `overrideListHtml` rows bypass the distance slot). Labels appear only once a position is known; the option never requests one. An explicit `itemDistanceLabelAs` prop, including `null`, still takes precedence.
+- 338841b: Add an opt-in bottom sheet for feature details in the default app's map-only view. Set `uiState.featureSelectionInfo.mapOnlyPresentation` to `"bottomSheet"` to replace the fixed panel below the map with a resizable `BottomSheet` that has a drag handle; `bottomSheetSnaps` sets its heights as fractions of the viewport (default `[0.5, 0.8]`). The default `"panel"` keeps the current layout. The new `FeatureSelectionSheet` component is exported from `@mapsight/ui/components/feature-selection-sheet`.
+
+## 7.14.0
+
+### Minor Changes
+
+- d60a54b: Add the future flag `v8_attributionText`. When enabled, `metaData.attribution` is rendered as plain text; the default still renders it as HTML. Layers can set `dangerouslySetAttributionHtml` (new helper `metaDataWithAttributionHtml`) for attribution markup, which is always rendered as HTML and takes precedence over `attribution`. Hosts that build layer metadata from text they do not control should move HTML attributions to the new field and enable the flag.
+- 01ebb3a: Add `wmsCapabilitiesToLayers` (`@mapsight/ui/config/ogc/wms`) and `wmtsCapabilitiesToLayers` (`@mapsight/ui/config/ogc/wmts`). They turn a WMS or WMTS capabilities document, supplied by the host application, into plain data and ready-to-use layer definitions; text from the document is returned as data only and never written to `metaData`. The optional `queryable` field of a WMS entry is omitted when it is not known (for example for an already parsed object); parameters that the WMS source generates itself are removed from the `GetMap` URL; WMTS layers with malformed tile matrix data are left out; identifiers are compared case-sensitively.
+- d6368b3: `plain()` accepts optional initial GeoJSON data, for example `plain(featureCollection)`, for host-filled feature sources. `plain()` without arguments is unchanged.
+- 275d18e: Add the hooks `useMapView`, `useMapZoom`, `useLayerVisibility` and `useVisibleLayerAttributions`, importable as `@mapsight/ui/hooks/<name>`, for host interfaces built on `Instance` and `Map` that read map state without the Mapsight chrome. Each takes an optional map controller name and tolerates a controller that has no state yet.
+- 7afdb15: Add the per-store `v15_unsetRemovesKey` future flag to `createMapsightStore` (`options.future`) and `v8_unsetRemovesKey` to `createOptions.future` of `@mapsight/ui`. With the flag enabled, `unset(path)` deletes a key from its plain object parent before JSON serialization. Array elements and a plain `set(path, undefined)` still store `undefined`. The next major enables deletion by default. Until then, use `removeKey`, `removeLayer` and `removeFeatureSource` to delete keys in both modes.
+
+    Complete Node embed snapshots carry deletions from the server's initial state through hydration. Unmarked partial states still merge over the client base config.
+
+- 4826cb8: Add the `useFeatureSourceLoadState(id, controllerName?)` hook (`@mapsight/ui/hooks/useFeatureSourceLoadState`), which returns `missing`, `idle`, `loading`, `ok` or `error` for one feature source.
+- 62cfd95: Add the opt-in `@mapsight/ui/plugins/browser/view-permalink` plugin, which keeps the map view (`#map=zoom/lat/lon[/rotation]`) and the visibility of switchable layers (`layers=id,id`) in the page address so a copied link reopens the same view. Hosts add it to their plugin list; it is not part of the default browser plugins.
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `@tanstack/react-query` `^5.107.1` → `^5.108.4` (minor)
+    - `focus-trap-react` `^12.0.3` → `^12.0.4` (patch)
+
+- 6b103f6: Handle feature sources that are removed at runtime. A feature list bound to a source that is not in the state, or a combined list whose members were removed, now shows its empty state instead of loading forever (`featureSourceToView` treats a missing source and missing combined members as settled). The `combinedVisibleLayers` plugin no longer recreates a removed combined source when a layer is toggled, and synchronises again when the source is added back.
+- 62cfd95: The share position link plugin no longer recentres or rezooms the map for a marker link when another plugin has fixed the initial view from the page address (new optional `initialViewFromAddress` context flag); the marker is still placed. Permalink address writes preserve the active feature selection, while explicit feature navigation and browser history traversal still apply.
+- Updated dependencies [`d60a54b`, `68b9eeb`, `f7b795f`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+    - `@mapsight/lib-redux@2.3.0 → 2.4.0` (minor)
+
+## 7.13.0
+
+### Minor Changes
+
+- e97c0f7: Browser-only hosts no longer install `jsdom` through `@mapsight/ui`; it is now an optional peer dependency. Hosts that import `@mapsight/core/env/ssr-simulated-browser` for server-side rendering must have `jsdom` in their own dependencies.
+
+### Patch Changes
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `@tanstack/react-query` `^5.105.0` → `^5.107.1` (minor)
+    - `sass` `1.107.1` → `1.108.2` (minor)
+
+- 02cbd9f: Fix the default projection of `wms()` layers. The default was misspelled (`ESPG:3857`), so OpenLayers did not recognize it and the WMS source followed the map view projection. WMS tiles are now requested in `EPSG:3857` by default. If your map view uses a different projection and you want WMS requests in that projection, pass it explicitly as the third argument of `wms()`.
+- Updated dependencies [`37abb0e`, `3741cca`, `3fbb08f`, `0e943b2`, `5aeedad`, `457a760`]:
+    - `@mapsight/traffic-style@5.7.0 → 5.8.0` (minor)
+    - `@mapsight/core@14.7.1 → 14.7.2` (patch)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 7.12.1
+
+### Patch Changes
+
+- 67cd997: Share the feature list's existing view observation with its rows instead of observing the same view in every row. Custom list contexts that omit the shared view keep their existing responsive behavior and server-state hydration.
+- Updated dependencies [`4f27c44`, `1960566`, `e5e27f2`]:
+    - `@mapsight/core@14.7.0 → 14.7.1` (patch)
+    - `@mapsight/traffic-style@5.6.0 → 5.7.0` (minor)
+
+## 7.12.0
+
+### Minor Changes
+
+- a648019: Add the compact `fa-restroom+fa-wheelchair` composite to the existing optional Font Awesome pictogram pack, reusing its restroom and wheelchair glyphs. Support horizontal compositions with one shared frame and full-sized glyphs across all variants. Carry independent bitmap dimensions through runtime styles, OpenLayers and proportional UI/list rendering; preserve existing square icons and compact text labels. Include the runtime dimension helper in compiler imports and IDE metadata.
+
+    Convert computed circle radii to numbers before constructing OpenLayers selection halos. Declare traffic-style’s direct lib-js dependency used by its precompiled style.
+
+### Patch Changes
+
+- df7869a: Avoid rerendering unrelated standard and legacy feature-list rows when selection starts or clears with `showSelectedOnly` disabled. Preserve selected-only visibility and the existing global selection result for direct hook callers.
+- Updated dependencies [`a648019`]:
+    - `@mapsight/traffic-style@5.5.4 → 5.6.0` (minor)
+    - `@mapsight/lib-ol@4.3.3 → 4.3.4` (patch)
+
+## 7.11.0
+
+### Minor Changes
+
+- 6e1979d: Add opt-in compact feature-source indexes to nodeEmbed dehydration. The wire
+  snapshot omits ids/featuresById while retaining source collections, metadata,
+  selections, combined data, and edit history. Existing core normalization restores
+  indexed runtime state before React hydration; full snapshots remain the default.
+
+### Patch Changes
+
+- dedaf83: Preserve unchanged loaded feature data and derived indexes when applying JSON-style configuration. Add opt-in `mergeConfig`/`mergeConfigAll` actions and use them in `resetMapsightCore`, retaining selection resets, path routing and existing deep-merge value semantics.
+- 8394258: Avoid SSR renderAsync timeouts when a disabled/default list references an
+  unconfigured feature source, or an ordinary load would skip an already-failed
+  source. Continue awaiting configured first-paint data and combined members, and
+  preserve explicit forced-refresh retries.
+- Updated dependencies [`6e1979d`, `8394258`, `dedaf83`]:
+    - `@mapsight/core@14.6.8 → 14.7.0` (minor)
+    - `@mapsight/lib-redux@2.2.5 → 2.3.0` (minor)
+
+## 7.10.1
+
+### Patch Changes
+
+- 6f5e113: Stop re-rendering the split base-layer switcher and all its entries on every Redux dispatch. Its state selector recomputed and returned new layer id arrays each time (map view updates while panning included); it now memoises per instance and keeps the previous result while the split is unchanged. Collapsible overlay groups are memoised and get a stable toggle handler.
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`ab13ef7`, `2270229`, `eed3ab3`, `374a3e4`, `2d13e3d`, `957ed95`, `b4d67eb`, `59c334d`]:
+    - `@mapsight/core@14.6.7 → 14.6.8` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
+## 7.10.0
+
+### Minor Changes
+
+- ff3adb5: Replace the map watermark with the approved **Erstellt mit Mapsight** / **Built with Mapsight** attribution mark. `.ms3-logo` is now a link to `https://open-mapsight.org/` in the same tab, its accessible name is the visible text (`ui.map-overlay.logo.copyright`), and it shows a `:focus-visible` ring. German and English follow the UI language; other languages use the German mark. Desktop keeps 120×40 CSS px, mobile and map-only views 90×30. The mark keeps its opaque light backing and is no longer dimmed. The SVGs ship in `dist/img/mapsight-ui/` (`built-with-mapsight-{de,en}-{120x40,90x30}-light.svg`) and load through `$ms3-iconPath` without external requests. `watermark.svg` remains as a copy of the German 120×40 mark.
+
+    The mark stays optional. Hide or restyle it with CSS on `.ms3-logo` as before, or use the new `components.MapOverlayLogo` create option (`() => null`, or your own component). The `MapOverlayBottomLeft` and `MapOverlayModal` slots are unchanged. Hosts that copy UI icons into their own icon path need the new files; replacing `watermark.svg` there no longer changes the default mark. See the [trademark policy](https://github.com/open-mapsight/mapsight/blob/main/docs/TRADEMARK.md#logos-and-visual-identity).
+
+- a27f576: “Share place” (`SharePositionLinkButton`) now shares the map centre right away: the link is visible as soon as the tool opens and follows the map until the user clicks the map (or presses Space/Enter with keyboard drawing) to mark a place. Another click moves the marked place, and “Remove marker” returns to sharing the centre, so the separate “Share map centre” button is gone. The link has a visible label (“Link to the map centre” / “Link to the marked place”, new optional `label` on `LinkShare`), the keyboard help stays last, and marking a place no longer selects the marker, so its feature details do not open over the tool.
+- 8f0f4b2: UI chrome icons can follow the host theme. Set `$ms3-future-v8-themedIcons: true` with the other `@mapsight/ui` Sass variables to paint the `mapsight-ui/*.svg` icons (map controls, list filter buttons, layer switcher checkboxes, search, close buttons, feature links, place actions, loading/error status) as CSS masks filled from `var(--ms3-icon-color, var(--ms3-theme-color-a))`, with `--ms3-icon-color-active`, `--ms3-icon-color-error` (falling back to `--ms3-theme-color-b`) and `--ms3-icon-color-muted` for states. Overriding the `--ms3-*` colours at runtime now recolours the icons, and forced-colors mode uses system colours. The default stays unchanged: without the flag the compiled CSS is identical to before.
+
+    When you opt in: icon files from a custom `$ms3-iconPath` supply only the shape; icons must be same-origin, `data:` URIs or served with CORS headers; host overrides must set `mask-image` instead of `background-image` (several controls now draw the icon on `::before`/`::after`); and host panels that overlap Mapsight controls need `z-index: 1` or more. The red icons change from `#cc100c` to `--ms3-theme-color-b` (`#cc0000`) and the print icon from `#207ab6` to the theme blue. See [Themed chrome icons](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/README.md#themed-chrome-icons-ms3-future-v8-themedicons). The flag becomes the only behaviour in v8.
+
+- 4803ecf: UI surfaces can follow a dark host theme. Set `$ms3-future-v8-themedSurfaces: true` with the other `@mapsight/ui` Sass variables to take the colours that were fixed to light values from the `--ms3-*` tokens: the `.ms3-wrapper` background (`--ms3-page-background-color`), the attribution box, tool overlay, mini legend, link share field, button and icon, list search input, search reset circle, disabled pagination text, marked point coordinates, map point menu border, and the translucent map controls on narrow screens (new optional `--ms3-map-control-background-color`, default `--ms3-background-color` at 90 % opacity). `.ms3-wrapper` follows the page's `color-scheme` unless the host sets the new optional `--ms3-color-scheme`, and buttons, inputs and selects without their own colour inherit the text colour instead of the browser default. The default stays unchanged: without the flag the compiled CSS is identical to before.
+
+    When you opt in: hosts that already set `--ms3-background-color` or `--ms3-page-background-color` to a non-white value see it on these surfaces; form controls that Mapsight does not colour take the inherited text colour instead of `buttontext`/`fieldtext`; and in the default theme four near-duplicate greys change slightly (link share field `#444` on `#f5f5f5` to `#222` on `#f2f2f2`, disabled page and coordinates `#555`/`#5c5c5c` to `#636567`, search reset circle `#eee` to `#f2f2f2`). Dark themes also need a light text colour on the page, or on the wrapper and portaled surfaces, and should set `--ms3-place-actions-fg`, `--ms3-outbound-fg`, `--ms3-focus-ring-color` and `--ms3-attributions-background-color`. See [Themed surfaces and dark host themes](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/README.md#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces). The flag becomes the only behaviour in v8.
+
+    The KERN citizen-service scenario enables both themed surfaces and themed icons, replacing its temporary dark-mode overrides with the product flags.
+
+- 69fc674: Add opt-in skip links: with `uiState.skipLinks: true` the instance starts with “Skip to the map / list / search” links, each only when its target is present and visible, shown only on keyboard focus. They render after hydration, so server markup is unchanged. Default `false`; planned to default to `true` in v8.
+
+### Patch Changes
+
+- c1627bd: Keep popovers connected to their visible title when opened after an initially closed render.
+  Include nested fill and stroke constructors for compiled text and regular-shape styles.
+  Replace compiler source snapshots and mocked popover checks with executable behavior tests.
+- 2f975c0: Keep library builds cached after test-only edits and reuse incremental Core/UI typechecks during local development.
+- a27f576: PointInputControls confirm with Enter or Space and wait for a running pan to end, so the point lands under the crosshair. The status updates once the map stops moving and reports confirmation while the stored point is at the centre. The source projection is derived from the editor, and a `crs` is only written for non-geographic sources or to keep an existing one accurate.
+
+    Keyboard measure and share-position drawing also wait for a running pan. Every keyboard crosshair follows view padding and only appears with the map's keyboard focus indicator (`:focus-visible`), not after a pointer click. The measure and share overlays keep their instructions to one sentence and list the keys in a collapsed “Keyboard controls” disclosure (react-aria-components `Disclosure`, styleable via `[data-expanded]`/`[data-focus-visible]`). While a keyboard tool is open, a “Skip to the map” link in its overlay and a “Back to …” link right after the map connect the two without trapping focus; both appear only on keyboard focus (`.ms3-skip-link`). Tool actions use the shared 3 px focus ring. The measure overlay shows a labelled “Distance” output above the keyboard help, live while drawing; “Done” only appears while measuring and stays `aria-disabled` (focusable, announced as unavailable) until there are two points. Native keyboard pan/zoom only read the motion preference for key events, and in-flight reduced-motion handling falls back to execution-time behaviour if OpenLayers' internal animation queue changes.
+
+- Updated dependencies [`2f975c0`, `a27f576`]:
+    - `@mapsight/core@14.6.6 → 14.6.7` (patch)
+    - `@mapsight/lib-js@3.0.10 → 3.0.11` (patch)
+    - `@mapsight/lib-ol@4.3.1 → 4.3.2` (patch)
+    - `@mapsight/lib-redux@2.2.4 → 2.2.5` (patch)
+
 ## 7.9.2
 
 ### Patch Changes

@@ -10,6 +10,16 @@ outputs). For pulp deployment shape, see [PULP.md](PULP.md).
 
 ---
 
+## Feature ids
+
+Feature ids must be unique across all feature sources of one Mapsight instance and should be strings. Feature
+selections store only ids (`packages/core/src/js/lib/feature-selections/selectors.ts`), and
+`findFeatureSourceIdForFeatureId` resolves an id to the first source that lists it (a `combined` source only if no
+other source does). When datasets number features independently, prefix the ids per source in the data pipeline. See
+[Publishing data](PUBLISHING_DATA.md).
+
+---
+
 ## Opt-in via `create()` / store extra argument
 
 Pass a `FeatureSourceCache` implementation through UI `createOptions` (forwarded
@@ -114,4 +124,8 @@ correct features-stable ETag should 304 instead.
 - [PULP.md](PULP.md) — scheduled GeoJSON writers
 - [CONFIG_REFERENCE.md](CONFIG_REFERENCE.md) — `featureSources` in embed config
 - [SSR_HYDRATION.md](SSR_HYDRATION.md) — dehydrated state and sidecar warm/purge
+- [Feature-source V8 heap calibration and eviction design notes](../development/FEATURE_SOURCE_EVICTION_AND_HEAP.md) — retained heap estimation and browser L0/L1 eviction findings
 - [`@mapsight/core` Redux architecture](../../packages/core/docs/REDUX_ARCHITECTURE.md)
+
+For request ownership, URL/type invalidation, edits during loading, and refresh
+timer behavior, see [Feature-source load ownership](FEATURE_SOURCE_LOAD_LIFECYCLE.md).

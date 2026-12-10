@@ -22,6 +22,9 @@ const de: Record<string, string> = {
 	// BottomSheet accessibility defaults.
 	"ui.bottom-sheet.resize": "Höhe ändern",
 	"ui.bottom-sheet.snap-value": "Position {position} von {count}",
+	"ui.feature-selection-sheet.label": "Objektdetails",
+	"ui.feature-selection-sheet.resize": "Höhe der Objektdetails ändern",
+	"ui.feature-selection-sheet.snap-value": "{percent} % der Fensterhöhe",
 	// UE: search status and previously missing shared labels.
 	shareLink: "Link teilen",
 	marker: "Markierung",
@@ -178,13 +181,12 @@ const de: Record<string, string> = {
 	"ui.map.visuallyhidden":
 		"Dieser Bereich der Webseite zeigt eine Landkarte.",
 	"ui.point-input.instructions":
-		"In der fokussierten Karte verschieben die Pfeiltasten die Karte, + und − ändern den Maßstab. Das Fadenkreuz zeigt die Kartenmitte. Eingabe- oder Leertaste oder die Schaltfläche „Kartenmitte übernehmen“ setzen den Punkt dorthin. Erneutes Bestätigen ersetzt ihn.",
-	"ui.point-input.confirm": "Kartenmitte übernehmen",
+		"In der fokussierten Karte verschieben die Pfeiltasten die Karte, + und − ändern den Maßstab. Das Fadenkreuz markiert die Kartenmitte. Mit Eingabe- oder Leertaste oder der Schaltfläche „Punkt am Fadenkreuz setzen“ setzen Sie den Punkt dorthin. Erneutes Setzen ersetzt ihn.",
+	"ui.point-input.confirm": "Punkt am Fadenkreuz setzen",
 	"ui.point-input.help": "Tastaturhilfe",
 	"ui.point-input.close-help": "Tastaturhilfe schließen",
-	"ui.point-input.position": "Kartenmitte (Breitengrad, Längengrad):",
-	"ui.point-input.confirmed":
-		"Position übernommen (Breitengrad, Längengrad):",
+	"ui.point-input.position": "Fadenkreuz (Breitengrad, Längengrad):",
+	"ui.point-input.confirmed": "Punkt gesetzt (Breitengrad, Längengrad):",
 	"ui.map.label": "Interaktive Karte",
 	"ui.map.roledescription": "Karte",
 
@@ -218,6 +220,14 @@ const de: Record<string, string> = {
 	"ui.user-geo-location-button.requesting": "Standort wird ermittelt …",
 	"ui.user-geo-location-button.error":
 		"Standort konnte nicht ermittelt werden.",
+	"ui.user-geolocation.error.permissionDenied":
+		"Der Standortzugriff ist in den Browser- oder Geräteeinstellungen blockiert.",
+	"ui.user-geolocation.error.unavailable":
+		"Ihr Standort ist derzeit nicht verfügbar.",
+	"ui.user-geolocation.error.timeout":
+		"Die Standortbestimmung hat zu lange gedauert. Bitte versuchen Sie es erneut.",
+	"ui.user-geolocation.error.unsupported":
+		"Dieser Browser kann Ihren Standort nicht bestimmen.",
 
 	// List chrome accessibility.
 	"ui.pagination.label": "Seitennavigation",

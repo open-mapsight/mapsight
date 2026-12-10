@@ -1,5 +1,5 @@
-
 @use "../mixins/icon";
+@use "../mixins/surface";
 
 .ms3-layer-switcher-overlay {
 	display: block;
@@ -13,8 +13,12 @@
 		top: 5px;
 		right: 15px;
 		width: 200px;
-		background: var(--ms3-background-color);
-		box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
+		@if surface.$unified {
+			@include surface.surface;
+		} @else {
+			background: var(--ms3-background-color);
+			box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
+		}
 		pointer-events: auto;
 	}
 

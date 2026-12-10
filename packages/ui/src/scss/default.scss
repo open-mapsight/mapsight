@@ -11,12 +11,14 @@
 @use "blocks/async-status";
 @use "blocks/attribution";
 @use "blocks/bottom-sheet";
+@use "blocks/button";
 @use "blocks/control-tooltip";
 @use "blocks/mini-legend";
 @use "blocks/dialog-close-button";
 @use "blocks/error-boundary";
 @use "blocks/feature-link";
 @use "blocks/feature-selection-info";
+@use "blocks/feature-selection-sheet";
 @use "blocks/features-sorting";
 @use "blocks/filter-toggle-control";
 @use "blocks/filter";
@@ -47,11 +49,13 @@
 @use "blocks/marked-point-coords";
 @use "blocks/marginal";
 @use "blocks/modal";
+@use "blocks/native-dialog";
 @use "blocks/outbound-link";
 @use "blocks/page-title";
 @use "blocks/panel-container";
 @use "blocks/panel";
 @use "blocks/place-actions";
+@use "blocks/popover-dialog";
 @use "blocks/query-input-with-label";
 @use "blocks/region-selector";
 @use "blocks/search";
@@ -60,6 +64,7 @@
 @use "blocks/share-link";
 @use "blocks/skip-link";
 @use "blocks/sticky-header";
+@use "blocks/surface";
 @use "blocks/switcher-header";
 @use "blocks/tool-overlay";
 @use "blocks/tooltip";

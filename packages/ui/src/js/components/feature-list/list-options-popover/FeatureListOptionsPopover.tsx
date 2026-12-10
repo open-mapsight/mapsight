@@ -18,10 +18,13 @@ import {
 } from "react-aria";
 
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
+import {STATUS_ERROR} from "@mapsight/core/lib/user-geolocation/selectors";
 
 import {Heading, HeadingContent, useHeadingElement} from "../../../headings";
+import {geolocationErrorMessage} from "../../../helpers/geolocation-error-message";
 import {translate} from "../../../helpers/i18n";
 import usePopoverDialog from "../../../hooks/usePopoverDialog";
+import AsyncStatusIndicator from "../../async-status/AsyncStatusIndicator";
 import CloseOverlayButton from "../../close-overlay-button";
 import {renderPlaceOptions} from "../../feature-list-sorting/feature-list-sorting";
 import useListOptionsController from "./useListOptionsController";
@@ -67,6 +70,7 @@ export default function FeatureListOptionsPopover({
 		sorting,
 		places,
 		geolocationStatus,
+		geolocationError,
 		activeFilterCount,
 		canResetOptions,
 		hasCustomSorting,
@@ -280,6 +284,18 @@ export default function FeatureListOptionsPopover({
 												: "")
 										}
 									/>
+									{sorting === "geolocation" &&
+									geolocationStatus === STATUS_ERROR ? (
+										// Visual only: the map's location button announces it.
+										<AsyncStatusIndicator
+											phase="error"
+											variant="inline"
+											aria-live="off"
+											message={geolocationErrorMessage(
+												geolocationError,
+											)}
+										/>
+									) : null}
 								</section>
 
 								{hasTagControls ? (

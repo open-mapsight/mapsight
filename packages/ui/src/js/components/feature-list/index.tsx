@@ -30,6 +30,7 @@ import type {
 	MapsightUiFeatureId,
 	SelectFeatureActionOptions,
 } from "../../types";
+import DistanceLabel from "../distance-label/DistanceLabel";
 import ErrorBoundary from "../error-boundary";
 import FeatureCycling from "../feature-list-cycling";
 import FeatureSorter from "../feature-list-sorting";
@@ -96,7 +97,7 @@ function FeatureListInner(
 		contentAs: ContentT = FeatureListGroupedContent,
 		footerAs: FooterT = FeatureListFooter,
 		itemAs,
-		itemDistanceLabelAs = null,
+		itemDistanceLabelAs,
 		enableKeyboardControl = false,
 		autoloadFeatureSource = true,
 		sort = true,
@@ -117,7 +118,15 @@ function FeatureListInner(
 		renderGroupAs,
 		renderAs = DEFAULT_LIST_RENDER_AS,
 		selectionBehaviorSelection = FEATURE_SELECTION_SELECT,
+		distanceLabel = false,
 	} = listUiOptions;
+	// An explicit prop (including `null`) wins over the list UI option.
+	const distanceLabelAs =
+		itemDistanceLabelAs !== undefined
+			? itemDistanceLabelAs
+			: distanceLabel
+				? DistanceLabel
+				: null;
 	const state = useFeatureListState(
 		listUiOptions,
 		sort,
@@ -189,12 +198,12 @@ function FeatureListInner(
 			enableKeyboardControl: enableKeyboardControl,
 			selectFeature: selectFeature,
 			deselectFeature: deselectFeature,
-			distanceLabelAs: itemDistanceLabelAs,
+			distanceLabelAs,
 		}),
 		[
 			deselectFeature,
+			distanceLabelAs,
 			enableKeyboardControl,
-			itemDistanceLabelAs,
 			selectFeature,
 			showFeatureListInfo,
 		],
@@ -205,6 +214,7 @@ function FeatureListInner(
 		(): FeatureListContextValue => ({
 			state: state,
 			listUiOptions: listUiOptions,
+			view,
 			enableKeyboardControl: enableKeyboardControl,
 			showFeatureListInfo: showFeatureListInfo,
 			selectFeature: selectFeature,
@@ -219,6 +229,7 @@ function FeatureListInner(
 			showFeatureListInfo,
 			state,
 			itemProps,
+			view,
 		],
 	);
 

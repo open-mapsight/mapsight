@@ -1,4 +1,6 @@
+@use "breakpoint-sass/stylesheets/breakpoint";
 @use "../mixins/icon";
+@use "../mixins/surface";
 @use "../variables";
 @use "../mixins/reduced-motion";
 
@@ -81,6 +83,36 @@
 			);
 			animation: ms3AsyncStatusSpin 4s linear infinite;
 			@include reduced-motion.respect-reduced-motion;
+		}
+	}
+
+	// Compact card floating over the map, aligned with map-overlay buttons.
+	&--overlay {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5em;
+		box-sizing: border-box;
+		max-width: 16rem;
+		padding: 0.45em 0.7em;
+		margin: 5px 15px;
+		color: var(--ms3-primary-color);
+		background: var(--ms3-background-color);
+		border-radius: var(--ms3-border-radius);
+		box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+		font-size: var(--ms3-font-size-smaller);
+		line-height: 1.35;
+		pointer-events: auto;
+
+		&:has(> .ms3-dialog-close-button) {
+			padding-right: 42px;
+			@if surface.$unified {
+				min-height: 44px;
+			}
+		}
+
+		@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
+			margin: 5px 7px;
 		}
 	}
 

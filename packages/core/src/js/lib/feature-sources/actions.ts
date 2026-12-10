@@ -1,4 +1,4 @@
-import {async, controlled, withPath} from "@/lib/base/actions";
+import {async, controlled, removeKey, withPath} from "@/lib/base/actions";
 import {buildCacheKey} from "@/lib/feature-sources/cache/build-cache-key";
 import {estimateFeatureSourceBytes} from "@/lib/feature-sources/cache/estimate-bytes";
 import {
@@ -304,6 +304,28 @@ export const setError = (controllerName: string, id: string, error: unknown) =>
 		[controllerName],
 	);
 
+/**
+ * Remove a feature source from the state at runtime, deleting its key together
+ * with its data, load state and history.
+ *
+ * - A load that is still in flight is ignored when it completes and does not
+ *   recreate the source. A refreshing source stops refreshing.
+ * - Combined sources that list the removed source simply skip it.
+ * - Layers bound to the source are not removed (use `removeLayer` for that);
+ *   they keep the features they already show until they are removed or rebound.
+ * - Feature selections are not touched.
+ *
+ * Unknown ids are ignored. So are all later source actions for an id that is
+ * not in the state: a source has to be created through configuration before it
+ * is written to.
+ *
+ * A list that is bound to the removed source (`list.featureSource`) shows its
+ * empty state. Point it at another source, and remove the id from the
+ * `featureSourceNames` of combined sources, to keep the state tidy.
+ */
+export const removeFeatureSource = (controllerName: string, id: string) =>
+	removeKey([controllerName, id]);
+
 export const pauseRefreshUntilNextLoad = (controllerName: string, id: string) =>
 	withPath(
 		{
@@ -317,6 +339,7 @@ export const loadSuccess = (
 	controllerName: string,
 	id: string,
 	data: unknown,
+	requestId?: number,
 ) =>
 	async(
 		withPath(
@@ -324,6 +347,7 @@ export const loadSuccess = (
 				type: LOAD_FEATURE_SOURCE_SUCCESS,
 				id: id,
 				data: data,
+				...(requestId === undefined ? {} : {requestId}),
 			},
 			[controllerName],
 		),
@@ -333,6 +357,7 @@ export const loadFailure = (
 	controllerName: string,
 	id: string,
 	error: unknown,
+	requestId?: number,
 ) =>
 	async(
 		withPath(
@@ -340,10 +365,15 @@ export const loadFailure = (
 				type: LOAD_FEATURE_SOURCE_ERROR,
 				id: id,
 				error: error,
+				...(requestId === undefined ? {} : {requestId}),
 			},
 			[controllerName],
 		),
 	);
+
+// A removed/re-added source must not reuse an earlier request number. The
+// sequence belongs to the store, and does not retain stores after disposal.
+const requestSequences = new WeakMap<() => unknown, number>();
 
 export const load = (
 	controllerName: string,
@@ -352,8 +382,9 @@ export const load = (
 ) => {
 	const handleLoad: ThunkAction = (dispatch, getState, extraArgument) => {
 		const state = getState()[controllerName] as FeatureSourcesState;
-		const currentState = state[id] || ({} as FeatureSourceState);
-		const {requestId = 0, isLoading} = currentState || {};
+		const currentState = state?.[id];
+		if (!currentState) return Promise.resolve();
+		const {isLoading} = currentState;
 		if (isLoading && !options?.forceRefresh) {
 			return Promise.resolve(); // already loading
 		}
@@ -364,7 +395,11 @@ export const load = (
 			return Promise.resolve();
 		}
 
-		const nextRequestId = requestId + 1;
+		const nextRequestId = (requestSequences.get(getState) ?? 0) + 1;
+		if (!Number.isSafeInteger(nextRequestId)) {
+			throw new RangeError("Feature source request sequence exhausted");
+		}
+		requestSequences.set(getState, nextRequestId);
 
 		dispatch(
 			withPath(
@@ -389,14 +424,25 @@ export const load = (
 			).then(
 				function handleLoadResolved(data) {
 					try {
-						dispatch(loadSuccess(controllerName, id, data));
+						dispatch(
+							loadSuccess(
+								controllerName,
+								id,
+								data,
+								nextRequestId,
+							),
+						);
 					} catch (err) {
-						dispatch(loadFailure(controllerName, id, err));
+						dispatch(
+							loadFailure(controllerName, id, err, nextRequestId),
+						);
 						throw err;
 					}
 				},
 				function handleLoadRejected(err) {
-					dispatch(loadFailure(controllerName, id, err));
+					dispatch(
+						loadFailure(controllerName, id, err, nextRequestId),
+					);
 					throw err;
 				},
 			),

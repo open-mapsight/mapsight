@@ -1,5 +1,99 @@
 # @mapsight/vector-style-compiler
 
+## 13.3.3
+
+### Patch Changes
+
+- ed0c2c9: - `@mapsight/vector-style-compiler`: fix 20 inert lowercase, dead, or misspelled IDE metadata property names in `custom-css-properties.json` and generated IDE metadata; prevent properties ending in `-value` (such as `text-value`) from colliding with the internal `{value}` leaf marker during code generation; bind `state` from `props["state"]` and include `"state"` in `allowedProps` when stylesheets use pseudo-state selectors (`:selected`, `#style :selected`).
+    - `@mapsight/lib-ol`: treat nested `{value: ...}` declarations under style constructors as child properties instead of primitive leaf values in `declarationToStyle`.
+    - `@mapsight/traffic-style`: export `"."` and `"./default"` (with `default.d.ts`) from `package.json` for the precompiled default style function.
+    - `@mapsight/ui`: export `"."` from `package.json` so `import {create} from "@mapsight/ui"` resolves; `@mapsight/ui/index` keeps working. Correct the package layout table in `README.md`.
+- Updated dependencies [`ed0c2c9`, `1614a12`]:
+    - `@mapsight/lib-ol@4.4.0 → 4.4.1` (patch)
+    - `@mapsight/core@14.8.0 → 14.8.1` (patch)
+
+## 13.3.2
+
+### Patch Changes
+
+- 8778796: Warn when `regularShape-*` properties are declared without `image-type`, document `regularShape-*` properties in the README and generated IDE metadata, and note runtime dependencies of generated style modules.
+
+## 13.3.1
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `postcss` `^8.5.32` → `^8.5.33` (patch)
+
+- Updated dependencies [`d60a54b`, `68b9eeb`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+
+## 13.3.0
+
+### Minor Changes
+
+- 3fbb08f: Document `fill-minOpacity`, `stroke-minOpacity` and `stroke-widthOffset` in the README and IDE metadata.
+
+### Patch Changes
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `sass` `1.107.1` → `1.108.2` (minor)
+
+- 3741cca: Bump dependencies from Dependabot ([#487](https://github.com/open-mapsight/mapsight/pull/487)):
+
+    - `vite` `^8.3.5` → `^8.3.8` (patch)
+
+- 0ba468f: The compiler now warns about styles that declare `circle-*` or `icon-*` properties but no `image-type`, since such styles draw no point symbol. The API reports warnings through the new optional `onWarning` callback and the CLI prints them; the generated output is unchanged. The README examples now set `image-type` and its duplicated sections are removed.
+- 457a760: Generated style modules no longer import `@mapsight/lib-js`. The small path and replace helpers are now emitted inline, and only when a style uses them. After regenerating your styles you can remove a direct `@mapsight/lib-js` dependency from your application if nothing else needs it.
+- Updated dependencies [`3741cca`, `3fbb08f`]:
+    - `@mapsight/core@14.7.1 → 14.7.2` (patch)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 13.2.1
+
+### Patch Changes
+
+- 1960566: Update the pinned Sass dependency to 1.107.1, retaining the empty-attribute-selector fix.
+- Updated dependencies [`4f27c44`, `1960566`]:
+    - `@mapsight/core@14.7.0 → 14.7.1` (patch)
+
+## 13.2.0
+
+### Minor Changes
+
+- a648019: Add the compact `fa-restroom+fa-wheelchair` composite to the existing optional Font Awesome pictogram pack, reusing its restroom and wheelchair glyphs. Support horizontal compositions with one shared frame and full-sized glyphs across all variants. Carry independent bitmap dimensions through runtime styles, OpenLayers and proportional UI/list rendering; preserve existing square icons and compact text labels. Include the runtime dimension helper in compiler imports and IDE metadata.
+
+    Convert computed circle radii to numbers before constructing OpenLayers selection halos. Declare traffic-style’s direct lib-js dependency used by its precompiled style.
+
+### Patch Changes
+
+- Updated dependencies [`a648019`]:
+    - `@mapsight/lib-ol@4.3.3 → 4.3.4` (patch)
+
+## 13.1.3
+
+### Patch Changes
+
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`ab13ef7`, `2270229`, `eed3ab3`, `374a3e4`, `2d13e3d`, `957ed95`, `b4d67eb`, `59c334d`]:
+    - `@mapsight/core@14.6.7 → 14.6.8` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
+## 13.1.2
+
+### Patch Changes
+
+- c1627bd: Keep popovers connected to their visible title when opened after an initially closed render.
+  Include nested fill and stroke constructors for compiled text and regular-shape styles.
+  Replace compiler source snapshots and mocked popover checks with executable behavior tests.
+- 2f975c0: Keep library builds cached after test-only edits and reuse incremental Core/UI typechecks during local development.
+- Updated dependencies [`2f975c0`, `a27f576`]:
+    - `@mapsight/core@14.6.6 → 14.6.7` (patch)
+    - `@mapsight/lib-js@3.0.10 → 3.0.11` (patch)
+    - `@mapsight/lib-ol@4.3.1 → 4.3.2` (patch)
+
 ## 13.1.1
 
 ### Patch Changes

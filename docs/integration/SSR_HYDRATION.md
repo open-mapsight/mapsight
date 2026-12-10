@@ -18,6 +18,11 @@ Server (or build-time SSR) emits:
 Client [`browserEmbed`](../../packages/ui/src/js/embed/browser.ts) reads the attribute when `reHydratedState` is not
 passed explicitly, merges into create options, and runs the initial render.
 
+Complete snapshots from `nodeEmbed` include metadata for keys deleted from the server's initial state.
+The client applies those deletions before it starts controllers or captures React's hydration snapshot.
+Feature arrays present in a complete snapshot replace the corresponding base arrays before lookup indexes are rebuilt.
+Unmarked payloads merge as partial overlays and preserve base config keys omitted from the payload.
+
 In-flight work does not survive the process boundary. `isLoading` / fetch
 `status: "loading"` is cleared on emit and again on rehydrate; unfinished
 feature sources are loaded on the client. Otherwise the client would see
@@ -31,6 +36,12 @@ feature sources are loaded on the client. Otherwise the client would see
 ```
 
 Large GeoJSON payloads may **lazy-load after shell hydrate** — keep dehydrated state size-bounded.
+
+For data that must be present during SSR, `nodeEmbed({…, compactFeatureSourceIndexes: true})`
+can omit the derived source indexes from wire JSON. Core restores them before React receives
+its hydration snapshot; the live store stays indexed. The full format remains the default.
+See [Compact feature-source SSR indexes](../../packages/ui/docs/COMPACT_SSR.md) for
+compatibility, retained combined data, and host validation.
 
 Heading placement is also part of the render contract. Supply identical
 `headings` create options on both sides; `data-dehydrated-state` does not serialize them. Each instance resolves
@@ -79,6 +90,7 @@ replacing a pending initial tree before it commits.
   Repeated signals (including StrictMode effect replay) are ignored. A superseded render's signal is ignored.
 - The renderer's return value still becomes `context.renderRef` and is returned by `render()`.
 - `renderAsync()` waits for `beforeRender` plugins, then schedules the renderer; it does **not** await React commit.
+- The list-source await plugin waits only for configured sources that can produce a load completion. An absent default list source or a settled failure cannot block map-only, point-input, or static-map rendering. Configured list/combined data is still loaded for first paint, including when the list shell is disabled; an explicit forced refresh can retry failed sources.
 - Existing renderers that do not call `deferCommit()` retain synchronous completion on return. This is appropriate for
   `renderToString` and legacy synchronous DOM renderers. Existing asynchronous custom renderers must adopt the callback
   contract to defer plugins correctly.
@@ -149,13 +161,23 @@ Monorepo entry points today:
   POST `options` with `styleFunction`, `baseMapsightConfig`, `containerId` →
   `text/html` fragment
 
+Hosts that run Mapsight on the server through the simulated browser environment
+(`@mapsight/core/env/ssr-simulated-browser`) need `jsdom` in their own dependencies.
+
+PNG bitmaps are a separate path. [`@mapsight/ol-bitmap`](../../packages/ol-bitmap/README.md)
+renders an OpenLayers Canvas-2D map to a PNG in Node (static images, Open Graph
+cards, print). It does not emit the HTML shell or `data-dehydrated-state` used
+by `browserEmbed`.
+
 **Maintainer CMS path for this phase:** PHP → **Node LTS** sidecar (Decision 006 still
 lists Bun/framework alternatives as open for other hosts).
 
 Published process: [`@mapsight/ssr-sidecar`](../../packages/ssr-sidecar/README.md)
 and `ghcr.io/open-mapsight/ssr-sidecar`. Public HTTP surface is `GET /health`,
-`POST /v1/render` (JSON `{ v: 1, html, state, pageMeta, meta }`), and
-`POST /purge`. There is no `POST /render`. Hosts pull the image and bind-mount
+`POST /v1/render` (JSON `{ v: 1, html, state, pageMeta, meta }`),
+`POST /v1/og` (the place's Open Graph card as `image/png`, `404` without one;
+hosts proxy it from their own public endpoint), and `POST /purge`. There is no
+`POST /render`. Hosts pull the image and bind-mount
 their `render.js`; the image does not bake a host bundle.
 
 ---

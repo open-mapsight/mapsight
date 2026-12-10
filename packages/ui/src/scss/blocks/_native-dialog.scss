@@ -1,0 +1,103 @@
+@use "../mixins/surface";
+
+// NativeDialog has no styles of its own; hosts style it through `className`
+// and `sheetClassName`. With `$ms3-future-v8-unifiedSurfaces` it is a shared
+// surface; host classes still win (same specificity, loaded later).
+@if surface.$unified {
+	.ms3-native-dialog:where(:not(.ms3-native-dialog--full-screen)) {
+		@include surface.surface;
+		// centred like the browser's own modal dialog, also under a CSS reset
+		margin: auto;
+		padding: 0;
+
+		&::backdrop {
+			@include surface.backdrop;
+		}
+	}
+
+	:where(.ms3-native-dialog:not(.ms3-native-dialog--full-screen))
+		.ms3-native-dialog__body {
+		@include surface.body;
+	}
+
+	.ms3-native-dialog__header {
+		@include surface.header;
+	}
+
+	.ms3-native-dialog__title {
+		@include surface.title;
+	}
+}
+
+// Only `fullScreen` brings a layout:
+//
+// An opaque dialog from edge to edge, so nothing of the page shows behind the
+// translucent keyboard or browser toolbars. The panel keeps to the visible
+// area (`--ms3-visual-viewport-*` from useVisualViewportFit): header on top,
+// the body takes the remaining height and scrolls on its own.
+.ms3-native-dialog--full-screen {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: var(--ms3-background-color, #fff);
+	color: var(--ms3-foreground-color);
+	overflow: hidden;
+	overscroll-behavior: none;
+
+	&[open] {
+		display: block;
+	}
+
+	&::backdrop {
+		background: var(--ms3-background-color, #fff);
+	}
+
+	.ms3-native-dialog__panel {
+		position: absolute;
+		top: var(--ms3-visual-viewport-top, 0px);
+		right: 0;
+		left: 0;
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		height: var(--ms3-visual-viewport-height, 100%);
+		padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+			env(safe-area-inset-left, 0px);
+	}
+
+	.ms3-native-dialog__header {
+		position: relative;
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 8px;
+		min-height: 34px;
+		// Room for the close button in the corner.
+		padding-right: 42px;
+	}
+
+	.ms3-native-dialog__title {
+		margin: 0;
+	}
+
+	.ms3-native-dialog__body {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-height: 0;
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+}
+
+// The page behind stays put while the dialog covers it.
+html:has(.ms3-native-dialog--full-screen[open]) {
+	overflow: hidden;
+	overscroll-behavior: none;
+}

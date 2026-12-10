@@ -5,7 +5,9 @@ import {batchActions} from "redux-batched-actions";
 import {
 	ACTION_ADD_TO,
 	ACTION_MERGE,
+	ACTION_MERGE_CONFIG,
 	ACTION_REMOVE_FROM,
+	ACTION_REMOVE_KEY,
 	ACTION_SET,
 } from "@/lib/base/reducer";
 import type {Action, ActionOrThunk, BatchedAction} from "@/types";
@@ -13,6 +15,11 @@ import type {Action, ActionOrThunk, BatchedAction} from "@/types";
 export const ASYNC_ACTION_FLAG = "MAPSIGHT_ASYNC_ACTION";
 export const CONTROLLED_ACTION_FLAG = "MAPSIGHT_CONTROLLED_ACTION";
 export const QUIET_ACTION_FLAG = "MAPSIGHT_QUIET_ACTION";
+/**
+ * Marks the `set(path, undefined)` action created by `unset`, so a store with
+ * the `v15_unsetRemovesKey` future flag can tell it from a plain `set`.
+ */
+export const UNSET_ACTION_FLAG = "MAPSIGHT_UNSET_ACTION";
 
 export const STATE_PATH_KEY = "path";
 
@@ -128,6 +135,19 @@ export function merge(path: ActionPath | null, value: unknown) {
 
 export const mergeAll = allKeys(merge);
 
+/**
+ * Merge acyclic JSON-style configuration, retaining unchanged state branches.
+ * Arrays merge by index and omitted keys remain, just like merge(). Use set()
+ * for replacement, or removeFrom() to remove an array element.
+ */
+export function mergeConfig(path: ActionPath | null, value: unknown) {
+	throwOnEmptyPath(path);
+
+	return withPath({type: ACTION_MERGE_CONFIG, value}, path);
+}
+
+export const mergeConfigAll = allKeys(mergeConfig);
+
 export function addTo(path: ActionPath | null, element: unknown) {
 	throwOnEmptyPath(path);
 
@@ -142,10 +162,43 @@ export function addTo(path: ActionPath | null, element: unknown) {
 
 export const addToAll = allKeys(addTo);
 
+/**
+ * Set the value at `path` to `undefined`.
+ *
+ * By default the key stays in the state with an `undefined` value. A store
+ * created with the `v15_unsetRemovesKey` future flag deletes the key instead
+ * when its parent is a plain object (like `removeKey`). Array elements stay
+ * in place as `undefined` in both modes. The action is an ordinary `set` with
+ * a marker in `meta`, so without the flag it behaves exactly like
+ * `set(path, undefined)`.
+ */
 export function unset(path: ActionPath | null) {
 	throwOnEmptyPath(path);
 
-	return set(path, undefined);
+	return withPath(
+		{
+			type: ACTION_SET,
+			value: undefined,
+			meta: {[UNSET_ACTION_FLAG]: true},
+		},
+		path,
+	);
+}
+
+/**
+ * Delete the key at the last segment of `path` from its parent plain object.
+ *
+ * This deletes the key regardless of the store's future flags. By default,
+ * `unset` keeps the key with an `undefined` value. Nothing happens when the
+ * key or its parent does not exist, or when the parent is an array (use
+ * `removeFrom` for array elements).
+ * This only changes Redux state; domain actions such as `removeLayer` and
+ * `removeFeatureSource` are the intended way to remove layers and sources.
+ */
+export function removeKey(path: ActionPath | null) {
+	throwOnEmptyPath(path);
+
+	return withPath({type: ACTION_REMOVE_KEY}, path);
 }
 
 export function removeFrom(path: ActionPath | null, element: unknown) {

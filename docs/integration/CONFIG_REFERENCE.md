@@ -15,7 +15,15 @@ See [CMS_PHP](CMS_PHP.md).
 	"map": {
 		"layers": {
 			"base": {
-				"type": "OSM"
+				"type": "TileLayer",
+				"options": {
+					"source": {
+						"type": "OsmSource",
+						"options": {
+							"url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+						}
+					}
+				}
 			}
 		}
 	}
@@ -57,11 +65,45 @@ See [CMS_PHP](CMS_PHP.md).
 
 Loader helpers live in `@mapsight/ui/config/feature/sources` (`xhrJson`, `plain`, …).
 
+`plain()` creates a source without a loader (`type: "noop"`) that the host fills. Pass initial GeoJSON with
+`plain(featureCollection)`; it is indexed when the store is created.
+
+An empty `plain()` source that is bound to a visible layer or list is still loaded by core. The `noop` loader
+rejects, so the source ends up in the error state `no data` (with a console warning) until the host dispatches
+`setData`. To avoid it, either pass initial data (an empty collection is enough:
+`plain({type: "FeatureCollection", features: []})`) or dispatch `setData` after creation (this also clears the error state).
+
 ### `map.layers`
 
 **Basemap** (OSM, XYZ, WMS raster) and **thematic** vector layers are separate concerns. Basemap
 patterns: [Ecosystem § basemaps](../architecture/ECOSYSTEM.md). GeoServer **overlay**
 WMS/WFS: [OGC_LAYERS](OGC_LAYERS.md) — not the same as XYZ basemap / tile-proxy.
+
+#### Draw order
+
+Each layer is added to an OpenLayers layer group. The group is named by the top-level `group` of the layer definition,
+else by `metaData.group`, else `"default"`. Groups are created in the order layers first need them. The controller
+removes groups that are empty after a layer update. Recreating a removed group puts it at the end of the group order.
+
+OpenLayers flattens all groups into one list (group by group, layers in the order they were added to their group) and
+sorts it by `options.zIndex`. Layers without a `zIndex` count as `0`. The sort is stable, so layers with equal
+`zIndex` keep the group and insertion order; group order therefore only decides between layers with the same
+`zIndex`. A layer with a higher `zIndex` is drawn above one with a lower value, regardless of its group.
+
+Selection and highlight overlays lift active features out of their source layer into a separate `VectorOverlayLayer`
+drawn with the fixed `zIndex` `1000` (`Z_INDEX_OVERLAY` in `@mapsight/core`). A selected or highlighted feature is
+therefore drawn above every regular layer below `1000`, even layers whose `zIndex` is higher than its source layer's.
+Keep host layers below `1000`, and set `options.zIndex` explicitly wherever order matters instead of relying on the
+order of the `layers` object.
+
+#### Selection view fitting
+
+By default, `VectorFeatureSource` attaches `MapAnimationManager` with `fitFeaturesInViewSelections: ["select"]` and
+`keepFeaturesInViewSelections: ["select"]` (the resize path keeps the current zoom). Selecting a feature fits the map
+view to it unless it is already inside the padded viewport (`skipIfInView: true`; default padding `[60, 100, 60, 100]`,
+`maxZoom: 17`, `duration: 300`). When restoring a saved view together with a saved selection — or when a custom UI owns
+camera movement — pass `fitFeaturesInViewSelections: []` (and `keepFeaturesInViewSelections: []` if resize refits are
+not wanted) in `VectorFeatureSource` options.
 
 ### `list`
 
@@ -102,8 +144,36 @@ Preset factories in host apps (e.g. `simpleMap()`) return this object. The stabl
 ### v8 defaults
 
 The v7 `createOptions.future` flags are removed. ARIA control tooltips,
-expanding list search, and contextual headings are unconditional.
+expanding list search, plain-text attributions, key-deleting `unset`, and
+contextual headings are unconditional.
 See the [v8 migration inventory](UI_V8_MIGRATION.md) for removed APIs and CSS migrations.
+
+A layer's `metaData.attribution` renders as plain text (no HTML parsing, entities such as `&amp;` are not decoded).
+Markup goes in `metaData.dangerouslySetAttributionHtml`, which is rendered as HTML and takes precedence when a layer
+sets both; `attribution` then stays the plain-text form for consumers that render text. An empty string in either
+field counts as not set. Config helper: `metaDataWithAttributionHtml(metaData, html)`.
+
+`unset(path)` deletes the key from the Redux state when its parent is a plain object, instead of leaving it there with
+an `undefined` value. Array elements are still set to `undefined`, and a plain `set(path, undefined)` is unchanged. To
+drop a layer or feature source, prefer `removeLayer` / `removeFeatureSource`.
+
+Complete snapshots from `nodeEmbed` record keys deleted from the server's initial state. Hydration applies these
+deletions to the merged config before creating the client store and the React hydration snapshot. Unmarked
+`reHydratedState` payloads are partial overlays, so omitted keys can still come from the client base config.
+
+### HTML in config
+
+The chrome renders these config and feature fields as HTML (`dangerouslySetInnerHTML`). They must only contain
+trusted content; escape or sanitize text you do not control before it reaches them.
+
+- `map.layers.*.metaData.dangerouslySetAttributionHtml`: always HTML.
+- `map.layers.*.metaData.legend`: legend overlay.
+- `map.layers.*.metaData.miniLegend` when it is a string: mini legend.
+- Feature property `description`: feature details, when no details URL is set.
+- Feature property `listInformation`: extra HTML in list rows.
+- Feature property `tooltip`: map tooltip.
+- The HTML document that a feature's `detailsUrl` returns: feature details body.
+- The translation string `ui.map.usage.html`: keyboard usage text for the map (visually hidden).
 
 ### `createOptions.headings`
 
@@ -156,13 +226,15 @@ instance.
 
 In development, invalid config logs a Zod warning; production behaviour is host-defined.
 
+Messages list one `path: message` entry per issue, separated by `;`. For union fields the message describes the most relevant branch instead of a generic "Invalid input", for example `map.layers.base.options.source: "options.source" is reserved for a source description ({type, options}). Name the style source of a MapboxVectorLayer with "options.sourceId" instead.` or `map.layers.base.options.source.type: Invalid input: expected string, received undefined`. Validation outcomes are unchanged; only the messages are more specific.
+
 ---
 
 ## Examples
 
 | Example                | Location                                                        |
 | ---------------------- | --------------------------------------------------------------- |
-| Rich demo config       | `apps/showcase/src/ui-demos/full-config.tsx`                    |
+| Rich demo config       | `apps/demos/src/ui-demos/full-config.tsx`                       |
 | Minimal test fixtures  | `packages/ui/src/js/config/__tests__/mapsight-config.test.ts`   |
 | Host embed inline JSON | `starters/mapsight-host-starter` → `dist/snippets/` after build |
 

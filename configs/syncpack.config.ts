@@ -17,6 +17,13 @@ export default {
 			packages: [...STARTER_PACKAGES],
 			isIgnored: true,
 		},
+		{
+			label: "Optional jsdom peer keeps older majors that still work; development uses the catalog version",
+			packages: ["@mapsight/core", "@mapsight/ui"],
+			dependencies: ["jsdom"],
+			dependencyTypes: ["peer"],
+			isIgnored: true,
+		},
 	],
 	semverGroups: [
 		{

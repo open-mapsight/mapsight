@@ -1,3 +1,4 @@
+import {type RefObject, createRef} from "react";
 import {FocusScope} from "react-aria";
 import {Provider, useSelector} from "react-redux";
 
@@ -14,6 +15,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {Heading, type HeadingOptions, HeadingsProvider} from "../../headings";
 import {setDocumentLanguage} from "../../helpers/i18n";
 import BottomSheet from "../bottom-sheet";
+import FeatureSelectionSheet from "../feature-selection-sheet";
 import FeatureSelectionInfo from "./index";
 
 vi.mock("../feature-details-content", () => ({
@@ -89,10 +91,7 @@ function setup({
 	}
 	const result = render(
 		<Provider store={store}>
-			<HeadingsProvider
-				enabled={headings !== undefined}
-				options={headings}
-			>
+			<HeadingsProvider options={headings}>
 				<Contents />
 			</HeadingsProvider>
 		</Provider>,
@@ -228,6 +227,109 @@ describe("selection details focus", () => {
 			expect(document.activeElement).toBe(
 				screen.getByRole("region", {name: "Map"}),
 			),
+		);
+	});
+
+	it("respects FeatureSelectionSheet restoreFocus=false and custom restoreFocus ref when closing from details", async () => {
+		function renderSheet(
+			restoreFocus: boolean | RefObject<HTMLButtonElement | null>,
+		) {
+			type SheetState = {
+				featureSelections: {select: {features: string[]}};
+				featureSources: {
+					places: {
+						ids: ["place"];
+						featuresById: {place: feature};
+						data: {
+							type: "FeatureCollection";
+							features: [typeof feature];
+						};
+					};
+				};
+				app: {
+					activeFeatureSource: string;
+					featureSelectionInfo: {stickyHeader: boolean};
+				};
+			};
+			const initialState: SheetState = {
+				featureSelections: {select: {features: []}},
+				featureSources: {
+					places: {
+						ids: ["place"],
+						featuresById: {place: feature},
+						data: {type: "FeatureCollection", features: [feature]},
+					},
+				},
+				app: {
+					activeFeatureSource: "places",
+					featureSelectionInfo: {stickyHeader: false},
+				},
+			};
+			const store = configureStore({
+				reducer: (
+					state: SheetState = initialState,
+					action,
+				): SheetState => {
+					if (action.type === "select") {
+						return {
+							...state,
+							featureSelections: {select: {features: ["place"]}},
+						};
+					}
+					if (action.type.includes("REMOVE")) {
+						return {
+							...state,
+							featureSelections: {select: {features: []}},
+						};
+					}
+					return state;
+				},
+			});
+			const customTarget = createRef<HTMLButtonElement>();
+			const targetProp =
+				typeof restoreFocus === "boolean" ? restoreFocus : customTarget;
+			render(
+				<Provider store={store}>
+					<div className="ms3-wrapper">
+						<button
+							type="button"
+							onClick={() => store.dispatch({type: "select"})}
+						>
+							sheet opener
+						</button>
+						<button type="button" ref={customTarget}>
+							custom target
+						</button>
+						<FeatureSelectionSheet restoreFocus={targetProp} />
+					</div>
+				</Provider>,
+			);
+			const opener = screen.getByRole("button", {name: "sheet opener"});
+			opener.focus();
+			fireEvent.click(opener);
+			return {opener, customTarget};
+		}
+
+		// restoreFocus={false}: Escape on the close button inside details does NOT return focus to opener.
+		const disabled = renderSheet(false);
+		const closeBtn = screen.getByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		closeBtn.focus();
+		fireEvent.keyDown(closeBtn, {key: "Escape"});
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		expect(document.activeElement).not.toBe(disabled.opener);
+		cleanup();
+
+		// restoreFocus={customRef}: Escape on the close button inside details moves focus to customTarget.
+		const custom = renderSheet(createRef<HTMLButtonElement>());
+		const closeBtn2 = screen.getByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		closeBtn2.focus();
+		fireEvent.keyDown(closeBtn2, {key: "Escape"});
+		await waitFor(() =>
+			expect(document.activeElement).toBe(custom.customTarget.current),
 		);
 	});
 });

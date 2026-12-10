@@ -106,6 +106,9 @@ export default function useListOptionsController() {
 	const geolocationStatus = useSelector((state: ListOptionsState) =>
 		geolocationStatusSelector(state[USER_GEOLOCATION]),
 	);
+	const geolocationError = useSelector(
+		(state: ListOptionsState) => state[USER_GEOLOCATION]?.error,
+	);
 
 	const activeFilterCount = tagFilterActive ? 1 : 0;
 	const canResetOptions =
@@ -134,6 +137,7 @@ export default function useListOptionsController() {
 		sorting: sorting || "",
 		places,
 		geolocationStatus,
+		geolocationError,
 		activeFilterCount,
 		canResetOptions,
 		hasCustomSorting: customSorting !== undefined && customSorting !== "",

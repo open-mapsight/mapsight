@@ -256,4 +256,142 @@ describe("BottomSheet", () => {
 		unmount();
 		await waitFor(() => expect(document.activeElement).toBe(opener));
 	});
+
+	it("does not advance the snap on pointercancel before a drag and restores the settled snap after drag cancel", () => {
+		const onSnapChange = vi.fn();
+		const onHeightChange = vi.fn();
+		render(
+			<BottomSheet
+				open
+				label="Details"
+				snaps={[100, 300, 480]}
+				defaultSnapIndex={1}
+				onSnapChange={onSnapChange}
+				onHeightChange={onHeightChange}
+			>
+				body
+			</BottomSheet>,
+		);
+
+		const separator = screen.getByRole("separator");
+		const region = screen.getByRole("region");
+		separator.setPointerCapture = vi.fn();
+		separator.releasePointerCapture = vi.fn();
+
+		// pointercancel before crossing the drag threshold must not act as a tap.
+		fireEvent.pointerDown(separator, {
+			button: 0,
+			pointerId: 1,
+			clientY: 500,
+		});
+		fireEvent.pointerCancel(separator, {pointerId: 1, clientY: 500});
+		expect(region.style.height).toBe("300px");
+		expect(onSnapChange).not.toHaveBeenCalled();
+
+		// pointercancel mid-drag restores the settled snap without advancing.
+		fireEvent.pointerDown(separator, {
+			button: 0,
+			pointerId: 2,
+			clientY: 500,
+		});
+		fireEvent.pointerMove(separator, {pointerId: 2, clientY: 380});
+		expect(region.style.height).toBe("420px");
+		fireEvent.pointerCancel(separator, {pointerId: 2, clientY: 380});
+		expect(region.style.height).toBe("300px");
+		expect(onSnapChange).not.toHaveBeenCalled();
+		expect(onHeightChange).toHaveBeenLastCalledWith(300);
+	});
+
+	it("clamps active drag height when snaps shrink mid-drag", () => {
+		const {rerender} = render(
+			<BottomSheet
+				open
+				label="Details"
+				snaps={[120, 320]}
+				defaultSnapIndex={0}
+			>
+				body
+			</BottomSheet>,
+		);
+
+		const separator = screen.getByRole("separator");
+		const region = screen.getByRole("region");
+		separator.setPointerCapture = vi.fn();
+		separator.releasePointerCapture = vi.fn();
+
+		fireEvent.pointerDown(separator, {
+			button: 0,
+			pointerId: 1,
+			clientY: 500,
+		});
+		fireEvent.pointerMove(separator, {pointerId: 1, clientY: 320});
+		expect(region.style.height).toBe("300px");
+
+		rerender(
+			<BottomSheet
+				open
+				label="Details"
+				snaps={[100, 147]}
+				defaultSnapIndex={0}
+			>
+				body
+			</BottomSheet>,
+		);
+
+		expect(region.style.height).toBe("147px");
+		expect(separator.getAttribute("aria-valuemax")).toBe("147");
+		expect(separator.getAttribute("aria-valuenow")).toBe("147");
+	});
+
+	it("restores an external ref even when the sheet unmounts together with its immediate parent", async () => {
+		const restore = createRef<HTMLButtonElement>();
+		const {rerender} = render(
+			<div>
+				<button type="button" ref={restore}>
+					return
+				</button>
+				<div className="drawer-slot">
+					<BottomSheet
+						label="Details"
+						restoreFocus={restore}
+						initialFocus
+					>
+						body
+					</BottomSheet>
+				</div>
+			</div>,
+		);
+
+		rerender(
+			<div>
+				<button type="button" ref={restore}>
+					return
+				</button>
+			</div>,
+		);
+
+		await waitFor(() =>
+			expect(document.activeElement).toBe(restore.current),
+		);
+	});
+
+	it("falls back to the live opener before fallbackFocus when an explicit restoreFocus ref is null", async () => {
+		const opener = focusOpener();
+		const emptyRef = createRef<HTMLButtonElement>();
+		const fallbackFocus = vi.fn();
+		const {unmount} = render(
+			<BottomSheet
+				label="Details"
+				initialFocus
+				restoreFocus={emptyRef}
+				fallbackFocus={fallbackFocus}
+			>
+				body
+			</BottomSheet>,
+		);
+
+		unmount();
+		await waitFor(() => expect(document.activeElement).toBe(opener));
+		expect(fallbackFocus).not.toHaveBeenCalled();
+	});
 });

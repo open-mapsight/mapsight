@@ -22,6 +22,7 @@ import type {EnhancedStore} from "@mapsight/core/types";
 import {FEATURE_SOURCES, MAP} from "../../config/constants/controllers";
 import {translate} from "../../helpers/i18n";
 import {
+	type MapTargetKeyboard,
 	bindMapTargetKeyboard,
 	whenViewSettled,
 } from "../../helpers/map-target-keyboard";
@@ -39,6 +40,30 @@ export type PointInputControlsProps = {
 	featureId?: string;
 	/** Render only for point input, or disable when another editor mode is active. */
 	enabled?: boolean;
+	/**
+	 * - `"always"` (default): the controls are always visible.
+	 * - `"keyboard"`: hidden like a skip link until the map has keyboard focus
+	 *   (`:focus-visible`, not a pointer click) or focus moves into the
+	 *   controls. They stay in the tab order and the accessibility tree, so the
+	 *   instructions still describe the map and the status is still announced.
+	 *   Pointer users click the map instead.
+	 */
+	visibility?: "always" | "keyboard";
+	/**
+	 * Where sighted users find the instructions. They always remain the
+	 * focused map's accessible description.
+	 * - `"dialog"` (default): a help button opens them in a dialog.
+	 * - `"inline"`: shown above the buttons, no help button.
+	 * - `"none"`: not shown; the host explains the input elsewhere.
+	 */
+	help?: "dialog" | "inline" | "none";
+	/**
+	 * - `"card"` (default): instructions, buttons and status on a card.
+	 * - `"compact"`: the buttons alone, for small maps where the card would
+	 *   cover the crosshair. Instructions and status stay for assistive
+	 *   technology.
+	 */
+	layout?: "card" | "compact";
 };
 
 const GEOGRAPHIC = "EPSG:4326";
@@ -117,6 +142,9 @@ export default function PointInputControls({
 	featureProjection,
 	featureId = `${featureSourceId}-point`,
 	enabled = true,
+	visibility = "always",
+	help = "dialog",
+	layout = "card",
 }: PointInputControlsProps) {
 	const store = useStore() as EnhancedStore;
 	const map = (
@@ -126,6 +154,12 @@ export default function PointInputControls({
 	const [position, setPosition] = useState("");
 	const [available, setAvailable] = useState(false);
 	const [showHelp, setShowHelp] = useState(false);
+	// The map shows its keyboard crosshair (keyboard focus, not a click).
+	const [mapKeyboardFocus, setMapKeyboardFocus] = useState(false);
+	// Keyboard focus in these controls keeps the crosshair the buttons refer to.
+	const [controlsKeyboardFocus, setControlsKeyboardFocus] = useState(false);
+	const controlsKeyboardFocusRef = useRef(false);
+	const keyboardRef = useRef<MapTargetKeyboard | undefined>(undefined);
 	const projection = useSelector(
 		(state: Record<string, unknown>) =>
 			featureProjection ??
@@ -204,58 +238,106 @@ export default function PointInputControls({
 		};
 		const keyboard = bindMapTargetKeyboard(map, {
 			crosshairClass: "ms3-map-target--point-input",
+			pinCrosshair: () => controlsKeyboardFocusRef.current,
+			onCrosshairChange: setMapKeyboardFocus,
 			describedBy: usageId,
 			onKey: ({key}) =>
 				key === "Enter" || key === " " ? commit : undefined,
 		});
+		keyboardRef.current = keyboard;
 		map.on("moveend", updatePosition);
 		updatePosition();
 		return () => {
 			pending.current?.();
 			pending.current = undefined;
+			keyboardRef.current = undefined;
 			keyboard.dispose();
 			map.un("moveend", updatePosition);
 		};
 	}, [map, enabled, usageId, commit]);
 
+	useEffect(() => {
+		controlsKeyboardFocusRef.current = controlsKeyboardFocus;
+		keyboardRef.current?.update();
+	}, [controlsKeyboardFocus]);
+
 	if (!enabled) return null;
 	const confirmed = position !== "" && position === stored;
+	const helpDialog = help === "dialog";
+	const className = [
+		"ms3-point-input-controls",
+		visibility === "keyboard" && "ms3-point-input-controls--keyboard",
+		visibility === "keyboard" &&
+			mapKeyboardFocus &&
+			"ms3-point-input-controls--revealed",
+		layout === "compact" && "ms3-point-input-controls--compact",
+	]
+		.filter(Boolean)
+		.join(" ");
 	return (
 		<>
-			<div className="ms3-point-input-controls">
-				<p id={usageId} className="ms3-visuallyhidden">
+			<div
+				className={className}
+				onFocus={(event) => {
+					let visible = true;
+					try {
+						visible = event.target.matches(":focus-visible");
+					} catch {
+						// no :focus-visible support: treat focus as keyboard focus
+					}
+					setControlsKeyboardFocus(visible);
+				}}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget))
+						setControlsKeyboardFocus(false);
+				}}
+			>
+				<p
+					id={usageId}
+					className={
+						help === "inline" && layout !== "compact"
+							? "ms3-point-input-controls__instructions"
+							: "ms3-visuallyhidden"
+					}
+				>
 					{translate("ui.point-input.instructions")}
 				</p>
 				<div className="ms3-point-input-controls__actions">
 					<button
 						type="button"
+						className="ms3-point-input-controls__confirm"
 						disabled={!available}
 						onClick={confirm}
 					>
 						{translate("ui.point-input.confirm")}
 					</button>
-					<button
-						type="button"
-						aria-label={translate("ui.point-input.help")}
-						onClick={() => setShowHelp(true)}
-					>
-						?
-					</button>
+					{helpDialog ? (
+						<button
+							type="button"
+							className="ms3-point-input-controls__help"
+							aria-label={translate("ui.point-input.help")}
+							onClick={() => setShowHelp(true)}
+						>
+							?
+						</button>
+					) : null}
 				</div>
-				<p role="status">
+				<p role="status" className="ms3-point-input-controls__status">
 					{position &&
 						`${translate(confirmed ? "ui.point-input.confirmed" : "ui.point-input.position")} ${position}`}
 				</p>
 			</div>
-			<Modal
-				isOpen={showHelp}
-				contentLabel={translate("ui.point-input.help")}
-				onRequestClose={() => setShowHelp(false)}
-				headline={translate("ui.point-input.help")}
-				closeLabel={translate("ui.point-input.close-help")}
-			>
-				<p>{translate("ui.point-input.instructions")}</p>
-			</Modal>
+			{helpDialog ? (
+				<Modal
+					isOpen={showHelp}
+					contentLabel={translate("ui.point-input.help")}
+					onRequestClose={() => setShowHelp(false)}
+					headline={translate("ui.point-input.help")}
+					closeLabel={translate("ui.point-input.close-help")}
+				>
+					<p>{translate("ui.point-input.instructions")}</p>
+				</Modal>
+			) : null}
 		</>
 	);
 }

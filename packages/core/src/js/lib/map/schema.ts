@@ -12,7 +12,21 @@ export const layerMetaDataSchema = z.looseObject({
 	title: z.string().optional(),
 	group: z.string().optional(),
 	isBaseLayer: z.boolean().optional(),
+	/**
+	 * Attribution for the layer. The `@mapsight/ui` chrome renders it as HTML
+	 * today and as plain text once `future.v8_attributionText` is enabled (the
+	 * only behavior in the next major). Use `dangerouslySetAttributionHtml` for
+	 * markup.
+	 */
 	attribution: z.string().optional(),
+	/**
+	 * Attribution that the `@mapsight/ui` chrome always renders as HTML, with or
+	 * without `future.v8_attributionText`. Must only contain trusted content. If
+	 * a layer sets both fields, the chrome renders this one; `attribution` stays
+	 * the plain-text form for consumers that render text. An empty string counts
+	 * as not set, like an empty `attribution`.
+	 */
+	dangerouslySetAttributionHtml: z.string().optional(),
 	legend: z.string().optional(),
 	miniLegend: z.string().optional(),
 	/** Optional thumbnail URL for compact base-layer entries in the layer switcher. */
@@ -79,7 +93,31 @@ export const descriptionSchema = z.looseObject({
 	metaData: layerMetaDataSchema.optional(),
 });
 
-export const layerConfigSchema = descriptionSchema;
+/** A `MapboxVectorLayer` whose `options.source` is a string instead of a source description. */
+function hasMapboxStyleSourceInSourceOption(layer: unknown): boolean {
+	// Runs on values that already failed the object schema (see `when` below),
+	// so nothing about the shape can be assumed.
+	if (typeof layer !== "object" || layer === null) {
+		return false;
+	}
+	const {type, options} = layer as {type?: unknown; options?: unknown};
+	return (
+		type === "MapboxVectorLayer" &&
+		typeof options === "object" &&
+		options !== null &&
+		typeof (options as {source?: unknown}).source === "string"
+	);
+}
+
+export const layerConfigSchema = descriptionSchema.refine(
+	(layer) => !hasMapboxStyleSourceInSourceOption(layer),
+	{
+		path: ["options", "source"],
+		error: '"options.source" is reserved for a source description ({type, options}). Name the style source of a MapboxVectorLayer with "options.sourceId" instead.',
+		// Also run when the source union already failed, to supersede its generic message.
+		when: () => true,
+	},
+);
 
 export const mapConfigSchema = z
 	.looseObject({

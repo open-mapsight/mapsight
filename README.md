@@ -36,6 +36,10 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 <td><strong>CSS → OL StyleFunction compiler</strong><br>The vector style compiler is a tool that converts a subset of CSS styles into a multi-layer cached efficient OpenLayers style function, letting you style based on zoom, feature properties, environment, and more. It also allows you to freely add more geometries based on the base features to build complex vector objects.</td>
 </tr>
 <tr>
+<td><nobr>🖼️ <strong><code>ol-bitmap</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/ol-bitmap"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fol-bitmap?style=flat"></a> | <a href="packages/ol-bitmap/README.md">README</a></nobr></td>
+<td><strong>OpenLayers → PNG (Node)</strong><br>Render a Canvas-2D OpenLayers map to a PNG on Node without a browser. Reuse one renderer and queue vector features, or isolate renders in a worker pool. Not the HTML embed sidecar. Beta.</td>
+</tr>
+<tr>
 <td><nobr>📦 <strong><code>vite-host-embed</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/vite-host-embed"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fvite-host-embed?style=flat"></a> | <a href="packages/vite-host-embed/README.md">README</a></nobr></td>
 <td><strong>Host embed Vite plugin</strong><br>Lib-mode post-build finalize, HTML snippet markers (<code>snippetSources</code>), dev deploy-path aliases, snippet preview.</td>
 </tr>
@@ -88,8 +92,8 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 <td>Vector editor for creating and editing vector features exported as GeoJSON.</td>
 </tr>
 <tr>
-<td><nobr>💡 <strong><code>showcase</code></strong></nobr><br><nobr><a href="apps/showcase">README</a></nobr></td>
-<td>Mapsight ecosystem showcase — UI demo, icon catalog, and runtime icons. <a href="https://showcase.open-mapsight.org">Live showcase</a>.</td>
+<td><nobr>💡 <strong><code>demos</code></strong></nobr><br><nobr><a href="apps/demos">README</a></nobr></td>
+<td>Developer demos — UI demos, icon catalog, and runtime icons, built from <code>main</code>: <a href="https://preview.open-mapsight.org">developer demos</a>. Curated examples: <a href="https://showcase.open-mapsight.org">Mapsight showcase</a>.</td>
 </tr>
 </tbody>
 </table>

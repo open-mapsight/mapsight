@@ -1,3 +1,4 @@
+@use "../mixins/focus-ring";
 .ms3-error-boundary {
 	display: flex;
 	flex-wrap: wrap;
@@ -48,8 +49,10 @@
 		text-decoration: underline;
 
 		&:focus-visible {
-			outline: 2px solid var(--ms3-primary-color);
-			outline-offset: 2px;
+			@include focus-ring.ring-or-legacy(
+				2px solid var(--ms3-primary-color),
+				2px
+			);
 		}
 	}
 

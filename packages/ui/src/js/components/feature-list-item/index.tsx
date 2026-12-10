@@ -61,7 +61,7 @@ function FeatureListItem({
 		detailsDisclosure,
 		showDetails,
 		scrollOnSelection,
-	} = useFeatureListItemState(feature);
+	} = useFeatureListItemState(feature, {observeGlobalSelection: false});
 
 	const ref = useRef<HTMLElement | null>(null);
 	const detailsId = useId();

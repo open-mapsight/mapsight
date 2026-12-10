@@ -115,7 +115,7 @@ export function osm(url: string, visible = false, _metaData = {}) {
 export function wms(
 	url: string,
 	params = {},
-	projection: ProjectionLike = "ESPG:3857",
+	projection: ProjectionLike = "EPSG:3857",
 	visible = false,
 	_metaData: LayerMetaData = {},
 	opacity?: number,
@@ -166,6 +166,20 @@ export function metaDataWithAttribution(
 	return {
 		..._metaData,
 		attribution: attribution,
+	};
+}
+
+/**
+ * Sets the attribution that the chrome always renders as HTML. The content
+ * must be trusted; `metaData.attribution` renders as plain text.
+ */
+export function metaDataWithAttributionHtml(
+	_metaData: LayerMetaData = {},
+	html: string,
+): LayerMetaData {
+	return {
+		..._metaData,
+		dangerouslySetAttributionHtml: html,
 	};
 }
 
