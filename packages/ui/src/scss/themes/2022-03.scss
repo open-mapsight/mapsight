@@ -145,6 +145,10 @@ $ms3-theme-desktop-map-min-height: 500px !default;
 		color: var(--ms3-primary-color);
 	}
 
+	&--overlay {
+		border: 1px solid var(--ms3-border-color);
+	}
+
 	&--empty {
 		color: var(--ms3-primary-color);
 	}
