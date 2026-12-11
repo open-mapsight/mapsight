@@ -1,5 +1,13 @@
 # @mapsight/lib-js
 
+## 3.0.12
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `@changesets/cli` `^3.0.3` → `^3.1.0` (minor)
+
 ## 3.0.11
 
 ### Patch Changes

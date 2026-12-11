@@ -1,5 +1,20 @@
 # @mapsight/core
 
+## 14.8.2
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `ol-mapbox-style` `^13.8.0` → `^13.10.0` (minor)
+    - `tsc-alias` `^1.9.10` → `^1.9.12` (patch)
+    - `vite` `^8.3.8` → `^8.4.1` (minor)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/lib-redux@2.4.0 → 2.4.1` (patch)
+
 ## 14.8.1
 
 ### Patch Changes

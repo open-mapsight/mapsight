@@ -1,5 +1,40 @@
 # @mapsight/ui
 
+## 7.17.0
+
+### Minor Changes
+
+- ae04b41: Add `fullScreen` to `NativeDialog`: an opaque dialog from edge to edge, for example for search on phones. Its panel keeps to the visual viewport, so the on-screen keyboard and the browser's toolbars never cover it, and the page behind does not scroll. Dismissing it returns the page to where it was scrolled when it opened; closing it through `isOpen` leaves the page as it is. The layout ships in `scss/blocks/_native-dialog.scss` (included in `default.scss`). The new `useVisualViewportFit` hook is available on its own. `NativeDialog` now also has the classes `ms3-native-dialog`, `ms3-native-dialog__panel` and `ms3-native-dialog__body`; the body wraps the children.
+
+    `useNativeDialog` no longer lets `showModal()` focus an `autofocus` element itself: it focuses that element right after `showModal()`, with `preventScroll`. In iOS Safari the dialog was drawn shifted while the on-screen keyboard came in, because WebKit scrolled the page to reveal the field.
+
+- 7856be2: Add options to `PointInputControls`, so hosts can fit it to their map. The defaults keep today's behaviour.
+
+    - `visibility="keyboard"` hides the controls like a skip link until the map has keyboard focus (`:focus-visible`, not a pointer click) or focus moves into them. Pointer users click the map instead.
+    - `help="inline"` shows the instructions above the buttons, `help="none"` leaves them to the host; both drop the help button and dialog. The instructions stay the map's accessible description.
+    - `layout="compact"` renders the buttons without the card, for small maps where the card would cover the crosshair.
+
+    The crosshair now stays visible while focus is in the controls, and the class `ms3-map-target--point-input` is set only while the map has keyboard focus, not after a pointer click. The texts speak of the crosshair instead of the map centre (“Set point at crosshair” / “Punkt am Fadenkreuz setzen”); update host tests that match the old button label or status text.
+
+- 7856be2: Add shared surface and button primitives, so a host restyles tool overlays, dialogs, popovers, panels, menus and tooltips through a few tokens instead of overriding each component.
+
+    - New `Button` component (`@mapsight/ui/components/button`) with the variants `primary`, `secondary`, `quiet`, `icon` and `close`. `type` defaults to `"button"`. The close × is a mask filled with `currentColor`, so it follows the text colour, hover and forced colours.
+    - New classes `.ms3-button--{primary,secondary,quiet,icon,close}` and `.ms3-surface` with `__header`, `__title`, `__close`, `__body`, `__footer`, `__menu-item`, `--tooltip`, `--modal`, plus `.ms3-surface-backdrop`, and the Sass mixins `mixins/surface`, `mixins/button` and `mixins/focus-ring`.
+    - New tokens: `tokens` emits `--ms3-focus-ring-color`, `--ms3-focus-ring-width`, `--ms3-focus-ring-offset` and `--ms3-surface-shadow`. Optional overrides: `--ms3-surface-radius`, `--ms3-surface-border`, `--ms3-button-primary-background`, `--ms3-button-primary-background-hover`, `--ms3-button-primary-color`, `--ms3-control-border-color`, `--ms3-menu-item-background-hover`, `--ms3-menu-item-color-hover`, `--ms3-tooltip-color` and `--ms3-tooltip-shadow`.
+    - New future flag `$ms3-future-v8-unifiedSurfaces`: the existing overlays, their close and action buttons, menu rows and tooltips take their look from the primitives. Without it the default look is unchanged. The defaults meet WCAG 2.1 AA contrast at rest and on hover, give every button a 36 px target, and draw the focus ring inside where an element sits flush with a clipping container.
+    - Focus fixes without the flag: `.ms3-dialog-close-button` gets a 3 px focus ring drawn inside instead of the browser default, the feature selection info close button gets a visible focus ring, a focused `aria-disabled` tool action fades its colours instead of its opacity, so its focus ring keeps 3:1 contrast, and the existing `#005fcc` focus rings read the new `--ms3-focus-ring-*` tokens.
+    - `PopoverDialog` now always has the class `ms3-popover-dialog`, next to the host's `className`.
+
+### Patch Changes
+
+- db1290d: Explain failed location requests. The map's location button shows a distinct error icon and the reason (for example, location access blocked) in an `AsyncStatusIndicator` card, and the existing announcement now names that reason instead of a generic failure. Sorting a list by device location shows the same reason inline. Adds styles for the `overlay` variant of `AsyncStatusIndicator`.
+- Updated dependencies [`39de4ee`, `3285cba`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/core@14.8.1 → 14.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/lib-redux@2.4.0 → 2.4.1` (patch)
+
 ## 7.16.0
 
 ### Minor Changes

@@ -1,5 +1,19 @@
 # mapsight-next-starter
 
+## 0.1.12
+
+### Patch Changes
+
+- 39de4ee: Bump dependencies from Dependabot ([#518](https://github.com/open-mapsight/mapsight/pull/518)):
+
+    - `postcss` `^8.5.33` → `^8.5.34` (patch)
+
+- Updated dependencies [`39de4ee`, `3285cba`, `db1290d`, `ae04b41`, `7856be2`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/ui@7.16.0 → 7.17.0` (minor)
+
 ## 0.1.11
 
 ### Patch Changes
