@@ -1,0 +1,43 @@
+{
+	"type": "FeatureCollection",
+	"bbox": [9.9, 49.9, 10.2, 50.2],
+	"features": {
+		"first": {
+			"type": "Feature",
+			"id": "poi-1",
+			"geometry": {
+				"type": "Point",
+				"coordinates": [10.0233, 50.0629]
+			},
+			"properties": {
+				"id": "poi-1",
+				"name": "Central Station",
+				"title": "Central Station (Example)",
+				"description": "Central Station: plain text description.",
+				"tooltip": "Central Station",
+				"permanentLink": "/map/poi-1",
+				"group": "Services",
+				"listName": "Central Station",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/poi-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		}
+	}
+}
