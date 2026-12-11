@@ -97,6 +97,8 @@ const de: Record<string, string> = {
 	"ui.feature-list.options.sorting": "Sortierung",
 	"ui.feature-list.options.location": "Standort",
 	"ui.feature-list.options.filter": "Filter",
+	"ui.feature-list.options.filterTrigger": "Liste filtern",
+	"ui.feature-list.options.filterTitle": "Liste filtern",
 	"ui.feature-list.options.reset": "Zurücksetzen",
 	"ui.feature-list.options.entries": "Einträge",
 	"ui.feature-list.options.filterActive": "Filter aktiv",

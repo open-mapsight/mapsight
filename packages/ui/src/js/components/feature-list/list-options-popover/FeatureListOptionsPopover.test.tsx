@@ -10,8 +10,8 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {translate} from "../../../helpers/i18n";
 import FeatureListOptionsPopover from "./FeatureListOptionsPopover";
 
-vi.mock("./useListOptionsController", () => ({
-	default: () => ({
+const controller = vi.hoisted(() => {
+	const idle = {
 		featureCount: 2,
 		totalFeatureCount: 2,
 		sorting: "",
@@ -20,12 +20,22 @@ vi.mock("./useListOptionsController", () => ({
 		activeFilterCount: 0,
 		canResetOptions: false,
 		hasCustomSorting: false,
+	};
+	return {idle, current: {...idle}};
+});
+
+vi.mock("./useListOptionsController", () => ({
+	default: () => ({
+		...controller.current,
 		setSorting: vi.fn(),
 		reset: vi.fn(),
 	}),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	controller.current = {...controller.idle};
+});
 
 describe("FeatureListOptionsPopover", () => {
 	it("names the dialog with its heading on every opening", async () => {
@@ -49,5 +59,48 @@ describe("FeatureListOptionsPopover", () => {
 				expect(screen.queryByRole("dialog")).toBeNull(),
 			);
 		}
+	});
+
+	it("shows the sorting section by default", async () => {
+		render(<FeatureListOptionsPopover />);
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: translate("ui.feature-list.options.trigger"),
+			}),
+		);
+		await screen.findByRole("dialog");
+		expect(
+			screen.getByRole("heading", {
+				name: translate("ui.feature-list.options.sorting"),
+			}),
+		).toBeTruthy();
+		expect(screen.getByRole("combobox")).toBeTruthy();
+	});
+
+	it("offers filters only without showSorting", async () => {
+		controller.current = {
+			...controller.idle,
+			sorting: "center",
+			hasCustomSorting: true,
+		};
+		render(<FeatureListOptionsPopover showSorting={false} />);
+		const trigger = screen.getByRole("button", {
+			name: translate("ui.feature-list.options.filterTrigger"),
+		});
+		expect(trigger.className).toContain(
+			"ms3-filter-button--icon-sort-filter",
+		);
+		expect(trigger.className).not.toContain("-active");
+
+		fireEvent.click(trigger);
+		await screen.findByRole("dialog", {
+			name: translate("ui.feature-list.options.filterTitle"),
+		});
+		expect(
+			screen.queryByRole("heading", {
+				name: translate("ui.feature-list.options.sorting"),
+			}),
+		).toBeNull();
+		expect(screen.queryByRole("combobox")).toBeNull();
 	});
 });
