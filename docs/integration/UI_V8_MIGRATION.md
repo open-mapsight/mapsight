@@ -34,6 +34,18 @@ The heading API also loses its compatibility switches: `HeadingsProvider.enabled
 overrides for exceptions. For example, `useHeadingElement("switcher", "h3", as)`
 becomes `useHeadingElement("switcher", as)`. See [heading composition](../../packages/ui/docs/HEADINGS.md).
 
+## Flags still pending in the draft
+
+`main` carries one more next-major flag whose 7.x branch is still in place
+here. Decision 012 plans the same step as for the rows above.
+
+| 7.x opt-in                           | Planned v8 behavior / host action                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sass `$ms3-future-v8-themedSurfaces` | The wrapper, attribution, narrow-screen map controls, tool overlay, mini legend, link share and list search input always take their colours from the `--ms3-*` colour tokens, and form controls follow the host's `color-scheme`. Remove the variable from Sass `with` blocks and check that the colour tokens suit these surfaces. See the [UI README](../../packages/ui/README.md#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces). |
+
+When it lands, move the row into the implemented table and add the host steps
+to the [upgrade guide](UPGRADE_TO_UI_V8.md).
+
 ## Compatibility APIs removed in the draft
 
 | Removed surface                                                                                                                                                 | Migration                                                                                                                                                                                                                                |
@@ -117,8 +129,8 @@ or import alias:
 - Core/lib-js deprecations (for example controller reducer signatures and
   `is-numeric`) belong to those packages' own major versions. UI v8 alone does
   not authorize deleting them. Deep core imports remain supported.
-- Unmerged work can introduce more next-major flags (for example themed
-  surfaces); re-run the inventory against main immediately before the cut.
+- Unmerged work can introduce more next-major flags; re-run the inventory
+  against main immediately before the cut.
 
 ## Before leaving draft
 
@@ -126,6 +138,7 @@ or import alias:
 - [ ] Test representative CMS, custom-layout, SSR, and linked host apps against this branch.
 - [ ] Review heading outlines, skip-link focus targets, tooltip keyboard behavior, search reset, custom icon assets and forced-colors presentation.
 - [ ] Clean-build UI so deleted modules cannot survive in `dist` and leak into a tarball.
-- [ ] Rebase on current main and re-inventory `v8_`, Sass future flags, and `@deprecated` APIs.
+- [ ] Remove `$ms3-future-v8-themedSurfaces` or explicitly defer it (see [Flags still pending](#flags-still-pending-in-the-draft)).
+- [ ] Merge current main and re-inventory `v8_`, Sass future flags, and `@deprecated` APIs.
 - [ ] Confirm the major Changeset and downstream package releases/pins match the final scope. The starters stay pinned to published 7.x packages in this draft; remove their direct `hint.css` dependencies when their pins move to v8.
 - [ ] Choose the release window; do not merge this draft into the automatic release pipeline beforehand.
