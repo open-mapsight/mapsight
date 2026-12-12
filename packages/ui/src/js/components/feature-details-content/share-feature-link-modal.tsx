@@ -6,6 +6,7 @@ import {Heading, useHeadingElement} from "../../headings";
 import getFeatureProperty from "../../helpers/get-feature-property";
 import {translate} from "../../helpers/i18n";
 import type {MapsightUiFeature} from "../../types";
+import Button from "../button";
 
 const selectInputContent = (e: MouseEvent<HTMLInputElement>) =>
 	e.currentTarget.setSelectionRange(0, e.currentTarget.value.length);
@@ -22,7 +23,7 @@ function ShareFeatureLinkModal({
 	feature: MapsightUiFeature;
 	headlineAs?: ElementType;
 }) {
-	const Headline = useHeadingElement("dialogTitle", "h3", headlineAs, {
+	const Headline = useHeadingElement("dialogTitle", headlineAs, {
 		level: 2,
 	});
 	return (
@@ -56,15 +57,12 @@ function ShareFeatureLinkModal({
 					</label>
 				</div>
 
-				<button
+				<Button
+					variant="close"
 					className="ms3-dialog-close-button"
-					type="button"
+					label={translate("ui.feature-details.share-link.close")}
 					onClick={onRequestClose}
-				>
-					<span className="ms3-visuallyhidden">
-						{translate("ui.feature-details.share-link.close")}
-					</span>
-				</button>
+				/>
 			</div>
 		</ReactModal>
 	);

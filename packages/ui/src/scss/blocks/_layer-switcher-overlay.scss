@@ -4,23 +4,16 @@
 .ms3-layer-switcher-overlay {
 	display: block;
 	position: relative;
-	@if icon.$themed {
-		// themed icons are masks, which stack like positioned boxes; keep the open panel
-		// above the map controls that follow it
-		z-index: 1;
-	}
+	// themed icons are masks, which stack like positioned boxes; keep the open panel
+	// above the map controls that follow it
+	z-index: 1;
 
 	.ms3-layer-switcher-container {
 		position: absolute;
 		top: 5px;
 		right: 15px;
 		width: 200px;
-		@if surface.$unified {
-			@include surface.surface;
-		} @else {
-			background: var(--ms3-background-color);
-			box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
-		}
+		@include surface.surface;
 		pointer-events: auto;
 	}
 

@@ -8,6 +8,7 @@ import {
 import {
 	interactiveFeatures,
 	metaData,
+	metaDataWithAttributionHtml,
 	osm,
 } from "@mapsight/ui/config/map/layers";
 import createCombinedVisibleLayersPlugin from "@mapsight/ui/plugins/common/combined-visible-layers";
@@ -55,13 +56,9 @@ export function createCombinedListDemo(urls: CombinedListDemoUrls): {
 				osm: osm(
 					osmTileUrl,
 					true,
-					metaData(
-						"OSM",
+					metaDataWithAttributionHtml(
+						metaData("OSM", null, true, false, true, "Base map"),
 						'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-						true,
-						false,
-						true,
-						"Base map",
 					),
 				),
 				[PARKS_LAYER_ID]: interactiveFeatures(

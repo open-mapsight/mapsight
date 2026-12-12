@@ -274,7 +274,7 @@ const store = createMapsightStore(controllers, {}, initialState, null, {
 });
 ```
 
-`@mapsight/ui` forwards `createOptions.future.v8_unsetRemovesKey` to it.
+`@mapsight/ui` 8 always creates its store with this flag.
 
 | `unset(path)` where…                             | Flag off (default)                        | Flag on                           |
 | ------------------------------------------------ | ----------------------------------------- | --------------------------------- |

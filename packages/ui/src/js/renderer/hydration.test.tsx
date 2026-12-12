@@ -85,7 +85,6 @@ describe("app hydration", () => {
 			const createOptions = {
 				validateConfig: false,
 				plugins: [],
-				future: {v8_unsetRemovesKey: true},
 			};
 			const styleFunction = vi.fn(() => undefined);
 			function LayerProbe() {

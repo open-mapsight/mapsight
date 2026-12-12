@@ -46,26 +46,19 @@
 				var(--ms3-background-color-offset),
 				#eee
 			);
-			@if icon.$themed {
-				background: $circle;
-			} @else {
-				background: $circle url(variables.$ms3-uiIconPath + "close.svg")
-					no-repeat center;
-			}
+			background: $circle;
 			border-radius: 50%;
 			margin-top: 3px;
 		}
 
-		@if icon.$themed {
-			// the icon sits on the grey circle drawn by `::before`
-			&::after {
-				content: "";
-				display: block;
-				width: 21px;
-				height: 21px;
-				margin-top: -21px;
-				@include icon.mask("close.svg");
-			}
+		// the icon sits on the grey circle drawn by `::before`
+		&::after {
+			content: "";
+			display: block;
+			width: 21px;
+			height: 21px;
+			margin-top: -21px;
+			@include icon.mask("close.svg");
 		}
 	}
 
@@ -73,13 +66,8 @@
 		border: 0;
 		width: 42px;
 		flex-shrink: 0;
-		@if icon.$themed {
-			background: transparent;
-			@include icon.layer("search.svg");
-		} @else {
-			background: transparent url(variables.$ms3-uiIconPath + "search.svg")
-				no-repeat center;
-		}
+		background: transparent;
+		@include icon.layer("search.svg");
 	}
 
 	.ms3-search-overlay & {
@@ -91,11 +79,7 @@
 			left: 0;
 			top: calc(var(--ms3-search-height) + 5px);
 			width: 100%;
-			@if surface.$unified {
-				@include surface.surface;
-			} @else {
-				box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
-			}
+			@include surface.surface;
 		}
 	}
 

@@ -4,6 +4,7 @@ import {plain} from "@mapsight/ui/config/feature/sources";
 import {
 	interactiveFeatures,
 	metaData,
+	metaDataWithAttributionHtml,
 	osm,
 } from "@mapsight/ui/config/map/layers";
 import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
@@ -107,13 +108,9 @@ export function createBaseMapsightConfig(options: {plainMap?: boolean} = {}) {
 				osm: osm(
 					osmTileUrl,
 					true,
-					metaData(
-						"OSM",
+					metaDataWithAttributionHtml(
+						metaData("OSM", null, true, false, true, "Karte"),
 						'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-						true,
-						false,
-						true,
-						"Karte",
 					),
 				),
 				data: dataLayer,

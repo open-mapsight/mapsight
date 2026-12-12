@@ -171,7 +171,7 @@ export function metaDataWithAttribution(
 
 /**
  * Sets the attribution that the chrome always renders as HTML. The content
- * must be trusted. See `future.v8_attributionText`.
+ * must be trusted; `metaData.attribution` renders as plain text.
  */
 export function metaDataWithAttributionHtml(
 	_metaData: LayerMetaData = {},

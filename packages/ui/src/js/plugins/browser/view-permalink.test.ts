@@ -707,14 +707,13 @@ describe("layer restore", () => {
 		expect(s.visible("missing")).toBeUndefined();
 	});
 
-	it("drops a tracked layer from the address after a legacy unset", () => {
+	it("drops a tracked layer from the address after an unset", () => {
 		const s = setup({url: "/page#layers=poi"});
 		s.store.dispatch(unset(["map", "layers", "poi"]) as never);
 		const state = s.store.getState().map as {
 			layers: Record<string, LayerState>;
 		};
-		expect(Object.hasOwn(state.layers, "poi")).toBe(true);
-		expect(state.layers.poi).toBeUndefined();
+		expect(Object.hasOwn(state.layers, "poi")).toBe(false);
 		vi.advanceTimersByTime(DEBOUNCE);
 		expect(readAddressParameter(window.location.hash, "layers")).toBe("");
 	});

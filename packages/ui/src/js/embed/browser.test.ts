@@ -75,7 +75,6 @@ describe("browserEmbed hydration contract", () => {
 			createOptions: {
 				plugins: [],
 				validateConfig: false,
-				future: {v8_unsetRemovesKey: true},
 			},
 		};
 		const container = document.createElement("div");

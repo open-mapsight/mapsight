@@ -265,10 +265,8 @@ export function create(
 						},
 					}
 				: {}),
-			future: {
-				v15_unsetRemovesKey:
-					context.createOptions.future?.v8_unsetRemovesKey === true,
-			},
+			// `unset(path)` deletes the key instead of leaving `undefined`
+			future: {v15_unsetRemovesKey: true},
 		},
 	);
 
@@ -307,7 +305,6 @@ export function create(
 			store: context.store,
 			components: context.createOptions.components || {},
 			appChannelListeners: context.appChannelListeners,
-			future: context.createOptions.future,
 			headings: context.createOptions.headings,
 			...context.rendererProps,
 			serverState: context.serverState,

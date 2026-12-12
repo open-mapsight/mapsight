@@ -487,9 +487,9 @@ SCSS. Without it, prefer the hooks and your own markup.
 
 ## Trust boundary
 
-The chrome renders several config and feature fields as HTML (`dangerouslySetInnerHTML`): layer `metaData.attribution`
-(unless the future flag `v8_attributionText` is on), `dangerouslySetAttributionHtml`, `legend` and `miniLegend`; the
-feature properties `description`, `listInformation`, `tooltip` and `overrideListHtml`; the document that a feature's
+The chrome renders several config and feature fields as HTML (`dangerouslySetInnerHTML`): layer
+`dangerouslySetAttributionHtml`, `legend` and `miniLegend`; the feature properties `description`, `listInformation` and
+`tooltip`; the document that a feature's
 `detailsUrl` returns; and the translation string `ui.map.usage.html`. The complete list is in
 [HTML in config](CONFIG_REFERENCE.md#html-in-config) in the Config reference.
 

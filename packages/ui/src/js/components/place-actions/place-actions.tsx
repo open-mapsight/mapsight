@@ -13,16 +13,17 @@ import {useDispatch, useSelector} from "react-redux";
 
 import {animate} from "@mapsight/core/lib/map/actions";
 
+import {
+	APP_EVENT_SCROLL_TO_MAP,
+	useAppChannelDispatchEvent,
+} from "../../app-channel";
 import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {mapExtentFromFeature} from "../../helpers/geo";
 import {translate} from "../../helpers/i18n";
 import {isMapOutOfViewportSelector} from "../../store/selectors";
 import type {MapsightUiFeature} from "../../types";
-import {
-	APP_EVENT_SCROLL_TO_MAP,
-	useAppChannelDispatchEvent,
-} from "../helping/app-channel";
+import Button from "../button";
 import NativeDialog from "../native-dialog";
 import OutboundLink from "../outbound-link";
 import PopoverDialog from "../popover-dialog";
@@ -229,8 +230,7 @@ function Share({
 				<p className="ms3-place-actions__share-url">
 					<a href={share.href}>{share.href}</a>
 				</p>
-				<button
-					type="button"
+				<Button
 					className="ms3-place-actions__copy"
 					onClick={() => {
 						void copyPermalink();
@@ -239,7 +239,7 @@ function Share({
 					{copied
 						? translate("ui.place-actions.share.copied")
 						: translate("ui.place-actions.share.copy")}
-				</button>
+				</Button>
 			</NativeDialog>
 		</span>
 	);

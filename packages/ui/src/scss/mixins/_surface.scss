@@ -22,15 +22,12 @@ $hairline: color-mix(in srgb, var(--ms3-foreground-color) 10%, transparent);
 // Shared surface primitives.
 //
 // One look for everything Mapsight places on a surface: tool overlays, dialogs, popovers, panels,
-// menus and tooltips. The `.ms3-surface*` classes always use it; the existing overlays use it with
-// `$ms3-future-v8-unifiedSurfaces`.
+// menus and tooltips. The `.ms3-surface*` classes and the existing overlays use it.
 //
 // `--ms3-surface-shadow` is emitted by `tokens`. `--ms3-surface-radius`, `--ms3-surface-border`,
 // `--ms3-menu-item-*`, `--ms3-tooltip-color` and `--ms3-tooltip-shadow` are optional host
 // overrides; their fallbacks are other tokens and resolve on each element, so overrides on
 // `.ms3-wrapper` or any ancestor apply.
-
-$unified: variables.$ms3-future-v8-unifiedSurfaces;
 
 $radius: var(--ms3-surface-radius, var(--ms3-border-radius));
 $border: var(--ms3-surface-border, 1px solid var(--ms3-border-color));

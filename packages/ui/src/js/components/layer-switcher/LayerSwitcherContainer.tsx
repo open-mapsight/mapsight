@@ -6,6 +6,7 @@ import {layerIdsIntegratedSwitcherSelector} from "@mapsight/core/lib/map/selecto
 import type {MapState} from "@mapsight/core/lib/map/types";
 
 import {translate} from "../../helpers/i18n";
+import Button from "../button";
 import GroupedLayerSwitcher from "./GroupedLayerSwitcher";
 import LayerSwitcher from "./LayerSwitcher";
 import LayerSwitcherEntry from "./LayerSwitcherEntry";
@@ -123,15 +124,14 @@ function LayerSwitcherContainer({
 			)}
 
 			{onClose && (
-				<button
+				<Button
+					variant="close"
 					className="ms3-layer-switcher__close-button [ ms3-dialog-close-button ]"
-					type="button"
+					label={translate(
+						"ui.map-overlay.layer-switcher.closeLayers",
+					)}
 					onClick={onClose}
-				>
-					<span className="ms3-visuallyhidden">
-						{translate("ui.map-overlay.layer-switcher.closeLayers")}
-					</span>
-				</button>
+				/>
 			)}
 		</T>
 	);

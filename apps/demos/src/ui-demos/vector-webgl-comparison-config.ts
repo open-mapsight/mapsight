@@ -20,7 +20,12 @@ import {
 	FEATURE_SELECTION_HIGHLIGHT,
 	FEATURE_SELECTION_SELECT,
 } from "@mapsight/ui/config/feature/selections";
-import {features, metaData, osm} from "@mapsight/ui/config/map/layers";
+import {
+	features,
+	metaData,
+	metaDataWithAttributionHtml,
+	osm,
+} from "@mapsight/ui/config/map/layers";
 import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 import type {CreateOptions} from "@mapsight/ui/types";
 import type {Point} from "geojson";
@@ -244,13 +249,9 @@ export const baseMapsightConfig: Partial<State> = {
 			osm: osm(
 				osmTileUrl,
 				true,
-				metaData(
-					"OSM",
+				metaDataWithAttributionHtml(
+					metaData("OSM", null, true, false, true, "Karte"),
 					'© <a href="https://www.openstreetmap.org/copyright" >OpenStreetMap-Mitwirkende</a>',
-					true,
-					false,
-					true,
-					"Karte",
 				),
 			),
 			[VECTOR_WEBGL_CANVAS_LAYER_ID]: features(

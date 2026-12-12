@@ -25,6 +25,7 @@ import {geolocationErrorMessage} from "../../../helpers/geolocation-error-messag
 import {translate} from "../../../helpers/i18n";
 import usePopoverDialog from "../../../hooks/usePopoverDialog";
 import AsyncStatusIndicator from "../../async-status/AsyncStatusIndicator";
+import Button from "../../button";
 import CloseOverlayButton from "../../close-overlay-button";
 import {renderPlaceOptions} from "../../feature-list-sorting/feature-list-sorting";
 import useListOptionsController from "./useListOptionsController";
@@ -59,10 +60,9 @@ export default function FeatureListOptionsPopover({
 	groupHeadlineAs,
 	showSorting = true,
 }: FeatureListOptionsPopoverProps) {
-	const Headline = useHeadingElement("listOptionsTitle", "h3", headlineAs);
+	const Headline = useHeadingElement("listOptionsTitle", headlineAs);
 	const SectionHeadline = useHeadingElement(
 		"listOptionsSection",
-		"h4",
 		groupHeadlineAs,
 		{parentAs: Headline},
 	);
@@ -337,14 +337,13 @@ export default function FeatureListOptionsPopover({
 								) : null}
 							</div>
 							<div className="ms3-list-options__footer">
-								<button
-									type="button"
+								<Button
 									className="ms3-list-options__reset"
 									onClick={reset}
 									disabled={!canResetOptions}
 								>
 									{translate("ui.feature-list.options.reset")}
-								</button>
+								</Button>
 							</div>
 							<DismissButton onDismiss={close} />
 						</div>

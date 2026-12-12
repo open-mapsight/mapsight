@@ -141,7 +141,7 @@ const BottomSheet = forwardRef<HTMLDivElement, BottomSheetProps>(
 		}: BottomSheetProps,
 		forwardedRef,
 	): ReactElement | null {
-		const Headline = useHeadingElement("sheetTitle", "h2", headlineAs);
+		const Headline = useHeadingElement("sheetTitle", headlineAs);
 		const bodyId = useId();
 		const titleId = useId();
 		const rootRef = useObjectRef(forwardedRef);

@@ -38,19 +38,10 @@ $ms3-option-showFeatureCountsInTagSwitcherGroups: never !default; // available o
 $ms3-option-showFeatureCountsInTagSwitcherEntries: never !default; // available options: never, always, moreThanOne
 
 // future flags: `true` opts into the next major's behavior now (see decision 012)
-// - themedIcons: chrome icons are CSS masks filled from `--ms3-icon-color*` (falling back to
-//   `--ms3-theme-color-a`/`-b`) instead of the fixed colours baked into the SVG files
-$ms3-future-v8-themedIcons: false !default;
 // - themedSurfaces: surfaces, text and borders that use fixed light colours (wrapper, attribution,
 //   map controls, tool overlay, mini legend, link share, list search input, …) use the `--ms3-*`
 //   colour tokens instead, and form controls follow the host's `color-scheme`
 $ms3-future-v8-themedSurfaces: false !default;
-// - unifiedSurfaces: tool overlays, dialogs, popovers, panels, tooltips and the buttons in them
-//   take one look from the shared primitives (`mixins/surface`, `mixins/button`), themed through
-//   the `--ms3-surface-*`, `--ms3-button-*`, `--ms3-control-*`, `--ms3-menu-item-*`,
-//   `--ms3-tooltip-*` and `--ms3-focus-ring-*` tokens, instead of each drawing its own buttons,
-//   borders, corners, shadows and focus styles
-$ms3-future-v8-unifiedSurfaces: false !default;
 
 // transitions/animations
 $ms3-easing-default: ease-in-out;
@@ -95,11 +86,6 @@ $ms3-verticalPanelWidth: 330px !default;
 $ms3-verticalPanelContentWidth: $ms3-verticalPanelWidth -
 	(2 * $ms3-verticalPanelPadding) !default;
 $ms3-marginalGap: 2% !default;
-
-// @deprecated hint.css tooltips — removed in the next major of `@mapsight/ui`
-$ms3-hintPrefix: "ms3-hint--" !default;
-$ms3-hintFontFamily: PTSansRegular, Helvetica, Arial, sans-serif !default;
-$ms3-hintDefaultColor: #165a7e !default;
 
 // z indexes
 $ms3-zIndexListToggleButton: 1000 !default;

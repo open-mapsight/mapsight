@@ -90,7 +90,8 @@ const darkHostCss = readme.match(
 describe("themed surfaces SCSS", () => {
 	const legacy = compile();
 	const themed = compile({themedSurfaces: true});
-	const both = compile({themedSurfaces: true, themedIcons: true});
+	// chrome icons are always masks now: the themed build covers both
+	const both = themed;
 	const defaults = rootTokens(legacy);
 
 	// Kept on purpose: elevation shadows (dark on any surface), the white halos that
@@ -110,7 +111,7 @@ describe("themed surfaces SCSS", () => {
 
 	it("routes every former colour literal through a role when opted in", () => {
 		const before = literalDeclarations(legacy).filter((d) => !kept(d));
-		expect(before.length).toBeGreaterThan(20);
+		expect(before.length).toBeGreaterThan(10);
 		for (const css of [themed, both]) {
 			expect(literalDeclarations(css).filter((d) => !kept(d))).toEqual(
 				[],
@@ -136,14 +137,6 @@ describe("themed surfaces SCSS", () => {
 		}
 		// documented corrections (see the README): near-duplicate greys collapse onto roles
 		expect(changed).toEqual({
-			".ms3-link-share__input|color#0": [
-				"rgba(68, 68, 68, 1)",
-				"rgba(34, 34, 34, 1)",
-			],
-			".ms3-link-share__input|background#0": [
-				"rgba(245, 245, 245, 1)",
-				"rgba(242, 242, 242, 1)",
-			],
 			".ms3-list-pagination__page--disabled|color#0": [
 				"rgba(85, 85, 85, 1)",
 				"rgba(99, 101, 103, 1)",
@@ -153,14 +146,14 @@ describe("themed surfaces SCSS", () => {
 				"rgba(99, 101, 103, 1)",
 			],
 			".ms3-search__reset-button::before|background#0": [
-				'rgba(238, 238, 238, 1) url("icons/mapsight-ui/close.svg") no-repeat center',
-				'rgba(242, 242, 242, 1) url("icons/mapsight-ui/close.svg") no-repeat center',
+				"rgba(238, 238, 238, 1)",
+				"rgba(242, 242, 242, 1)",
 			],
 			// dead declaration dropped: the `background` shorthand later in the same rule
 			// always replaced it, and is now the rule's first `background`
 			".ms3-query-input-with-label__reset-button|background#0": [
 				"rgba(14, 120, 173, 1)",
-				'rgba(0, 0, 0, 0) url("icons/mapsight-ui//reset.svg") no-repeat center',
+				"rgba(0, 0, 0, 0)",
 			],
 		});
 	});
@@ -206,7 +199,7 @@ describe("themed surfaces SCSS", () => {
 		it("paints the former light surfaces dark", () => {
 			for (const [selector, property] of [
 				[".ms3-wrapper", "background"],
-				[".ms3-tool-overlay", "background-color"],
+				[".ms3-tool-overlay", "background"],
 				[".ms3-mini-legend", "background"],
 				[
 					".ms3-mini-legend select, .ms3-mini-legend button",
@@ -390,7 +383,8 @@ describe("themed surfaces SCSS", () => {
 				],
 				[
 					"share icon",
-					colour(".ms3-link-share__button path[fill]", "fill"),
+					// the icon is drawn in `currentColor`
+					colour(".ms3-link-share__button", "color"),
 					colour(".ms3-link-share__button", "background"),
 				],
 			];

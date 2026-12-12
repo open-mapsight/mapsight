@@ -135,11 +135,9 @@ function NativeDialogExample() {
 				onClose={() => setOpen(false)}
 				title="Native dialog title"
 				closeLabel="Close dialog"
-				className="surfaces-demo__native-dialog"
 			>
 				<p>
-					<code>NativeDialog</code>. Without the flag it is an
-					unstyled shell that the host styles.
+					<code>NativeDialog</code>, a modal dialog.
 				</p>
 				<div className="surfaces-demo__row">
 					<Button variant="primary" onClick={() => setOpen(false)}>
@@ -183,9 +181,9 @@ export function SurfacesPage() {
 		<div className="demos-page surfaces-demo">
 			<h1>Surfaces and buttons</h1>
 			<p>
-				Shared building blocks from <code>@mapsight/ui</code>. Existing
-				overlays adopt them when the host sets{" "}
-				<code>$ms3-future-v8-unifiedSurfaces: true</code>.
+				Shared building blocks from <code>@mapsight/ui</code>. The
+				existing overlays use them too; hosts theme them through the{" "}
+				<code>--ms3-*</code> tokens.
 			</p>
 			<Section title="Buttons">
 				<ButtonRow />

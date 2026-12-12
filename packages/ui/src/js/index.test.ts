@@ -213,16 +213,15 @@ describe("renderer commit lifecycle", () => {
 	});
 });
 
-describe("future.v8_unsetRemovesKey", () => {
+describe("unset", () => {
 	const config = {
 		map: {layers: {base: {type: "OSM" as const}}, cursor: "pointer"},
 	};
 
-	function createStore(future?: {v8_unsetRemovesKey?: boolean}) {
+	function createStore() {
 		const context = create(null, vi.fn(), config, {
 			renderer: vi.fn(),
 			validateConfig: false,
-			...(future ? {future} : {}),
 		});
 		if (!context.store) {
 			throw new Error("store missing");
@@ -232,35 +231,20 @@ describe("future.v8_unsetRemovesKey", () => {
 	const mapState = (store: ReturnType<typeof createStore>) =>
 		store.getState().map as Record<string, unknown>;
 
-	it("makes unset delete the key in the store of this instance", () => {
-		const store = createStore({v8_unsetRemovesKey: true});
+	it("deletes the key in the store", () => {
+		const store = createStore();
 
 		store.dispatch(unset(["map", "cursor"]));
 
 		expect("cursor" in mapState(store)).toBe(false);
 	});
 
-	it("keeps the key with an undefined value by default", () => {
-		for (const store of [
-			createStore(),
-			createStore({}),
-			createStore({v8_unsetRemovesKey: false}),
-		]) {
-			store.dispatch(unset(["map", "cursor"]));
+	it("keeps a plain set to undefined", () => {
+		const store = createStore();
 
-			expect("cursor" in mapState(store)).toBe(true);
-			expect(mapState(store).cursor).toBeUndefined();
-		}
-	});
+		store.dispatch(set(["map", "cursor"], undefined));
 
-	it("keeps a plain set to undefined and works per instance", () => {
-		const on = createStore({v8_unsetRemovesKey: true});
-		const off = createStore();
-
-		on.dispatch(set(["map", "cursor"], undefined));
-		off.dispatch(unset(["map", "cursor"]));
-
-		expect("cursor" in mapState(on)).toBe(true);
-		expect("cursor" in mapState(off)).toBe(true);
+		expect("cursor" in mapState(store)).toBe(true);
+		expect(mapState(store).cursor).toBeUndefined();
 	});
 });
