@@ -70,5 +70,6 @@ overrides:
   "@mapsight/lib-redux": "workspace:*"
   "@mapsight/traffic-style": "workspace:*"
   "@mapsight/ui": "workspace:*"
+  "@mapsight/ui-headless": "workspace:*"
   "@mapsight/vite-host-embed": "workspace:*"
   "@mapsight/vector-style-compiler": "workspace:*"

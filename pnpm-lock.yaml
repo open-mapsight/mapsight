@@ -117,6 +117,7 @@ overrides:
   '@mapsight/lib-redux': workspace:*
   '@mapsight/traffic-style': workspace:*
   '@mapsight/ui': workspace:*
+  '@mapsight/ui-headless': workspace:*
   '@mapsight/vite-host-embed': workspace:*
   '@mapsight/vector-style-compiler': workspace:*
 
@@ -726,6 +727,9 @@ importers:
       '@mapsight/traffic-style':
         specifier: workspace:*
         version: link:../traffic-style/dist
+      '@mapsight/ui-headless':
+        specifier: workspace:*
+        version: link:../ui-headless
       '@react-aria/live-announcer':
         specifier: ^3.5.1
         version: 3.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -820,6 +824,52 @@ importers:
       svgo:
         specifier: ^4.1.0
         version: 4.1.0
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(vite@8.4.2(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
+
+  packages/ui-headless:
+    dependencies:
+      '@mapsight/core':
+        specifier: workspace:*
+        version: link:../core
+      '@mapsight/lib-redux':
+        specifier: workspace:*
+        version: link:../lib-redux
+      '@reduxjs/toolkit':
+        specifier: 'catalog:'
+        version: 2.16.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
+      '@types/react-redux':
+        specifier: 'catalog:'
+        version: 7.1.35
+      lodash:
+        specifier: 'catalog:'
+        version: 4.18.1
+      react-redux:
+        specifier: 'catalog:'
+        version: 9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1)
+      redux-batched-actions:
+        specifier: 'catalog:'
+        version: 0.5.0(redux@5.0.1)
+      redux-thunk:
+        specifier: 'catalog:'
+        version: 3.1.0(redux@5.0.1)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/lodash':
+        specifier: 'catalog:'
+        version: 4.17.28
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(vite@8.4.2(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))

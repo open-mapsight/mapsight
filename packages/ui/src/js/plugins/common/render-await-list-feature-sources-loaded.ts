@@ -104,8 +104,7 @@ function waitForFeatureSourceLoads(
 	featureSourceIds: string[],
 	loadOptions: LoadOptions,
 ): Promise<void> {
-	const sources = context.store?.getState()[FEATURE_SOURCES] as
-		FeatureSourcesState | undefined;
+	const sources = context.store?.getState()[FEATURE_SOURCES];
 	const loadableIds = featureSourceIds.filter((id) => {
 		if (!sources || !Object.hasOwn(sources, id)) return false;
 		const source = sources[id];
@@ -174,8 +173,7 @@ function getCombinedMemberIds(
 	listFeatureSourceId: string,
 ): string[] {
 	const sources =
-		(context.store?.getState()?.[FEATURE_SOURCES] as
-			FeatureSourcesState | undefined) ??
+		context.store?.getState()?.[FEATURE_SOURCES] ??
 		(get(context.baseMapsightConfig, ["featureSources"]) as
 			FeatureSourcesState | undefined);
 

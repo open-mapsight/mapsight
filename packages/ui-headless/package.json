@@ -1,0 +1,87 @@
+{
+	"name": "@mapsight/ui-headless",
+	"description": "Platform-agnostic headless state, selectors, config builders, filters, and React hooks for Mapsight applications",
+	"version": "0.0.0",
+	"type": "module",
+	"dependencies": {
+		"@mapsight/core": "workspace:^",
+		"@mapsight/lib-redux": "workspace:^",
+		"@reduxjs/toolkit": "catalog:",
+		"@types/react-redux": "catalog:",
+		"lodash": "catalog:",
+		"react-redux": "catalog:",
+		"redux-batched-actions": "catalog:",
+		"redux-thunk": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/lodash": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"react": "catalog:",
+		"vitest": "catalog:"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./*": {
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./config": {
+			"types": "./dist/config/index.d.ts",
+			"default": "./dist/config/index.js"
+		},
+		"./config/*": {
+			"types": "./dist/config/*.d.ts",
+			"default": "./dist/config/*.js"
+		},
+		"./config/schema": {
+			"types": "./dist/config/schema/index.d.ts",
+			"default": "./dist/config/schema/index.js"
+		},
+		"./config/schema/*": {
+			"types": "./dist/config/schema/*.d.ts",
+			"default": "./dist/config/schema/*.js"
+		},
+		"./async-status": {
+			"types": "./dist/lib/async-status/index.d.ts",
+			"default": "./dist/lib/async-status/index.js"
+		},
+		"./helpers/i18n": {
+			"types": "./dist/helpers/i18n/index.d.ts",
+			"default": "./dist/helpers/i18n/index.js"
+		},
+		"./plugins/common/reveal-feature-source": {
+			"types": "./dist/plugins/common/reveal-feature-source.d.ts",
+			"default": "./dist/plugins/common/reveal-feature-source.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#readme",
+	"license": "MIT",
+	"peerDependencies": {
+		"react": "catalog:"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/open-mapsight/mapsight",
+		"directory": "packages/ui-headless"
+	},
+	"scripts": {
+		"build": "npm-run-all build:setup build:modules",
+		"build:modules": "tsc6 -p tsconfig.build.json",
+		"build:setup": "mkdirp dist",
+		"clean": "rimraf dist/*",
+		"clean-build": "run-s clean build",
+		"lint": "eslint",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"watch": "run-s build:setup build:modules watch:build",
+		"watch:build": "tsc6 -p tsconfig.build.json --watch"
+	}
+}

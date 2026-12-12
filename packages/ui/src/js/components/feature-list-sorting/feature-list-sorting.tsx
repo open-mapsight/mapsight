@@ -1,6 +1,12 @@
 import type {ChangeEvent, ReactElement} from "react";
 import {memo, useCallback, useId} from "react";
 
+import type {
+	MapsightUiPlace,
+	MapsightUiPlaceGroup,
+	MapsightUiPlacesData,
+} from "@mapsight/ui-headless/types";
+
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
 import {STATUS_ERROR} from "@mapsight/core/lib/user-geolocation/selectors";
 
@@ -10,16 +16,7 @@ import AsyncStatusIndicator from "../async-status/AsyncStatusIndicator";
 import FilterToggleControl from "../filter-toggle-control/FilterToggleControl";
 import StatusIndicator from "./status-indicator";
 
-export type MapsightUiPlace = {title: string; x: number; y: number; z?: number};
-export type MapsightUiPlaceGroup = {
-	type: "group";
-	title: string;
-	entries: MapsightUiPlacesData;
-};
-export type MapsightUiPlacesData = Record<
-	string,
-	MapsightUiPlace | MapsightUiPlaceGroup
->;
+export type {MapsightUiPlace, MapsightUiPlaceGroup, MapsightUiPlacesData};
 
 /**
  * Nested `<option>` / `<optgroup>` tree for place-based list sorting.

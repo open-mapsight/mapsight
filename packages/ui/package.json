@@ -8,6 +8,7 @@
 		"@mapsight/lib-ol": "workspace:^",
 		"@mapsight/lib-redux": "workspace:^",
 		"@mapsight/traffic-style": "workspace:^",
+		"@mapsight/ui-headless": "workspace:^",
 		"@react-aria/live-announcer": "^3.5.1",
 		"@reduxjs/toolkit": "catalog:",
 		"@types/react-redux": "catalog:",
