@@ -8,7 +8,6 @@ import {createSelector} from "@reduxjs/toolkit";
 import isEqual from "lodash/isEqual";
 import unique from "lodash/uniq";
 
-import {isNonNullable, mapNonNullable} from "@mapsight/lib-js/nonNullable";
 import reduceByKeys from "@mapsight/lib-redux/reducers/reduce-by-keys";
 
 import type {
@@ -19,6 +18,8 @@ import type {FeatureInteractionName} from "@/lib/map/lib/WithFeatureInteractions
 import type {LayerState, MapState, MapViewState} from "@/lib/map/types";
 import {isVectorFeatureSource} from "@/lib/map/types";
 import type {State} from "@/types";
+
+import {isNonNullable, mapNonNullable} from "../../internal/nonNullable";
 
 /**
  * select all layers from state

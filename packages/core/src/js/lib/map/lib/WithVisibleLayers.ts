@@ -2,11 +2,11 @@ import type {FrameState} from "ol/Map";
 import * as olArray from "ol/array";
 import type RenderEvent from "ol/render/Event";
 
-import * as nonNull from "@mapsight/lib-js/nonNullable";
 import getVisibleLayersFromFramestate from "@mapsight/lib-ol/map/getVisibleLayersFromFramestate";
 
 import {async, controlled, set} from "@/lib/base/actions";
 
+import {isNonNullable} from "../../../internal/nonNullable";
 import WithMap from "./WithMap";
 import {getIdForLayer} from "./tagLayer";
 import throttleDispatch from "./throttleDispatch";
@@ -29,7 +29,7 @@ export default class WithVisibleLayers extends WithMap {
 					frameState,
 				)
 					.map(getIdForLayer)
-					.filter(nonNull.is);
+					.filter(isNonNullable);
 
 				if (!olArray.equals(newVisibleLayers, visibleLayers)) {
 					visibleLayers = newVisibleLayers;

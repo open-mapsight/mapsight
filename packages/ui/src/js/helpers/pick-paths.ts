@@ -2,13 +2,16 @@
  * Extracts specific paths from a source object and builds a new nested object.
  * Omits undefined values and empty path branches.
  */
-function pickPaths(data: unknown, paths: string[][]): Record<string, unknown> {
+export default function pickPaths(
+	data: unknown,
+	paths: string[][],
+): Record<string, unknown> {
 	const result: Record<string, unknown> = {};
 
 	for (const path of paths) {
 		let val: unknown = data;
 		for (const key of path) {
-			val = val?.[key];
+			val = (val as Record<string, unknown> | null | undefined)?.[key];
 		}
 		if (val === undefined) {
 			continue;
@@ -29,5 +32,3 @@ function pickPaths(data: unknown, paths: string[][]): Record<string, unknown> {
 
 	return result;
 }
-
-export default pickPaths;

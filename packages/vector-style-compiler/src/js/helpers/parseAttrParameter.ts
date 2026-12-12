@@ -1,10 +1,9 @@
-import trimQuotes from "@mapsight/lib-js/string/trimQuotes";
-
 import {
 	type FeaturePropPath,
 	hasExplicitAttrPrefix,
 	parseFeaturePropPath,
 } from "./parseFeaturePropPath.ts";
+import trimQuotes from "./trimQuotes.ts";
 
 export type {FeaturePropPath as AttrParameter};
 

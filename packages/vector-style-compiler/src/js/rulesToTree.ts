@@ -1,8 +1,7 @@
-import deepExtend from "@mapsight/lib-js/object/deep-extend";
-
 import type {Rules} from "./cssToRules.ts";
 import type {DeclarationNode} from "./cssToRules/mapDeclaration.ts";
 import type {Check} from "./cssToRules/mapSelectorPart.ts";
+import deepExtend from "./helpers/deepExtend.ts";
 
 export type TreeLeaf = {
 	declarations?: DeclarationNode;

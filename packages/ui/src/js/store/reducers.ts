@@ -1,6 +1,5 @@
 import type {Action, AnyAction} from "@reduxjs/toolkit";
 
-import getPath from "@mapsight/lib-js/object/getPath";
 import reducers from "@mapsight/lib-redux/reducers/immutable-path";
 
 import {
@@ -10,6 +9,7 @@ import {
 	VIEW_MOBILE,
 } from "../config/constants/app";
 import {TAG_FILTER} from "../config/constants/controllers";
+import getPath from "../helpers/get-path";
 import type {UiState} from "../types";
 import {
 	FETCH_JSON_FAILURE,

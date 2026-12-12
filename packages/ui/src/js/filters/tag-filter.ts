@@ -2,8 +2,7 @@ import {z} from "zod";
 
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
 
-import getPath from "@mapsight/lib-js/object/getPath";
-
+import getPath from "../helpers/get-path";
 import type {MapsightUiFeature} from "../types";
 
 export const tagFilterConfigSchema = z.looseObject({

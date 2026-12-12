@@ -1,9 +1,8 @@
 import type OlMap from "ol/Map";
 import * as olExtent from "ol/extent";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import type {Padding} from "../index";
+import {ensureNonNullable} from "../internal/nonNullable";
 
 export default function getPaddedViewExtent(map: OlMap, padding: Padding) {
 	const size = map.getSize();

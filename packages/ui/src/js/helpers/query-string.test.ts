@@ -2,9 +2,11 @@ import {strictEqual} from "assert";
 
 import {it} from "vitest";
 
-import getQueryStringParameter from "./get-query-string-parameter.ts";
-import removeQueryStringParameter from "./remove-query-string-parameter.ts";
-import updateQueryStringParameter from "./update-query-string-parameter.ts";
+import {
+	getQueryStringParameter,
+	removeQueryStringParameter,
+	updateQueryStringParameter,
+} from "./query-string";
 
 it("getQueryStringParameter", () => {
 	strictEqual(

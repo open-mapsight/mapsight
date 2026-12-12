@@ -4,11 +4,10 @@ import type GeometryCollection from "ol/geom/GeometryCollection";
 import LRUCache from "ol/structs/LRUCache";
 import type Style from "ol/style/Style";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import type {Derivation} from "../geometry/deriveGeometriesFromBase.ts";
 import deriveGeometriesFromBase from "../geometry/deriveGeometriesFromBase.ts";
 import type {GroupedRootStyleDeclaration} from "../index.ts";
+import {ensureNonNullable} from "../internal/nonNullable";
 import declarationToGeometry, {
 	declarationToExtrusionHeight,
 } from "./declarationToGeometry.ts";

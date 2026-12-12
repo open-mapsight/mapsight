@@ -100,7 +100,7 @@ Run `pnpm build` separately when checking production outputs; Next.js builds
 recreate `.next/types` and cannot safely run alongside a starter typecheck.
 
 Turbo replays only logs from tasks that actually run; use `--output-logs=full` when
-debugging a cached result. Core, UI, lib-js, lib-ol, lib-redux and the vector-style
+debugging a cached result. Core, UI, lib-ol, lib-redux and the vector-style
 compiler exclude the tests omitted by their emitting TypeScript configs from the
 build hash. Test changes still invalidate the owning package's lint, test and
 typecheck tasks. Published documentation and generated inputs remain build inputs.

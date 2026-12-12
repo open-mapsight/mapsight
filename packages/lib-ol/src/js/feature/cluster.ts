@@ -4,10 +4,9 @@ import type {Extent} from "ol/extent";
 import {buffer, createEmpty, createOrUpdateFromCoordinate} from "ol/extent";
 import Point from "ol/geom/Point";
 
-import {isNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import getCentroidForFeatures from "../features/getCentroidForFeatures";
 import type {Resolution} from "../index";
+import {isNonNullable} from "../internal/nonNullable";
 import getCentroid from "./getCentroid";
 import getUid from "./getUid";
 

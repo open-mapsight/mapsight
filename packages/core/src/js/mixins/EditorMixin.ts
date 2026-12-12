@@ -4,7 +4,6 @@ import type {Selector} from "@reduxjs/toolkit";
 import {createSelector} from "@reduxjs/toolkit";
 import {batchActions} from "redux-batched-actions";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
 import type {MapsightStyleFunctionEnv} from "@mapsight/lib-ol/style/styleFunction";
 
 import {set} from "@/lib/base/actions";
@@ -18,6 +17,8 @@ import {
 } from "@/lib/map/actions";
 import type {InteractionsSelections} from "@/lib/map/types";
 import type {State} from "@/types";
+
+import {ensureNonNullable} from "../internal/nonNullable";
 
 type Style = string | MapsightStyleFunctionEnv;
 

@@ -2,7 +2,7 @@ import type {Type as GeometryType} from "ol/geom/Geometry";
 import type Geometry from "ol/geom/Geometry";
 import GeometryCollection from "ol/geom/GeometryCollection";
 
-import {isNonNullable} from "@mapsight/lib-js/nonNullable";
+import {isNonNullable} from "../internal/nonNullable";
 
 const GEOMETRY_TYPE_DOMINANCE: Record<GeometryType, number> = {
 	GeometryCollection: 0,

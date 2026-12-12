@@ -2,7 +2,7 @@ import {deepStrictEqual} from "assert";
 
 import {describe, it} from "vitest";
 
-import isNumberLike from "./isNumberLike.ts";
+import isNumberLike from "../src/js/helpers/isNumberLike.ts";
 
 describe("isNumberLike", () => {
 	it("returns true for number-like values", () => {

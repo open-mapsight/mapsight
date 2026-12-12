@@ -1,6 +1,6 @@
 import uniq from "lodash/uniq.js";
 
-import {isTruthy} from "@mapsight/lib-js/boolean";
+import {isTruthy} from "./isTruthy.ts";
 
 const IMPORT_PREFIX = "__vectorStyle_";
 

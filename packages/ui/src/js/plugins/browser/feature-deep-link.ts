@@ -7,13 +7,15 @@ import {
 import {createFeatureSelectionSelector} from "@mapsight/core/lib/feature-selections/selectors";
 import type {FeatureId} from "@mapsight/core/types";
 
-import getQueryStringParameter from "@mapsight/lib-js/string/get-query-string-parameter";
-import removeQueryStringParameter from "@mapsight/lib-js/string/remove-query-string-parameter";
 import {observeStateOnce} from "@mapsight/lib-redux/observe-state";
 
 import {VIEW_MAP_ONLY} from "../../config/constants/app";
 import * as c from "../../config/constants/controllers";
 import {FEATURE_SELECTION_SELECT} from "../../config/feature/selections";
+import {
+	getQueryStringParameter,
+	removeQueryStringParameter,
+} from "../../helpers/query-string";
 import {setView} from "../../store/actions";
 import type {RootStateSlice} from "../../store/selectors";
 import {isViewMobile, viewSelector} from "../../store/selectors";

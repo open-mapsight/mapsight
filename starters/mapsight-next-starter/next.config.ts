@@ -51,7 +51,6 @@ const nextConfig: NextConfig = {
 		"@mapsight/ui",
 		"@mapsight/lib-ol",
 		"@mapsight/lib-redux",
-		"@mapsight/lib-js",
 	],
 	turbopack: {
 		resolveAlias: sharedResolveAliases,

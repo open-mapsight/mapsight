@@ -1,10 +1,10 @@
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import {getSourceDataHistory} from "@/lib/feature-sources/selectors";
 import type {
 	FeatureSourceDataSnapshot,
 	FeatureSourceState,
 } from "@/lib/feature-sources/types";
+
+import {ensureNonNullable} from "../../../internal/nonNullable";
 
 export type FeatureSourceDataHistory = {
 	past: FeatureSourceDataSnapshot[];

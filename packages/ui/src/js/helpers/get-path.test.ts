@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import getPath from "./getPath.ts";
+import getPath from "./get-path";
 
 describe("getPath", () => {
 	it("resolves nested paths", () => {

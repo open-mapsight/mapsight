@@ -1,4 +1,4 @@
-import {unreachableValue} from "@mapsight/lib-js/unreachable";
+import {unreachableValue} from "./unreachable";
 
 /**
  * @param name Name of block or element

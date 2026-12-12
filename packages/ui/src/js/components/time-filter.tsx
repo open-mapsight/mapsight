@@ -11,12 +11,11 @@ import type {Instance} from "flatpickr/dist/types/instance";
 
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 
-// TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
-import {trackEvent} from "@mapsight/lib-js/misc/piwik";
-
 import {TIME_FILTER} from "../config/constants/controllers";
 import {Heading, useHeadingElement} from "../headings";
 import {translate} from "../helpers/i18n";
+// TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
+import {trackEvent} from "../helpers/piwik";
 
 type TimeFilterRootState = {
 	[TIME_FILTER]?: {fromDate?: string | null; toDate?: string | null};

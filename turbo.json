@@ -29,7 +29,6 @@
 		},
 		"mapsight-host-starter#build": {
 			"dependsOn": [
-				"@mapsight/lib-js#build",
 				"@mapsight/lib-ol#build",
 				"@mapsight/traffic-style#build",
 				"@mapsight/ui#build",
@@ -46,7 +45,6 @@
 		},
 		"mapsight-next-starter#build": {
 			"dependsOn": [
-				"@mapsight/lib-js#build",
 				"@mapsight/lib-ol#build",
 				"@mapsight/traffic-style#build",
 				"@mapsight/ui#build",
@@ -62,7 +60,6 @@
 		},
 		"mapsight-vite-spa-starter#build": {
 			"dependsOn": [
-				"@mapsight/lib-js#build",
 				"@mapsight/lib-ol#build",
 				"@mapsight/traffic-style#build",
 				"@mapsight/ui#build",
@@ -94,7 +91,6 @@
 		},
 		"mapsight-host-starter#typecheck": {
 			"dependsOn": [
-				"@mapsight/lib-js#build",
 				"@mapsight/lib-ol#build",
 				"@mapsight/traffic-style#build",
 				"@mapsight/ui#build",
@@ -105,7 +101,6 @@
 		},
 		"mapsight-next-starter#typecheck": {
 			"dependsOn": [
-				"@mapsight/lib-js#build",
 				"@mapsight/lib-ol#build",
 				"@mapsight/traffic-style#build",
 				"@mapsight/ui#build",
@@ -115,7 +110,6 @@
 		},
 		"mapsight-vite-spa-starter#typecheck": {
 			"dependsOn": [
-				"@mapsight/lib-js#build",
 				"@mapsight/lib-ol#build",
 				"@mapsight/traffic-style#build",
 				"@mapsight/ui#build",

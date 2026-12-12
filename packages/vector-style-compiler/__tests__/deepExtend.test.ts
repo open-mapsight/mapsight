@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import deepExtend from "./deep-extend.ts";
+import deepExtend from "../src/js/helpers/deepExtend.ts";
 
 describe("deepExtend", () => {
 	it("merges nested records", () => {

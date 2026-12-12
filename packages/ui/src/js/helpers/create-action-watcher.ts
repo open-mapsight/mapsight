@@ -2,8 +2,9 @@
 import type {AnyAction, StoreEnhancer} from "@reduxjs/toolkit";
 import {applyMiddleware} from "@reduxjs/toolkit";
 
-import {isNonNullable} from "@mapsight/lib-js/nonNullable";
 import flattenActions from "@mapsight/lib-redux/flatten-actions";
+
+import {isNonNullable} from "./non-nullable";
 
 type Result = {
 	handler: null | ((action: AnyAction) => void);
