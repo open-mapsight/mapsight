@@ -27,6 +27,8 @@ export function features(
 		options: {
 			visible: visible,
 			style: style as OptionValue,
+			//updateWhileAnimating: true,
+			//updateWhileInteracting: true,
 			renderBuffer: 200,
 			source: {
 				type: "VectorFeatureSource",
@@ -40,6 +42,8 @@ export function features(
 			selections: !interactive
 				? {}
 				: {
+						//'second-touch': FEATURE_SELECTION_SELECT,
+						//touch: FEATURE_SELECTION_HIGHLIGHT,
 						mousedown: FEATURE_SELECTION_SELECT,
 						touch: FEATURE_SELECTION_SELECT,
 						mouseover: FEATURE_SELECTION_HIGHLIGHT,
@@ -133,6 +137,7 @@ export function wms(
 	};
 }
 
+// TODO metadata auftrennen in metaData, withAttribution() und withLegend()
 export function metaData(
 	title: string,
 	attribution: string | null = null,
@@ -149,7 +154,7 @@ export function metaData(
 		visibleInExternalLayerSwitcher,
 		group: group ?? undefined,
 		isBaseLayer,
-		lockedInLayerSwitcher,
+		lockedInLayerSwitcher, // users can't change layer's visbility TODO this has to be implemented
 	};
 }
 

@@ -175,6 +175,7 @@ export function calculateViewExtent(
 
 export const viewportAnchorSelector = (state: MapState) => state.viewportAnchor;
 
+// die tatsächlich von OpenLayer gerenderten Layer. wenn ein Layer mit option.visible grundsätzlich aktiv ist, aber an der angezeigten Stelle nichts beiträgt, ist er hier nicht verzeichnet.
 export const visibleLayersSelector = (state: MapState) =>
 	state.visibleLayers || [];
 
@@ -203,6 +204,7 @@ export const layerAttributionsSelector: Selector<
 	LayerAttributions | null
 > = createSelector([layersSelector], reduceLayersToAttributions);
 
+// TODO Dokumentation notwendig
 export const getVisibleLayerAttributions = (
 	visibleLayers: string[] | undefined,
 	layerAttributions: LayerAttributions | null,

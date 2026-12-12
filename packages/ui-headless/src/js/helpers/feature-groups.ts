@@ -17,7 +17,7 @@ function findGroup(
 	return groups.find((g) => g.name === name);
 }
 
-/** Leading digits (`1) ...`) pin section order; other names keep first-seen order. */
+/** Leading digits (`1) Parkhäuser`) pin section order; other names keep first-seen order. */
 function listGroupRank(name: string): number {
 	const match = /^(\d+)/.exec(name);
 	return match ? Number(match[1]) : Number.POSITIVE_INFINITY;
@@ -29,6 +29,8 @@ function sortListGroups(groups: MapsightUiListGroup[]): MapsightUiListGroup[] {
 		.sort((a, b) => {
 			const rankA = listGroupRank(a.group.name);
 			const rankB = listGroupRank(b.group.name);
+			// Compare ranks first: Infinity - Infinity is NaN, so two
+			// unnumbered groups must not subtract.
 			if (rankA !== rankB) {
 				return rankA - rankB;
 			}
@@ -55,6 +57,7 @@ export function determineFeatureGroups(
 		if (!featureGroupName) {
 			defaultGroup.features.push(feature);
 		} else {
+			// find group and add feature to it
 			let group = findGroup(groups, featureGroupName);
 			if (!group) {
 				group = createGroup(featureGroupName);
@@ -64,10 +67,14 @@ export function determineFeatureGroups(
 		}
 	});
 
+	// reset if no groups found in data
+	// TODO discuss with paul, if we should show an empty header for the group without name and
+	//  if to show that even if there's no other group
 	if (groups.length === 1) {
 		return [];
 	}
 
+	// remove default group if there are no features left
 	if (!groups[0]?.features.length) {
 		groups.shift();
 	}

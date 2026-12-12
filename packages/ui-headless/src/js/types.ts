@@ -20,6 +20,7 @@ import type {MapsightConfig} from "./config/schema";
 import type {FETCH_JSON_STATUS, FETCH_TEXT_STATUS} from "./store/actions";
 import type {RootStateSlice} from "./store/selectors";
 
+// helper type https://stackoverflow.com/a/61132308
 export type DeepPartial<T> = T extends object
 	? {
 			[P in keyof T]?: DeepPartial<T[P]>;
@@ -175,7 +176,8 @@ export type FullUiState = {
 		highlightOnMouse: boolean;
 		/**
 		 * Show each item's distance to the user's geolocation once it is known.
-		 * Never requests the position. Default false.
+		 * Never requests the position. Default false. An explicit
+		 * `itemDistanceLabelAs` prop on `FeatureList` takes precedence.
 		 */
 		distanceLabel?: boolean;
 		sortControl: boolean;
@@ -232,9 +234,10 @@ export type SiteConfig = {
 
 export type MapsightUiReHydrationState = {
 	app: UiState;
-	[x: string | number | symbol]: unknown;
+	[x: string | number | symbol]: unknown; // TODO: add type defs in @mapsight/core for state
 };
 
+// TODO: Move these to @mapsight/core types
 export type MapsightCoreAction = AnyAction &
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	ThunkAction<any, any, any, any> &
@@ -254,11 +257,37 @@ export type MapsightCoreReducer<
 
 export type MapsightUiAppReducer = MapsightCoreReducer<UiState>;
 
+/**
+ * Opt-in switches for the next major of `@mapsight/ui`.
+ * `true` is next-major behavior now; omitted/`false` is today’s default.
+ * Keys are added only when a leftover behavior must stay dual-path in this major.
+ * Flags are removed when that major ships. See Decision 012.
+ */
 export type FutureFlags = {
+	/**
+	 * Use the ARIA `Tooltip` for leftover hint.css call sites (RegionSelector).
+	 * Default `false` (hint.css). This will be the only behavior in v8.
+	 */
 	v8_ariaControlTooltip?: boolean;
+	/**
+	 * Expand list text search from a labeled button. Default `false` keeps the
+	 * visible label + input (7.x host CSS). This will be the only behavior in v8.
+	 */
 	v8_listSearchButton?: boolean;
+	/**
+	 * Render `metaData.attribution` as plain text instead of HTML. Default `false`
+	 * keeps HTML. Use `metaData.dangerouslySetAttributionHtml` for markup, which
+	 * is always rendered as HTML. This will be the only behavior in v8.
+	 */
 	v8_attributionText?: boolean;
+	/** Derive native heading ranks from headings.baseLevel (default 2). Default false in 7.x. */
 	v8_automaticHeadings?: boolean;
+	/**
+	 * `unset(path)` deletes the key of its parent object from the Redux state
+	 * instead of leaving it there with an `undefined` value (core future flag
+	 * `v15_unsetRemovesKey`). Array elements and plain `set(path, undefined)`
+	 * are unchanged. Default `false`. This will be the only behavior in v8.
+	 */
 	v8_unsetRemovesKey?: boolean;
 };
 
@@ -274,7 +303,16 @@ export type MapsightUiFeatureProperty =
 	| "tooltip"
 	| "tagGroups"
 	| "permanentLink"
+	/**
+	 * @deprecated Raw HTML for the entire list row (`dangerouslySetInnerHTML` +
+	 *   wrapper `role="button"`). Prefer typed `itemAs` / default list content.
+	 *   Removed in the next major of `@mapsight/ui`.
+	 */
 	| "overrideListHtml"
+	/**
+	 * @deprecated Optional rename of the `overrideListHtml` feature property.
+	 *   Removed in the next major of `@mapsight/ui`.
+	 */
 	| "__overrideListHtmlProp"
 	| "isIncompleteSuggest";
 
@@ -282,6 +320,7 @@ export type MapsightUiFeatureId = string | number;
 
 export type MapsightUiFeature = Feature & {
 	id: MapsightUiFeatureId;
+	// TODO: Why are we using `object` here instead of the default `Geometry` type?
 	geometry: object;
 	properties: Record<MapsightUiFeatureProperty, any> & {
 		id: MapsightUiFeatureId;
@@ -349,7 +388,9 @@ export type HeadlessPluginDefinition<
 > = [string, null | HeadlessPluginInstance<TContext>];
 
 export type HeadlessCreateOptions = {
+	/** Validate Mapsight config ingress in development (default: true in dev). */
 	validateConfig?: boolean;
+	/** Opt into next-major behavior. See Decision 012. */
 	future?: FutureFlags;
 	storeEnhancer?: StoreEnhancer;
 	reducers?: {
@@ -359,8 +400,14 @@ export type HeadlessCreateOptions = {
 	uiState?: UiState;
 	plugins?: HeadlessPluginDefinition[];
 	controllers?: Record<string, BaseController>;
+	/**
+	 * Optional xhr-json document cache (process memory on SSR, later IDB in the browser).
+	 * Injected into `load()` via the store extra argument. Opt-in: missing = today’s fetch path.
+	 */
 	featureSourceCache?: FeatureSourceCache;
+	/** Revision token included in document cache keys (`url` + revision). */
 	featureSourceRevision?: string;
+	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
 } & Partial<SiteConfig>;
 

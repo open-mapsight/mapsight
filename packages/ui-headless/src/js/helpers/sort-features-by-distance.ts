@@ -208,12 +208,14 @@ const getSortDistance = (
 	anchor ? haversineDistance(placeCoords, anchor) : Number.POSITIVE_INFINITY;
 
 /**
- * Sorts features by spherical distance to the selected place.
+ * sorts features by distance
+ *
+ * Uses spherical (haversine) distance to the selected place.
  */
 export default function sortFeaturesByDistance(
 	features: Array<MapsightUiFeature>,
 	places: MapsightUiPlacesData,
-	sorting?: string,
+	sorting: null | undefined | string,
 	{
 		featureAnchorSelector = defaultFeatureAnchorSelector,
 	}: SortFeaturesByDistanceOptions = {},

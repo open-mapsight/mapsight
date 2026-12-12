@@ -45,6 +45,11 @@ function sameStringArray(
  * Maintains layer state, dependent layer visibility (`visibleWhenLayerIds`),
  * and `visibleLayers` in Redux while emitting renderer events (`"animate"`,
  * `"fitLayerSource"`, `"fitLayerFeature"`) for native or custom map adapters.
+ *
+ * Unlike the OpenLayers `MapController`, `visibleLayers` lists every layer with
+ * `options.visible` set; it cannot leave out layers that render nothing at the
+ * current resolution or extent. Events are emitted synchronously from the
+ * reducer, so listeners must not dispatch synchronously.
  */
 export class HeadlessMapController extends BaseController<MapState> {
 	override reduce(

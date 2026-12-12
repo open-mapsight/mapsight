@@ -18,8 +18,9 @@ import featureSelections, {
 import createFeatureInteractions from "./map/featureInteractions";
 import mapInteractions from "./map/interactions";
 
+/** Structural stand-ins for the OpenLayers types (`ol/coordinate`, `ol/extent`, `ol/proj`). */
 export type Coordinate = number[];
-export type Extent = [number, number, number, number];
+export type Extent = number[];
 export type ProjectionLike = string | object;
 
 export const defaultProjections: Array<ProjectionLike> = [];
@@ -52,6 +53,8 @@ export function mapView(
 		maxZoom: maxZoom,
 	};
 }
+
+// FIXME need function for layers
 
 export function map(
 	layers: Record<string, LayerDefinition>,
@@ -86,6 +89,7 @@ export function features(
 	};
 }
 
+// TODO derzeit ist nur eine Liste erlaubt!
 export function featureList(featureSourceName: string, visible = false) {
 	return {
 		[FEATURE_LIST]: {
@@ -100,6 +104,8 @@ export function featureList(featureSourceName: string, visible = false) {
 export function timeFilter(visible = false) {
 	return {
 		[TIME_FILTER]: {
+			// TODO dies gehört nicht in diese js/config und nicht in die
+			//  Eigenschaften des TimeFilter-FilterController, sondern in den uiState
 			visible: visible,
 		},
 	};

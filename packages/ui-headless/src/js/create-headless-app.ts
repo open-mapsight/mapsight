@@ -5,95 +5,23 @@ import {thunk} from "redux-thunk";
 
 import {createMapsightStore} from "@mapsight/core";
 import type {BaseController} from "@mapsight/core/lib/base/controller";
-import {layerIdsExternalSwitcherSelector} from "@mapsight/core/lib/map/state-selectors";
+import {isDevelopment} from "@mapsight/core/lib/helpers/isDevelopment";
 
 import {siteConfig} from "./config";
-import {VIEW_MOBILE} from "./config/constants/app";
-import * as c from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
 import {validateMapsightConfig} from "./config/schema/validate";
 import {createHeadlessControllers} from "./controllers/headless";
+import {defaultHeadlessUiState} from "./store/default-ui-state";
 import uiReducers from "./store/reducers";
 import type {
 	HeadlessCreateOptions,
 	HeadlessPluginContext,
+	HeadlessPluginDefinition,
 	MapsightUiStore,
 	PluginPhase,
-	UiState,
 } from "./types";
 
-export const defaultHeadlessUiState: UiState = {
-	isFullscreen: false,
-	listQuery: "",
-	listSorting: undefined,
-	listDefaultSortingByFeatureSource: {},
-	listPage: 0,
-	searchQuery: "",
-	searchResult: {},
-	searchResultSelectionFeatures: [],
-	title: "",
-	userPreferenceListVisible: true,
-	mapIsOutOfViewport: false,
-	view: VIEW_MOBILE,
-	viewBreakpoints: [],
-	embeddedMap: false,
-	searchInMap: true,
-	pageTitle: {show: true},
-	tagSwitcher: {
-		show: false,
-		featureSourceId: undefined,
-		featureSourcesControllerName: c.FEATURE_SOURCES,
-		toggleableGroups: false,
-		sortTags: false,
-	},
-	viewToggle: {
-		show: true,
-		deselectFeaturesOnToggle: true,
-	},
-	layerSwitcher: {
-		show: {internal: true, external: false},
-		internal: {
-			layerIdsSelector: undefined,
-			grouped: false,
-			splitBaseLayers: false,
-			collapsibleGroups: false,
-		},
-		external: {
-			layerIdsSelector: layerIdsExternalSwitcherSelector as (
-				state: object,
-			) => string[],
-			grouped: true,
-			splitBaseLayers: false,
-			collapsibleGroups: false,
-		},
-	},
-	list: {
-		selectionBehavior: {
-			desktop: "scrollToMap",
-			mobile: "expandInList",
-		},
-		detailsInList: false,
-		showSelectedOnly: false,
-		highlightOnMouse: true,
-		selectOnClick: true,
-		deselectOnClick: false,
-		cyclingControl: false,
-		sortControl: true,
-		layerSwitcherControl: false,
-		tagSwitcherControl: false,
-		filterControl: true,
-		paginationControl: false,
-		itemsPerPage: 10,
-		stickyHeader: true,
-		showVaryingListInfoOnly: true,
-	},
-	featureSelectionInfo: {
-		stickyHeader: false,
-		stuckHeaderHeight: 30,
-	},
-	regions: {},
-	places: {},
-};
+export {defaultHeadlessUiState};
 
 export type HeadlessMapsightInstance = {
 	store: MapsightUiStore;
@@ -101,16 +29,46 @@ export type HeadlessMapsightInstance = {
 	context: HeadlessPluginContext;
 };
 
-function runPluginsSync(
-	plugins: HeadlessCreateOptions["plugins"],
+/** A later plugin with the same name replaces the earlier one in its position (as in `create()`). */
+function flattenPlugins(
+	plugins: HeadlessPluginDefinition[],
+): HeadlessPluginDefinition[] {
+	const positionByName: Record<string, number> = {};
+	const flattened: HeadlessPluginDefinition[] = [];
+	for (const plugin of plugins) {
+		const [name] = plugin;
+		const position = positionByName[name];
+		if (position !== undefined) {
+			flattened.splice(position, 1, plugin);
+		} else {
+			positionByName[name] = flattened.length;
+			flattened.push(plugin);
+		}
+	}
+	return flattened.filter(([, plugin]) => !!plugin);
+}
+
+/** Call each plugin's `phase` hook without awaiting it; log failures instead of throwing. */
+function callAndForgetPlugins(
+	plugins: HeadlessPluginDefinition[],
 	phase: PluginPhase,
 	context: HeadlessPluginContext,
 ) {
-	if (!plugins) {
-		return;
-	}
-	for (const [, plugin] of plugins) {
-		void plugin?.[phase]?.(context);
+	for (const [name, plugin] of plugins) {
+		try {
+			const result = plugin?.[phase]?.(context);
+			void Promise.resolve(result).catch((error: unknown) => {
+				console.error(
+					`Mapsight plugin "${name}" failed in ${phase}:`,
+					error,
+				);
+			});
+		} catch (error) {
+			console.error(
+				`Mapsight plugin "${name}" threw in ${phase}:`,
+				error,
+			);
+		}
 	}
 }
 
@@ -137,7 +95,7 @@ export function createHeadlessMapsightStore(
 	}
 
 	const validatedConfig =
-		createOptions.validateConfig === true
+		(createOptions.validateConfig ?? isDevelopment())
 			? validateMapsightConfig(baseMapsightConfig, {
 					context: "createHeadlessMapsightStore",
 				})
@@ -165,7 +123,8 @@ export function createHeadlessMapsightStore(
 		: thunkEnhancer;
 	context.storeEnhancer = storeEnhancer;
 
-	runPluginsSync(createOptions.plugins, "afterInit", context);
+	const plugins = flattenPlugins(createOptions.plugins ?? []);
+	callAndForgetPlugins(plugins, "afterInit", context);
 
 	const mergedReducers: Record<string, Reducer> = {};
 	for (const [name, reducer] of Object.entries({
@@ -202,8 +161,8 @@ export function createHeadlessMapsightStore(
 	);
 	context.store = store;
 
-	runPluginsSync(createOptions.plugins, "afterCreate", context);
-	runPluginsSync(createOptions.plugins, "beforeRender", context);
+	callAndForgetPlugins(plugins, "afterCreate", context);
+	callAndForgetPlugins(plugins, "beforeRender", context);
 
 	return {store, controllers, context};
 }

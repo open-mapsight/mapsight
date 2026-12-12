@@ -127,7 +127,8 @@ export type MapsightUiContext = {
  */
 export type PluginFunction = (
 	context: MapsightUiContext,
-) => Promise<unknown> | void;
+) => // TODO: return `Promise<unknown> | unknown`?
+Promise<unknown> | void;
 
 /**
  * plugin instance
