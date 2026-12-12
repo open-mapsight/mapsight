@@ -1,5 +1,4 @@
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
-import type {FeatureInteractions} from "@mapsight/core/lib/map/lib/WithFeatureInteractions";
 import type {LayerDefinition} from "@mapsight/core/lib/map/lib/WithLayers";
 import type {Options} from "@mapsight/core/lib/map/types";
 
@@ -15,8 +14,6 @@ import featureSelections, {
 	FEATURE_SELECTION_HIGHLIGHT,
 	FEATURE_SELECTION_SELECT,
 } from "./feature/selections";
-import createFeatureInteractions from "./map/featureInteractions";
-import mapInteractions from "./map/interactions";
 
 /** Structural stand-ins for the OpenLayers types (`ol/coordinate`, `ol/extent`, `ol/proj`). */
 export type Coordinate = number[];
@@ -56,12 +53,16 @@ export function mapView(
 
 // FIXME need function for layers
 
+/**
+ * Map slice of a Mapsight config: layers, view and projections. Renderer
+ * settings such as pointer interactions are left out; `@mapsight/ui`'s `map()`
+ * adds the OpenLayers ones.
+ */
 export function map(
 	layers: Record<string, LayerDefinition>,
 	view: Options,
 	projections = defaultProjections,
 	visible = false,
-	featureInteractions: FeatureInteractions = createFeatureInteractions(),
 ) {
 	if (!projections) {
 		projections = defaultProjections;
@@ -70,9 +71,6 @@ export function map(
 	return {
 		[MAP]: {
 			layers: layers,
-			moveTolerance: 2,
-			interactions: mapInteractions,
-			featureInteractions: featureInteractions,
 			view: view,
 			visible: visible,
 		},

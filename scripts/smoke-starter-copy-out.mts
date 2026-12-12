@@ -26,6 +26,7 @@ const mapsightPackages = [
 	"@mapsight/lib-redux",
 	"@mapsight/traffic-style",
 	"@mapsight/ui",
+	"@mapsight/ui-headless",
 	"@mapsight/vector-style-compiler",
 	"@mapsight/vite-host-embed",
 ] as const;
@@ -36,6 +37,7 @@ const packageFilters = new Map<(typeof mapsightPackages)[number], string>([
 	["@mapsight/lib-redux", "@mapsight/lib-redux"],
 	["@mapsight/traffic-style", "@mapsight/traffic-style"],
 	["@mapsight/ui", "@mapsight/ui"],
+	["@mapsight/ui-headless", "@mapsight/ui-headless"],
 	["@mapsight/vector-style-compiler", "@mapsight/vector-style-compiler"],
 	["@mapsight/vite-host-embed", "@mapsight/vite-host-embed"],
 ]);

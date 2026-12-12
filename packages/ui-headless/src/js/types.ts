@@ -19,6 +19,7 @@ import type {TAG_FILTER, TIME_FILTER} from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
 import type {FETCH_JSON_STATUS, FETCH_TEXT_STATUS} from "./store/actions";
 import type {RootStateSlice} from "./store/selectors";
+import type {MapsightTrackingHandler} from "./tracking";
 
 // helper type https://stackoverflow.com/a/61132308
 export type DeepPartial<T> = T extends object
@@ -69,6 +70,15 @@ export type FetchJsonState<TData = unknown> = {
 	error: string | null;
 	lastUpdate: number | null;
 };
+
+/**
+ * `fetchText` / `fetchJson` keep their request state in the `app` slice under
+ * the key the caller passes, next to the typed `UiState` fields.
+ */
+export type FetchStateSlots = Record<
+	string,
+	FetchTextState | FetchJsonState | undefined
+>;
 
 export type RegionState = {
 	label: string;
@@ -409,6 +419,11 @@ export type HeadlessCreateOptions = {
 	featureSourceRevision?: string;
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
+	/**
+	 * Receives tracking events such as searches. Without a handler nothing is
+	 * tracked. See `MapsightTrackingEvent`.
+	 */
+	tracking?: MapsightTrackingHandler;
 } & Partial<SiteConfig>;
 
 /** Alias kept compatible with web plugins that only read headless context fields. */

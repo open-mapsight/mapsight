@@ -34,7 +34,6 @@ export * from "./helpers/geo";
 export * from "./helpers/geo-protocol";
 export * from "./helpers/coordinates";
 export {default as getFeatureProperty} from "./helpers/get-feature-property";
-export * from "./helpers/nearest-address";
 export {
 	default as sortFeaturesByDistance,
 	getGeoJsonFeatureSortAnchor,

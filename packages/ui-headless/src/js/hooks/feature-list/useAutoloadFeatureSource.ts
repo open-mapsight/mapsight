@@ -6,6 +6,7 @@ import type {ThunkDispatch} from "redux-thunk";
 import {async} from "@mapsight/core/lib/base/actions";
 import {load} from "@mapsight/core/lib/feature-sources/actions";
 import {hasFeatureSourceLoadError} from "@mapsight/core/lib/feature-sources/selectors";
+import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import type {Action, State} from "@mapsight/core/types";
 
 import {FEATURE_SOURCES} from "../../config/constants/controllers";
@@ -20,7 +21,9 @@ export default function useAutoloadFeatureSource(
 			return false;
 		}
 
-		const featureSource = state[FEATURE_SOURCES]?.[featureSourceId];
+		const featureSource = (
+			state[FEATURE_SOURCES] as FeatureSourcesState | undefined
+		)?.[featureSourceId];
 		return (
 			!featureSource?.data &&
 			!featureSource?.isLoading &&

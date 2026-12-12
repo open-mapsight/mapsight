@@ -3,7 +3,6 @@ import {z} from "zod";
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
 
 import getPath from "../helpers/get-path";
-
 import type {MapsightUiFeature} from "../types";
 
 export const tagFilterConfigSchema = z.looseObject({
@@ -21,10 +20,13 @@ export const tagFilterConfigSchema = z.looseObject({
 
 export type TagFilterState = z.infer<typeof tagFilterConfigSchema>;
 
+/** Tag group → tag → visible, for one feature source. */
+type VisibleTags = Record<string, Record<string, boolean>>;
+
 type CacheEntry = {
 	features: Array<MapsightUiFeature>;
 	filtered: Array<MapsightUiFeature>;
-	visibleTags: Record<string, Array<string>>;
+	visibleTags: VisibleTags;
 	visibleTagGroups: Record<string, boolean>;
 };
 
@@ -47,7 +49,7 @@ export function createTagFilterFunction(): FilterFunction {
 		const visibleTags = getPath(filterState, [
 			"visibleTags",
 			featureSourceId,
-		]) as Record<string, string[]>;
+		]) as VisibleTags;
 		const visibleTagGroups = getPath(filterState, [
 			"visibleTagGroups",
 			featureSourceId,
@@ -94,10 +96,10 @@ const deprecatedTagFilterFunction = createTagFilterFunction();
 export default deprecatedTagFilterFunction;
 
 function transformTagMapsToArrays(
-	visibleTags: Record<string, Array<string>> | null = null,
+	visibleTags: VisibleTags | null = null,
 	visibleTagGroups: Record<string, boolean> | null = null,
 ) {
-	const result = {};
+	const result: Record<string, true | string[]> = {};
 	if (visibleTags) {
 		Object.keys(visibleTags).forEach((group) => {
 			const tags = getVisibleTagsForGroup(visibleTags, group);
@@ -116,16 +118,10 @@ function transformTagMapsToArrays(
 		});
 	}
 
-	return Object.keys(result).map((group) => {
-		const tags = result[group];
-		return {group: group, tags: tags};
-	});
+	return Object.entries(result).map(([group, tags]) => ({group, tags}));
 }
 
-function getVisibleTagsForGroup(
-	visibleTags: Record<string, Array<string>>,
-	tagGroup: string,
-) {
+function getVisibleTagsForGroup(visibleTags: VisibleTags, tagGroup: string) {
 	return Object.keys(visibleTags[tagGroup]!).filter(
 		(tag) => visibleTags[tagGroup]![tag] === true,
 	);
@@ -134,7 +130,7 @@ function getVisibleTagsForGroup(
 function isFeatureMatchingFilter(
 	feature: MapsightUiFeature,
 	group: string,
-	visibleTags: boolean | Array<string>,
+	visibleTags: true | Array<string>,
 ): boolean {
 	const featureData = feature.properties?.tagGroups?.[group];
 	if (!featureData) {
@@ -147,6 +143,6 @@ function isFeatureMatchingFilter(
 	}
 
 	return visibleTags[andJunction === true ? "every" : "some"](
-		(tag) => tags.indexOf(tag) > -1,
+		(tag: string) => tags.indexOf(tag) > -1,
 	);
 }

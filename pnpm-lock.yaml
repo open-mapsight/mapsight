@@ -833,9 +833,6 @@ importers:
       '@mapsight/core':
         specifier: workspace:*
         version: link:../core
-      '@mapsight/lib-js':
-        specifier: workspace:*
-        version: link:../lib-js
       '@mapsight/lib-redux':
         specifier: workspace:*
         version: link:../lib-redux

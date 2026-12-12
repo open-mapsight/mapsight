@@ -50,6 +50,7 @@ import {
 } from "../config/feature/selections";
 import type {TagFilterState} from "../filters/tag-filter";
 import type {
+	FetchStateSlots,
 	FetchTextState,
 	FullUiState,
 	LayerSwitcherConfigState,
@@ -86,6 +87,8 @@ export const SEARCH_STATUS_ERROR = "error";
 export type RootStateSlice = {
 	app: UiState;
 	[TAG_FILTER]: TagFilterState;
+	[MAP]?: MapState;
+	[FEATURE_SOURCES]?: FeatureSourcesState;
 };
 
 export const viewSelector = (state: RootStateSlice) => state.app.view!;
@@ -387,9 +390,12 @@ export const searchResultSelectionFeatureSourceSelector: Selector<
 );
 
 export const featureDetailsSelector = (state: RootStateSlice) =>
-	state.app[DETAILS_CONTENT_STATE_KEY] as FetchTextState;
+	(state.app as FetchStateSlots)[DETAILS_CONTENT_STATE_KEY] as FetchTextState;
 export const featureDetailsUrlSelector = (state: RootStateSlice) =>
-	(state.app[DETAILS_CONTENT_STATE_KEY] as FetchTextState)?.url;
+	(
+		(state.app as FetchStateSlots)[DETAILS_CONTENT_STATE_KEY] as
+			FetchTextState | undefined
+	)?.url;
 
 export const featureDetailsHasErrorSelector: Selector<RootStateSlice, boolean> =
 	createSelector(featureDetailsSelector, (detailsContent) =>

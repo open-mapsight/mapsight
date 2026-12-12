@@ -1,6 +1,5 @@
 import type {Action, AnyAction} from "@reduxjs/toolkit";
 
-import getPath from "../helpers/get-path";
 import reducers from "@mapsight/lib-redux/reducers/immutable-path";
 
 import {
@@ -10,7 +9,8 @@ import {
 	VIEW_MOBILE,
 } from "../config/constants/app";
 import {TAG_FILTER} from "../config/constants/controllers";
-import type {UiState} from "../types";
+import getPath from "../helpers/get-path";
+import type {FetchStateSlots, UiState} from "../types";
 import {
 	FETCH_JSON_FAILURE,
 	FETCH_JSON_REQUEST,
@@ -64,6 +64,10 @@ import {
 	SORT_LIST,
 	TOGGLE_USER_PREFERENCE_LIST_VISIBLE,
 } from "./actions";
+
+/** Request state that `fetchText` / `fetchJson` keep under `key`. */
+const fetchSlot = (state: UiState, key: string) =>
+	(state as FetchStateSlots)[key];
 
 function determineView(state: UiState, isMobile: boolean) {
 	const {
@@ -266,7 +270,7 @@ function mapsightUiAppReducer(
 				[action.key]: {
 					url: action.url,
 					status: FETCH_TEXT_STATUS_LOADING,
-					data: state[action.key] && state[action.key].data, // keep data while loading?
+					data: fetchSlot(state, action.key)?.data, // keep data while loading?
 					error: null,
 					lastUpdate: null,
 				},
@@ -275,7 +279,7 @@ function mapsightUiAppReducer(
 			return {
 				...state,
 				[action.key]: {
-					...state[action.key],
+					...fetchSlot(state, action.key),
 					status: FETCH_TEXT_STATUS_ERROR,
 					error: action.error,
 					lastUpdate: Date.now(),
@@ -285,7 +289,7 @@ function mapsightUiAppReducer(
 			return {
 				...state,
 				[action.key]: {
-					...state[action.key],
+					...fetchSlot(state, action.key),
 					status: FETCH_TEXT_STATUS_SUCCESS,
 					error: null,
 					data: action.data,
@@ -309,7 +313,7 @@ function mapsightUiAppReducer(
 				[action.key]: {
 					url: action.url,
 					status: FETCH_JSON_STATUS_LOADING,
-					data: state[action.key] && state[action.key].data, // keep data while loading?
+					data: fetchSlot(state, action.key)?.data, // keep data while loading?
 					error: null,
 					lastUpdate: null,
 				},
@@ -318,7 +322,7 @@ function mapsightUiAppReducer(
 			return {
 				...state,
 				[action.key]: {
-					...state[action.key],
+					...fetchSlot(state, action.key),
 					status: FETCH_JSON_STATUS_ERROR,
 					error: action.error,
 					lastUpdate: Date.now(),
@@ -328,7 +332,7 @@ function mapsightUiAppReducer(
 			return {
 				...state,
 				[action.key]: {
-					...state[action.key],
+					...fetchSlot(state, action.key),
 					status: FETCH_JSON_STATUS_SUCCESS,
 					error: null,
 					data: action.data,

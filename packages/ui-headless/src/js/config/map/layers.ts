@@ -184,7 +184,7 @@ export function metaDataWithAttributionHtml(
 
 export function metaDataWithLegend(
 	_metaData: LayerMetaData = {},
-	legend,
+	legend: LayerMetaData["legend"],
 ): LayerMetaData {
 	return {
 		..._metaData,
@@ -194,7 +194,7 @@ export function metaDataWithLegend(
 
 export function metaDataWithMiniLegend(
 	_metaData: LayerMetaData = {},
-	miniLegend,
+	miniLegend: LayerMetaData["miniLegend"],
 ): LayerMetaData {
 	return {
 		..._metaData,

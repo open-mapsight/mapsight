@@ -1,4 +1,5 @@
 import {defaultHeadlessUiState} from "@mapsight/ui-headless/store/default-ui-state";
+import {createTrackingMiddleware} from "@mapsight/ui-headless/tracking";
 import {applyMiddleware, compose} from "@reduxjs/toolkit";
 import merge from "lodash/merge";
 import {thunk} from "redux-thunk";
@@ -20,6 +21,7 @@ import {
 	applySnapshotDeletions,
 	applySnapshotFeatureArrays,
 } from "./embed/snapshot-deletions";
+import {matomoTracking} from "./helpers/matomo-tracking";
 import {
 	assertNonNullable,
 	isNonNullable,
@@ -153,7 +155,10 @@ export function create(
 	);
 
 	// store enhancer
-	const uiStoreEnhancer = applyMiddleware(thunk);
+	const tracking = context.createOptions.tracking ?? matomoTracking;
+	const uiStoreEnhancer = tracking
+		? applyMiddleware(thunk, createTrackingMiddleware(tracking))
+		: applyMiddleware(thunk);
 	// @ts-expect-error TODO
 	context.storeEnhancer = context.createOptions.storeEnhancer
 		? compose(uiStoreEnhancer, context.createOptions.storeEnhancer)

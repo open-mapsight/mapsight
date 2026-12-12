@@ -13,6 +13,7 @@ import type {
 	SiteConfig,
 	UiState,
 } from "@mapsight/ui-headless";
+import type {MapsightTrackingHandler} from "@mapsight/ui-headless/tracking";
 import type {Store, StoreEnhancer} from "@reduxjs/toolkit";
 
 import type {BaseController} from "@mapsight/core/lib/base/controller";
@@ -250,6 +251,12 @@ export type CreateOptions = {
 	featureSourceRevision?: string;
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
+	/**
+	 * Receives tracking events such as searches (see `MapsightTrackingEvent`).
+	 * Defaults to sending them to Matomo (`window._paq`). Pass your own handler
+	 * to use another tool, or `false` to track nothing.
+	 */
+	tracking?: MapsightTrackingHandler | false;
 } & Partial<SiteConfig>;
 
 export type FeatureListProps<T extends ElementType = "div"> = {

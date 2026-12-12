@@ -6,9 +6,6 @@ import {isDevelopment} from "@mapsight/core/lib/helpers";
 import {animate as animateMap} from "@mapsight/core/lib/map/actions";
 import type {ActionOrThunk, State, ThunkAction} from "@mapsight/core/types";
 
-import {updateQueryStringParameter} from "../helpers/query-string";
-import {track} from "../tracking";
-
 import type {Extent} from "../config";
 import {siteConfig} from "../config";
 import type {View} from "../config/constants/app";
@@ -20,11 +17,13 @@ import {
 	FEATURE_SELECTION_SELECT,
 } from "../config/feature/selections";
 import {validateMapsightConfig} from "../config/schema/validate";
+import {updateQueryStringParameter} from "../helpers/query-string";
+import {track} from "../tracking";
 import type {
+	FetchStateSlots,
 	FetchTextState,
 	FullUiState,
 	MapsightUiFeature,
-	UiState,
 } from "../types";
 import type {RootStateSlice} from "./selectors";
 import {featureDetailsUrlSelector, regionsSelector} from "./selectors";
@@ -387,7 +386,8 @@ export const FETCH_TEXT_STATUS_SUCCESS = "success";
 
 export function fetchText(key: string, url: string): ThunkAction {
 	return function (dispatch, getState: () => RootStateSlice) {
-		const selectState = () => (getState().app[key] as FetchTextState) || {};
+		const selectState = () =>
+			((getState().app as FetchStateSlots)[key] as FetchTextState) || {};
 
 		// do not fetch again if already running
 		const state = selectState();
@@ -493,7 +493,7 @@ export function fetchJson(key: string, url: string = key): ThunkAction {
 	return (dispatch, getState) => {
 		// do not fetch again if already running
 		{
-			const appState = getState().app as UiState;
+			const appState = getState().app as FetchStateSlots;
 			if (
 				appState[key]?.url === url &&
 				appState[key].status === FETCH_JSON_STATUS_LOADING
@@ -507,7 +507,7 @@ export function fetchJson(key: string, url: string = key): ThunkAction {
 		const requestUrl = ensureFullUrl(url);
 
 		const isStale = () => {
-			const state = (getState().app as UiState)[key];
+			const state = (getState().app as FetchStateSlots)[key];
 			return !!state && state.url !== url;
 		};
 

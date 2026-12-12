@@ -31,7 +31,7 @@ export function registerTranslations(
 	}
 }
 
-export function setDocumentLanguage(value) {
+export function setDocumentLanguage(value: string) {
 	documentLanguage = value;
 }
 

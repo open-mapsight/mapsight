@@ -16,6 +16,9 @@ export const timeFilterConfigSchema = z.looseObject({
 
 export type TimeFilterState = z.infer<typeof timeFilterConfigSchema>;
 
+/** `when` sits on the feature itself, not in `properties`. */
+type TimedFeature = {when?: {start?: string; end?: string}};
+
 // TODO: document/collect magic property names
 export interface FeatureWithWhen {
 	when?: object;
@@ -42,15 +45,19 @@ const timeFilter: FilterFunction = (features, filterState: TimeFilterState) => {
 	}
 
 	// TODO: document/collect magic property names (here: when.start, when.end)
-	const predicate = toDate
-		? (feature) =>
-				feature?.when?.start <= toDate &&
-				feature?.when?.end >= (fromDate || Date.now())
+	// ISO 8601 strings, compared as strings like `fromDate` / `toDate`.
+	const lowerBound = fromDate || new Date().toISOString();
+	const isInRange = toDate
+		? ({when}: TimedFeature) =>
+				!!when?.start &&
+				!!when.end &&
+				when.start <= toDate &&
+				when.end >= lowerBound
 		: fromDate
-			? (feature) => feature?.when?.end >= fromDate
+			? ({when}: TimedFeature) => !!when?.end && when.end >= fromDate
 			: unreachable();
 
-	return features.filter(predicate);
+	return features.filter((feature) => isInRange(feature as TimedFeature));
 };
 
 export default timeFilter;
