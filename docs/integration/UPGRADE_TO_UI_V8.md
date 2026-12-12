@@ -9,7 +9,7 @@ release. For proposed removals that are still under discussion, see the
 
 Before changing the major version, migrate to the flat embed API and supported
 imports below. On a v7 version that provides them, enable the future flags and
-the themed-icon Sass flag to preview the v8 behavior:
+the themed-icon and unified-surfaces Sass flags to preview the v8 behavior:
 
 ```ts
 const createOptions = {
@@ -204,6 +204,67 @@ RegionSelector already uses this tooltip path. Recheck host layout rules that
 relied on the extra `ms3-flex*` classes formerly emitted by MapRow and
 MainContainer; style `ms3-map-row` / `ms3-main-container` or use the supplied theme.
 
+### Shared surfaces and buttons
+
+Delete `$ms3-future-v8-unifiedSurfaces` from Sass `with` blocks; Sass rejects a
+variable the module no longer declares. On v7, set it to `true` to preview the
+v8 look with your host CSS.
+
+Tool overlays, modals, native and popover dialogs, the layer switcher, search
+results, the filter panel, the list options popover, the map point menu, the
+place actions and tooltips always take their look from the shared surface and
+button primitives. Internal buttons render the `Button` component, so they carry
+`ms3-button ms3-button--{variant}` next to their own class.
+
+Restyle them through the tokens instead of per-component overrides:
+
+```css
+:root {
+	--ms3-surface-radius: 4px;
+	--ms3-surface-border: 1px solid #c4c9cf;
+	--ms3-surface-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+	--ms3-button-primary-background: #0b5cad;
+	--ms3-control-border-color: #6b7580;
+	--ms3-focus-ring-color: #0b5cad;
+}
+```
+
+Keep 4.5:1 for text and 3:1 for button boundaries, field borders and the focus
+ring against `--ms3-background-color` and `--ms3-background-highlight-color`.
+See [Shared surfaces and buttons](../../packages/ui/README.md#shared-surfaces-and-buttons)
+for all tokens and their defaults.
+
+Then review host CSS written against the 7.x look:
+
+- Rules for `.ms3-dialog-close-button`, `.ms3-layer-switcher__close-button`,
+  `.ms3-feature-selection-info__close-button`, `.ms3-map-tool-action`,
+  `.ms3-link-share__button`, `.ms3-link-share__input`,
+  `.ms3-point-input-controls button`, `.ms3-list-options__reset` and
+  `.ms3-place-actions__copy` that restyled border, background, colour, size or
+  focus may now fight the shared variants. Delete them, or move what you still
+  need to the tokens. The classes stay as hooks for layout.
+- The close buttons are a 36 × 36 × in the text colour. The blue `reset.svg`
+  tab (42 × 34) and the `::before`/`::after` lines of the feature selection info
+  close button are gone; colour the × with `color`.
+- The link share icon is drawn in `currentColor`; drop overrides of its
+  `path[fill]` and `path[stroke]`.
+- Every button target is at least 36 px, and the tool overlay, dialogs and
+  panels have a border, the surface shadow and 12 px padding. Check tight host
+  layouts, for example tool overlays on small maps.
+- Focus rings come from `--ms3-focus-ring-color`, `-width` and `-offset`.
+  Elements flush with the edge of a clipping container draw the ring inside.
+  Disabled buttons fade their colours, not their opacity.
+- Map point menu rows take their hover background from
+  `--ms3-menu-item-background-hover` instead of the undocumented
+  `--ms3-map-point-menu-hover`.
+- `NativeDialog` and `PopoverDialog` are centred or anchored surfaces unless the
+  host styles them; host classes keep precedence.
+- The `focus-ring.ring-or-legacy` Sass mixin is gone; use `focus-ring.ring` or
+  `focus-ring.focus-visible`.
+- Host markup can use the same primitives: `.ms3-surface` with `__header`,
+  `__title`, `__close`, `__body`, `__footer` and `__menu-item`, and `Button`
+  from `@mapsight/ui/components/button`.
+
 ## 5. Migrate list rows and search behavior
 
 `overrideListHtml` and `__overrideListHtmlProp` no longer inject a custom HTML row.
@@ -273,5 +334,7 @@ major releases; deep core imports remain supported.
       explicitly if the host supplies equivalent navigation.
 - [ ] Test tooltips with keyboard and pointer; inspect custom icons and contrast
       in normal and forced-colors modes.
+- [ ] Open tool overlays, dialogs, panels and popovers with the host CSS; check
+      close buttons, focus rings, target sizes and contrast against your tokens.
 - [ ] Deploy matching browser JS, CSS, and server-rendering bundles together;
       invalidate cached SSR fragments from the previous major.

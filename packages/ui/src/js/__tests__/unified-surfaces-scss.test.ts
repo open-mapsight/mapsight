@@ -23,15 +23,9 @@ const packageRoot = path.resolve(
 );
 const scssRoot = path.join(packageRoot, "src/scss");
 
-function compile(flags: Record<string, boolean> = {}) {
-	const vars = [
-		`$ms3-iconPath: "icons/"`,
-		...Object.entries(flags).map(
-			([name, on]) => `$ms3-future-v8-${name}: ${on}`,
-		),
-	];
+function compile() {
 	return compileString(
-		`@use "variables" with (\n\t${vars.join(",\n\t")}\n);\n@use "reset";\n@use "default";\n@use "themes/2022-03" as theme;\n`,
+		`@use "variables" with ($ms3-iconPath: "icons/");\n@use "reset";\n@use "default";\n@use "themes/2022-03" as theme;\n`,
 		{
 			loadPaths: [scssRoot, path.join(packageRoot, "node_modules")],
 			quietDeps: true,
@@ -50,12 +44,9 @@ function finder(list: Declaration[]) {
 		);
 }
 
-const legacy = compile();
-const unified = compile({unifiedSurfaces: true});
-const legacyDeclarations = declarations(legacy);
-const unifiedDeclarations = declarations(unified);
-const inLegacy = finder(legacyDeclarations);
-const inUnified = finder(unifiedDeclarations);
+const css = compile();
+const all = declarations(css);
+const find = finder(all);
 
 /** The last value a selector sets for a property (later rules win). */
 function last(
@@ -68,7 +59,7 @@ function last(
 	return found.at(-1)!.value;
 }
 
-// The existing overlays that take the shared primitives with the flag.
+// The existing overlays that take the shared primitives.
 const surfaces = [
 	".ms3-tool-overlay",
 	".ms3-modal__inner",
@@ -136,28 +127,18 @@ const flush = [
 ];
 
 describe("shared surface and button primitives", () => {
-	it("leaves existing overlays alone unless the host opts in", () => {
-		expect(compile({unifiedSurfaces: false})).toBe(legacy);
-		expect(last(inLegacy, ".ms3-dialog-close-button", "width")).toBe(
-			"42px",
-		);
-		expect(inLegacy(".ms3-tool-overlay", "border")).toEqual([]);
-	});
-
 	it("keeps corner close buttons above the positioned surface header", () => {
 		// The header is `position: relative`; in the tool overlay it follows the close button in
 		// the markup and would otherwise take its clicks.
-		expect(last(inUnified, ".ms3-tool-overlay__header", "position")).toBe(
+		expect(last(find, ".ms3-tool-overlay__header", "position")).toBe(
 			"relative",
 		);
 		for (const close of [
 			".ms3-dialog-close-button",
 			".ms3-surface__close",
 		]) {
-			expect(last(inUnified, close, "position")).toBe("absolute");
-			expect(Number(last(inUnified, close, "z-index"))).toBeGreaterThan(
-				0,
-			);
+			expect(last(find, close, "position")).toBe("absolute");
+			expect(Number(last(find, close, "z-index"))).toBeGreaterThan(0);
 		}
 	});
 
@@ -165,9 +146,9 @@ describe("shared surface and button primitives", () => {
 		// NativeDialog is styled by the host through `className`: one class of specificity.
 		const dialog =
 			".ms3-native-dialog:where(:not(.ms3-native-dialog--full-screen))";
-		expect(last(inUnified, dialog, "margin")).toBe("auto");
+		expect(last(find, dialog, "margin")).toBe("auto");
 		expect(
-			unifiedDeclarations.filter(
+			all.filter(
 				({selector}) =>
 					selector.startsWith(".ms3-native-dialog:not(") ||
 					selector.startsWith(
@@ -179,19 +160,17 @@ describe("shared surface and button primitives", () => {
 
 	it("styles `.ms3-button` only through a variant modifier", () => {
 		// Existing elements carry the bare class (list toggle, feature details close).
-		for (const css of [legacyDeclarations, unifiedDeclarations]) {
-			expect(
-				css.filter(({selector}) =>
-					selector
-						.split(",")
-						.some((part) => /\.ms3-button(?![-_\w])/.test(part)),
-				),
-			).toEqual([]);
-		}
+		expect(
+			all.filter(({selector}) =>
+				selector
+					.split(",")
+					.some((part) => /\.ms3-button(?![-_\w])/.test(part)),
+			),
+		).toEqual([]);
 	});
 
 	it("emits the independent tokens with today's values", () => {
-		const tokens = rootTokens(legacy);
+		const tokens = rootTokens(css);
 		expect(tokens).toMatchObject({
 			"--ms3-focus-ring-color": "#005fcc",
 			"--ms3-focus-ring-width": "3px",
@@ -200,25 +179,24 @@ describe("shared surface and button primitives", () => {
 		});
 	});
 
-	it("draws every opted-in surface from the surface tokens", () => {
+	it("draws every surface from the surface tokens", () => {
 		for (const selector of surfaces) {
-			expect(last(inUnified, selector, "border"), selector).toMatch(
+			expect(last(find, selector, "border"), selector).toMatch(
 				/^var\(--ms3-surface-border, /,
 			);
-			expect(
-				last(inUnified, selector, "border-radius"),
-				selector,
-			).toMatch(/^var\(--ms3-surface-radius, /);
-			expect(last(inUnified, selector, "box-shadow"), selector).toMatch(
+			expect(last(find, selector, "border-radius"), selector).toMatch(
+				/^var\(--ms3-surface-radius, /,
+			);
+			expect(last(find, selector, "box-shadow"), selector).toMatch(
 				/^var\(--ms3-surface-shadow, /,
 			);
 		}
 		for (const selector of tooltips) {
-			expect(last(inUnified, selector, "background"), selector).toMatch(
+			expect(last(find, selector, "background"), selector).toMatch(
 				/^var\(--ms3-tooltip-background-color, /,
 			);
 		}
-		expect(last(inUnified, ".ms3-app-overlay", "background-color")).toMatch(
+		expect(last(find, ".ms3-app-overlay", "background-color")).toMatch(
 			/^var\(--ms3-background-color-app-overlay, /,
 		);
 	});
@@ -228,30 +206,27 @@ describe("shared surface and button primitives", () => {
 			".ms3-dialog-close-button::before",
 			".ms3-feature-selection-info__close-button::before",
 		]) {
-			expect(last(inUnified, selector, "mask"), selector).toMatch(
+			expect(last(find, selector, "mask"), selector).toMatch(
 				/^url\("data:image\/svg\+xml/,
 			);
 			// (forced-colors mode names `ButtonText` in a later rule)
-			expect(inUnified(selector, "background")[0]?.value, selector).toBe(
+			expect(find(selector, "background")[0]?.value, selector).toBe(
 				"currentColor",
 			);
 		}
 		expect(
-			unifiedDeclarations.filter(
+			all.filter(
 				({selector, value}) =>
 					/close-button/.test(selector) && /\.svg/.test(value),
 			),
 		).toEqual([]);
 		expect(
-			inUnified(
-				".ms3-feature-selection-info__close-button::after",
-				"content",
-			),
+			find(".ms3-feature-selection-info__close-button::after", "content"),
 		).toEqual([]);
 	});
 
 	it("uses the focus ring tokens and draws flush rings inside", () => {
-		const rings = unifiedDeclarations.filter(
+		const rings = all.filter(
 			({selector, property}) =>
 				property === "outline" &&
 				/:focus-visible|\[data-focus-visible\]|\.ms3-skip-link:focus/.test(
@@ -268,42 +243,24 @@ describe("shared surface and button primitives", () => {
 			);
 		}
 		for (const selector of flush) {
-			expect(last(inUnified, selector, "outline-offset"), selector).toBe(
+			expect(last(find, selector, "outline-offset"), selector).toBe(
 				"calc(-1 * var(--ms3-focus-ring-width, 3px))",
 			);
 		}
-		// Already inside in the default look, too.
-		expect(
-			last(
-				inLegacy,
-				".ms3-dialog-close-button:focus-visible",
-				"outline-offset",
-			),
-		).toBe("calc(-1 * var(--ms3-focus-ring-width, 3px))");
-	});
-
-	it("does not fade the focus ring of a focused disabled tool action", () => {
-		const focused =
-			".ms3-map-tool-action[aria-disabled=true]:focus-visible";
-		expect(last(inLegacy, focused, "opacity")).toBe("1");
-		// still looks disabled: the colours fade instead
-		expect(last(inLegacy, focused, "color")).toMatch(/color-mix/);
-		expect(last(inLegacy, focused, "border-color")).toMatch(/color-mix/);
 	});
 
 	it("fades disabled buttons without fading their focus ring", () => {
 		// `aria-disabled` buttons stay focusable; `opacity` would fade the ring with them.
 		for (const [button] of buttons) {
 			for (const state of [":disabled", "[aria-disabled=true]"]) {
-				expect(
-					inUnified(`${button}${state}`, "opacity"),
-					button,
-				).toEqual([]);
+				expect(find(`${button}${state}`, "opacity"), button).toEqual(
+					[],
+				);
 			}
 		}
 		expect(
 			last(
-				inUnified,
+				find,
 				".ms3-button--primary[aria-disabled=true]",
 				"background",
 			),
@@ -314,8 +271,8 @@ describe("shared surface and button primitives", () => {
 		const px = (value: string) => parseFloat(value);
 		for (const [button, sizing] of buttons) {
 			const height = [
-				...inUnified(sizing, "min-height"),
-				...inUnified(sizing, "height"),
+				...find(sizing, "min-height"),
+				...find(sizing, "height"),
 			].map((d) => px(d.value));
 			expect(Math.max(...height), button).toBeGreaterThanOrEqual(36);
 		}
@@ -325,9 +282,9 @@ describe("shared surface and button primitives", () => {
 		["default tokens", {}],
 		["the README's dark host theme", darkTheme()],
 	])("contrast with %s", (_, overrides: Record<string, string>) => {
-		const tokens = {...rootTokens(legacy), ...overrides};
+		const tokens = {...rootTokens(css), ...overrides};
 		const colour = (selector: string, property: string) => {
-			const value = resolve(last(inUnified, selector, property), tokens);
+			const value = resolve(last(find, selector, property), tokens);
 			return parseColor(value.match(colourToken)!.at(-1)!);
 		};
 		const surface = parseColor(

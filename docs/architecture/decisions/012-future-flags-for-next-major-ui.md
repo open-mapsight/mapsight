@@ -9,10 +9,12 @@
 The [v8 draft](../../integration/UI_V8_MIGRATION.md) makes all five JS flags
 (`v8_ariaControlTooltip`, `v8_listSearchButton`, `v8_attributionText`,
 `v8_automaticHeadings`, `v8_unsetRemovesKey`) and the Sass
-`$ms3-future-v8-themedIcons` behavior unconditional, then deletes the keys.
-`$ms3-future-v8-themedSurfaces` and `$ms3-future-v8-unifiedSurfaces` still await
-the same step. The record below describes the 7.x migration contract. Future majors can reuse
-the pattern when another behavior needs a transition period.
+`$ms3-future-v8-themedIcons` and `$ms3-future-v8-unifiedSurfaces` behaviors
+unconditional, then deletes the keys (see the
+[upgrade guide](../../integration/UPGRADE_TO_UI_V8.md)).
+`$ms3-future-v8-themedSurfaces` still awaits the same step. The record below
+describes the 7.x migration contract. Future majors can reuse the pattern when
+another behavior needs a transition period.
 
 ## Context
 
@@ -90,7 +92,7 @@ Behavior that lives only in the SCSS uses a Sass variable with the same contract
 - `$ms3-future-v8-unifiedSurfaces`: tool overlays, dialogs, popovers, panels, tooltips and the buttons in them keep
   their own borders, corners, shadows, buttons and focus styles by default; hosts set the flag to take them from the
   shared surface and button primitives and their `--ms3-*` tokens. See the
-  [`@mapsight/ui` README](../../../packages/ui/README.md#shared-surfaces-and-buttons-ms3-future-v8-unifiedsurfaces).
+  [`@mapsight/ui` README](../../../packages/ui/README.md#shared-surfaces-and-buttons).
 
 Do **not** add a `"none"` / density option to this bag. Future flags are not a general preference API.
 

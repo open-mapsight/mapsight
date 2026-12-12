@@ -25,11 +25,7 @@
 		cursor: ns-resize;
 
 		&:focus-visible {
-			@include focus-ring.ring-or-legacy(
-				2px solid var(--ms3-theme-color-a),
-				-2px,
-				$inset: true
-			);
+			@include focus-ring.ring($inset: true);
 		}
 	}
 

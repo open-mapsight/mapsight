@@ -1,54 +1,15 @@
 @use "../mixins/button";
-@use "../mixins/focus-ring";
-@use "../mixins/icon";
-@use "../mixins/surface";
-@use "../variables";
-@use "../mixins/reduced-motion";
 
 // `CloseOverlayButton`: top right corner of tool overlays, dialogs, popovers and sheets.
 
 .ms3-dialog-close-button {
 	position: absolute;
 
-	@if surface.$unified {
-		// above a positioned header that follows it in the markup (tool overlay)
-		z-index: 1;
-		top: 4px;
-		right: 4px;
-		@include button.close;
-	} @else {
-		top: 0;
-		right: 0;
-		width: 42px;
-		height: 34px;
-		border-radius: 0 4px 0 4px;
-		background: transparent;
-		border-top-width: 0;
-		border-right-width: 0;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.01);
-		border-left: 1px solid rgba(255, 255, 255, 0.01);
-		transition:
-			background 200ms ease-in-out,
-			border 200ms ease-in-out;
-		@include reduced-motion.respect-reduced-motion;
-
-		// already `position: absolute` (or `relative` in modal headers)
-		@include icon.layer(
-			"reset.svg",
-			$position-element: false,
-			$position: 13px 10px
-		);
-
-		&:hover,
-		&:focus {
-			background-color: var(--ms3-background-highlight-color);
-			border-bottom: 1px solid var(--ms3-border-color);
-			border-left: 1px solid var(--ms3-border-color);
-		}
-
-		// Flush in the corner of containers that clip their overflow: ring inside.
-		@include focus-ring.focus-visible($inset: true);
-	}
+	// above a positioned header that follows it in the markup (tool overlay)
+	z-index: 1;
+	top: 4px;
+	right: 4px;
+	@include button.close;
 
 	@media print {
 		& {

@@ -25,6 +25,7 @@ import {
 	finishKeyboardMeasurement,
 	observeKeyboardMeasurement,
 } from "../../plugins/common/measure-distance";
+import Button from "../button";
 import MeasureDistanceInfo, {
 	MeasurementOutput,
 	formatLength,
@@ -170,9 +171,8 @@ const MeasureDistanceButton = ({
 						feature && <MeasureDistanceInfo feature={feature} />
 					)}
 					{keyboardDrawing && sketchVertices > 0 && (
-						<button
+						<Button
 							className="ms3-map-tool-action"
-							type="button"
 							// Focusable while disabled, so keyboard and screen reader
 							// users find it and learn it needs a second point.
 							aria-disabled={canFinish ? undefined : true}
@@ -185,7 +185,7 @@ const MeasureDistanceButton = ({
 							}}
 						>
 							{translate("ui.measure-distance.finish")}
-						</button>
+						</Button>
 					)}
 					{keyboardDrawing && (
 						<ToolKeyboardHelp

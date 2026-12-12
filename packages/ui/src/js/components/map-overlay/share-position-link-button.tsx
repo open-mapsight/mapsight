@@ -25,6 +25,7 @@ import {
 	createDeactivateAction,
 	formatLinkMarkerHash,
 } from "../../plugins/browser/share-position-link";
+import Button from "../button";
 import LinkShare from "../link-share";
 import ToolKeyboardHelp from "./tool-keyboard-help";
 import ToolOverlay from "./tool-overlay";
@@ -193,13 +194,13 @@ const SharePositionLinkButton = ({
 						onError={undefined}
 					/>
 					{feature && (
-						<button
+						<Button
+							variant="quiet"
 							className="ms3-map-tool-action ms3-map-tool-action--secondary"
-							type="button"
 							onClick={() => dispatch(resetAction)}
 						>
 							{translate("ui.share-position-link.remove-marker")}
-						</button>
+						</Button>
 					)}
 					{keyboardDrawing && (
 						<ToolKeyboardHelp

@@ -28,13 +28,3 @@ $offset: var(--ms3-focus-ring-offset, #{variables.$ms3-focusRingOffset});
 		@include ring($inset);
 	}
 }
-
-/// The shared ring with `$ms3-future-v8-unifiedSurfaces`, otherwise a component's own 7.x ring.
-@mixin ring-or-legacy($legacy-outline, $legacy-offset, $inset: false) {
-	@if variables.$ms3-future-v8-unifiedSurfaces {
-		@include ring($inset);
-	} @else {
-		outline: $legacy-outline;
-		outline-offset: $legacy-offset;
-	}
-}
