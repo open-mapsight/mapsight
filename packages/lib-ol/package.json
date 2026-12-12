@@ -4,7 +4,6 @@
 	"version": "4.4.2",
 	"type": "module",
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@types/lodash": "catalog:",
 		"lodash": "catalog:",
 		"ol": "catalog:"

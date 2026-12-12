@@ -10,7 +10,6 @@
 		"traffic-optimize-icons": "scripts/optimize-icons.js"
 	},
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
 		"chokidar": "^6.0.0",
 		"lru-cache": "^11.5.4",

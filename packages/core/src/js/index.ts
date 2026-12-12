@@ -10,7 +10,6 @@ import forEach from "lodash/forEach";
 import mapValues from "lodash/mapValues";
 import {batchDispatchMiddleware} from "redux-batched-actions";
 
-import {ensureNonNullable, isNonNullable} from "@mapsight/lib-js/nonNullable";
 import createFilteredReducerForPath from "@mapsight/lib-redux/create-filtered-reducer-for-path";
 import createPrefixedAsyncActionMiddleware from "@mapsight/lib-redux/create-prefixed-async-action-middleware";
 import enableAsyncDispatch from "@mapsight/lib-redux/enable-async-dispatch";
@@ -27,6 +26,8 @@ import {resolveUnsetAction} from "@/lib/base/future";
 import defaultPredicate from "@/redux-devtools/defaultPredicate";
 import defaultSanitizeAction from "@/redux-devtools/defaultSanitizeAction";
 import type {Action, EnhancedStore} from "@/types";
+
+import {ensureNonNullable, isNonNullable} from "./internal/nonNullable";
 
 type StoreOptions = {
 	/**

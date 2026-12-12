@@ -3,11 +3,11 @@ import {
 	getFilteredFeatures,
 } from "@mapsight/core/lib/feature-selections/selectors";
 
-import {trackEvent} from "@mapsight/lib-js/misc/piwik";
 import {observeState} from "@mapsight/lib-redux/observe-state";
 
 import * as c from "../../config/constants/controllers";
 import {FEATURE_SELECTION_SELECT} from "../../config/feature/selections";
+import {trackEvent} from "../../helpers/piwik";
 import type {PluginInstance} from "../../types";
 
 const defaultCategory = "Mapsight";
@@ -19,7 +19,7 @@ const defaultFeatureSelection = FEATURE_SELECTION_SELECT;
 /**
  * This plugin will track piwik actions when the a feature is selected
  *
- * @see `@mapsight/lib-js/misc/piwik`
+ * @see `../../helpers/piwik`
  *
  * @param [options] options
  * @param [options.featureSelectionsController] name of the feature selections controller, defaults to mapsight ui default

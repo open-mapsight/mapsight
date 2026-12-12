@@ -1,5 +1,3 @@
-import {zip} from "@mapsight/lib-js/array";
-
 type PatternSegment = {isParam: boolean; name: string};
 
 /**
@@ -66,7 +64,8 @@ export default function matchPath(
 
 	const params: Record<string, string> = {};
 
-	for (const [pathValue, patternSegment] of zip(pathArr, patternSegments)) {
+	for (const [index, patternSegment] of patternSegments.entries()) {
+		const pathValue = pathArr[index]!;
 		if (patternSegment.isParam) {
 			params[patternSegment.name] = pathValue;
 		} else if (pathValue !== patternSegment.name) {

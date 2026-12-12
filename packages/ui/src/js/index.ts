@@ -8,7 +8,6 @@ import {load} from "@mapsight/core/lib/feature-sources/actions";
 import {isDevelopment} from "@mapsight/core/lib/helpers";
 import {layerIdsExternalSwitcherSelector} from "@mapsight/core/lib/map/selectors";
 
-import * as nonNull from "@mapsight/lib-js/nonNullable";
 import type {MapsightStyleFunction} from "@mapsight/lib-ol/style/styleFunction";
 
 import {siteConfig} from "./config";
@@ -22,6 +21,11 @@ import {
 	applySnapshotDeletions,
 	applySnapshotFeatureArrays,
 } from "./embed/snapshot-deletions";
+import {
+	assertNonNullable,
+	isNonNullable,
+	mapNonNullable,
+} from "./helpers/non-nullable";
 import {mergeCreateOptions} from "./merge-create-options";
 import uiReducers from "./store/reducers";
 import type {
@@ -246,9 +250,12 @@ export function create(
 		Object.fromEntries(
 			Object.entries(context.createOptions.reducers ?? {})
 				.map(([name, reducer]) =>
-					nonNull.map(reducer, (reducer) => [name, reducer] as const),
+					mapNonNullable(
+						reducer,
+						(reducer) => [name, reducer] as const,
+					),
 				)
-				.filter(nonNull.is),
+				.filter(isNonNullable),
 		),
 		context.initialState,
 		context.storeEnhancer,
@@ -284,8 +291,8 @@ export function create(
 	// render
 	function internalRender(): unknown {
 		const hydrate = !hasScheduledRender && context.isStateReHydrated;
-		nonNull.assert(context.store);
-		nonNull.assert(context.createOptions.renderer);
+		assertNonNullable(context.store);
+		assertNonNullable(context.createOptions.renderer);
 
 		const version = ++renderVersion;
 		let deferred = false;
@@ -410,7 +417,7 @@ function callPlugins(
 				return Promise.reject(error);
 			}
 		})
-		.filter(nonNull.is);
+		.filter(isNonNullable);
 }
 
 /**

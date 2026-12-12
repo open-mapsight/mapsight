@@ -6,7 +6,6 @@
 	"type": "module",
 	"dependencies": {
 		"@mapsight/core": "workspace:^",
-		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
 		"@mapsight/lib-redux": "workspace:^",
 		"@mapsight/traffic-style": "workspace:^",

@@ -10,13 +10,12 @@ import {
 import {hasFeatureSourceLoadError} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 
-import get from "@mapsight/lib-js/object/getPath";
-
 import {
 	FEATURE_LIST,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
 import createActionWatcher from "../../helpers/create-action-watcher";
+import get from "../../helpers/get-path";
 import type {MapsightUiContext, PluginInstance} from "../../types";
 
 const defaultLoadOptions: LoadOptions = {};

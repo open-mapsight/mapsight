@@ -1,6 +1,5 @@
-import getPath from "@mapsight/lib-js/object/getPath";
-
 import type {MapsightUiFeature, MapsightUiFeatureProperty} from "../types";
+import getPath from "./get-path";
 
 /**
  * Gets the property value by key, falling back to the specified fallback if value is not defined.

@@ -2,7 +2,7 @@ import {z} from "zod";
 
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
 
-import {unreachable} from "@mapsight/lib-js/unreachable";
+import {unreachable} from "../helpers/unreachable";
 
 export const timeFilterConfigSchema = z.looseObject({
 	options: z

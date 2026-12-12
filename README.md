@@ -56,10 +56,6 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 <td><strong>Redux utilities</strong><br>This package contains utilities for working with Redux.</td>
 </tr>
 <tr>
-<td><nobr>⚙️ <strong><code>lib-js</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/lib-js"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Flib-js?style=flat"></a> | <a href="packages/lib-js/README.md">README</a></nobr></td>
-<td><strong>JavaScript utilities (Deprecated)</strong><br>This package contains utilities for working with JavaScript.<br>⚠️ <strong>Warning:</strong> Do not depend on this package. It is deprecated and will be removed in the future.</td>
-</tr>
-<tr>
 <td><nobr>📊 <strong><code>count-aggregator-api</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/count-aggregator-api"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fcount-aggregator-api?style=flat"></a> | <a href="packages/count-aggregator-api/README.md">README</a></nobr></td>
 <td><strong>Count aggregator API client</strong><br>OpenAPI contract, Zod schemas, and typed HTTP client for Mapsight count-aggregator station metadata and aggregated count data.</td>
 </tr>

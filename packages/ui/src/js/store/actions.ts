@@ -10,9 +10,6 @@ import {isDevelopment} from "@mapsight/core/lib/helpers";
 import {animate as animateMap} from "@mapsight/core/lib/map/actions";
 import type {ActionOrThunk, State, ThunkAction} from "@mapsight/core/types";
 
-import {trackSiteSearch} from "@mapsight/lib-js/misc/piwik";
-import updateQueryStringParameter from "@mapsight/lib-js/string/update-query-string-parameter";
-
 import {siteConfig} from "../config";
 import type {View} from "../config/constants/app";
 import {DETAILS_CONTENT_STATE_KEY} from "../config/constants/app";
@@ -23,6 +20,8 @@ import {
 	FEATURE_SELECTION_SELECT,
 } from "../config/feature/selections";
 import {validateMapsightConfig} from "../config/schema/validate";
+import {trackSiteSearch} from "../helpers/piwik";
+import {updateQueryStringParameter} from "../helpers/query-string";
 import type {
 	FetchTextState,
 	FullUiState,

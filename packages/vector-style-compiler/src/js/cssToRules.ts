@@ -1,8 +1,7 @@
 import postcss, {type Root, type Rule} from "postcss";
 
-import unique from "@mapsight/lib-js/array/unique";
-
 import mapRule from "./cssToRules/mapRule.ts";
+import unique from "./helpers/unique.ts";
 
 type Meta = Record<string, unknown>;
 

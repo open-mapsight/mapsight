@@ -1,5 +1,3 @@
-import {isRecord} from "../object.ts";
-
 type DeepPartial<T> = {
 	[P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
 };
@@ -9,6 +7,10 @@ const PROTOTYPE_POLLUTION_KEYS = new Set([
 	"constructor",
 	"prototype",
 ]);
+
+function isRecord(val: unknown): val is Record<PropertyKey, unknown> {
+	return val !== null && typeof val === "object" && !Array.isArray(val);
+}
 
 export default function deepExtend<T extends Record<string, unknown>>(
 	target: T,

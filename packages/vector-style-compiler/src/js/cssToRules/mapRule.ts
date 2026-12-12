@@ -1,9 +1,8 @@
 import type {Declaration, Rule} from "postcss";
 
-import unique from "@mapsight/lib-js/array/unique";
-import {isTruthy} from "@mapsight/lib-js/boolean";
-import deepMerge from "@mapsight/lib-js/object/deep-extend";
-
+import deepMerge from "../helpers/deepExtend.ts";
+import {isTruthy} from "../helpers/isTruthy.ts";
+import unique from "../helpers/unique.ts";
 import uniqueSerialized from "../helpers/uniqueSerialized.ts";
 import type {DeclarationNode} from "./mapDeclaration.ts";
 import mapDeclaration from "./mapDeclaration.ts";

@@ -2,15 +2,13 @@
  * Gets the value at `path` of `object`. If the resolved value is
  * `undefined`, the `defaultValue` is returned in its place.
  *
- * @static
  * @param object The object (incl. arrays) to query.
  * @param path The path of the property to get.
  * @param [defaultValue=undefined] The value returned for `undefined` resolved values.
  * @returns Returns the resolved value.
  * @example
  *
- * var object = {a: [{b: {c: 3}}]};
- * getPath(object, ['a', '0', 'b', 'c']);
+ * getPath({a: [{b: {c: 3}}]}, ["a", "0", "b", "c"]);
  * // => 3
  */
 export default function getPath(

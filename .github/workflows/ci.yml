@@ -76,7 +76,7 @@ jobs:
                 starters_e2e=true
                 starters_copy_out=true
                 ;;
-              packages/core/*|packages/lib-js/*|packages/lib-ol/*|packages/lib-redux/*)
+              packages/core/*|packages/lib-ol/*|packages/lib-redux/*)
                 starters_e2e=true
                 starters_copy_out=true
                 ;;

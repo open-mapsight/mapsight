@@ -6,7 +6,7 @@ the flat API in [CMS_PHP](CMS_PHP.md) and [OVERVIEW](OVERVIEW.md).
 
 Legacy helpers below are **`@deprecated`**: keep using them while migrating,
 but plan to drop them in the **next major** of each package (`@mapsight/ui`,
-`@mapsight/core`, `@mapsight/lib-js`).
+`@mapsight/core`).
 
 ## Then vs now
 
@@ -94,7 +94,6 @@ hub.on(EVENT_PARTIAL_CONTENT_CHANGED, () => {
 | `@mapsight/ui/components/feature-list`               | Directory index (no `/index` suffix)     |
 | `@mapsight/ui/components/tag-switcher`               | Directory index                          |
 | `@mapsight/ui/components/contexts`                   | Typedef alias for `MapsightUiComponents` |
-| `@mapsight/lib-js/types/is-numeric`                  | Alias of `isNumberLike`                  |
 
 ## Host layout component slots
 
@@ -140,17 +139,21 @@ This path is `@deprecated` and scheduled for removal in the next major of
 it inside an `<a>` (React forbids mixing `dangerouslySetInnerHTML` with
 `children`; live hosts put interactive props on the `<li>`).
 
-`@mapsight/lib-js` `getPath` returns the `defaultValue` when the resolved value
-is `undefined` (including a missing final key), which is how
+Feature property lookups return the fallback when the resolved value is
+`undefined` (including a missing final key), which is how
 `__overrideListHtmlProp` falls back to `overrideListHtml`.
 
 ## Deprecation / removal
 
 All of the above legacy helpers are marked `@deprecated` in source. They remain
 supported through the current major lines so hosts can migrate incrementally.
-Expect removal in the **next major** of the owning package. `@mapsight/lib-js`
-itself is on a longer sunset path; prefer `@mapsight/lib-js` modern helpers
-(and eventually package successors) rather than new `is-numeric` imports.
+Expect removal in the **next major** of the owning package.
+
+`@mapsight/lib-js` is retired: no Mapsight package depends on it and it no
+longer lives in this repository. Published 3.x releases stay on npm, so hosts
+that import it directly (for example `@mapsight/lib-js/types/is-numeric` or
+`@mapsight/lib-js/object/getPath`) keep working, but receive no further fixes.
+Replace those imports with small local helpers or standard library APIs.
 
 ## See also
 

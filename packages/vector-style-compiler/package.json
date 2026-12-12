@@ -7,7 +7,6 @@
 		"vector-style-compiler": "./bin/vector-style-compiler.js"
 	},
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@types/lodash": "catalog:",
 		"@types/node": "catalog:",
 		"chokidar": "^6.0.0",

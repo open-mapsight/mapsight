@@ -5,8 +5,6 @@ import isEqual from "lodash/isEqual";
 import type {MapBrowserEvent} from "ol";
 import {batchActions} from "redux-batched-actions";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import {quiet} from "@/lib/base/actions";
 import {
 	deselect,
@@ -20,6 +18,7 @@ import type {MapController} from "@/lib/map/controller";
 import type {MapState} from "@/lib/map/types";
 import type {Action} from "@/types";
 
+import {ensureNonNullable} from "../../../internal/nonNullable";
 import {setMapCursor} from "../actions";
 import {makeLayerSelectionSelector} from "../selectors";
 import WithMap from "./WithMap";

@@ -1,8 +1,6 @@
 import type {Selector} from "@reduxjs/toolkit";
 import {createSelector} from "@reduxjs/toolkit";
 
-import shallowEqualRecords from "@mapsight/lib-js/object/shallowEqualRecords";
-
 import type {
 	FeatureSourceData,
 	FeatureSourceState,
@@ -10,6 +8,8 @@ import type {
 } from "@/lib/feature-sources/types";
 import {applyFilters} from "@/lib/filter/selectors";
 import type {Feature, FeatureId, State} from "@/types";
+
+import shallowEqualRecords from "../../internal/shallowEqualRecords";
 
 export type FeatureSourceStatus =
 	typeof STATUS_OK | typeof STATUS_LOADING | typeof STATUS_ERROR;

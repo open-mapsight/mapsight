@@ -3,10 +3,15 @@ import type {Coordinate} from "ol/coordinate";
 import LineString from "ol/geom/LineString";
 import Point from "ol/geom/Point";
 
-import * as nonNull from "@mapsight/lib-js/nonNullable";
 import type {CreateClusterFeatureFunction} from "@mapsight/lib-ol/feature/cluster";
 import getCentroid from "@mapsight/lib-ol/feature/getCentroid";
 import spreadPointClusterInRadius from "@mapsight/lib-ol/points/spreadPointClusterInRadius";
+
+import {
+	assertNonNullable,
+	ensureNonNullable,
+	isNonNullable,
+} from "../../../../internal/nonNullable";
 
 export default function createCreateClusterIntoSpreadRadiusFeature(
 	resolution: number,
@@ -18,7 +23,7 @@ export default function createCreateClusterIntoSpreadRadiusFeature(
 	): Array<Feature> {
 		const featureCentroids = clusterFeatures
 			.map(getCentroid)
-			.filter(nonNull.is);
+			.filter(isNonNullable);
 		const spreadPoints = spreadPointClusterInRadius(
 			clusterCenter,
 			resolution,
@@ -30,12 +35,12 @@ export default function createCreateClusterIntoSpreadRadiusFeature(
 		Object.entries(spreadPoints).forEach(
 			function createSpreadFeaturesForPoint([pointKey, spreadPoint]) {
 				const pointI = Number(pointKey);
-				nonNull.assert(spreadPoint[0]);
-				nonNull.assert(spreadPoint[1]);
-				const feature = nonNull.ensure(clusterFeatures[pointI]);
-				const basePoint = nonNull.ensure(featureCentroids[pointI]);
-				nonNull.assert(basePoint[0]);
-				nonNull.assert(basePoint[1]);
+				assertNonNullable(spreadPoint[0]);
+				assertNonNullable(spreadPoint[1]);
+				const feature = ensureNonNullable(clusterFeatures[pointI]);
+				const basePoint = ensureNonNullable(featureCentroids[pointI]);
+				assertNonNullable(basePoint[0]);
+				assertNonNullable(basePoint[1]);
 				const translateX = spreadPoint[0] - basePoint[0];
 				const translateY = spreadPoint[1] - basePoint[1];
 

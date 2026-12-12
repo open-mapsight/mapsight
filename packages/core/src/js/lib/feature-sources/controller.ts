@@ -1,6 +1,5 @@
 import isEqual from "lodash/isEqual";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
 import {
 	getAndObserveState,
 	observeState,
@@ -53,6 +52,8 @@ import type {
 	State,
 	ThunkAction,
 } from "@/types";
+
+import {ensureNonNullable} from "../../internal/nonNullable";
 
 type FeatureSourceActionWithId<TType extends string> = Action & {
 	type: TType;

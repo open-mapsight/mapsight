@@ -1,7 +1,6 @@
-import unique from "@mapsight/lib-js/array/unique";
-import {isTruthy} from "@mapsight/lib-js/boolean";
-
+import {isTruthy} from "../helpers/isTruthy.ts";
 import tokenizeSelector from "../helpers/tokenizeSelector.ts";
+import unique from "../helpers/unique.ts";
 import mapSelectorPart from "./mapSelectorPart.ts";
 
 export type Selector = ReturnType<typeof mapSelector>;

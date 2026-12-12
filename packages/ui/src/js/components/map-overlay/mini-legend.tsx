@@ -6,10 +6,9 @@ import {visibleLayersWithMiniLegendsSelector} from "@mapsight/core/lib/map/selec
 import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
-import getPath from "@mapsight/lib-js/object/getPath";
-import escapeCssName from "@mapsight/lib-js/string/escapeCssName";
-
 import {MAP} from "../../config/constants/controllers";
+import escapeCssName from "../../helpers/escape-css-name";
+import getPath from "../../helpers/get-path";
 import {translate} from "../../helpers/i18n";
 import {setMiniLegendLayer, setOverlayModalVisible} from "../../store/actions";
 import {
