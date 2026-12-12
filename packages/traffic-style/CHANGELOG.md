@@ -1,5 +1,13 @@
 # @mapsight/traffic-style
 
+## 5.8.3
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+- Updated dependencies [`3e1f85c`]:
+    - `@mapsight/lib-ol@4.4.2 → 4.4.3` (patch)
+
 ## 5.8.2
 
 ### Patch Changes

@@ -4,9 +4,9 @@
 	"version": "0.1.12",
 	"private": true,
 	"dependencies": {
-		"@mapsight/lib-ol": "^4.4.2",
-		"@mapsight/traffic-style": "^5.8.2",
-		"@mapsight/ui": "^7.18.0",
+		"@mapsight/lib-ol": "^4.4.3",
+		"@mapsight/traffic-style": "^5.8.3",
+		"@mapsight/ui": "^7.19.0",
 		"breakpoint-sass": "^3.0.0",
 		"hint.css": "^3.0.0",
 		"next": "^16.4.6",
@@ -17,7 +17,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@mapsight/vector-style-compiler": "^13.3.4",
+		"@mapsight/vector-style-compiler": "^13.3.5",
 		"@tailwindcss/postcss": "^4.3.5",
 		"@types/node": "^24.19.4",
 		"@types/react": "^19.3.3",
