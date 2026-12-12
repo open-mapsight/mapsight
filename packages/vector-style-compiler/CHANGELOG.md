@@ -1,5 +1,22 @@
 # @mapsight/vector-style-compiler
 
+## 13.3.4
+
+### Patch Changes
+
+- 39de4ee: Bump dependencies from Dependabot ([#518](https://github.com/open-mapsight/mapsight/pull/518)):
+
+    - `postcss` `^8.5.33` → `^8.5.34` (patch)
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `vite` `^8.3.8` → `^8.4.1` (minor)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/core@14.8.1 → 14.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+
 ## 13.3.3
 
 ### Patch Changes

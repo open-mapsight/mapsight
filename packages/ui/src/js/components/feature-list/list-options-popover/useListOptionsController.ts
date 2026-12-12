@@ -83,11 +83,22 @@ function rawFeatureCountSelector(state: ListOptionsState) {
 	return featureSource ? getAllFeatures(featureSource).length : 0;
 }
 
+export type ListOptionsControllerOptions = {
+	/**
+	 * Whether the host offers list sorting here. Without it, a custom sort
+	 * does not make the options resettable and `reset` leaves the sorting as
+	 * it is. Defaults to `true`.
+	 */
+	showSorting?: boolean;
+};
+
 /**
  * Adapter over Mapsight list / filter / sort Redux for
  * {@link FeatureListOptionsPopover}.
  */
-export default function useListOptionsController() {
+export default function useListOptionsController({
+	showSorting = true,
+}: ListOptionsControllerOptions = {}) {
 	const dispatch = useDispatch();
 	const {
 		state: {features, featureCount},
@@ -111,9 +122,10 @@ export default function useListOptionsController() {
 	);
 
 	const activeFilterCount = tagFilterActive ? 1 : 0;
+	const hasCustomSorting =
+		customSorting !== undefined && customSorting !== "";
 	const canResetOptions =
-		activeFilterCount > 0 ||
-		(customSorting !== undefined && customSorting !== "");
+		activeFilterCount > 0 || (showSorting && hasCustomSorting);
 	const totalFeatureCount = rawFeatureCount || features.length;
 
 	const setSorting = useCallback(
@@ -127,9 +139,11 @@ export default function useListOptionsController() {
 	);
 
 	const reset = useCallback(() => {
-		dispatch(sortList("") as never);
+		if (showSorting) {
+			dispatch(sortList("") as never);
+		}
 		dispatch(hideTagAndTagGroup() as never);
-	}, [dispatch]);
+	}, [dispatch, showSorting]);
 
 	return {
 		featureCount,
@@ -140,7 +154,7 @@ export default function useListOptionsController() {
 		geolocationError,
 		activeFilterCount,
 		canResetOptions,
-		hasCustomSorting: customSorting !== undefined && customSorting !== "",
+		hasCustomSorting,
 		setSorting,
 		reset,
 	};

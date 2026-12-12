@@ -20,7 +20,9 @@ import {
 	FeatureListContextProvider,
 	type FeatureListContextValue,
 } from "../context";
-import useListOptionsController from "./useListOptionsController";
+import useListOptionsController, {
+	type ListOptionsControllerOptions,
+} from "./useListOptionsController";
 
 type TestState = {
 	app: {
@@ -116,6 +118,7 @@ function baseState(
 function renderController(
 	state: TestState,
 	contextOverrides?: Partial<FeatureListContextValue["state"]>,
+	options?: ListOptionsControllerOptions,
 ) {
 	const store = makeStore(state);
 	const wrapper = ({children}: {children: ReactNode}) => (
@@ -125,7 +128,9 @@ function renderController(
 			</FeatureListContextProvider>
 		</Provider>
 	);
-	const hook = renderHook(() => useListOptionsController(), {wrapper});
+	const hook = renderHook(() => useListOptionsController(options), {
+		wrapper,
+	});
 	return {...hook, store};
 }
 
@@ -211,6 +216,50 @@ describe("useListOptionsController", () => {
 		expect(result.current.hasCustomSorting).toBe(false);
 		expect(result.current.canResetOptions).toBe(false);
 		expect(result.current.sorting).toBe("");
+		expect(store.getState().app.listQuery).toBe("cafe");
+	});
+});
+
+describe("useListOptionsController without sorting", () => {
+	const options = {showSorting: false};
+
+	it("does not offer a custom sort for reset", () => {
+		const {result} = renderController(
+			baseState({app: {listSorting: "center"}}),
+			undefined,
+			options,
+		);
+
+		expect(result.current.hasCustomSorting).toBe(true);
+		expect(result.current.canResetOptions).toBe(false);
+	});
+
+	it("reset clears tags but keeps the sorting and the list query", () => {
+		const {result, store} = renderController(
+			baseState({
+				app: {
+					listQuery: "cafe",
+					listSorting: "center",
+					tagSwitcher: {featureSourceId: "pois"},
+				},
+				tagFilter: {
+					visibleTags: {pois: {group: {open: true}}},
+				},
+			}),
+			undefined,
+			options,
+		);
+
+		expect(result.current.canResetOptions).toBe(true);
+
+		act(() => {
+			result.current.reset();
+		});
+
+		expect(result.current.activeFilterCount).toBe(0);
+		expect(result.current.canResetOptions).toBe(false);
+		expect(result.current.sorting).toBe("center");
+		expect(store.getState().app.listSorting).toBe("center");
 		expect(store.getState().app.listQuery).toBe("cafe");
 	});
 });

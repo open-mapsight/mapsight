@@ -1,5 +1,16 @@
 # @mapsight/lib-ol
 
+## 4.4.2
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `tsc-alias` `^1.9.10` → `^1.9.12` (patch)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+
 ## 4.4.1
 
 ### Patch Changes

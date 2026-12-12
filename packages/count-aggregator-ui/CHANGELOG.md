@@ -1,5 +1,18 @@
 # @mapsight/count-aggregator-ui
 
+## 3.3.1
+
+### Patch Changes
+
+- 39de4ee: Bump dependencies from Dependabot ([#518](https://github.com/open-mapsight/mapsight/pull/518)):
+
+    - `recharts` `^3.11.1` → `^3.11.3` (patch)
+    - `tailwind-merge` `^3.7.1` → `^3.7.3` (patch)
+
+- Updated dependencies [`39de4ee`, `db1290d`, `ae04b41`, `7856be2`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/ui@7.16.0 → 7.17.0` (minor)
+
 ## 3.3.0
 
 ### Minor Changes
