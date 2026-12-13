@@ -233,6 +233,7 @@ export function createMapLibreMap(
 		);
 		if (!layers.length) {
 			if (hover) clearHover();
+			else binding.release();
 			return;
 		}
 		const hits = map.queryRenderedFeatures(
@@ -281,6 +282,7 @@ export function createMapLibreMap(
 			}
 		}
 		if (hover) clearHover();
+		else binding.release();
 	}
 	map.on("click", (event) => hit(event, false));
 	map.on("mousemove", (event) => hit(event, true));

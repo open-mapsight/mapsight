@@ -15,6 +15,10 @@ test("renders and updates a headless store in WebGL without a tile service", asy
 	await expect
 		.poll(() => page.evaluate(() => window.fixture.selected()))
 		.toBe("tree:A");
+	await page.mouse.click(40, 40);
+	await expect
+		.poll(() => page.evaluate(() => window.fixture.selected()))
+		.toBeUndefined();
 	await page.evaluate(() => window.fixture.update());
 	await expect.poll(hits).toEqual(["tree:B"]);
 	await page.evaluate(() => window.fixture.visible(false));
