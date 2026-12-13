@@ -233,6 +233,25 @@ describe("MapLibre binding", () => {
 		]);
 		binding.dispose();
 	});
+	it("releases the map's own selection on an empty press but keeps list selections", () => {
+		const {store, binding} = setup();
+		const selected = () =>
+			(
+				store.getState() as {
+					featureSelections?: {select?: {features?: string[]}};
+				}
+			).featureSelections?.select?.features;
+		expect(binding.press("places", park.id, false)).toBe(true);
+		expect(selected()).toEqual([park.id]);
+		binding.release();
+		expect(selected()).toEqual([]);
+		store.dispatch(
+			selectExclusively("featureSelections", "select", park.id),
+		);
+		binding.release();
+		expect(selected()).toEqual([park.id]);
+		binding.dispose();
+	});
 	it("defers fits until layout and drops stale cluster results and late events", async () => {
 		const {store, binding, move, resize} = setup();
 		store.dispatch(
