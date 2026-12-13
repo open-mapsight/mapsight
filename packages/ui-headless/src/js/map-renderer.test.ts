@@ -139,6 +139,33 @@ describe("bindMapRenderer", () => {
 		});
 		binding.dispose();
 	});
+	it("fits layers hidden by zoom limits or visibility from loaded data", () => {
+		const {store, command, binding} = setup();
+		store.dispatch(
+			set(["map", "layers", "markers", "options", "minZoom"], 8),
+		);
+		expect(store.getState().map?.visibleLayers).toEqual([]);
+		store.dispatch(fitMapViewToLayerFeature("map", "markers", "a"));
+		const center = lonLatToWebMercator(1, 2);
+		expect(command).toHaveBeenLastCalledWith({
+			type: "fit",
+			bounds: [...center, ...center],
+			options: {},
+		});
+		store.dispatch(setLayerVisibility("map", "markers", false));
+		store.dispatch(fitMapViewToLayerSourceExtent("map", "markers"));
+		expect(command).toHaveBeenLastCalledWith({
+			type: "fit",
+			bounds: [
+				...lonLatToWebMercator(-1, 1),
+				...lonLatToWebMercator(5, 7),
+			],
+			options: {},
+		});
+		store.dispatch(fitMapViewToLayerSourceExtent("map", "missing"));
+		expect(command).toHaveBeenCalledTimes(2);
+		binding.dispose();
+	});
 	it("routes hits through layer selections and rejects stale, disabled and removed features", () => {
 		const {store, render, binding} = setup();
 		expect(binding.interact("markers", "touch", "a")).toBe(true);

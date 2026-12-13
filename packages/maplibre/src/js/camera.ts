@@ -31,6 +31,10 @@ const world = 2 * Math.PI * 6378137;
 // MapLibre's world is 512 logical pixels wide at zoom 0. Mapsight uses 256.
 const zoomFromResolution = (resolution: number) =>
 	Math.log2(world / (512 * resolution));
+const isPositive = (value: unknown): value is number =>
+	typeof value === "number" && Number.isFinite(value) && value > 0;
+const isFiniteNumber = (value: unknown): value is number =>
+	typeof value === "number" && Number.isFinite(value);
 export function toCamera(view: MapViewState, previous?: MapViewState): Camera {
 	const camera: Camera = {};
 	if (view.center && view.center !== previous?.center) {
@@ -44,12 +48,11 @@ export function toCamera(view: MapViewState, previous?: MapViewState): Camera {
 			camera.center = webMercatorToLonLat(x, y);
 	}
 	if (
-		view.resolution &&
-		view.resolution > 0 &&
+		isPositive(view.resolution) &&
 		view.resolution !== previous?.resolution
 	) {
 		camera.zoom = zoomFromResolution(view.resolution);
-	} else if (view.zoom !== undefined && view.zoom !== previous?.zoom)
+	} else if (isFiniteNumber(view.zoom) && view.zoom !== previous?.zoom)
 		camera.zoom = view.zoom - 1;
 	// OL rotates the map clockwise, MapLibre measures the camera's compass heading.
 	if (view.rotation !== undefined && view.rotation !== previous?.rotation)
@@ -71,16 +74,16 @@ export function fromCamera({
 }
 
 export function toConstraints(view: MapViewState): Constraints {
-	const minZoom = view.maxResolution
+	const minZoom = isPositive(view.maxResolution)
 		? zoomFromResolution(view.maxResolution)
-		: view.minZoom === undefined
-			? undefined
-			: view.minZoom - 1;
-	const maxZoom = view.minResolution
+		: isFiniteNumber(view.minZoom)
+			? view.minZoom - 1
+			: undefined;
+	const maxZoom = isPositive(view.minResolution)
 		? zoomFromResolution(view.minResolution)
-		: view.maxZoom === undefined
-			? undefined
-			: view.maxZoom - 1;
+		: isFiniteNumber(view.maxZoom)
+			? view.maxZoom - 1
+			: undefined;
 	const [west, south, east, north] = view.extent ?? [];
 	const maxBounds: Bounds | undefined =
 		west === undefined ||
@@ -129,9 +132,11 @@ export function fitCamera(
 	const h = Math.abs(s) * (x2 - x1) + Math.abs(c) * (y2 - y1);
 	const x = (x1 + x2) / 2,
 		y = (y1 + y2) / 2;
-	const current =
-		view.resolution ??
-		(view.zoom !== undefined ? world / (256 * 2 ** view.zoom) : undefined);
+	const current = isPositive(view.resolution)
+		? view.resolution
+		: isFiniteNumber(view.zoom)
+			? world / (256 * 2 ** view.zoom)
+			: undefined;
 	if (options.skipIfInView && current && view.center) {
 		const dx = x - (view.center[0] ?? 0),
 			dy = y - (view.center[1] ?? 0);
@@ -146,9 +151,11 @@ export function fitCamera(
 	const limits = toConstraints(view);
 	const upper = Math.min(
 		limits.maxZoom ?? MAPLIBRE_MAX_ZOOM,
-		options.minResolution
+		isPositive(options.minResolution)
 			? zoomFromResolution(options.minResolution)
-			: (options.maxZoom ?? DEFAULT_FIT_MAX_ZOOM) - 1,
+			: (isFiniteNumber(options.maxZoom)
+					? options.maxZoom
+					: DEFAULT_FIT_MAX_ZOOM) - 1,
 		options.keepZoom && current ? zoomFromResolution(current) : Infinity,
 	);
 	const zoom = Math.max(
