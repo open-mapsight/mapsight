@@ -1,0 +1,296 @@
+import {type ReactElement, act, createElement} from "react";
+import {Provider} from "react-redux";
+
+import {featureIdProperty} from "@mapsight/maplibre";
+import {
+	type MapsightUiFeature,
+	createHeadlessMapsightStore,
+	featureList,
+	features,
+	filterListQuery,
+	map,
+	plain,
+	selectSelectionFeatureIdsSelector,
+	setListPage,
+} from "@mapsight/ui-headless";
+import {
+	interactiveFeatures,
+	osm,
+} from "@mapsight/ui-headless/config/map/layers";
+import {type Root, createRoot} from "test-renderer";
+import {afterEach, beforeEach, expect, it, vi} from "vitest";
+
+import {animate, setLayerVisibility} from "@mapsight/core/lib/map/actions";
+import type {Feature} from "@mapsight/core/types";
+
+import {MapsightFeatureList, MapsightMap} from "./index";
+
+vi.mock("@maplibre/maplibre-react-native", () => ({
+	Map: "Map",
+	Camera: "Camera",
+	GeoJSONSource: "GeoJSONSource",
+	Layer: "Layer",
+	RasterSource: "RasterSource",
+}));
+vi.mock("react-native", () => ({
+	Pressable: "Pressable",
+	Text: "Text",
+	FlatList({
+		data,
+		renderItem,
+		ListEmptyComponent,
+	}: {
+		data: MapsightUiFeature[];
+		renderItem: (row: {
+			item: MapsightUiFeature;
+			index: number;
+		}) => ReactElement;
+		ListEmptyComponent?: ReactElement;
+	}) {
+		return createElement(
+			"FlatList",
+			{},
+			...(data.length
+				? data.map((item, index) => renderItem({item, index}))
+				: [ListEmptyComponent]),
+		);
+	},
+}));
+
+const places: Feature[] = ["Park", "Garden", "Station"].map((name, index) => ({
+	type: "Feature",
+	id: String(index),
+	properties: {name, selectable: index !== 2},
+	geometry: {type: "Point", coordinates: [index, index]},
+}));
+
+function setup(paginate = false) {
+	return createHeadlessMapsightStore(
+		{
+			...features({places: plain({features: places})}),
+			...map(
+				{
+					base: osm(
+						"https://tiles.example.invalid/{z}/{x}/{-y}",
+						true,
+					),
+					poi: interactiveFeatures("places", true, {}, "features", {
+						clusterFeatures: true,
+						clusterFeaturesOptions: {distance: 28},
+					}),
+				},
+				{center: [0, 0], zoom: 8, maxZoom: 19},
+			),
+			...featureList("places", true),
+		},
+		{
+			uiState: {
+				list: {
+					deselectOnClick: true,
+					paginationControl: paginate,
+					itemsPerPage: 1,
+				},
+			},
+		},
+	).store;
+}
+
+const update = (operation: () => void) =>
+	act(() => {
+		operation();
+		return Promise.resolve();
+	});
+
+let root: Root;
+const setStop = vi.fn((_stop: unknown) => Promise.resolve());
+const getClusterExpansionZoom = vi.fn((_id: number) => Promise.resolve(12));
+
+beforeEach(() => {
+	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+	root = createRoot({
+		createRefValue: ({type}) =>
+			type === "Camera" ? {setStop} : {getClusterExpansionZoom},
+	});
+});
+afterEach(async () => {
+	await update(() => root.unmount());
+	vi.clearAllMocks();
+	vi.unstubAllGlobals();
+});
+
+const all = (type: string) =>
+	root.container.queryAll((node) => node.type === type);
+function emit(type: string, event: string, nativeEvent?: unknown, index = 0) {
+	const listener: unknown = all(type)[index]?.props[event];
+	if (typeof listener !== "function")
+		throw new Error("Missing " + type + " " + event);
+	const stopPropagation = vi.fn();
+	(listener as (event: unknown) => void)({nativeEvent, stopPropagation});
+	return stopPropagation;
+}
+
+it("retains the initial view until native load, reports gestures without echo and detaches", async () => {
+	const store = setup();
+	const changed = vi.fn();
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap onRegionDidChange={changed} />
+			</Provider>,
+		),
+	);
+	expect(all("Camera")[0]?.props.maxZoom).toBe(18);
+	expect(all("Camera")[0]?.props.initialViewState).toMatchObject({
+		center: [0, 0],
+		zoom: 7,
+	});
+	expect(all("RasterSource")[0]?.props).toMatchObject({
+		scheme: "tms",
+		tileSize: 256,
+	});
+	expect(all("GeoJSONSource")[0]?.props).toMatchObject({
+		cluster: true,
+		clusterRadius: 28,
+	});
+	await update(() => {
+		emit("Map", "onLayout", {layout: {width: 350, height: 640}});
+		store.dispatch(animate("map", {zoom: 10, duration: 42}));
+	});
+	expect(store.getState().map).toMatchObject({size: [350, 640]});
+	expect(setStop).not.toHaveBeenCalled();
+	await update(() => {
+		emit("Map", "onDidFinishLoadingMap");
+	});
+	expect(setStop).toHaveBeenCalledWith(
+		expect.objectContaining({center: [0, 0], zoom: 9, duration: 42}),
+	);
+	await update(() => {
+		emit("Map", "onRegionDidChange", {
+			center: [0, 0],
+			zoom: 4,
+			bearing: 90,
+		});
+	});
+	expect(changed).toHaveBeenCalledOnce();
+	expect(store.getState().map).toMatchObject({
+		view: {zoom: 5, rotation: -Math.PI / 2},
+	});
+	expect(setStop).toHaveBeenCalledOnce();
+	await update(() => {
+		store.dispatch(setLayerVisibility("map", "poi", false));
+	});
+	expect(all("GeoJSONSource")).toHaveLength(0);
+	await update(() => root.render(<></>));
+	store.dispatch(animate("map", {zoom: 3}));
+	expect(setStop).toHaveBeenCalledOnce();
+});
+
+it("propagates selections between native sources and accessible rows in both directions", async () => {
+	const store = setup();
+	const onSelect = vi.fn();
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap />
+				<MapsightFeatureList onSelect={onSelect} sort={false} />
+			</Provider>,
+		),
+	);
+	const data: unknown = all("GeoJSONSource")[0]?.props.data;
+	expect(all("Text")[0]?.children).toEqual(["Park"]);
+	await update(() => {
+		const stop = emit("GeoJSONSource", "onPress", {
+			features: [{properties: {[featureIdProperty]: "0"}}],
+		});
+		expect(stop).toHaveBeenCalledOnce();
+	});
+	expect(all("Pressable")[0]?.props.accessibilityState).toMatchObject({
+		selected: true,
+	});
+	expect(all("GeoJSONSource")[0]?.props.data).toBe(data);
+	await update(() => {
+		emit("Pressable", "onPress", undefined, 1);
+	});
+	expect(selectSelectionFeatureIdsSelector(store.getState())).toEqual(["1"]);
+	expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({id: "1"}));
+	await update(() => {
+		emit("Pressable", "onPress", undefined, 1);
+	});
+	expect(onSelect).toHaveBeenLastCalledWith(null);
+	expect(selectSelectionFeatureIdsSelector(store.getState())).toEqual([]);
+	expect(all("Pressable")[2]?.props.disabled).toBe(true);
+	await update(() => {
+		emit("Pressable", "onPress", undefined, 2);
+		expect(
+			emit("GeoJSONSource", "onPress", {
+				features: [{properties: {[featureIdProperty]: "2"}}],
+			}),
+		).not.toHaveBeenCalled();
+	});
+	expect(onSelect).toHaveBeenCalledTimes(2);
+	expect(selectSelectionFeatureIdsSelector(store.getState())).toEqual([]);
+});
+
+it("expands clusters at the tapped point and surfaces native errors", async () => {
+	const store = setup();
+	const onError = vi.fn();
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap onCommandError={onError} />
+			</Provider>,
+		),
+	);
+	const press = () =>
+		emit("GeoJSONSource", "onPress", {
+			features: [
+				{
+					geometry: {type: "Point", coordinates: [1, 2]},
+					properties: {cluster_id: 5},
+				},
+			],
+		});
+	await update(() => {
+		emit("Map", "onDidFinishLoadingMap");
+		press();
+	});
+	expect(getClusterExpansionZoom).toHaveBeenCalledWith(5);
+	expect(setStop).toHaveBeenLastCalledWith({
+		center: [1, 2],
+		zoom: 12,
+		duration: 300,
+	});
+	const error = new Error("Unavailable");
+	getClusterExpansionZoom.mockRejectedValueOnce(error);
+	await update(() => {
+		press();
+	});
+	expect(onError).toHaveBeenCalledWith(error);
+});
+
+it("applies pagination and text filtering to a list without a mounted map", async () => {
+	const store = setup(true);
+	const empty = vi.fn(() => null);
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightFeatureList renderEmpty={empty} sort={false} />
+			</Provider>,
+		),
+	);
+	expect(all("Pressable")).toHaveLength(1);
+	await update(() => {
+		store.dispatch(setListPage(1));
+	});
+	expect(all("Text")[0]?.children).toEqual(["Garden"]);
+	await update(() => {
+		store.dispatch(setListPage(0));
+		store.dispatch(filterListQuery("station"));
+	});
+	expect(all("Text")[0]?.children).toEqual(["Station"]);
+	await update(() => {
+		store.dispatch(filterListQuery("missing"));
+	});
+	expect(all("Pressable")).toHaveLength(0);
+	expect(empty).toHaveBeenLastCalledWith("ok");
+});
