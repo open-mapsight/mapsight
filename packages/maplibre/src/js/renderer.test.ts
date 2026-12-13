@@ -150,6 +150,24 @@ describe("Mercator camera", () => {
 		expect(point?.center?.[0]).toBeLessThan(0);
 		expect(fitCamera([NaN, 0, 1, 2], {}, {}, [1, 2])).toBeUndefined();
 	});
+	it("ignores non-positive resolutions in limits and fits", () => {
+		expect(
+			toConstraints({
+				minZoom: 3,
+				maxZoom: 16,
+				maxResolution: -1,
+				minResolution: 0,
+			}),
+		).toMatchObject({minZoom: 2, maxZoom: 15});
+		expect(
+			fitCamera(
+				[0, 0, 0, 0],
+				{minResolution: -1, maxZoom: Number.NaN},
+				{resolution: -1},
+				[400, 200],
+			),
+		).toMatchObject({zoom: 16});
+	});
 });
 describe("MapLibre binding", () => {
 	it("builds valid GL styles with XYZ, WMS, clustered GeoJSON, order and attribution", () => {
@@ -213,6 +231,25 @@ describe("MapLibre binding", () => {
 			"places",
 			"weather",
 		]);
+		binding.dispose();
+	});
+	it("releases the map's own selection on an empty press but keeps list selections", () => {
+		const {store, binding} = setup();
+		const selected = () =>
+			(
+				store.getState() as {
+					featureSelections?: {select?: {features?: string[]}};
+				}
+			).featureSelections?.select?.features;
+		expect(binding.press("places", park.id, false)).toBe(true);
+		expect(selected()).toEqual([park.id]);
+		binding.release();
+		expect(selected()).toEqual([]);
+		store.dispatch(
+			selectExclusively("featureSelections", "select", park.id),
+		);
+		binding.release();
+		expect(selected()).toEqual([park.id]);
 		binding.dispose();
 	});
 	it("defers fits until layout and drops stale cluster results and late events", async () => {

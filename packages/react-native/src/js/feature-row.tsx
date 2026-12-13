@@ -31,6 +31,19 @@ const defaults = StyleSheet.create({
 	selectedLabel: {fontWeight: "bold"},
 });
 
+/** First non-empty list name or name, as in the web list, then the feature id. */
+function rowLabel(item: MapsightUiFeature): string | number {
+	for (const key of ["listName", "name"] as const) {
+		const value = getFeatureProperty(item, key);
+		if (
+			(typeof value === "string" && value.trim()) ||
+			typeof value === "number"
+		)
+			return value;
+	}
+	return item.id;
+}
+
 function defaultRowStyles({selected}: FeatureRow): FeatureRowStyles {
 	return {
 		container: defaults.container,
@@ -47,10 +60,6 @@ export function renderRow(
 	const {item, selected, disabled, onPress} = row;
 	const {container, label: labelStyle} =
 		typeof styles === "function" ? styles(row) : styles;
-	const label =
-		getFeatureProperty(item, "listName") ??
-		getFeatureProperty(item, "name") ??
-		item.id;
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -59,11 +68,7 @@ export function renderRow(
 			onPress={onPress}
 			style={container}
 		>
-			<Text style={labelStyle}>
-				{typeof label === "string" || typeof label === "number"
-					? label
-					: item.id}
-			</Text>
+			<Text style={labelStyle}>{rowLabel(item)}</Text>
 		</Pressable>
 	);
 }

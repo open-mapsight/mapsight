@@ -3,6 +3,7 @@ import {
 	memo,
 	useCallback,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -36,6 +37,12 @@ import type {MapsightUiStore} from "@mapsight/ui-headless";
 import useCallbackRef from "@mapsight/ui-headless/hooks/useCallbackRef";
 
 const emptyStyle: MapProps["mapStyle"] = {version: 8, sources: {}, layers: []};
+/**
+ * Hidden layer above every Mapsight layer. MapLibre Native adds a layer without
+ * a position on top of the style, so each layer is placed below its neighbour,
+ * and the topmost below this anchor. Clearing a position crashes on Android.
+ */
+const anchorId = "__mapsight_anchor";
 type ErrorHandler = (error: unknown) => void;
 
 export interface MapsightMapProps extends Omit<MapProps, "mapStyle"> {
@@ -50,15 +57,21 @@ const Source = memo(function Source({
 	group,
 	binding,
 	onError,
+	beforeIds,
 }: {
 	group: LayerGroup;
 	binding: RefObject<MapLibreBinding | null>;
 	onError: ErrorHandler;
+	beforeIds: ReadonlyMap<string, string>;
 }) {
 	const ref = useRef<GeoJSONSourceRef>(null);
 	const {id, source} = group;
 	const layers = group.layers.map((layer) => (
-		<Layer key={layer.id} {...layer} />
+		<Layer
+			key={layer.id}
+			{...layer}
+			beforeId={beforeIds.get(layer.id) ?? anchorId}
+		/>
 	));
 	if (source.type === "raster") {
 		return (
@@ -141,6 +154,7 @@ export function MapsightMap({
 	onLayout,
 	onRegionDidChange,
 	onDidFinishLoadingMap,
+	onPress,
 	children,
 	...props
 }: MapsightMapProps) {
@@ -172,7 +186,8 @@ export function MapsightMap({
 	const attach = useCallback(
 		(ref: CameraRef | null) => {
 			camera.current = ref;
-			if (ref && pending.current) move(pending.current);
+			// Before the map loads, onDidFinishLoadingMap flushes the pending move.
+			if (ref && ready.current && pending.current) move(pending.current);
 		},
 		[move],
 	);
@@ -199,6 +214,18 @@ export function MapsightMap({
 		};
 	}, [store, options, move]);
 
+	const beforeIds = useMemo(() => {
+		const ids = new Map<string, string>();
+		let above = anchorId;
+		for (const group of [...scene.groups].reverse()) {
+			for (const layer of [...group.layers].reverse()) {
+				ids.set(layer.id, above);
+				above = layer.id;
+			}
+		}
+		return ids;
+	}, [scene]);
+
 	return (
 		<NativeMap
 			{...props}
@@ -214,6 +241,11 @@ export function MapsightMap({
 				if (pending.current) move(pending.current);
 				onDidFinishLoadingMap?.(event);
 			}}
+			onPress={(event) => {
+				// Feature presses stop propagation in their source.
+				binding.current?.release();
+				onPress?.(event);
+			}}
 			onRegionDidChange={(event) => {
 				if (ready.current)
 					binding.current?.reportCamera(event.nativeEvent);
@@ -222,12 +254,18 @@ export function MapsightMap({
 		>
 			<Camera ref={attach} initialViewState={initial} {...limits} />
 			{children}
+			<Layer
+				id={anchorId}
+				type="background"
+				layout={{visibility: "none"}}
+			/>
 			{scene.groups.map((group) => (
 				<Source
 					key={group.id}
 					group={group}
 					binding={binding}
 					onError={onError}
+					beforeIds={beforeIds}
 				/>
 			))}
 		</NativeMap>

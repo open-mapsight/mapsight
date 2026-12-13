@@ -16,12 +16,15 @@ import {
 	selectedFeatureSelector,
 } from "@mapsight/ui-headless/runtime";
 
+import {set} from "@mapsight/core/lib/base/actions";
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
 import {
 	animate,
 	removeLayer,
 	setLayerVisibility,
 } from "@mapsight/core/lib/map/actions";
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {viewStateSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {Feature} from "@mapsight/core/types";
 
 import {createMapLibreMap} from "../src/js/web";
@@ -104,6 +107,16 @@ const fixture = {
 			}),
 		),
 	move: () => store.dispatch(animate("map", {zoom: 10, duration: 0})),
+	constrain: (minZoom: number, maxZoom: number) => {
+		store.dispatch(
+			set(["map", "view"], {
+				...viewStateSelector(store.getState().map as MapState),
+				minZoom,
+				maxZoom,
+			}),
+		);
+		return [gl.getMinZoom(), gl.getMaxZoom()];
+	},
 	userMove: () => {
 		gl.jumpTo({zoom: 5.25, bearing: 90});
 		return store.getState().map?.view;
