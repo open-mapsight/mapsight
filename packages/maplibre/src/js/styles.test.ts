@@ -1,0 +1,178 @@
+import {mkdtemp, rm, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+
+import {validateStyleMin} from "@maplibre/maplibre-gl-style-spec";
+import type {RenderLayer} from "@mapsight/ui-headless";
+import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
+import {compileStyleDeclarations} from "@mapsight/vector-style-compiler";
+import type {FeatureCollection} from "geojson";
+import {expect, it, vi} from "vitest";
+
+import {
+	type LayerGroup,
+	type StyleDeclarations,
+	createSceneBuilder,
+} from "./index";
+
+async function compile(css: string): Promise<StyleDeclarations> {
+	const js = compileStyleDeclarations(css);
+	expect(js).not.toMatch(/\bimport\b|\bol\//);
+	const dir = await mkdtemp(join(tmpdir(), "mapsight-css-"));
+	try {
+		const file = join(dir, "style.mjs");
+		await writeFile(file, js);
+		const module = (await import(pathToFileURL(file).href)) as {
+			default: StyleDeclarations;
+		};
+		return module.default;
+	} finally {
+		await rm(dir, {recursive: true, force: true});
+	}
+}
+function valid(group: LayerGroup) {
+	const errors = validateStyleMin({
+		version: 8,
+		sources: {[group.id]: group.source},
+		glyphs: "https://fonts.example.invalid/{fontstack}/{range}.pbf",
+		layers: group.layers,
+	});
+	expect(errors.map((error) => error.message)).toEqual([]);
+	if (group.source.type !== "geojson") throw Error("missing GeoJSON");
+	return group.source.data as FeatureCollection;
+}
+const layer: RenderLayer = {
+	id: "sites",
+	definition: interactiveFeatures(
+		"sites",
+		true,
+		{},
+		{style: "places", theme: {color: "#456"}},
+	),
+	features: [
+		{
+			type: "Feature",
+			id: "a",
+			properties: {label: {name: "Park"}},
+			geometry: {type: "Point", coordinates: [0, 0]},
+		},
+		{
+			type: "Feature",
+			id: "b",
+			properties: {width: 4},
+			geometry: {
+				type: "LineString",
+				coordinates: [
+					[0, 0],
+					[1, 1],
+				],
+			},
+		},
+		{
+			type: "Feature",
+			id: "c",
+			properties: {},
+			geometry: {
+				type: "Polygon",
+				coordinates: [
+					[
+						[0, 0],
+						[1, 1],
+						[0, 1],
+						[0, 0],
+					],
+				],
+			},
+		},
+	],
+};
+
+it("imports the compiler output and converts named styles, zoom, attribute paths, groups and state", async () => {
+	const declarations = vi.fn(
+		await compile(`
+		#places [geometry|type="Point"] { image-type:circle; circle-radius:calc(env.zoom + 1); circle-fill-color:attr(--env-theme-color); }
+		#places .tag [label-name] { text-text:replace("a","e",attr(label-name)); text-font:14px sans-serif; text-offsetY:14; zIndex:3; }
+		#places [geometry|type="LineString"] { stroke-width:attr(width); stroke-color:green; stroke-widthOffset:1; stroke-lineDash:10 5; }
+		#places [geometry|type="Polygon"] {fill-color:blue; fill-opacity:0.4;}
+		#places :select { circle-fill-color:red; }
+		#places .badge [state="select"] { image-type:circle; circle-radius:2; circle-fill-color:black; }
+	`),
+	);
+	const build = createSceneBuilder({vectorStyle: {declarations}});
+	const regular = build([layer], 8).groups[0]!;
+	const base = valid(regular);
+	expect(regular.layers.map((l) => l.type)).toEqual([
+		"circle",
+		"line",
+		"fill",
+		"symbol",
+	]);
+	expect(Object.values(base.features[0]!.properties!)).toEqual(
+		expect.arrayContaining(["#456", 9, "Perk"]),
+	);
+	expect(Object.values(base.features[1]!.properties!)).toContain(5);
+	expect(Object.values(base.features[2]!.properties!)).toContain(0.4);
+	expect(regular.layers[1]?.paint).toMatchObject({"line-dasharray": [2, 1]});
+	const active = build(
+		[
+			{
+				...layer,
+				selections: {
+					select: {features: ["a"]},
+					highlight: {features: ["a"]},
+				},
+			},
+		],
+		8,
+	).groups[0]!;
+	expect(valid(active)).toBe(base);
+	expect(declarations).toHaveBeenCalledTimes(4);
+	expect(active.layers).toHaveLength(5);
+	expect(JSON.stringify(active.layers[0]?.paint)).toContain("red");
+	expect(layer.features?.[0]?.properties).toEqual({label: {name: "Park"}});
+	const zoomed = valid(build([layer], 9).groups[0]!);
+	expect(Object.values(zoomed.features[0]!.properties!)).toContain(10);
+});
+it("resolves sprite sheets through host image names and keeps cluster layers", async () => {
+	const iconName = vi.fn(() => "park");
+	const declarations = await compile(`
+		#places {image-type:icon;icon-src:"sprite.png";icon-sizeX:32;icon-sizeY:32;icon-offsetX:16;icon-scale:0.5;icon-anchorX:4px;icon-anchorY:1;}
+		#places [state="select"] {display:none;}
+	`);
+	const build = createSceneBuilder({vectorStyle: {declarations, iconName}});
+	const clustered = {
+		...layer,
+		definition: interactiveFeatures("sites", true, {}, "places", {
+			clusterFeatures: true,
+		}),
+	};
+	const regular = build([clustered]).groups[0]!;
+	const data = valid(regular);
+	expect(iconName).toHaveBeenCalledWith("sprite.png", {
+		x: 16,
+		y: 0,
+		width: 32,
+		height: 32,
+	});
+	expect(Object.values(data.features[0]!.properties!)).toContain("park");
+	expect(regular.layers[0]?.layout).toMatchObject({"icon-offset": [12, -16]});
+	expect(regular.layers.at(-1)?.id).toBe("mapsight:sites:cluster");
+	const hidden = build([
+		{...clustered, selections: {select: {features: ["a"]}}},
+	]).groups[0]!;
+	expect(valid(hidden)).toBe(data);
+	expect(hidden.layers[0]?.filter).not.toEqual(regular.layers[0]?.filter);
+});
+
+it("preserves RGB and raises paint alpha after applying stylesheet opacity", async () => {
+	const declarations = await compile(`
+		#places {fill-color:rgba(10,20,30,0);fill-minOpacity:0.4;stroke-color:rgba(5,6,7,0.5);stroke-opacity:0.2;stroke-minOpacity:0.3;}
+	`);
+	const item = createSceneBuilder({vectorStyle: {declarations}})([layer])
+		.groups[0]!;
+	const polygon = valid(item).features[2]!;
+	expect(Object.values(polygon.properties!)).toEqual(
+		expect.arrayContaining(["rgb(10,20,30)", 0.4, "rgb(5,6,7)", 0.3]),
+	);
+});

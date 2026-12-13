@@ -1,0 +1,446 @@
+import {Color} from "@maplibre/maplibre-gl-style-spec";
+import type {RenderLayer} from "@mapsight/ui-headless/map-renderer";
+import type {FeatureCollection} from "geojson";
+
+import {getFilteredFeatures} from "@mapsight/core/lib/feature-selections/selectors";
+import type {Feature} from "@mapsight/core/types";
+
+import type {SourceLayer} from "./layers";
+
+type Fields = Record<string, unknown>;
+export type StyleDeclarations = (
+	env: Fields,
+	props: Fields,
+	geometryType: string,
+	style: string,
+) => Fields;
+
+export interface VectorStyleOptions {
+	/** Output of compileStyleDeclarations, imported as a build artifact. */
+	declarations: StyleDeclarations;
+	env?: Fields;
+	/** Resolve sprite rectangles or URLs to IDs registered by the host. */
+	iconName?: (
+		src: string,
+		sprite: {x: number; y: number; width: number; height: number},
+	) => string | {id: string; width: number; height: number} | undefined;
+	onUnsupported?: (property: string) => void;
+}
+
+type Values = Record<string, string | number>;
+interface Symbolizer {
+	key: string;
+	type: "circle" | "line" | "fill" | "symbol";
+	z: number;
+	paint: Values;
+	layout: Values;
+	staticLayout: Fields;
+	staticPaint: Fields;
+}
+
+function record(value: unknown): Fields {
+	return typeof value === "object" && value !== null ? (value as Fields) : {};
+}
+function read(group: Fields, path: string) {
+	let value: unknown = group;
+	for (const segment of path.split(".")) value = record(value)[segment];
+	return record(value).value;
+}
+function symbols(
+	declarations: Fields,
+	geometry: string,
+	alpha: number,
+	options: VectorStyleOptions,
+	unsupported: (property: string) => void,
+) {
+	const result: Symbolizer[] = [];
+	for (const [name, raw] of Object.entries(declarations)) {
+		const group = record(raw);
+		const str = (path: string, fallback = "") => {
+			const value = read(group, path);
+			return typeof value === "string" || typeof value === "number"
+				? String(value)
+				: fallback;
+		};
+		const num = (path: string, fallback: number) => {
+			const value = Number.parseFloat(str(path));
+			return Number.isFinite(value) ? value : fallback;
+		};
+		const opacity = (path: string) =>
+			alpha * Math.min(1, Math.max(0, num(path + ".opacity", 1)));
+		function paint(path: string, fallback: string) {
+			const color = str(path + ".color", fallback);
+			const minimum = Math.min(1, num(path + ".minOpacity", 0));
+			const value = minimum > 0 && Color.parse(color);
+			if (value && value.a * opacity(path) < minimum * alpha) {
+				const [r, g, b] = value.rgb;
+				return {
+					color:
+						"rgb(" +
+						[r, g, b].map((n) => Math.round(n * 255)).join(",") +
+						")",
+					opacity: alpha * minimum,
+				};
+			}
+			return {color, opacity: opacity(path)};
+		}
+		if (str("display") === "none") continue;
+		if (group.geometry) {
+			unsupported("geometry");
+			continue;
+		}
+		const z = num("zIndex", 0);
+		function emit(
+			type: Symbolizer["type"],
+			kind: string,
+			paint: Values,
+			layout: Values = {},
+			staticLayout: Fields = {},
+			staticPaint: Fields = {},
+		) {
+			const key = JSON.stringify([
+				name,
+				z,
+				kind,
+				staticLayout,
+				staticPaint,
+			]);
+			result.push({
+				key,
+				type,
+				z,
+				paint,
+				layout,
+				staticLayout,
+				staticPaint,
+			});
+		}
+		if (
+			geometry.endsWith("Polygon") &&
+			group.fill &&
+			str("fill") !== "none" &&
+			str("fill.color") !== "none"
+		) {
+			const fill = paint("fill", "#000");
+			emit("fill", "fill", {
+				"fill-color": fill.color,
+				"fill-opacity": fill.opacity,
+			});
+		}
+		if (
+			!geometry.endsWith("Point") &&
+			group.stroke &&
+			str("stroke") !== "none" &&
+			str("stroke.color") !== "none"
+		) {
+			const stroke = paint("stroke", "#000");
+			const width = Math.max(
+				0,
+				num("stroke.width", 1) + num("stroke.widthOffset", 0),
+			);
+			const dash = str("stroke.lineDash")
+				.trim()
+				.split(/[ ,]+/)
+				.map(Number);
+			const staticPaint: Fields = {};
+			if (
+				width > 0 &&
+				dash.length >= 2 &&
+				dash.every((n) => Number.isFinite(n) && n >= 0)
+			)
+				staticPaint["line-dasharray"] = dash.map((n) => n / width);
+			emit(
+				"line",
+				"line",
+				{
+					"line-color": stroke.color,
+					"line-width": width,
+					"line-opacity": stroke.opacity,
+				},
+				{},
+				{},
+				staticPaint,
+			);
+		}
+		const image = str("image.type", "none");
+		if (geometry.endsWith("Point") && image === "circle") {
+			emit("circle", "circle", {
+				"circle-radius": Math.max(0, num("circle.radius", 5)),
+				"circle-color": str("circle.fill.color", "transparent"),
+				"circle-opacity": opacity("circle.fill"),
+				"circle-stroke-color": str(
+					"circle.stroke.color",
+					"transparent",
+				),
+				"circle-stroke-opacity": opacity("circle.stroke"),
+				"circle-stroke-width": Math.max(
+					0,
+					num("circle.stroke.width", 1),
+				),
+			});
+		} else if (geometry.endsWith("Point") && image === "icon") {
+			const src = str("icon.src");
+			const sprite = {
+				x: num("icon.offsetX", 0),
+				y: num("icon.offsetY", 0),
+				width: num("icon.sizeX", 0),
+				height: num("icon.sizeY", 0),
+			};
+			const icon = options.iconName ? options.iconName(src, sprite) : src;
+			if (icon) {
+				const id = typeof icon === "string" ? icon : icon.id;
+				const size = typeof icon === "string" ? sprite : icon;
+				function offset(path: string, dimension: number) {
+					if (!str(path)) return 0;
+					if (!dimension) {
+						unsupported(path);
+						return 0;
+					}
+					const anchor = num(path, 0.5);
+					return (
+						dimension / 2 -
+						(str(path).endsWith("px") ? anchor : anchor * dimension)
+					);
+				}
+				emit(
+					"symbol",
+					"icon",
+					{"icon-opacity": opacity("icon")},
+					{
+						"icon-image": id,
+						"icon-size": Math.max(0, num("icon.scale", 1)),
+						"icon-rotate":
+							(num("icon.rotation", 0) * 180) / Math.PI,
+					},
+					{
+						"icon-allow-overlap": true,
+						"icon-offset": [
+							offset("icon.anchorX", size.width),
+							offset("icon.anchorY", size.height),
+						],
+					},
+				);
+			}
+		} else if (image !== "none" && image !== "circle" && image !== "icon")
+			unsupported("image-type=" + image);
+		if (str("text.text")) {
+			const size =
+				Number.parseFloat(
+					/([\d.]+)px/.exec(str("text.font"))?.[1] ?? "",
+				) || 12;
+			emit(
+				"symbol",
+				"text",
+				{
+					"text-color": str("text.fill.color", "#000"),
+					"text-opacity": opacity("text.fill"),
+					"text-halo-color": str("text.stroke.color", "transparent"),
+					"text-halo-width": Math.min(
+						size / 4,
+						Math.max(0, num("text.stroke.width", 0) / 2),
+					),
+				},
+				{"text-field": str("text.text"), "text-size": size},
+				{
+					"symbol-placement":
+						str("text.placement") === "line" ? "line" : "point",
+					"text-offset": [
+						num("text.offsetX", 0) / size,
+						num("text.offsetY", 0) / size,
+					],
+				},
+			);
+		}
+	}
+	return result;
+}
+
+interface Bucket {
+	prefix: string;
+	style: Symbolizer;
+}
+interface Base {
+	zoom: number;
+	features: readonly Feature[];
+	byId: Map<string, Feature>;
+	buckets: Map<string, Bucket>;
+	data: FeatureCollection;
+	resolve: (feature: Feature, state?: string) => Symbolizer[];
+}
+
+/** Encode common paint and layout values on a copy of the input. Only selected
+ * features need re-evaluation on hover. The source stays in the GL worker. */
+function makeBase(
+	layer: RenderLayer,
+	features: readonly Feature[],
+	zoom: number,
+	options: VectorStyleOptions,
+	property: string,
+	alpha: number,
+	warn: (property: string) => void,
+): Base {
+	const style = layer.definition.options?.style;
+	const env: Fields = {
+		imagesUrl: "",
+		...options.env,
+		...(typeof style === "string" ? {style} : record(style)),
+		zoom,
+	};
+	const styleName = typeof env.style === "string" ? env.style : "default";
+	const buckets = new Map<string, Bucket>();
+	const byId = new Map<string, Feature>();
+	function resolve(feature: Feature, state?: string) {
+		const props = {
+			...feature.properties,
+			id: feature.id,
+			...(state ? {state} : {}),
+		};
+		return symbols(
+			options.declarations(env, props, feature.geometry.type, styleName),
+			feature.geometry.type,
+			alpha,
+			options,
+			warn,
+		);
+	}
+	const data: FeatureCollection = {type: "FeatureCollection", features: []};
+	for (const feature of features) {
+		if (!feature.geometry) continue;
+		if (feature.geometry.type === "GeometryCollection") {
+			warn("GeometryCollection");
+			continue;
+		}
+		const id = String(feature.id);
+		byId.set(id, feature);
+		const properties: Fields = {...feature.properties, [property]: id};
+		for (const style of resolve(feature)) {
+			let bucket = buckets.get(style.key);
+			if (!bucket) {
+				bucket = {prefix: "__mapsight_s" + buckets.size + "_", style};
+				buckets.set(style.key, bucket);
+			}
+			properties[bucket.prefix] = true;
+			for (const [key, value] of Object.entries({
+				...style.paint,
+				...style.layout,
+			}))
+				properties[bucket.prefix + key] = value;
+		}
+		data.features.push({...feature, properties});
+	}
+	return {zoom, features, byId, buckets, data, resolve};
+}
+
+function materialize(
+	base: Base,
+	layer: RenderLayer,
+	id: string,
+	property: string,
+): SourceLayer[] {
+	const overrides = new Map<string, Map<string, Symbolizer>>();
+	const active = new Set<string>();
+	const buckets = new Map(base.buckets);
+	for (const [state, selection] of Object.entries(layer.selections ?? {})) {
+		for (const featureId of getFilteredFeatures(selection) ?? []) {
+			const feature = base.byId.get(featureId);
+			if (!feature || active.has(featureId)) continue;
+			active.add(featureId);
+			for (const style of base.resolve(feature, state)) {
+				if (!buckets.has(style.key))
+					buckets.set(style.key, {prefix: "", style});
+				let values = overrides.get(style.key);
+				if (!values) {
+					values = new Map();
+					overrides.set(style.key, values);
+				}
+				values.set(featureId, style);
+			}
+		}
+	}
+	return [...buckets.values()]
+		.sort((a, b) => a.style.z - b.style.z)
+		.map(({prefix, style}) => {
+			const selected = overrides.get(style.key);
+			const visible = prefix ? ["has", prefix] : false;
+			const filter = active.size
+				? [
+						"case",
+						["in", ["get", property], ["literal", [...active]]],
+						[
+							"in",
+							["get", property],
+							["literal", [...(selected?.keys() ?? [])]],
+						],
+						visible,
+					]
+				: visible;
+			function fields(section: "paint" | "layout"): Fields {
+				return Object.fromEntries(
+					Object.entries(style[section]).map(
+						([key, value]): [string, unknown] => {
+							const normal = prefix
+								? ["get", prefix + key]
+								: value;
+							if (!selected) return [key, normal];
+							const cases = [...selected].flatMap(
+								([featureId, s]) => [
+									featureId,
+									s[section][key],
+								],
+							);
+							return [
+								key,
+								["match", ["get", property], ...cases, normal],
+							];
+						},
+					),
+				);
+			}
+			// All fields above are drawn from the fixed symbolizer property sets.
+			return {
+				id: id + ":style:" + style.key,
+				source: id,
+				type: style.type,
+				filter,
+				paint: {...style.staticPaint, ...fields("paint")},
+				layout: {...style.staticLayout, ...fields("layout")},
+			} as SourceLayer;
+		});
+}
+
+export function createVectorStyler(
+	options: VectorStyleOptions,
+	property: string,
+) {
+	const cache = new WeakMap<RenderLayer["definition"], Base>();
+	const reported = new Set<string>();
+	function warn(key: string) {
+		if (!reported.has(key)) options.onUnsupported?.(key);
+		reported.add(key);
+	}
+	return (
+		layer: RenderLayer,
+		features: readonly Feature[],
+		id: string,
+		zoom: number,
+		alpha: number,
+	) => {
+		let base = cache.get(layer.definition);
+		if (!base || base.zoom !== zoom || base.features !== features) {
+			base = makeBase(
+				layer,
+				features,
+				zoom,
+				options,
+				property,
+				alpha,
+				warn,
+			);
+			cache.set(layer.definition, base);
+		}
+		return {
+			data: base.data,
+			layers: materialize(base, layer, id, property),
+		};
+	};
+}

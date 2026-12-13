@@ -12,6 +12,12 @@ transforming a subset of CSS.
 `@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md), [
 `@mapsight/core`](https://github.com/open-mapsight/mapsight/blob/main/packages/core/README.md)
 
+## Renderer-independent output
+
+Use `vector-style-compiler styles.scss --declarations --name styles --output src/generated` to generate an ES module for [MapLibre on web and native](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#shared-vector-styles). The programmatic equivalent, `compileStyleDeclarations(css, {onWarning})`, returns the source text of that module. The default compiler and CLI output continue to create OpenLayers styles.
+
+Import the generated default export and call `declarations(env, properties, geometryType, styleName)` to obtain the grouped declarations for one feature. It uses the same selectors, expressions and cascade as the OpenLayers compiler. Provide any runtime icon functions used by the stylesheet through `env`. The generated module has no imports. Compile only trusted build inputs because Mapsight expressions can include JavaScript.
+
 ## How it Works
 
 The package compiles a CSS subset into a JavaScript module providing an efficient OpenLayers `styleFunction` with

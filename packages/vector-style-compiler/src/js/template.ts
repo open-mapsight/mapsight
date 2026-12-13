@@ -50,6 +50,29 @@ const withStateBinding = (program: string) =>
 		? `const state = props["state"];${program}`
 		: program;
 
+/** Standalone declaration program for renderers that do their own symbolization. */
+export const declarationTemplate: Template = ({program2}) => {
+	const helpers = findLocalHelpersInProgram(program2).map((name) => {
+		const start = "/* helper-" + name + "-start: */";
+		const end = "/* :helper-" + name + "-end */";
+		const index = templateSource.indexOf(start);
+		const limit = templateSource.indexOf(end);
+		if (index < 0 || limit <= index)
+			throw new Error("Missing helper " + name);
+		return templateSource.slice(index + start.length, limit).trim();
+	});
+	return [
+		...helpers,
+		"export default function declarations(env, props, geometryType, style = env.style) {",
+		"  const {mapsightRuntimeIcon, mapsightRuntimeIconSize} = env;",
+		"  const d = {};",
+		"  " + withStateBinding(program2),
+		"  return d;",
+		"}",
+		"",
+	].join("\n");
+};
+
 const defaultTemplate = ({
 	__meta,
 	program1,

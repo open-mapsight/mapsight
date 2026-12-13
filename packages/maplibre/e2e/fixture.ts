@@ -24,6 +24,7 @@ import {
 } from "@mapsight/core/lib/map/actions";
 import type {Feature} from "@mapsight/core/types";
 
+import type {StyleDeclarations} from "../src/js/index";
 import {createMapLibreMap} from "../src/js/web";
 
 setWorkerUrl(workerUrl);
@@ -54,10 +55,26 @@ const {store} = createHeadlessMapsightStore({
 	),
 });
 const errors: string[] = [];
+const styleUrl = new URLSearchParams(location.search).has("styled")
+	? "/test-style.js"
+	: undefined;
+const vectorStyle = styleUrl
+	? {
+			declarations: (
+				(await import(/* @vite-ignore */ styleUrl)) as {
+					default: StyleDeclarations;
+				}
+			).default,
+		}
+	: undefined;
 const gl = createMapLibreMap(
 	store,
 	{container: "map", attributionControl: false},
-	{onError: (error) => errors.push(error.message), reducedMotion: true},
+	{
+		vectorStyle,
+		onError: (error) => errors.push(error.message),
+		reducedMotion: true,
+	},
 );
 function hits() {
 	return gl
@@ -91,6 +108,7 @@ renderList();
 const fixture = {
 	errors,
 	hits,
+	hitAt: (x: number) => gl.queryRenderedFeatures([x, 240]).length,
 	webgl: () => Boolean(gl.getCanvas().getContext("webgl2")),
 	zoom: () => gl.getZoom(),
 	selected: () => selectedFeatureSelector(store.getState())?.id,

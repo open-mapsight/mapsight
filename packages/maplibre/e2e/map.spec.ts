@@ -1,3 +1,4 @@
+import {compileStyleDeclarations} from "@mapsight/vector-style-compiler";
 import {expect, test} from "@playwright/test";
 
 test("renders and updates a headless store in WebGL without a tile service", async ({
@@ -52,6 +53,30 @@ test("connects a plain browser list and a real map in both directions", async ({
 	await park.click();
 	await expect(park).toHaveAttribute("aria-pressed", "true");
 	await expect.poll(hits).toEqual(["park"]);
+	await page.evaluate(() => window.fixture.destroy());
+	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
+});
+
+test("uses a compiled stylesheet for actual hit geometry, including selection and zoom", async ({
+	page,
+}) => {
+	const body = compileStyleDeclarations(`
+		#features {image-type:circle;circle-fill-color:green;circle-radius:calc(env.zoom);}
+		#features [state="select"] {circle-radius:26;circle-fill-color:blue;}
+	`);
+	await page.route("**/test-style.js*", (route) =>
+		route.fulfill({contentType: "text/javascript", body}),
+	);
+	await page.goto("/e2e/?styled");
+	await page.waitForFunction(() => Boolean(window.fixture));
+	const hit = (x: number) => page.evaluate((n) => window.fixture.hitAt(n), x);
+	await expect.poll(() => hit(320)).toBe(1);
+	expect(await hit(340)).toBe(0);
+	expect(await hit(329)).toBe(0);
+	await page.evaluate(() => window.fixture.move());
+	await expect.poll(() => hit(329)).toBe(1);
+	await page.mouse.click(320, 240);
+	await expect.poll(() => hit(340)).toBe(1);
 	await page.evaluate(() => window.fixture.destroy());
 	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
 });

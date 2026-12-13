@@ -12,6 +12,7 @@ import {isVectorFeatureSource} from "@mapsight/core/lib/map/state";
 import type {Feature} from "@mapsight/core/types";
 
 import {rasterSource} from "./raster";
+import {type VectorStyleOptions, createVectorStyler} from "./styles";
 
 export type SourceLayer = Extract<
 	LayerSpecification,
@@ -38,6 +39,7 @@ export interface Scene {
 	groups: LayerGroup[];
 }
 export interface LayerOptions {
+	vectorStyle?: VectorStyleOptions;
 	/** Override the generated style, including symbol layers that reference host images. */
 	styleLayers?: (
 		layer: RenderLayer,
@@ -70,12 +72,7 @@ function opacity(layer: RenderLayer) {
 	return typeof value === "number" ? Math.min(1, Math.max(0, value)) : 1;
 }
 
-function vectorLayers(
-	layer: RenderLayer,
-	source: string,
-	cluster: boolean,
-	labels: boolean,
-): SourceLayer[] {
+function vectorLayers(layer: RenderLayer, source: string): SourceLayer[] {
 	const alpha = opacity(layer);
 	const selections = layer.selections;
 	const ids = (selection: string) =>
@@ -96,7 +93,7 @@ function vectorLayers(
 		"#e59213",
 		"#1664b4",
 	];
-	const layers: SourceLayer[] = [
+	return [
 		{
 			type: "fill",
 			id: source + ":fill",
@@ -134,40 +131,41 @@ function vectorLayers(
 			},
 		},
 	];
-	if (cluster) {
+}
+function clusterLayers(source: string, alpha: number, labels: boolean) {
+	const layers: SourceLayer[] = [];
+	layers.push({
+		type: "circle",
+		id: source + ":cluster",
+		source,
+		filter: ["has", "cluster_id"],
+		paint: {
+			"circle-color": "#174679",
+			"circle-radius": [
+				"step",
+				["get", "point_count"],
+				14,
+				10,
+				19,
+				100,
+				24,
+			],
+			"circle-opacity": alpha,
+		},
+	});
+	if (labels)
 		layers.push({
-			type: "circle",
-			id: source + ":cluster",
+			type: "symbol",
+			id: source + ":count",
 			source,
 			filter: ["has", "cluster_id"],
-			paint: {
-				"circle-color": "#174679",
-				"circle-radius": [
-					"step",
-					["get", "point_count"],
-					14,
-					10,
-					19,
-					100,
-					24,
-				],
-				"circle-opacity": alpha,
+			layout: {
+				"text-field": "{point_count_abbreviated}",
+				"text-size": 12,
+				"text-allow-overlap": true,
 			},
+			paint: {"text-color": "#fff", "text-opacity": alpha},
 		});
-		if (labels)
-			layers.push({
-				type: "symbol",
-				id: source + ":count",
-				source,
-				filter: ["has", "cluster_id"],
-				layout: {
-					"text-field": "{point_count_abbreviated}",
-					"text-size": 12,
-					"text-allow-overlap": true,
-				},
-				paint: {"text-color": "#fff", "text-opacity": alpha},
-			});
-	}
 	return layers;
 }
 
@@ -179,7 +177,11 @@ function order(layer: RenderLayer) {
 /** One compiler per map. Changes of selection or style reuse the GeoJSON object. */
 export function createSceneBuilder(options: LayerOptions = {}) {
 	const cache = new WeakMap<readonly Feature[], FeatureCollection>();
-	const compiled = new WeakMap<RenderLayer, LayerGroup | null>();
+	let compiled = new WeakMap<RenderLayer, LayerGroup | null>();
+	const styler =
+		options.vectorStyle &&
+		createVectorStyler(options.vectorStyle, featureIdProperty);
+	let zoom = 0;
 	function group(layer: RenderLayer): LayerGroup | null {
 		const previous = compiled.get(layer);
 		if (previous !== undefined) return previous;
@@ -188,7 +190,14 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		let spec: LayerGroup["source"];
 		let defaults: SourceLayer[];
 		if (layer.features && isVectorFeatureSource(source)) {
-			let data = cache.get(layer.features);
+			const styled = styler?.(
+				layer,
+				layer.features,
+				id,
+				zoom,
+				opacity(layer),
+			);
+			let data = styled?.data ?? cache.get(layer.features);
 			if (!data) {
 				data = dataFor(layer.features);
 				cache.set(layer.features, data);
@@ -205,12 +214,15 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 						Math.floor(config.maxZoom - 1),
 					);
 			}
-			defaults = vectorLayers(
-				layer,
-				id,
-				cluster,
-				options.clusterLabels === true,
-			);
+			defaults = styled?.layers ?? vectorLayers(layer, id);
+			if (cluster)
+				defaults.push(
+					...clusterLayers(
+						id,
+						opacity(layer),
+						options.clusterLabels === true,
+					),
+				);
 		} else {
 			const raster = rasterSource(layer.definition);
 			if (!raster) {
@@ -245,7 +257,11 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		return result;
 	}
 
-	return (layers: readonly RenderLayer[]): Scene => {
+	return (layers: readonly RenderLayer[], level = 0): Scene => {
+		if (styler && level !== zoom) {
+			zoom = level;
+			compiled = new WeakMap();
+		}
 		const scene: Scene = {groups: []};
 		for (const layer of [...layers].sort((a, b) => order(a) - order(b))) {
 			const url = layer.definition.options?.styleUrl;

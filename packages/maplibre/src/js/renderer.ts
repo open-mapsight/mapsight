@@ -45,6 +45,8 @@ export function bindMapLibre(
 	const navigation = createFeatureNavigation(options.fitSelection);
 	const name = options.mapName ?? "map";
 	const state = () => store.getState()[name] as MapState;
+	const styleZoom = () => Math.round(viewStateSelector(state())?.zoom ?? 0);
+	let zoom = styleZoom();
 	let previous = new Map<string, RenderLayer>();
 	let pending: {fit: Fit; layer?: RenderLayer} | undefined;
 	let disposed = false;
@@ -77,7 +79,8 @@ export function bindMapLibre(
 			render(layers) {
 				const old = previous;
 				previous = new Map(layers.map((layer) => [layer.id, layer]));
-				target.render(build(layers));
+				zoom = styleZoom();
+				target.render(build(layers, zoom));
 				if (pending?.layer && !previous.has(pending.layer.id))
 					pending = undefined;
 				for (const layer of layers) {
@@ -121,8 +124,17 @@ export function bindMapLibre(
 		name,
 	);
 
+	const stopZoom =
+		options.vectorStyle &&
+		store.subscribe(() => {
+			const next = styleZoom();
+			if (next === zoom || disposed) return;
+			zoom = next;
+			target.render(build([...previous.values()], zoom));
+		});
 	return {
 		dispose() {
+			stopZoom?.();
 			disposed = true;
 			pending = undefined;
 			previous.clear();

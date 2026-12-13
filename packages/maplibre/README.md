@@ -48,6 +48,40 @@ const gl = createMapLibreMap(store, {container: "map"});
 
 Pass a style URL or object as `style` in the second argument. A visible `MapboxVectorLayer` with `options.styleUrl` takes over the whole base style. The highest such layer wins. Switching it off restores the fallback. See [GL JS installation](https://maplibre.org/maplibre-gl-js/docs/#installation) for other bundlers. Use the returned map for controls, custom images and other GL JS APIs. Register style-specific images again on `style.load`.
 
+## Shared vector styles
+
+Compile a trusted Mapsight stylesheet at build time with [@mapsight/vector-style-compiler](https://github.com/open-mapsight/mapsight/tree/main/packages/vector-style-compiler). The default output still targets OpenLayers. Use the same input with the declarations option for both MapLibre targets.
+
+```sh
+pnpm exec vector-style-compiler styles.scss --declarations --name styles --output src/generated
+```
+
+```css
+#features [geometry|type="Point"] {
+	image-type: circle;
+	circle-radius: calc(env.zoom + 1);
+	circle-fill-color: attr(color);
+}
+#features [state="select"] {
+	circle-fill-color: blue;
+	circle-radius: 20;
+}
+```
+
+```js
+import declarations from "./generated/styles.js";
+
+const options = {vectorStyle: {declarations, onUnsupported: console.warn}};
+const gl = createMapLibreMap(store, {container: "map"}, options);
+// React Native uses the same options object on <MapsightMap options={options} />.
+```
+
+Layer style names and environment objects select rules. Supply shared defaults through `vectorStyle.env`. The bridge evaluates rules at rounded Mapsight zoom levels. It stores paint values on copies of the input features and updates selection expressions without resending the source. It supports grouped styles, z-index, visibility, polygon fills, dashed strokes, circles, icons and text with offsets and halos. The base style supplies glyphs and fonts. Text shaping and collision handling follow MapLibre.
+
+Register icons in the browser with `addImage` or in the native map with `Images`. By default the resolved source string is the registered image ID. For sprite sheets, use `iconName(src, {x, y, width, height})` to return a registered crop ID or `undefined` to skip it. Return `{id, width, height}` when an anchor needs image dimensions absent from the stylesheet. For styles that call runtime icon helpers, supply `mapsightRuntimeIcon` and `mapsightRuntimeIconSize` through `env`.
+
+`onUnsupported` reports derived geometries, geometry collections, unsupported image types and missing anchor dimensions once per map. The converter handles the common stylesheet subset. Custom JavaScript OpenLayers style functions and renderer-specific options still require a host adapter. Use `styleLayers` to adjust the generated layers.
+
 ## Behavior and limits
 
 - GeoJSON uses WGS84. View centers, constraints and fit extents use EPSG:3857. The binding converts clockwise radians and compensates for MapLibre's 512-pixel world. It keeps fractional resolution when reporting rounded zoom. The shared fit calculation assumes an unpitched Mercator view.
@@ -55,6 +89,6 @@ Pass a style URL or object as `style` in the second argument. A visible `MapboxV
 - For custom icons, labels, extrusion or application themes pass `styleLayers(layer, sourceId, defaults)` in the third argument. Return style-spec layers with unique IDs and the supplied source. The callback receives the original Mapsight layer definition and filtered data. Treat layer and feature objects as immutable.
 - Raster sources support OSM/XYZ templates, TMS, subdomain ranges, raster TileJSON and EPSG:3857 tile WMS. Provide attribution in the style, source metadata or host UI. Only use trusted HTML for `dangerouslySetAttributionHtml`.
 - Use `fitSelection: false` to leave list navigation to the host. Otherwise selection fits default to `select`. The [headless navigation options](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-navigation) also support centering without a zoom change and keeping a selection visible across resizes. Set `reducedMotion` to skip animations.
-- Use `onUnsupportedLayer` to detect skipped source types and `onError` for browser map errors. OpenLayers style functions, custom projections, per-source style transformations, arbitrary WMTS grids, edit interactions and HTML overlays need renderer-specific implementations.
+- Use `onUnsupportedLayer` to detect skipped source types and `onError` for browser map errors. Custom projections, arbitrary WMTS grids, edit interactions and HTML overlays need renderer-specific implementations.
 
 The [Playwright fixture](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre/e2e) exercises a real WebGL map and a plain browser list in both directions. Run `pnpm --filter @mapsight/maplibre test:e2e` with Chromium installed after building workspace dependencies.
