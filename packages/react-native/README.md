@@ -68,5 +68,6 @@ export default function App() {
 ## List
 
 - `MapsightFeatureList` takes React Native `FlatList` props, including headers and separators. It uses the configured list source and selection, query, distance sorting and current page. Set `autoload`, `filter` or `sort` to `false` to disable those behaviors. Use `listControllerName` for a different list controller.
+- To style the built-in row, pass `rowStyles` with `container` and `label` styles or a function of the row, such as `rowStyles={({selected}) => ({label: selected ? styles.active : styles.label})}`. This replaces the default spacing and typography. Pass `rowStyles={{}}` for an unstyled row. A custom `renderItem` owns its own presentation.
 - The default row uses `listName`, `name` or the feature ID. It exposes selected and disabled states to accessibility services. A custom `renderItem` receives `{item, index, selected, disabled, onPress}`. Forward the press handler and accessibility states to the row.
 - `onSelect` receives the feature after a row press or `null` on deselection. `renderEmpty` receives the source state (`missing`, `idle`, `loading`, `ok` or `error`).

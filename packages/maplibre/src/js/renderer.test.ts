@@ -109,6 +109,16 @@ describe("Mercator camera", () => {
 			maxBounds: [0, 0, expect.closeTo(90), expect.closeTo(45)],
 		});
 	});
+	it("applies Mapsight fit defaults in GL zoom units and respects explicit zero values", () => {
+		const bounds = [0, 0, 0, 0];
+		expect(fitCamera(bounds, {}, {}, [400, 200])).toMatchObject({
+			zoom: 16,
+			duration: 300,
+		});
+		expect(
+			fitCamera(bounds, {maxZoom: 1, duration: 0}, {}, [400, 200]),
+		).toMatchObject({zoom: 0, duration: 0});
+	});
 	it("fits rotated bounds with inset, skip, clamp and keep-zoom options", () => {
 		const wide = [-5000, 0, 5000, 0];
 		const fit = fitCamera(wide, {}, {}, [400, 200]);

@@ -2,6 +2,7 @@ import {layerIdsExternalSwitcherSelector} from "@mapsight/core/lib/map/state-sel
 
 import {VIEW_MOBILE} from "../config/constants/app";
 import * as c from "../config/constants/controllers";
+import {DEFAULT_LIST_PAGINATION} from "../config/constants/list";
 import type {UiState} from "../types";
 
 /**
@@ -81,8 +82,7 @@ export const defaultHeadlessUiState: UiState = {
 		layerSwitcherControl: false, // show layer switcher as collapsible control in integrated list header
 		tagSwitcherControl: false, // show tag switcher as collapsible control in integrated list header
 		filterControl: true, // show filter box
-		paginationControl: false, // show pagination
-		itemsPerPage: 10, // number of items per page
+		...DEFAULT_LIST_PAGINATION,
 		stickyHeader: true, // make list header sticky?
 		showVaryingListInfoOnly: true, // show info column only, if the contents vary (determined before list filter)
 	},

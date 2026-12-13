@@ -19,9 +19,8 @@ export {
 export default function usePaginatedFilteredFeatures(
 	featureSource: FeatureSourceState | undefined,
 	featureSourceId: string | undefined,
-	listUiOptions: Pick<
-		FullUiState["list"],
-		"itemsPerPage" | "paginationControl"
+	listUiOptions: Partial<
+		Pick<FullUiState["list"], "itemsPerPage" | "paginationControl">
 	>,
 	sort = true,
 	filter = true,

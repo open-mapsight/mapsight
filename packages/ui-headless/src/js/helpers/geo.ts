@@ -1,13 +1,18 @@
 import type {MapsightUiFeature} from "../types";
 import {
+	type GeoExtent,
 	type GeoJsonFeatureLike,
 	getGeoJsonFeatureBounds,
-} from "./sort-features-by-distance";
+} from "./geojson-bounds";
+
+export {
+	type GeoExtent,
+	type GeoJsonFeatureLike,
+	getGeoJsonFeatureBounds,
+} from "./geojson-bounds";
 
 const EARTH_RADIUS = 6378137;
 const MAX_MERCATOR_LAT = 85.05112877980659;
-
-export type GeoExtent = [number, number, number, number];
 
 /** `[west, south, east, north]` from a GeoJSON 2D (4) or 3D (6) bbox. */
 export function lonLatBbox(
