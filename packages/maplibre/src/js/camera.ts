@@ -1,4 +1,8 @@
 import {
+	DEFAULT_FIT_MAX_ZOOM,
+	DEFAULT_MAP_ANIMATION_DURATION,
+} from "@mapsight/ui-headless/config/map/navigation";
+import {
 	lonLatToWebMercator,
 	webMercatorToLonLat,
 } from "@mapsight/ui-headless/helpers/geo";
@@ -20,6 +24,9 @@ export interface Constraints {
 	maxBounds?: Bounds;
 }
 
+// Fallback bounds in MapLibre zoom units when the host supplies no constraints.
+const MAPLIBRE_MIN_ZOOM = 0;
+const MAPLIBRE_MAX_ZOOM = 22;
 const world = 2 * Math.PI * 6378137;
 // MapLibre's world is 512 logical pixels wide at zoom 0. Mapsight uses 256.
 const zoomFromResolution = (resolution: number) =>
@@ -138,14 +145,14 @@ export function fitCamera(
 	}
 	const limits = toConstraints(view);
 	const upper = Math.min(
-		limits.maxZoom ?? 22,
+		limits.maxZoom ?? MAPLIBRE_MAX_ZOOM,
 		options.minResolution
 			? zoomFromResolution(options.minResolution)
-			: (options.maxZoom ?? 17) - 1,
+			: (options.maxZoom ?? DEFAULT_FIT_MAX_ZOOM) - 1,
 		options.keepZoom && current ? zoomFromResolution(current) : Infinity,
 	);
 	const zoom = Math.max(
-		limits.minZoom ?? 0,
+		limits.minZoom ?? MAPLIBRE_MIN_ZOOM,
 		Math.min(upper, zoomFromResolution(Math.max(w / width, h / height))),
 	);
 	const resolution = world / (512 * 2 ** zoom);
@@ -154,6 +161,6 @@ export function fitCamera(
 	return {
 		center: webMercatorToLonLat(x + dx * c + dy * s, y + dx * s - dy * c),
 		zoom,
-		duration: options.duration ?? 300,
+		duration: options.duration ?? DEFAULT_MAP_ANIMATION_DURATION,
 	};
 }

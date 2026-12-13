@@ -4,6 +4,7 @@ import {useSelector} from "react-redux";
 import {getAllFeatures} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
 
+import {DEFAULT_LIST_PAGINATION} from "../../config/constants/list";
 import getFeatureProperty from "../../helpers/get-feature-property";
 import sortFeaturesByDistance from "../../helpers/sort-features-by-distance";
 import {
@@ -75,14 +76,16 @@ function paginateFeatures(
 export default function usePaginatedFilteredFeatures(
 	featureSource: FeatureSourceState | undefined,
 	featureSourceId: string | undefined,
-	listUiOptions: Pick<
-		FullUiState["list"],
-		"itemsPerPage" | "paginationControl"
+	listUiOptions: Partial<
+		Pick<FullUiState["list"], "itemsPerPage" | "paginationControl">
 	>,
 	sort = true,
 	filter = true,
 ) {
-	const {itemsPerPage, paginationControl} = listUiOptions;
+	const {
+		itemsPerPage = DEFAULT_LIST_PAGINATION.itemsPerPage,
+		paginationControl = DEFAULT_LIST_PAGINATION.paginationControl,
+	} = listUiOptions;
 	const page = useSelector(listPageSelector);
 	const {query, places, sorting} = useSelector((state: RootStateSlice) =>
 		listFilterOptionsSelector(state, featureSourceId),
