@@ -62,6 +62,8 @@ export const declarationTemplate: Template = ({program2}) => {
 		return templateSource.slice(index + start.length, limit).trim();
 	});
 	return [
+		// Untyped generated JS must not fail consumers that enable checkJs.
+		"// @ts-nocheck",
 		...helpers,
 		"export default function declarations(env, props, geometryType, style = env.style) {",
 		"  const {mapsightRuntimeIcon, mapsightRuntimeIconSize} = env;",

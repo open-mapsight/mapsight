@@ -27,22 +27,43 @@ function sourceKey(group: LayerGroup) {
 	);
 }
 
-function patchPaint(map: GLMap, old: SourceLayer, next: SourceLayer) {
-	const {paint: previous, ...oldStyle} = old;
-	const {paint, ...style} = next;
-	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
-	type Paint = Parameters<GLMap["setPaintProperty"]>;
-	const from: Record<string, unknown> = previous ?? {};
-	const to: Record<string, unknown> = paint ?? {};
-	for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
-		if (JSON.stringify(from[key]) !== JSON.stringify(to[key])) {
-			map.setPaintProperty(
-				next.id,
-				key as Paint[1],
-				(to[key] ?? null) as Paint[2],
-			);
-		}
+function patchProperties(
+	from: unknown,
+	to: unknown,
+	set: (key: string, value: unknown) => void,
+) {
+	const before = (from ?? {}) as Record<string, unknown>;
+	const after = (to ?? {}) as Record<string, unknown>;
+	for (const key of new Set([
+		...Object.keys(before),
+		...Object.keys(after),
+	])) {
+		if (JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+			set(key, after[key] ?? null);
 	}
+}
+
+/** Update a layer in place. Re-adding a symbol layer resets its placement and
+ * fades labels and icons on every hover. */
+function patchLayer(map: GLMap, old: SourceLayer, next: SourceLayer) {
+	const {
+		paint: oldPaint,
+		layout: oldLayout,
+		filter: oldFilter,
+		...oldStyle
+	} = old;
+	const {paint, layout, filter, ...style} = next;
+	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
+	type Layout = Parameters<GLMap["setLayoutProperty"]>;
+	type Paint = Parameters<GLMap["setPaintProperty"]>;
+	if (JSON.stringify(oldFilter) !== JSON.stringify(filter))
+		map.setFilter(next.id, filter ?? null);
+	patchProperties(oldLayout, layout, (key, value) =>
+		map.setLayoutProperty(next.id, key as Layout[1], value as Layout[2]),
+	);
+	patchProperties(oldPaint, paint, (key, value) =>
+		map.setPaintProperty(next.id, key as Paint[1], value as Paint[2]),
+	);
 	return true;
 }
 
@@ -101,7 +122,7 @@ function reconcile(
 			const existing = old?.layers.find((item) => item.id === layer.id);
 			if (
 				!existing ||
-				(old !== group && !patchPaint(map, existing, layer))
+				(old !== group && !patchLayer(map, existing, layer))
 			) {
 				if (existing && map.getLayer(existing.id))
 					map.removeLayer(existing.id);

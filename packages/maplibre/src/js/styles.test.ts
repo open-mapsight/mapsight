@@ -19,6 +19,7 @@ import {
 async function compile(css: string): Promise<StyleDeclarations> {
 	const js = compileStyleDeclarations(css);
 	expect(js).not.toMatch(/\bimport\b|\bol\//);
+	expect(js.startsWith("// @ts-nocheck\n")).toBe(true);
 	const dir = await mkdtemp(join(tmpdir(), "mapsight-css-"));
 	try {
 		const file = join(dir, "style.mjs");
@@ -102,10 +103,11 @@ it("imports the compiler output and converts named styles, zoom, attribute paths
 	const build = createSceneBuilder({vectorStyle: {declarations}});
 	const regular = build([layer], 8).groups[0]!;
 	const base = valid(regular);
+	// Fills stay below outlines with the same zIndex, as in OpenLayers.
 	expect(regular.layers.map((l) => l.type)).toEqual([
-		"circle",
-		"line",
 		"fill",
+		"line",
+		"circle",
 		"symbol",
 	]);
 	expect(Object.values(base.features[0]!.properties!)).toEqual(
@@ -114,6 +116,11 @@ it("imports the compiler output and converts named styles, zoom, attribute paths
 	expect(Object.values(base.features[1]!.properties!)).toContain(5);
 	expect(Object.values(base.features[2]!.properties!)).toContain(0.4);
 	expect(regular.layers[1]?.paint).toMatchObject({"line-dasharray": [2, 1]});
+	expect(regular.layers[1]?.layout).toMatchObject({
+		"line-cap": "round",
+		"line-join": "round",
+	});
+	expect(regular.layers[3]?.layout).toMatchObject({"text-max-width": 1000});
 	const active = build(
 		[
 			{
@@ -129,7 +136,9 @@ it("imports the compiler output and converts named styles, zoom, attribute paths
 	expect(valid(active)).toBe(base);
 	expect(declarations).toHaveBeenCalledTimes(4);
 	expect(active.layers).toHaveLength(5);
-	expect(JSON.stringify(active.layers[0]?.paint)).toContain("red");
+	expect(
+		JSON.stringify(active.layers.find((l) => l.type === "circle")?.paint),
+	).toContain("red");
 	expect(layer.features?.[0]?.properties).toEqual({label: {name: "Park"}});
 	const zoomed = valid(build([layer], 9).groups[0]!);
 	expect(Object.values(zoomed.features[0]!.properties!)).toContain(10);
@@ -204,4 +213,34 @@ it("tracks fractional resolution and viewport changes while retaining the rounde
 		build([accuracy], {...view, resolution: 10}).groups[0]!,
 	);
 	expect(Object.values(changed.features[0]!.properties!)).toContain(12);
+});
+
+it("matches OpenLayers circle strokes, text alignment, opacity and dashes", async () => {
+	const declarations = await compile(`
+		#places [geometry|type="Point"] { image-type:circle; circle-radius:4; circle-fill-color:rgba(1,2,3,0); circle-fill-minOpacity:0.5; text-text:attr(id); text-textAlign:left; text-textBaseline:top; text-fill-color:rgba(0,0,0,0.5); text-stroke-color:white; text-stroke-opacity:0.25; }
+		#places [geometry|type="LineString"] { stroke-color:green; stroke-lineDash:4; stroke-lineCap:butt; }
+	`);
+	const item = createSceneBuilder({vectorStyle: {declarations}})([layer])
+		.groups[0]!;
+	const point = valid(item).features[0]!.properties!;
+	const value = (suffix: string) =>
+		Object.entries(point).find(([key]) =>
+			key.endsWith(suffix),
+		)?.[1] as unknown;
+	expect(value("circle-color")).toBe("rgb(1,2,3)");
+	expect(value("circle-opacity")).toBe(0.5);
+	expect(value("circle-stroke-width")).toBe(0);
+	expect(value("text-color")).toBe("rgba(0,0,0,0.5)");
+	expect(value("text-halo-color")).toBe("rgba(255,255,255,0.25)");
+	const text = item.layers.find((l) => l.type === "symbol")!;
+	expect(text.layout).toMatchObject({
+		"text-anchor": "top-left",
+		"text-justify": "auto",
+	});
+	const line = item.layers.find((l) => l.type === "line")!;
+	expect(line.paint).toMatchObject({"line-dasharray": [4, 4]});
+	expect(line.layout).toMatchObject({
+		"line-cap": "butt",
+		"line-join": "round",
+	});
 });
