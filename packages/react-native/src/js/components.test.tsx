@@ -66,7 +66,7 @@ const places: Feature[] = ["Park", "Garden", "Station"].map((name, index) => ({
 	geometry: {type: "Point", coordinates: [index, index]},
 }));
 
-function setup(paginate = false) {
+function setup(paginate = false, list: Record<string, unknown> = {}) {
 	return createHeadlessMapsightStore(
 		{
 			...features({places: plain({features: places})}),
@@ -91,6 +91,7 @@ function setup(paginate = false) {
 					deselectOnClick: true,
 					paginationControl: paginate,
 					itemsPerPage: 1,
+					...list,
 				},
 			},
 		},
@@ -350,4 +351,60 @@ it("labels rows with the first non-empty list name or name, then the id", () => 
 	expect(label({listName: {de: "Stadtpark"}, name: "Park"})).toBe("Park");
 	expect(label({listName: " ", name: 7})).toBe(7);
 	expect(label({})).toBe("0");
+});
+
+it("keeps native layers in catalog order and clears map selections on empty taps", async () => {
+	const store = setup();
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap />
+			</Provider>,
+		),
+	);
+	const order = () =>
+		all("Layer").map((layer) => [
+			layer.props.id as string,
+			layer.props.beforeId as string | undefined,
+		]);
+	const initial = order();
+	expect(initial[0]).toEqual(["__mapsight_anchor", undefined]);
+	expect(initial.length).toBeGreaterThan(2);
+	initial.slice(1).forEach(([, beforeId], index) => {
+		expect(beforeId).toBe(initial[index + 2]?.[0] ?? "__mapsight_anchor");
+	});
+	await update(() => {
+		store.dispatch(setLayerVisibility("map", "base", false));
+	});
+	await update(() => {
+		store.dispatch(setLayerVisibility("map", "base", true));
+	});
+	expect(order()).toEqual(initial);
+
+	await update(() => {
+		emit("GeoJSONSource", "onPress", {
+			features: [{properties: {[featureIdProperty]: "0"}}],
+		});
+	});
+	expect(selectSelectionFeatureIdsSelector(store.getState())).toEqual(["0"]);
+	await update(() => {
+		emit("Map", "onPress", {});
+	});
+	expect(selectSelectionFeatureIdsSelector(store.getState())).toEqual([]);
+});
+
+it("shows every row until something is selected when showing selected only", async () => {
+	const store = setup(false, {showSelectedOnly: true});
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightFeatureList sort={false} />
+			</Provider>,
+		),
+	);
+	expect(all("Pressable")).toHaveLength(3);
+	await update(() => {
+		emit("Pressable", "onPress", undefined, 1);
+	});
+	expect(all("Text").map((text) => text.children)).toEqual([["Garden"]]);
 });

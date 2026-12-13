@@ -69,9 +69,11 @@ export function MapsightFeatureList({
 			: selectSelectionFeatureIdsSelector,
 	);
 	const selection = useMemo(() => new Set(ids), [ids]);
-	const data = options.showSelectedOnly
-		? filteredFeatures.filter((item) => selection.has(String(item.id)))
-		: filteredFeatures;
+	// As on the web, the filter applies only while something is selected.
+	const data =
+		options.showSelectedOnly && selection.size
+			? filteredFeatures.filter((item) => selection.has(String(item.id)))
+			: filteredFeatures;
 	return (
 		<FlatList
 			keyExtractor={keyById}
