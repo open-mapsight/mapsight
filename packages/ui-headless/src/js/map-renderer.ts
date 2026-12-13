@@ -85,6 +85,9 @@ function layerReader(id: string, definition: LayerState, mapName: string) {
 			}
 			return layer;
 		},
+		features() {
+			return layer.features;
+		},
 		feature(featureId: string) {
 			return byId
 				? Object.hasOwn(byId, featureId)
@@ -154,20 +157,28 @@ export function bindMapRenderer(
 			if (view) renderer.view(view, previous);
 		},
 	);
+	/** Layers outside their zoom, resolution or extent limits, or hidden, have
+	 * no cached reader but can still be fitted from loaded source data. */
+	function fitReader(layerId: string) {
+		const cached = readers.get(layerId);
+		if (cached) return cached;
+		const definition = map.getState().layers?.[layerId];
+		if (!definition) return undefined;
+		const reader = layerReader(layerId, definition, mapName);
+		reader.read(store.getState(), () => undefined);
+		return reader;
+	}
 	const stopCommands = map.onCommand((command) => {
 		if (command.type !== "fitLayer") {
 			renderer.command(command);
 			return;
 		}
 		const {layerId, featureId, options} = command;
+		const reader = fitReader(layerId);
 		const feature =
-			featureId === undefined
-				? undefined
-				: readers.get(layerId)?.feature(featureId);
+			featureId === undefined ? undefined : reader?.feature(featureId);
 		const features =
-			featureId === undefined
-				? layers?.find((layer) => layer.id === layerId)?.features
-				: feature && [feature];
+			featureId === undefined ? reader?.features() : feature && [feature];
 		const bounds = features && mapExtentFromFeatures(features);
 		if (bounds) renderer.command({type: "fit", bounds, options});
 	});

@@ -45,10 +45,24 @@ export interface VectorStyleOptions {
 }
 
 type Values = Record<string, string | number>;
+/** OpenLayers paints a style's fill, then stroke, image and text. Buckets with
+ * the same zIndex keep that order, so outlines stay above their fills. */
+const KIND_ORDER: Record<string, number> = {
+	fill: 0,
+	line: 1,
+	circle: 2,
+	icon: 3,
+	text: 4,
+};
+const LINE_CAPS = new Set(["butt", "round", "square"]);
+const LINE_JOINS = new Set(["bevel", "round", "miter"]);
+/** OpenLayers never wraps labels; MapLibre wraps at 10 ems by default. */
+const NO_WRAP_EMS = 1000;
 interface Symbolizer {
 	key: string;
 	type: "circle" | "line" | "fill" | "symbol";
 	z: number;
+	rank: number;
 	paint: Values;
 	layout: Values;
 	staticLayout: Fields;
@@ -101,6 +115,22 @@ function symbols(
 			}
 			return {color, opacity: opacity(path)};
 		}
+		/** Fold the stylesheet opacity into the color, for text and halo, which
+		 * share one MapLibre opacity. The layer alpha stays in text-opacity. */
+		function folded(path: string, fallback: string) {
+			const {color, opacity} = paint(path, fallback);
+			const value = Color.parse(color);
+			if (!value) return color;
+			const [r, g, b, a] = value.rgb;
+			const own = alpha > 0 ? opacity / alpha : 0;
+			return (
+				"rgba(" +
+				[r, g, b].map((n) => Math.round(n * 255)).join(",") +
+				"," +
+				a * own +
+				")"
+			);
+		}
 		if (str("display") === "none") continue;
 		if (group.geometry) {
 			unsupported("geometry");
@@ -126,6 +156,7 @@ function symbols(
 				key,
 				type,
 				z,
+				rank: KIND_ORDER[kind] ?? 0,
 				paint,
 				layout,
 				staticLayout,
@@ -155,17 +186,22 @@ function symbols(
 				0,
 				num("stroke.width", 1) + num("stroke.widthOffset", 0),
 			);
-			const dash = str("stroke.lineDash")
-				.trim()
-				.split(/[ ,]+/)
-				.map(Number);
+			const dashText = str("stroke.lineDash").trim();
+			const dash = dashText ? dashText.split(/[ ,]+/).map(Number) : [];
 			const staticPaint: Fields = {};
 			if (
 				width > 0 &&
-				dash.length >= 2 &&
-				dash.every((n) => Number.isFinite(n) && n >= 0)
+				dash.length &&
+				dash.every((n) => Number.isFinite(n) && n >= 0) &&
+				dash.some((n) => n > 0)
 			)
-				staticPaint["line-dasharray"] = dash.map((n) => n / width);
+				// Canvas repeats an odd dash list, e.g. 4 means 4 on, 4 off.
+				staticPaint["line-dasharray"] = (
+					dash.length % 2 ? [...dash, ...dash] : dash
+				).map((n) => n / width);
+			// OpenLayers defaults to round caps and joins; MapLibre to butt and miter.
+			const cap = str("stroke.lineCap", "round");
+			const join = str("stroke.lineJoin", "round");
 			emit(
 				"line",
 				"line",
@@ -175,25 +211,31 @@ function symbols(
 					"line-opacity": stroke.opacity,
 				},
 				{},
-				{},
+				{
+					"line-cap": LINE_CAPS.has(cap) ? cap : "round",
+					"line-join": LINE_JOINS.has(join) ? join : "round",
+				},
 				staticPaint,
 			);
 		}
 		const image = str("image.type", "none");
 		if (geometry.endsWith("Point") && image === "circle") {
+			const fill = paint("circle.fill", "transparent");
+			const stroke = paint("circle.stroke", "transparent");
+			// Like OpenLayers, only a declared stroke is drawn, 1px by default.
+			const stroked =
+				Object.keys(record(record(group.circle).stroke)).length > 0 &&
+				str("circle.stroke") !== "none" &&
+				stroke.color !== "none";
 			emit("circle", "circle", {
 				"circle-radius": Math.max(0, num("circle.radius", 5)),
-				"circle-color": str("circle.fill.color", "transparent"),
-				"circle-opacity": opacity("circle.fill"),
-				"circle-stroke-color": str(
-					"circle.stroke.color",
-					"transparent",
-				),
-				"circle-stroke-opacity": opacity("circle.stroke"),
-				"circle-stroke-width": Math.max(
-					0,
-					num("circle.stroke.width", 1),
-				),
+				"circle-color": fill.color,
+				"circle-opacity": fill.opacity,
+				"circle-stroke-color": stroked ? stroke.color : "transparent",
+				"circle-stroke-opacity": stroke.opacity,
+				"circle-stroke-width": stroked
+					? Math.max(0, num("circle.stroke.width", 1))
+					: 0,
 			});
 		} else if (geometry.endsWith("Point") && image === "icon") {
 			const src = str("icon.src");
@@ -245,27 +287,52 @@ function symbols(
 				Number.parseFloat(
 					/([\d.]+)px/.exec(str("text.font"))?.[1] ?? "",
 				) || 12;
+			const line = str("text.placement") === "line";
+			const staticLayout: Fields = {
+				"symbol-placement": line ? "line" : "point",
+				"text-offset": [
+					num("text.offsetX", 0) / size,
+					num("text.offsetY", 0) / size,
+				],
+			};
+			if (!line) {
+				// OpenLayers aligns the label at the point, centred by default.
+				const align = str("text.textAlign");
+				const baseline = str("text.textBaseline");
+				const x =
+					align === "left" || align === "start"
+						? "left"
+						: align === "right" || align === "end"
+							? "right"
+							: "";
+				const y =
+					baseline === "top" || baseline === "hanging"
+						? "top"
+						: baseline === "bottom" ||
+							  baseline === "alphabetic" ||
+							  baseline === "ideographic"
+							? "bottom"
+							: "";
+				if (x || y) {
+					staticLayout["text-anchor"] = x && y ? y + "-" + x : x || y;
+					staticLayout["text-justify"] = "auto";
+				}
+				staticLayout["text-max-width"] = NO_WRAP_EMS;
+			}
 			emit(
 				"symbol",
 				"text",
 				{
-					"text-color": str("text.fill.color", "#000"),
-					"text-opacity": opacity("text.fill"),
-					"text-halo-color": str("text.stroke.color", "transparent"),
+					"text-color": folded("text.fill", "#000"),
+					"text-opacity": alpha,
+					"text-halo-color": folded("text.stroke", "transparent"),
 					"text-halo-width": Math.min(
 						size / 4,
 						Math.max(0, num("text.stroke.width", 0) / 2),
 					),
 				},
 				{"text-field": str("text.text"), "text-size": size},
-				{
-					"symbol-placement":
-						str("text.placement") === "line" ? "line" : "point",
-					"text-offset": [
-						num("text.offsetX", 0) / size,
-						num("text.offsetY", 0) / size,
-					],
-				},
+				staticLayout,
 			);
 		}
 	}
@@ -379,7 +446,7 @@ function materialize(
 		}
 	}
 	return [...buckets.values()]
-		.sort((a, b) => a.style.z - b.style.z)
+		.sort((a, b) => a.style.z - b.style.z || a.style.rank - b.style.rank)
 		.map(({prefix, style}) => {
 			const selected = overrides.get(style.key);
 			const visible = prefix ? ["has", prefix] : false;

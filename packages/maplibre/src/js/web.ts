@@ -27,22 +27,43 @@ function sourceKey(group: LayerGroup) {
 	);
 }
 
-function patchPaint(map: GLMap, old: SourceLayer, next: SourceLayer) {
-	const {paint: previous, ...oldStyle} = old;
-	const {paint, ...style} = next;
-	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
-	type Paint = Parameters<GLMap["setPaintProperty"]>;
-	const from: Record<string, unknown> = previous ?? {};
-	const to: Record<string, unknown> = paint ?? {};
-	for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
-		if (JSON.stringify(from[key]) !== JSON.stringify(to[key])) {
-			map.setPaintProperty(
-				next.id,
-				key as Paint[1],
-				(to[key] ?? null) as Paint[2],
-			);
-		}
+function patchProperties(
+	from: unknown,
+	to: unknown,
+	set: (key: string, value: unknown) => void,
+) {
+	const before = (from ?? {}) as Record<string, unknown>;
+	const after = (to ?? {}) as Record<string, unknown>;
+	for (const key of new Set([
+		...Object.keys(before),
+		...Object.keys(after),
+	])) {
+		if (JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+			set(key, after[key] ?? null);
 	}
+}
+
+/** Update a layer in place. Re-adding a symbol layer resets its placement and
+ * fades labels and icons on every hover. */
+function patchLayer(map: GLMap, old: SourceLayer, next: SourceLayer) {
+	const {
+		paint: oldPaint,
+		layout: oldLayout,
+		filter: oldFilter,
+		...oldStyle
+	} = old;
+	const {paint, layout, filter, ...style} = next;
+	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
+	type Layout = Parameters<GLMap["setLayoutProperty"]>;
+	type Paint = Parameters<GLMap["setPaintProperty"]>;
+	if (JSON.stringify(oldFilter) !== JSON.stringify(filter))
+		map.setFilter(next.id, filter ?? null);
+	patchProperties(oldLayout, layout, (key, value) =>
+		map.setLayoutProperty(next.id, key as Layout[1], value as Layout[2]),
+	);
+	patchProperties(oldPaint, paint, (key, value) =>
+		map.setPaintProperty(next.id, key as Paint[1], value as Paint[2]),
+	);
 	return true;
 }
 
@@ -85,7 +106,10 @@ function reconcile(
 		}
 		if (old && old !== group) {
 			for (const layer of old.layers) {
-				if (!group.layers.some((item) => item.id === layer.id))
+				if (
+					!group.layers.some((item) => item.id === layer.id) &&
+					map.getLayer(layer.id)
+				)
 					map.removeLayer(layer.id);
 			}
 		}
@@ -98,9 +122,10 @@ function reconcile(
 			const existing = old?.layers.find((item) => item.id === layer.id);
 			if (
 				!existing ||
-				(old !== group && !patchPaint(map, existing, layer))
+				(old !== group && !patchLayer(map, existing, layer))
 			) {
-				if (existing) map.removeLayer(existing.id);
+				if (existing && map.getLayer(existing.id))
+					map.removeLayer(existing.id);
 				map.addLayer(layer, above);
 			} else if (reordered) map.moveLayer(layer.id, above);
 			above = layer.id;
@@ -160,9 +185,28 @@ export function createMapLibreMap(
 					} else draw();
 				},
 				constrain({minZoom, maxZoom, maxBounds}) {
-					map.setMinZoom(minZoom ?? mapOptions.minZoom ?? null);
-					map.setMaxZoom(maxZoom ?? mapOptions.maxZoom ?? null);
-					map.setMaxBounds(maxBounds ?? mapOptions.maxBounds ?? null);
+					const min = minZoom ?? mapOptions.minZoom ?? null;
+					const max = maxZoom ?? mapOptions.maxZoom ?? null;
+					try {
+						// MapLibre rejects a minimum above the current maximum, so
+						// raise the maximum first when the zoom range moves up.
+						if (min !== null && min > map.getMaxZoom()) {
+							map.setMaxZoom(max);
+							map.setMinZoom(min);
+						} else {
+							map.setMinZoom(min);
+							map.setMaxZoom(max);
+						}
+						map.setMaxBounds(
+							maxBounds ?? mapOptions.maxBounds ?? null,
+						);
+					} catch (error) {
+						fail(
+							error instanceof Error
+								? error
+								: new Error(String(error)),
+						);
+					}
 				},
 				move({duration, ...camera}) {
 					if (duration) map.easeTo({...camera, duration});
@@ -272,6 +316,7 @@ export function createMapLibreMap(
 		}
 		if (editing && !begin) return binding.edit(event.lngLat.toArray());
 		if (hover) clearHover();
+		else binding.release();
 	}
 	let pressed: MapMouseEvent | undefined;
 	let skipClick = false;

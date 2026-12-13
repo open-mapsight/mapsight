@@ -100,19 +100,29 @@ export function getFeatureListPage(
 		return {features: [], filteredFeatures: [], featureCount: 0, page: 0};
 	const features = getAllFeatures(source) as MapsightUiFeature[];
 	let rows = filter ? filterFeatures(query ?? null, features) : features;
-	if (selectedIds) {
+	// As on the web, showing selected rows only applies while one is selected.
+	const selectedOnly = !!selectedIds?.length;
+	if (selectedOnly) {
 		const selected = new Set(selectedIds);
 		rows = rows.filter((item) => selected.has(String(item.id)));
 	}
 	if (sort) rows = sortFeaturesByDistance(rows, places, sorting);
+	const paginate = paginationControl && itemsPerPage > 0;
+	// Keep the selection visible when it was chosen on a later page.
+	const current =
+		paginate && selectedOnly
+			? Math.min(
+					page,
+					Math.max(0, Math.ceil(rows.length / itemsPerPage) - 1),
+				)
+			: page;
 	return {
 		features,
 		featureCount: rows.length,
-		page,
-		filteredFeatures:
-			paginationControl && itemsPerPage > 0
-				? paginateFeatures(rows, page, itemsPerPage)
-				: rows,
+		page: current,
+		filteredFeatures: paginate
+			? paginateFeatures(rows, current, itemsPerPage)
+			: rows,
 	};
 }
 

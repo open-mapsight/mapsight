@@ -139,6 +139,33 @@ describe("bindMapRenderer", () => {
 		});
 		binding.dispose();
 	});
+	it("fits layers hidden by zoom limits or visibility from loaded data", () => {
+		const {store, command, binding} = setup();
+		store.dispatch(
+			set(["map", "layers", "markers", "options", "minZoom"], 8),
+		);
+		expect(store.getState().map?.visibleLayers).toEqual([]);
+		store.dispatch(fitMapViewToLayerFeature("map", "markers", "a"));
+		const center = lonLatToWebMercator(1, 2);
+		expect(command).toHaveBeenLastCalledWith({
+			type: "fit",
+			bounds: [...center, ...center],
+			options: {},
+		});
+		store.dispatch(setLayerVisibility("map", "markers", false));
+		store.dispatch(fitMapViewToLayerSourceExtent("map", "markers"));
+		expect(command).toHaveBeenLastCalledWith({
+			type: "fit",
+			bounds: [
+				...lonLatToWebMercator(-1, 1),
+				...lonLatToWebMercator(5, 7),
+			],
+			options: {},
+		});
+		store.dispatch(fitMapViewToLayerSourceExtent("map", "missing"));
+		expect(command).toHaveBeenCalledTimes(2);
+		binding.dispose();
+	});
 	it("routes hits through layer selections and rejects stale, disabled and removed features", () => {
 		const {store, render, binding} = setup();
 		expect(binding.interact("markers", "touch", "a")).toBe(true);
@@ -181,8 +208,13 @@ describe("bindMapRenderer", () => {
 			}),
 		);
 		binding.reportSize([100, 100]);
-		binding.reportView({resolution: 10});
+		const zoom0 = (2 * Math.PI * 6378137) / 256;
+		const center = [-1e6, -1e6];
+		binding.reportView({center, zoom: 4, resolution: zoom0 / 2 ** 4});
 		expect(store.getState().map?.visibleLayers).toEqual(["max", "tiles"]);
+		// The stored zoom is rounded; limits use the exact resolution zoom.
+		binding.reportView({center, zoom: 4, resolution: zoom0 / 2 ** 4.3});
+		expect(store.getState().map?.visibleLayers).toEqual(["min", "tiles"]);
 		binding.reportView({center: [610, 610], zoom: 5, resolution: 5});
 		expect(store.getState().map?.visibleLayers).toEqual([
 			"min",

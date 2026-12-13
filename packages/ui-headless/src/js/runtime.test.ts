@@ -77,15 +77,19 @@ it("reads a memoized list without React, filtering before paging even with sorti
 it("selects before pagination, clears hover and respects the configured selection", () => {
 	const store = setup(true);
 	const page = createFeatureListSelector();
-	store.dispatch(selectExclusively("featureSelections", "highlight", "1"));
-	store.dispatch(selectListFeature(2));
+	// Like the web list, every row shows until something is selected.
+	expect(page(store.getState()).featureCount).toBe(3);
+	store.dispatch(setListPage(2));
+	store.dispatch(selectExclusively("featureSelections", "highlight", "2"));
+	store.dispatch(selectListFeature(1));
 	const state = store.getState();
 	expect(highlightSelectionFeatureIdsSelector(state)).toEqual([]);
 	expect(selectSelectionFeatureIdsSelector(state)).toEqual([]);
-	expect(preselectSelectionFeatureIdsSelector(state)).toEqual(["2"]);
-	expect(page(state).filteredFeatures.map((row) => row.id)).toEqual(["2"]);
+	expect(preselectSelectionFeatureIdsSelector(state)).toEqual(["1"]);
+	expect(page(state)).toMatchObject({featureCount: 1, page: 0});
+	expect(page(state).filteredFeatures.map((row) => row.id)).toEqual(["1"]);
 	store.dispatch(selectListFeature(null));
-	expect(page(store.getState()).featureCount).toBe(0);
+	expect(page(store.getState())).toMatchObject({featureCount: 3, page: 2});
 });
 
 it("centers once per data source and can keep all features visible after resize", () => {
@@ -115,6 +119,23 @@ it("centers once per data source and can keep all features visible after resize"
 		type: "fit",
 		options: {keepZoom: true, padding: [1, 2, 3, 4]},
 	});
+});
+
+it("navigates to a kept selection only when its feature first appears", () => {
+	const navigation = createFeatureNavigation();
+	const loading = {
+		id: "sites",
+		definition: interactiveFeatures("places", true),
+		features: [points[0]!],
+		selections: {select: {features: ["1"]}},
+	} as RenderLayer;
+	const loaded: RenderLayer = {...loading, features: points};
+	expect(navigation.changed(loaded, loading)).toMatchObject({type: "fit"});
+	const refreshed: RenderLayer = {
+		...loaded,
+		features: points.map((feature) => ({...feature})),
+	};
+	expect(navigation.changed(refreshed, loaded)).toBeUndefined();
 });
 
 it("shares pagination defaults with the initial state for partial list options", () => {
