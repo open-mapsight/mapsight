@@ -19,6 +19,7 @@ import {
 	toConstraints,
 } from "./camera";
 import {type LayerOptions, type Scene, createSceneBuilder} from "./layers";
+import {type StyleView, sameStyleView} from "./styles";
 
 export interface MapLibreOptions extends LayerOptions {
 	mapName?: string;
@@ -45,8 +46,17 @@ export function bindMapLibre(
 	const navigation = createFeatureNavigation(options.fitSelection);
 	const name = options.mapName ?? "map";
 	const state = () => store.getState()[name] as MapState;
-	const styleZoom = () => Math.round(viewStateSelector(state())?.zoom ?? 0);
-	let zoom = styleZoom();
+	function readStyleView(): StyleView {
+		const map = state();
+		const view = viewStateSelector(map);
+		return {
+			zoom: view?.zoom ?? 0,
+			resolution: view?.resolution,
+			rotation: view?.rotation,
+			size: map.size,
+		};
+	}
+	let styleView = readStyleView();
 	let previous = new Map<string, RenderLayer>();
 	let pending: {fit: Fit; layer?: RenderLayer} | undefined;
 	let disposed = false;
@@ -79,8 +89,8 @@ export function bindMapLibre(
 			render(layers) {
 				const old = previous;
 				previous = new Map(layers.map((layer) => [layer.id, layer]));
-				zoom = styleZoom();
-				target.render(build(layers, zoom));
+				styleView = readStyleView();
+				target.render(build(layers, styleView));
 				if (pending?.layer && !previous.has(pending.layer.id))
 					pending = undefined;
 				for (const layer of layers) {
@@ -124,17 +134,17 @@ export function bindMapLibre(
 		name,
 	);
 
-	const stopZoom =
+	const stopStyleView =
 		options.vectorStyle &&
 		store.subscribe(() => {
-			const next = styleZoom();
-			if (next === zoom || disposed) return;
-			zoom = next;
-			target.render(build([...previous.values()], zoom));
+			const next = readStyleView();
+			if (disposed || sameStyleView(styleView, next)) return;
+			styleView = next;
+			target.render(build([...previous.values()], styleView));
 		});
 	return {
 		dispose() {
-			stopZoom?.();
+			stopStyleView?.();
 			disposed = true;
 			pending = undefined;
 			previous.clear();

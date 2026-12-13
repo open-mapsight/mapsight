@@ -59,7 +59,7 @@ pnpm exec vector-style-compiler styles.scss --declarations --name styles --outpu
 ```css
 #features [geometry|type="Point"] {
 	image-type: circle;
-	circle-radius: calc(env.zoom + 1);
+	circle-radius: calc(attr(--env-zoom) + 1);
 	circle-fill-color: attr(color);
 }
 #features [state="select"] {
@@ -76,7 +76,7 @@ const gl = createMapLibreMap(store, {container: "map"}, options);
 // React Native uses the same options object on <MapsightMap options={options} />.
 ```
 
-Layer style names and environment objects select rules. Supply shared defaults through `vectorStyle.env`. The bridge evaluates rules at rounded Mapsight zoom levels. It stores paint values on copies of the input features and updates selection expressions without resending the source. It supports grouped styles, z-index, visibility, polygon fills, dashed strokes, circles, icons and text with offsets and halos. The base style supplies glyphs and fonts. Text shaping and collision handling follow MapLibre.
+Layer style names and environment objects select rules. Supply shared defaults through `vectorStyle.env`. The bridge exposes the rounded Mapsight zoom, exact view resolution, rotation in radians and viewport size through the style environment. It stores paint values on copies of the input features and updates selection expressions without resending the source. It supports grouped styles, z-index, visibility, polygon fills, dashed strokes, circles, icons and text with offsets and halos. The base style supplies glyphs and fonts. Text shaping and collision handling follow MapLibre.
 
 Register icons in the browser with `addImage` or in the native map with `Images`. By default the resolved source string is the registered image ID. For sprite sheets, use `iconName(src, {x, y, width, height})` to return a registered crop ID or `undefined` to skip it. Return `{id, width, height}` when an anchor needs image dimensions absent from the stylesheet. For styles that call runtime icon helpers, supply `mapsightRuntimeIcon` and `mapsightRuntimeIconSize` through `env`.
 

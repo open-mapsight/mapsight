@@ -15,6 +15,23 @@ export type StyleDeclarations = (
 	style: string,
 ) => Fields;
 
+export interface StyleView {
+	zoom: number;
+	resolution?: number;
+	rotation?: number;
+	size?: [number, number];
+}
+
+export function sameStyleView(a: StyleView, b: StyleView) {
+	return (
+		a.zoom === b.zoom &&
+		a.resolution === b.resolution &&
+		a.rotation === b.rotation &&
+		a.size?.[0] === b.size?.[0] &&
+		a.size?.[1] === b.size?.[1]
+	);
+}
+
 export interface VectorStyleOptions {
 	/** Output of compileStyleDeclarations, imported as a build artifact. */
 	declarations: StyleDeclarations;
@@ -260,7 +277,7 @@ interface Bucket {
 	style: Symbolizer;
 }
 interface Base {
-	zoom: number;
+	view: StyleView;
 	features: readonly Feature[];
 	byId: Map<string, Feature>;
 	buckets: Map<string, Bucket>;
@@ -273,7 +290,7 @@ interface Base {
 function makeBase(
 	layer: RenderLayer,
 	features: readonly Feature[],
-	zoom: number,
+	view: StyleView,
 	options: VectorStyleOptions,
 	property: string,
 	alpha: number,
@@ -284,7 +301,11 @@ function makeBase(
 		imagesUrl: "",
 		...options.env,
 		...(typeof style === "string" ? {style} : record(style)),
-		zoom,
+		zoom: Math.round(view.zoom),
+		resolution:
+			view.resolution ?? (2 * Math.PI * 6378137) / (256 * 2 ** view.zoom),
+		rotation: view.rotation ?? 0,
+		size: view.size,
 	};
 	const styleName = typeof env.style === "string" ? env.style : "default";
 	const buckets = new Map<string, Bucket>();
@@ -328,7 +349,7 @@ function makeBase(
 		}
 		data.features.push({...feature, properties});
 	}
-	return {zoom, features, byId, buckets, data, resolve};
+	return {view, features, byId, buckets, data, resolve};
 }
 
 function materialize(
@@ -422,15 +443,15 @@ export function createVectorStyler(
 		layer: RenderLayer,
 		features: readonly Feature[],
 		id: string,
-		zoom: number,
+		view: StyleView,
 		alpha: number,
 	) => {
 		let base = cache.get(layer.definition);
-		if (!base || base.zoom !== zoom || base.features !== features) {
+		if (!base || base.view !== view || base.features !== features) {
 			base = makeBase(
 				layer,
 				features,
-				zoom,
+				view,
 				options,
 				property,
 				alpha,

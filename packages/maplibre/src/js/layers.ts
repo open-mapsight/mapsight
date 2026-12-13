@@ -12,7 +12,12 @@ import {isVectorFeatureSource} from "@mapsight/core/lib/map/state";
 import type {Feature} from "@mapsight/core/types";
 
 import {rasterSource} from "./raster";
-import {type VectorStyleOptions, createVectorStyler} from "./styles";
+import {
+	type StyleView,
+	type VectorStyleOptions,
+	createVectorStyler,
+	sameStyleView,
+} from "./styles";
 
 export type SourceLayer = Extract<
 	LayerSpecification,
@@ -181,7 +186,7 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 	const styler =
 		options.vectorStyle &&
 		createVectorStyler(options.vectorStyle, featureIdProperty);
-	let zoom = 0;
+	let view: StyleView = {zoom: 0};
 	function group(layer: RenderLayer): LayerGroup | null {
 		const previous = compiled.get(layer);
 		if (previous !== undefined) return previous;
@@ -194,7 +199,7 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 				layer,
 				layer.features,
 				id,
-				zoom,
+				view,
 				opacity(layer),
 			);
 			let data = styled?.data ?? cache.get(layer.features);
@@ -257,9 +262,13 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		return result;
 	}
 
-	return (layers: readonly RenderLayer[], level = 0): Scene => {
-		if (styler && level !== zoom) {
-			zoom = level;
+	return (
+		layers: readonly RenderLayer[],
+		level: number | StyleView = 0,
+	): Scene => {
+		const next = typeof level === "number" ? {zoom: level} : level;
+		if (styler && !sameStyleView(view, next)) {
+			view = next;
 			compiled = new WeakMap();
 		}
 		const scene: Scene = {groups: []};

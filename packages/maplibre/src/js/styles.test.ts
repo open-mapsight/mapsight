@@ -176,3 +176,32 @@ it("preserves RGB and raises paint alpha after applying stylesheet opacity", asy
 		expect.arrayContaining(["rgb(10,20,30)", 0.4, "rgb(5,6,7)", 0.3]),
 	);
 });
+
+it("tracks fractional resolution and viewport changes while retaining the rounded zoom", async () => {
+	const declarations = vi.fn(
+		await compile(`
+		#places { image-type:circle; circle-radius:calc(attr(accuracy) / attr(--env-resolution)); }
+	`),
+	);
+	const accuracy = {
+		...layer,
+		features: [{...layer.features![0]!, properties: {accuracy: 120}}],
+	};
+	const view = {
+		zoom: 10,
+		resolution: 12,
+		rotation: 0.5,
+		size: [640, 480] as [number, number],
+	};
+	const build = createSceneBuilder({vectorStyle: {declarations}});
+	const regular = valid(build([accuracy], view).groups[0]!);
+	expect(Object.values(regular.features[0]!.properties!)).toContain(10);
+	expect(declarations.mock.calls[0]?.[0]).toMatchObject(view);
+	expect(
+		valid(build([accuracy], {...view, size: [640, 480]}).groups[0]!),
+	).toBe(regular);
+	const changed = valid(
+		build([accuracy], {...view, resolution: 10}).groups[0]!,
+	);
+	expect(Object.values(changed.features[0]!.properties!)).toContain(12);
+});
