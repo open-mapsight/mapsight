@@ -94,3 +94,4 @@ export {
 export {default as createFeatureSelectionDetailsUrlPlugin} from "./plugins/common/feature-selection-details-url";
 export {default as createLangPlugin} from "./plugins/common/lang";
 export * from "./plugins/common/reveal-feature-source";
+export * from "./map-renderer";

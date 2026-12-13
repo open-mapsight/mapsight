@@ -1,34 +1,68 @@
-import type {LayerState} from "@/lib/map/types";
+import {ACTION_SET} from "@/lib/base/reducer";
+import type {LayerState} from "@/lib/map/state";
+import type {Action} from "@/types";
+
+/** Apply a base-layer switch before evaluating dependent layers, for every renderer. */
+export function syncLayerVisibility(
+	layers: Record<string, LayerState>,
+	action: Action,
+) {
+	const path: unknown = action.path;
+	const selected =
+		action.type === ACTION_SET &&
+		action.value === true &&
+		Array.isArray(path) &&
+		path.length === 4 &&
+		path[0] === "layers" &&
+		typeof path[1] === "string" &&
+		path[2] === "options" &&
+		path[3] === "visible"
+			? path[1]
+			: undefined;
+	return syncDependentLayerVisibility(
+		layers,
+		selected !== undefined && layers[selected]?.metaData?.isBaseLayer
+			? selected
+			: undefined,
+	);
+}
 
 /**
- * Derive visibility for layers that declare `metaData.visibleWhenLayerIds`.
- * Every listed layer must currently be visible (AND). Missing ids count as off.
- * Entries that are `undefined` (for example after `unset` of a layer) are skipped.
+ * Resolve the whole dependency chain in one reduction, in any declaration
+ * order. Missing prerequisites and cycles cannot enable a layer.
  */
 export function syncDependentLayerVisibility(
 	layers: Record<string, LayerState>,
+	selectedBase?: string,
 ): Record<string, LayerState> {
 	let result = layers;
-	let copied = false;
+	const resolved = new Map<string, boolean>();
+	function visible(id: string): boolean {
+		const layer = Object.hasOwn(layers, id) && layers[id];
+		if (!layer) return false;
+		const cached = resolved.get(id);
+		if (cached !== undefined) return cached;
+		if (selectedBase !== undefined && layer.metaData?.isBaseLayer) {
+			return id === selectedBase;
+		}
+		const required = layer.metaData?.visibleWhenLayerIds;
+		if (!required?.length) return layer.options?.visible !== false;
+		resolved.set(id, false);
+		const value = required.every(visible);
+		resolved.set(id, value);
+		return value;
+	}
 
 	for (const [id, layer] of Object.entries(layers)) {
-		const requiredIds = layer?.metaData?.visibleWhenLayerIds;
-		if (!requiredIds?.length) {
+		if (
+			!layer ||
+			(!layer.metaData?.visibleWhenLayerIds?.length &&
+				!(selectedBase !== undefined && layer.metaData?.isBaseLayer))
+		)
 			continue;
-		}
-
-		const desired = requiredIds.every(
-			(requiredId) => layers[requiredId]?.options?.visible === true,
-		);
-		const current = layer.options?.visible === true;
-		if (desired === current) {
-			continue;
-		}
-
-		if (!copied) {
-			result = {...layers};
-			copied = true;
-		}
+		const desired = visible(id);
+		if (desired === layer.options?.visible) continue;
+		if (result === layers) result = {...layers};
 		result[id] = {
 			...layer,
 			options: {
@@ -37,6 +71,5 @@ export function syncDependentLayerVisibility(
 			} as LayerState["options"],
 		};
 	}
-
 	return result;
 }

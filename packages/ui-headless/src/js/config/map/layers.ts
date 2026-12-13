@@ -3,7 +3,7 @@ import type {
 	LayerMetaData,
 	OptionValue,
 	VectorFeatureSourceOptions,
-} from "@mapsight/core/lib/map/types";
+} from "@mapsight/core/lib/map/state";
 
 import {FEATURE_SELECTIONS, FEATURE_SOURCES} from "../constants/controllers";
 import {

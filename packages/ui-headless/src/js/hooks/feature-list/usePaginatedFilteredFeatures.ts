@@ -111,7 +111,7 @@ export default function usePaginatedFilteredFeatures(
 		// 2. sort
 		const sortedFeatures = sort
 			? sortFeaturesByDistance(filteredFeatures, places, sorting)
-			: features;
+			: filteredFeatures;
 
 		// 3. paginate
 		const paginatedFeatures =

@@ -8,8 +8,8 @@ import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
 import {animate, setLayerVisibility} from "@mapsight/core/lib/map/actions";
 import type {HeadlessMapController} from "@mapsight/core/lib/map/headless-controller";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {visibleLayersSelector} from "@mapsight/core/lib/map/state-selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
 
 import {interactiveFeatures, metaData, osm} from "./config/map/layers";
 import {

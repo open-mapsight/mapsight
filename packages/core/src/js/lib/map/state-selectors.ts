@@ -9,9 +9,9 @@ import type {
 	FeatureSourceState,
 	FeatureSourcesState,
 } from "@/lib/feature-sources/types";
-import type {FeatureInteractionName} from "@/lib/map/lib/WithFeatureInteractions";
-import type {LayerState, MapState, MapViewState} from "@/lib/map/types";
-import {isVectorFeatureSource} from "@/lib/map/types";
+import type {FeatureInteractionName} from "@/lib/map/lib/featureInteractionNames";
+import type {LayerState, MapState, MapViewState} from "@/lib/map/state";
+import {isVectorFeatureSource} from "@/lib/map/state";
 import type {State} from "@/types";
 
 import {isNonNullable, mapNonNullable} from "../../internal/nonNullable";

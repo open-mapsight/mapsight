@@ -1,6 +1,5 @@
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
-import type {LayerDefinition} from "@mapsight/core/lib/map/lib/WithLayers";
-import type {Options} from "@mapsight/core/lib/map/types";
+import type {LayerState, Options} from "@mapsight/core/lib/map/state";
 
 import {
 	FEATURE_LIST,
@@ -59,7 +58,7 @@ export function mapView(
  * adds the OpenLayers ones.
  */
 export function map(
-	layers: Record<string, LayerDefinition>,
+	layers: Record<string, LayerState>,
 	view: Options,
 	projections = defaultProjections,
 	visible = false,

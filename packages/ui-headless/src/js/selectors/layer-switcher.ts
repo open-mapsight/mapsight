@@ -1,6 +1,7 @@
 import type {Selector} from "@reduxjs/toolkit";
 
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {
 	makeFeatureSourceFromLayerIdSelector,
 	makeFeatureSourceIdFromLayerIdSelector,
@@ -8,7 +9,6 @@ import {
 	makeLayerTitleSelector,
 	makeLayerVisibleSelector,
 } from "@mapsight/core/lib/map/state-selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
 type LayerTitleSelector = (state: MapState) => string;

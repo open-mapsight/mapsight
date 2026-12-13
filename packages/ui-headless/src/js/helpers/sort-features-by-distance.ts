@@ -108,54 +108,41 @@ function extendBoundsFromGeometry(
 export function getGeoJsonFeatureSortAnchor(
 	feature: GeoJsonFeatureLike | null | undefined,
 ): LonLatCoordinate | null {
-	if (!feature) {
-		return null;
-	}
+	const bounds = getGeoJsonFeatureBounds(feature);
+	return bounds
+		? [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]
+		: null;
+}
 
-	if (Array.isArray(feature.bbox) && feature.bbox.every(Number.isFinite)) {
-		if (feature.bbox.length === 4) {
-			const [minX, minY, maxX, maxY] = feature.bbox as [
-				number,
-				number,
-				number,
-				number,
-			];
-			return [(minX + maxX) / 2, (minY + maxY) / 2];
-		}
-		if (feature.bbox.length === 6) {
-			const [minX, minY, , maxX, maxY] = feature.bbox as [
-				number,
-				number,
-				number,
-				number,
-				number,
-				number,
-			];
-			return [(minX + maxX) / 2, (minY + maxY) / 2];
-		}
+export function getGeoJsonFeatureBounds(
+	feature: GeoJsonFeatureLike | null | undefined,
+): [number, number, number, number] | null {
+	if (!feature) return null;
+	const {bbox, geometry} = feature;
+	if (
+		bbox &&
+		(bbox.length === 4 || bbox.length === 6) &&
+		bbox.every(Number.isFinite)
+	) {
+		const [west, south] = bbox;
+		const east = bbox[bbox.length / 2];
+		const north = bbox[bbox.length / 2 + 1];
+		if (
+			west !== undefined &&
+			south !== undefined &&
+			east !== undefined &&
+			north !== undefined
+		)
+			return [west, south, east, north];
 	}
-
-	const geometry = feature.geometry;
-	if (!geometry) {
-		return null;
-	}
-
-	if (geometry.type === "Point") {
-		return isLonLatPair(geometry.coordinates)
-			? [geometry.coordinates[0], geometry.coordinates[1]]
-			: null;
-	}
-
+	if (!geometry) return null;
 	const bounds: [number, number, number, number] = [
-		Number.POSITIVE_INFINITY,
-		Number.POSITIVE_INFINITY,
-		Number.NEGATIVE_INFINITY,
-		Number.NEGATIVE_INFINITY,
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity,
 	];
-	if (!extendBoundsFromGeometry(geometry, bounds)) {
-		return null;
-	}
-	return [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
+	return extendBoundsFromGeometry(geometry, bounds) ? bounds : null;
 }
 
 export type FeatureSortAnchorSelector = (
