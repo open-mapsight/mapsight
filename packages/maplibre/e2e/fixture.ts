@@ -3,14 +3,18 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
 import {
+	createFeatureListSelector,
 	createHeadlessMapsightStore,
+	featureList,
 	features,
+	filterListQuery,
 	map,
 	plain,
+	selectListFeature,
 	selectedFeatureSelector,
-} from "@mapsight/ui-headless";
-import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
+} from "@mapsight/ui-headless/runtime";
 
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
 import {
@@ -30,7 +34,20 @@ const point: Feature = {
 	properties: {name: "Tree"},
 };
 const {store} = createHeadlessMapsightStore({
-	...features({places: plain({features: [point]})}),
+	...features({
+		places: plain({
+			features: [
+				point,
+				{
+					...point,
+					id: "park",
+					properties: {name: "Park"},
+					geometry: {type: "Point", coordinates: [30, 5]},
+				},
+			],
+		}),
+	}),
+	...featureList("places", true),
 	...map(
 		{sites: interactiveFeatures("places", true)},
 		{center: [0, 0], zoom: 7, minZoom: 3, maxZoom: 18},
@@ -47,6 +64,30 @@ function hits() {
 		.queryRenderedFeatures([320, 240])
 		.map((hit) => String(hit.properties.__mapsight_id));
 }
+const selectPage = createFeatureListSelector();
+const results = document.querySelector("#results")!;
+const query = document.querySelector<HTMLInputElement>("#query")!;
+query.oninput = () => store.dispatch(filterListQuery(query.value));
+function renderList() {
+	const state = store.getState();
+	const selected = selectedFeatureSelector(state);
+	const rows = selectPage(state).filteredFeatures;
+	results.replaceChildren(
+		...rows.map((item) => {
+			const button = document.createElement("button");
+			button.textContent = String(item.properties.name);
+			button.setAttribute(
+				"aria-pressed",
+				String(selected?.id === item.id),
+			);
+			button.onclick = () => store.dispatch(selectListFeature(item.id));
+			return button;
+		}),
+	);
+}
+const unsubscribe = store.subscribe(renderList);
+renderList();
+
 const fixture = {
 	errors,
 	hits,
@@ -72,6 +113,7 @@ const fixture = {
 	},
 	remove: () => store.dispatch(removeLayer("map", "sites")),
 	destroy: () => {
+		unsubscribe();
 		gl.remove();
 		store.dispatch(animate("map", {zoom: 7}));
 	},

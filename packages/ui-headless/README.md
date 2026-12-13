@@ -2,9 +2,31 @@
 
 Platform-agnostic state, selectors, config builders, filters, i18n, and React hooks for Mapsight applications.
 
-This package carries zero browser DOM, React DOM, or OpenLayers runtime dependencies so the same business logic can power both [`@mapsight/ui`](https://github.com/open-mapsight/mapsight/tree/main/packages/ui) on the web and native clients (for example React Native with MapLibre Native).
+This package makes no browser DOM, React DOM or OpenLayers runtime imports. The same business logic can power both [`@mapsight/ui`](https://github.com/open-mapsight/mapsight/tree/main/packages/ui) on the web and native clients (for example React Native with MapLibre Native).
 
 `@mapsight/ui` re-exports these modules for backwards compatibility.
+
+## Maps and lists without React
+
+The `@mapsight/ui-headless/runtime` entry exports store creation, configuration, selectors, actions, plugins and the map renderer binding. It loads neither React nor React Redux. The package root also exports React hooks. Package managers can still install React and OpenLayers dependencies for the hook and OpenLayers APIs.
+
+Configure `...featureList("places", true)` alongside the matching feature source. Reuse a selector for each list. The result includes `features` (source data), `filteredFeatures` (current page), `featureCount` (before paging) and `page`. The selection action clears hover and respects the list's configured selection.
+
+```ts
+import {
+	createFeatureListSelector,
+	filterListQuery,
+	selectListFeature,
+} from "@mapsight/ui-headless/runtime";
+
+const page = createFeatureListSelector({sort: false});
+store.dispatch(filterListQuery("park"));
+const [first] = page(store.getState()).filteredFeatures;
+if (first) store.dispatch(selectListFeature(first.id));
+// To clear the selection, dispatch selectListFeature(null).
+```
+
+See the [plain browser example](https://github.com/open-mapsight/mapsight/blob/main/packages/maplibre/e2e/fixture.ts) for a list linked to MapLibre GL JS. The [React Native package](https://github.com/open-mapsight/mapsight/tree/main/packages/react-native) uses the same selector and action.
 
 ## Custom maps
 
@@ -36,3 +58,14 @@ safe. Reporting a view preserves constraints and does not echo the sample to
 the adapter. A layer with no explicit visibility defaults to visible. Missing
 or cyclic prerequisites hide dependent layers. The store owns loading and
 refresh timers across renderer mounts.
+
+## Feature navigation
+
+Both MapLibre adapters use `createFeatureNavigation()`. Custom renderers can use one instance per map. Pass each current and previous render layer to `changed` after a source or selection update, and the current layer to `resized` after a layout change. A request is either a fit in EPSG:3857 or an animation to a projected center. No request means the camera can stay put.
+
+Set these options on a vector feature source.
+
+- `fitAllFeaturesInView` or `centerAllFeaturesInView` accepts `true` or `"once"`. Centering preserves zoom. Fitting takes precedence.
+- For selection-driven navigation, `fitFeaturesInViewSelections` defaults to `["select"]`. Set it to `[]` and `centerFeaturesInViewSelections` to `["select"]` to pan only. Use `centerFeaturesInViewOptions.duration` for timing.
+- A resize keeps the selections in `keepFeaturesInViewSelections` visible (default `["select"]`). Use `keepAllFeaturesInView` for the whole layer.
+- `fitFeaturesInViewOptions` and `keepFeaturesInViewOptions` support `duration`, `maxZoom`, `minResolution`, `padding` in top/right/bottom/left order, `skipIfInView` and `keepZoom`. The resize default avoids zooming in. The shared navigation helper uses 32 pixels of padding on each side by default.

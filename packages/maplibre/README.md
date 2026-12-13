@@ -4,7 +4,7 @@ Use a [headless Mapsight store](https://github.com/open-mapsight/mapsight/tree/m
 
 ## Browser
 
-Install `@mapsight/maplibre`, `@mapsight/ui-headless`, React and `maplibre-gl` 6.22 or later in the 6.x series. Use a WebGL 2 browser. This Vite example uses a local worker and a blank background, so the first feature requires no tile service.
+Install `@mapsight/maplibre`, `@mapsight/ui-headless` and `maplibre-gl` 6.22 or later in the 6.x series. Use a WebGL 2 browser. The `runtime` entry keeps React out of the bundle. This Vite example uses a local worker and a blank background, so the first feature requires no tile service.
 
 ```ts
 import {setWorkerUrl} from "maplibre-gl";
@@ -13,13 +13,13 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {createMapLibreMap} from "@mapsight/maplibre/web";
+import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
 import {
 	createHeadlessMapsightStore,
 	features,
 	map,
 	plain,
-} from "@mapsight/ui-headless";
-import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
+} from "@mapsight/ui-headless/runtime";
 
 setWorkerUrl(workerUrl);
 const {store} = createHeadlessMapsightStore({
@@ -54,7 +54,7 @@ Pass a style URL or object as `style` in the second argument. A visible `MapboxV
 - Point, line and polygon styles respect opacity, selection, highlight and preselection. Layer order follows `zIndex` and declaration order. Use `clusterFeatures` on point sources and enable `clusterLabels` when the style supplies glyphs. Clicking a cluster zooms to its expansion level. Hover and click use the layer's interaction selections. Hits carry the original string ID through the reserved `__mapsight_id` property.
 - For custom icons, labels, extrusion or application themes pass `styleLayers(layer, sourceId, defaults)` in the third argument. Return style-spec layers with unique IDs and the supplied source. The callback receives the original Mapsight layer definition and filtered data. Treat layer and feature objects as immutable.
 - Raster sources support OSM/XYZ templates, TMS, subdomain ranges, raster TileJSON and EPSG:3857 tile WMS. Provide attribution in the style, source metadata or host UI. Only use trusted HTML for `dangerouslySetAttributionHtml`.
-- Use `fitSelection: false` to leave list navigation to the host. Otherwise selection fits default to `select`. Layers can set `fitFeaturesInViewSelections`, `fitFeaturesInViewOptions` or `fitAllFeaturesInView`. Set `reducedMotion` to skip animations.
+- Use `fitSelection: false` to leave list navigation to the host. Otherwise selection fits default to `select`. The [headless navigation options](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-navigation) also support centering without a zoom change and keeping a selection visible across resizes. Set `reducedMotion` to skip animations.
 - Use `onUnsupportedLayer` to detect skipped source types and `onError` for browser map errors. OpenLayers style functions, custom projections, per-source style transformations, arbitrary WMTS grids, edit interactions and HTML overlays need renderer-specific implementations.
 
-The [Playwright fixture](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre/e2e) exercises a real WebGL map. Run `pnpm --filter @mapsight/maplibre test:e2e` with Chromium installed after building workspace dependencies.
+The [Playwright fixture](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre/e2e) exercises a real WebGL map and a plain browser list in both directions. Run `pnpm --filter @mapsight/maplibre test:e2e` with Chromium installed after building workspace dependencies.

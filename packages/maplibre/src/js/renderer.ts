@@ -1,21 +1,17 @@
-import {mapExtentFromFeatures} from "@mapsight/ui-headless/helpers/geo";
+import {createFeatureNavigation} from "@mapsight/ui-headless/feature-navigation";
 import {
 	type RenderLayer,
 	bindMapRenderer,
 } from "@mapsight/ui-headless/map-renderer";
 
-import {getFilteredFeatures} from "@mapsight/core/lib/feature-selections/selectors";
-import {
-	type MapState,
-	isVectorFeatureSource,
-} from "@mapsight/core/lib/map/state";
+import type {MapCommand} from "@mapsight/core/lib/map/headless-controller";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {viewStateSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {
 	type Camera,
 	type Constraints,
-	type FitOptions,
 	type Position,
 	fitCamera,
 	fromCamera,
@@ -37,64 +33,7 @@ export interface MapLibreTarget {
 	resize(): void;
 }
 
-type Fit = {bounds: number[]; options: FitOptions};
-function automaticFit(
-	layer: RenderLayer,
-	previous: RenderLayer | undefined,
-	allowSelection: boolean,
-): Fit | undefined {
-	const source = layer.definition.options?.source;
-	if (!layer.features?.length || !isVectorFeatureSource(source)) return;
-	const opts = source.options;
-	const all = opts.fitAllFeaturesInView;
-	let features = layer.features;
-	if (all === true || all === "once") {
-		if (
-			previous?.features === features ||
-			(all === "once" && previous?.features?.length)
-		)
-			return;
-	} else {
-		if (!allowSelection) return;
-		const selections = Array.isArray(opts.fitFeaturesInViewSelections)
-			? opts.fitFeaturesInViewSelections
-			: ["select"];
-		const ids = new Set<string>();
-		for (const name of selections) {
-			if (typeof name !== "string") continue;
-			const current = layer.selections?.[name];
-			if (
-				current === previous?.selections?.[name] &&
-				previous?.features?.length
-			)
-				continue;
-			for (const id of getFilteredFeatures(current) ?? []) ids.add(id);
-		}
-		if (!ids.size) return;
-		features = features.filter((feature) => ids.has(String(feature.id)));
-	}
-	const bounds = mapExtentFromFeatures(features);
-	if (!bounds) return;
-	const options = opts.fitFeaturesInViewOptions;
-	const padding = options?.padding;
-	return {
-		bounds,
-		options: {
-			duration:
-				typeof options?.duration === "number" ? options.duration : 300,
-			maxZoom:
-				typeof options?.maxZoom === "number" ? options.maxZoom : 17,
-			keepZoom: options?.keepZoom === true,
-			skipIfInView: options?.skipIfInView !== false,
-			padding:
-				Array.isArray(padding) &&
-				padding.length === 4 &&
-				padding.every(Number.isFinite)
-					? (padding as number[])
-					: [32, 32, 32, 32],
-		},
-	};
-}
+type Fit = Extract<MapCommand, {type: "fit"}>;
 
 /** Shared bidirectional binding for GL JS and MapLibre Native. */
 export function bindMapLibre(
@@ -103,10 +42,11 @@ export function bindMapLibre(
 	options: MapLibreOptions = {},
 ) {
 	const build = createSceneBuilder(options);
+	const navigation = createFeatureNavigation(options.fitSelection);
 	const name = options.mapName ?? "map";
 	const state = () => store.getState()[name] as MapState;
 	let previous = new Map<string, RenderLayer>();
-	let pending: Fit | undefined;
+	let pending: {fit: Fit; layer?: RenderLayer} | undefined;
 	let disposed = false;
 	let hovered: string | undefined;
 	let size: Position | undefined;
@@ -117,9 +57,9 @@ export function bindMapLibre(
 				options.reducedMotion ? {...camera, duration: 0} : camera,
 			);
 	}
-	function fit(request: Fit) {
+	function fit(request: Fit, layer?: RenderLayer) {
 		if (!size || !size[0] || !size[1]) {
-			pending = request;
+			pending = {fit: request, layer};
 			return;
 		}
 		pending = undefined;
@@ -135,19 +75,25 @@ export function bindMapLibre(
 		store,
 		{
 			render(layers) {
-				let request: Fit | undefined;
-				for (const layer of layers) {
-					const old = previous.get(layer.id);
-					if (layer !== old)
-						request ??= automaticFit(
-							layer,
-							old,
-							options.fitSelection !== false,
-						);
-				}
+				const old = previous;
 				previous = new Map(layers.map((layer) => [layer.id, layer]));
 				target.render(build(layers));
-				if (request) fit(request);
+				if (pending?.layer && !previous.has(pending.layer.id))
+					pending = undefined;
+				for (const layer of layers) {
+					const request = navigation.changed(
+						layer,
+						old.get(layer.id),
+					);
+					if (!request) continue;
+					if (request.type === "fit") fit(request, layer);
+					else
+						move({
+							...toCamera(request.options),
+							duration: request.options.duration,
+						});
+					break;
+				}
 			},
 			view(view, old) {
 				if (
@@ -187,9 +133,32 @@ export function bindMapLibre(
 		},
 		reportSize(next: Position) {
 			if (disposed) return;
+			const resized =
+				size && (size[0] !== next[0] || size[1] !== next[1]);
 			size = next;
 			binding.reportSize(next);
-			if (pending) fit(pending);
+			if (!next[0] || !next[1]) return;
+			if (pending) {
+				const deferred = pending;
+				pending = undefined;
+				const layer = deferred.layer && previous.get(deferred.layer.id);
+				if (layer === deferred.layer) fit(deferred.fit);
+				else if (layer) {
+					// Recheck a selection or source that changed before first layout.
+					const current = createFeatureNavigation(
+						options.fitSelection,
+					).changed(layer);
+					if (current?.type === "fit") fit(current);
+				}
+			} else if (resized) {
+				for (const layer of previous.values()) {
+					const request = navigation.resized(layer);
+					if (request) {
+						fit(request, layer);
+						break;
+					}
+				}
+			}
 		},
 		press(layerId: string, id: string, touch = true) {
 			return binding.interact(layerId, touch ? "touch" : "mousedown", id);

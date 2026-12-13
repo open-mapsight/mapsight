@@ -35,3 +35,23 @@ test("renders and updates a headless store in WebGL without a tile service", asy
 	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
 	expect(failures).toEqual([]);
 });
+
+test("connects a plain browser list and a real map in both directions", async ({
+	page,
+}) => {
+	await page.goto("/e2e/");
+	const tree = page.getByRole("button", {name: "Tree"});
+	const park = page.getByRole("button", {name: "Park"});
+	await expect(tree).toBeVisible();
+	const hits = () => page.evaluate(() => window.fixture.hits());
+	await expect.poll(hits).toEqual(["tree:A"]);
+	await page.mouse.click(320, 240);
+	await expect(tree).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("searchbox").fill("par");
+	await expect(tree).toHaveCount(0);
+	await park.click();
+	await expect(park).toHaveAttribute("aria-pressed", "true");
+	await expect.poll(hits).toEqual(["park"]);
+	await page.evaluate(() => window.fixture.destroy());
+	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
+});

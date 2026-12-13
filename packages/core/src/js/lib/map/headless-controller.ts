@@ -19,6 +19,8 @@ export interface MapFitOptions {
 	maxZoom?: number;
 	minResolution?: number;
 	padding?: number[];
+	keepZoom?: boolean;
+	skipIfInView?: boolean;
 }
 
 export type MapCommand =

@@ -256,6 +256,60 @@ describe("MapLibre binding", () => {
 		expect(unsupported).toHaveBeenCalledOnce();
 		expect(result.groups[0]?.layers[0]?.type).toBe("fill-extrusion");
 	});
+	it("centers without changing scale and keeps the selected point in a smaller viewport", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{
+					sites: interactiveFeatures("places", true, {}, "features", {
+						fitFeaturesInViewSelections: [],
+						centerFeaturesInViewSelections: ["select"],
+						centerFeaturesInViewOptions: {duration: 80},
+						keepFeaturesInViewOptions: {skipIfInView: false},
+					}),
+				},
+				{center: [0, 0], zoom: 19, maxZoom: 21},
+			),
+		});
+		const move = vi.fn<MapLibreTarget["move"]>();
+		const binding = bindMapLibre(store, {
+			render: vi.fn(),
+			move,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+		});
+		binding.reportSize([640, 480]);
+		binding.press("sites", park.id);
+		expect(move.mock.lastCall?.[0]).toEqual({
+			center: [expect.closeTo(1), expect.closeTo(2)],
+			duration: 80,
+		});
+		binding.reportCamera({center: [1, 2], zoom: 18, bearing: 0});
+		binding.reportSize([640, 480]);
+		expect(move).toHaveBeenCalledTimes(2);
+		binding.reportSize([320, 480]);
+		expect(move.mock.lastCall?.[0].zoom).toBeCloseTo(18);
+		binding.dispose();
+	});
+
+	it("drops an automatic fit if its layer disappears before layout", () => {
+		const {binding, store, move} = setup();
+		binding.press("places", park.id);
+		store.dispatch(setLayerVisibility("map", "places", false));
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		binding.dispose();
+	});
+
+	it("does not navigate to a selection cleared before first layout", () => {
+		const {binding, store, move} = setup();
+		binding.press("places", park.id);
+		store.dispatch(selectExclusively("featureSelections", "select", []));
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		binding.dispose();
+	});
+
 	it("moves when the selection comes from a list", () => {
 		const {binding, store, move} = setup();
 		binding.reportSize([400, 400]);
