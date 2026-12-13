@@ -5,7 +5,19 @@ import type {
 } from "@mapsight/ui-headless/feature-editor";
 import type {FeatureCollection} from "geojson";
 
-import {type LayerGroup, type Scene, featureIdProperty} from "./layers";
+import {defaultEditorLayers} from "./default-editor-style";
+import {featureIdProperty} from "./feature-data";
+import type {LayerGroup, Scene, SourceLayer} from "./layers";
+
+export interface EditorLayerOptions {
+	editor?: FeatureEditor;
+	/** Override the preview and handle styles independently of saved features. */
+	styleEditorLayers?: (
+		snapshot: EditorSnapshot,
+		sourceId: string,
+		defaults: SourceLayer[],
+	) => SourceLayer[];
+}
 
 const id = "mapsight-editor";
 
@@ -19,7 +31,11 @@ export function editorHit(
 	return typeof featureId === "string" ? {featureId} : {};
 }
 
-function overlay(layerId: string, snapshot: EditorSnapshot): LayerGroup {
+function overlay(
+	layerId: string,
+	snapshot: EditorSnapshot,
+	style: EditorLayerOptions["styleEditorLayers"],
+): LayerGroup {
 	const data: FeatureCollection = {type: "FeatureCollection", features: []};
 	const {geometry, handles, activeHandle, featureId} = snapshot;
 	if (geometry && (!handles.length || !geometry.type.endsWith("Point"))) {
@@ -37,52 +53,21 @@ function overlay(layerId: string, snapshot: EditorSnapshot): LayerGroup {
 			properties: {handle, kind, active: activeHandle === handle},
 		});
 	});
+	const defaults = defaultEditorLayers(id);
 	return {
 		id,
 		layerId,
 		source: {type: "geojson", data},
 		interactive: true,
-		layers: [
-			{
-				type: "fill",
-				id: id + ":area",
-				source: id,
-				filter: ["==", ["geometry-type"], "Polygon"],
-				paint: {"fill-color": "#2663db", "fill-opacity": 0.18},
-			},
-			{
-				type: "line",
-				id: id + ":edge",
-				source: id,
-				paint: {"line-color": "#2663db", "line-width": 3},
-			},
-			{
-				type: "circle",
-				id: id + ":handle",
-				source: id,
-				paint: {
-					"circle-color": [
-						"case",
-						["==", ["get", "active"], true],
-						"#fda629",
-						"#fff",
-					],
-					"circle-radius": [
-						"case",
-						["==", ["get", "kind"], "midpoint"],
-						5,
-						8,
-					],
-					"circle-stroke-width": 2,
-					"circle-stroke-color": "#174679",
-				},
-			},
-		],
+		layers: style?.(snapshot, id, defaults) ?? defaults,
 	};
 }
 
 /** Keep transient edits separate from cached feature sources and clustering. */
-export function editingScene(scene: Scene, editor?: FeatureEditor): Scene {
+export function editingScene(
+	scene: Scene,
+	{editor, styleEditorLayers}: EditorLayerOptions,
+): Scene {
 	const snapshot = editor?.getSnapshot();
 	if (!editor || !snapshot?.active) return scene;
 	const groups = scene.groups.map((group) => {
@@ -91,6 +76,7 @@ export function editingScene(scene: Scene, editor?: FeatureEditor): Scene {
 			? group
 			: {...group, interactive};
 	});
-	if (snapshot.geometry) groups.push(overlay(editor.layerId, snapshot));
+	if (snapshot.geometry)
+		groups.push(overlay(editor.layerId, snapshot, styleEditorLayers));
 	return {...scene, groups};
 }

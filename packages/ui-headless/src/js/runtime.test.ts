@@ -116,3 +116,23 @@ it("centers once per data source and can keep all features visible after resize"
 		options: {keepZoom: true, padding: [1, 2, 3, 4]},
 	});
 });
+
+it("shares pagination defaults with the initial state for partial list options", () => {
+	const rows = Array.from({length: 12}, (_, i) => ({
+		...points[0]!,
+		id: String(i),
+	}));
+	const {store} = createHeadlessMapsightStore({
+		...features({places: plain({features: rows})}),
+		...featureList("places", true),
+	});
+	const select = createFeatureListSelector();
+	const state = store.getState();
+	expect(select(state).filteredFeatures).toHaveLength(12);
+	const paged = select({
+		...state,
+		app: {...state.app, list: {paginationControl: true}},
+	});
+	expect(paged.filteredFeatures).toHaveLength(10);
+	expect(paged.featureCount).toBe(12);
+});

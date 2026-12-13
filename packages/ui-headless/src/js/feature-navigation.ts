@@ -1,14 +1,15 @@
 import {getFilteredFeatures} from "@mapsight/core/lib/feature-selections/selectors";
-import type {
-	MapCommand,
-	MapFitOptions,
-} from "@mapsight/core/lib/map/headless-controller";
+import type {MapCommand} from "@mapsight/core/lib/map/headless-controller";
 import {
 	type Options,
 	isVectorFeatureSource,
 } from "@mapsight/core/lib/map/state";
 import type {Feature} from "@mapsight/core/types";
 
+import {
+	DEFAULT_MAP_ANIMATION_DURATION,
+	resolveFeatureFitOptions,
+} from "./config/map/navigation";
 import {mapExtentFromFeatures} from "./helpers/geo";
 import type {RenderLayer} from "./map-renderer";
 
@@ -47,26 +48,11 @@ function fit(
 ): Fit | undefined {
 	const bounds = mapExtentFromFeatures(features);
 	if (!bounds) return;
-	const padding = options?.padding;
-	const settings: MapFitOptions = {
-		duration:
-			typeof options?.duration === "number" ? options.duration : 300,
-		maxZoom: typeof options?.maxZoom === "number" ? options.maxZoom : 17,
-		minResolution:
-			typeof options?.minResolution === "number"
-				? options.minResolution
-				: undefined,
-		keepZoom:
-			typeof options?.keepZoom === "boolean" ? options.keepZoom : keep,
-		skipIfInView: options?.skipIfInView !== false,
-		padding:
-			Array.isArray(padding) &&
-			padding.length === 4 &&
-			padding.every(Number.isFinite)
-				? (padding as number[])
-				: [32, 32, 32, 32],
+	return {
+		type: "fit",
+		bounds,
+		options: resolveFeatureFitOptions(options, keep),
 	};
-	return {type: "fit", bounds, options: settings};
 }
 
 function center(
@@ -82,7 +68,7 @@ function center(
 		"duration" in options &&
 		typeof options.duration === "number"
 			? options.duration
-			: 300;
+			: DEFAULT_MAP_ANIMATION_DURATION;
 	return {
 		type: "animate",
 		options: {center: [(x1 + x2) / 2, (y1 + y2) / 2], duration},

@@ -1,5 +1,4 @@
 import type {
-	ExpressionSpecification,
 	GeoJSONSourceSpecification,
 	LayerSpecification,
 	RasterSourceSpecification,
@@ -7,10 +6,15 @@ import type {
 import type {RenderLayer} from "@mapsight/ui-headless/map-renderer";
 import type {FeatureCollection} from "geojson";
 
-import {getFilteredFeatures} from "@mapsight/core/lib/feature-selections/selectors";
 import {isVectorFeatureSource} from "@mapsight/core/lib/map/state";
 import type {Feature} from "@mapsight/core/types";
 
+import {
+	defaultClusterLayers,
+	defaultRasterLayers,
+	defaultVectorLayers,
+} from "./default-style";
+import {dataFor, featureIdProperty} from "./feature-data";
 import {rasterSource} from "./raster";
 import {
 	type StyleView,
@@ -56,122 +60,11 @@ export interface LayerOptions {
 	clusterLabels?: boolean;
 }
 
-export const featureIdProperty = "__mapsight_id";
-function dataFor(features: readonly Feature[]): FeatureCollection {
-	return {
-		type: "FeatureCollection",
-		features: features
-			.filter((feature) => feature.geometry)
-			.map((feature) => ({
-				...feature,
-				properties: {
-					...feature.properties,
-					[featureIdProperty]: String(feature.id),
-				},
-			})),
-	};
-}
+export {featureIdProperty} from "./feature-data";
 
 function opacity(layer: RenderLayer) {
 	const value = layer.definition.options?.opacity;
 	return typeof value === "number" ? Math.min(1, Math.max(0, value)) : 1;
-}
-
-function vectorLayers(layer: RenderLayer, source: string): SourceLayer[] {
-	const alpha = opacity(layer);
-	const selections = layer.selections;
-	const ids = (selection: string) =>
-		getFilteredFeatures(selections?.[selection]) ?? [];
-	const active = ids(
-		layer.definition.options?.selections?.touch ??
-			layer.definition.options?.selections?.mousedown ??
-			"select",
-	);
-	const highlight = ids(
-		layer.definition.options?.selections?.mouseover ?? "highlight",
-	).concat(ids("preselect"));
-	const color: ExpressionSpecification = [
-		"case",
-		["in", ["get", featureIdProperty], ["literal", active]],
-		"#db3e28",
-		["in", ["get", featureIdProperty], ["literal", highlight]],
-		"#e59213",
-		"#1664b4",
-	];
-	return [
-		{
-			type: "fill",
-			id: source + ":fill",
-			source,
-			filter: ["==", ["geometry-type"], "Polygon"],
-			paint: {"fill-color": color, "fill-opacity": alpha * 0.32},
-		},
-		{
-			type: "line",
-			id: source + ":line",
-			source,
-			filter: ["!=", ["geometry-type"], "Point"],
-			paint: {
-				"line-color": color,
-				"line-width": 3,
-				"line-opacity": alpha,
-			},
-		},
-		{
-			type: "circle",
-			id: source + ":point",
-			source,
-			filter: [
-				"all",
-				["==", ["geometry-type"], "Point"],
-				["has", featureIdProperty],
-			],
-			paint: {
-				"circle-color": color,
-				"circle-radius": 7,
-				"circle-opacity": alpha,
-				"circle-stroke-width": 2,
-				"circle-stroke-color": "#fff",
-				"circle-stroke-opacity": alpha,
-			},
-		},
-	];
-}
-function clusterLayers(source: string, alpha: number, labels: boolean) {
-	const layers: SourceLayer[] = [];
-	layers.push({
-		type: "circle",
-		id: source + ":cluster",
-		source,
-		filter: ["has", "cluster_id"],
-		paint: {
-			"circle-color": "#174679",
-			"circle-radius": [
-				"step",
-				["get", "point_count"],
-				14,
-				10,
-				19,
-				100,
-				24,
-			],
-			"circle-opacity": alpha,
-		},
-	});
-	if (labels)
-		layers.push({
-			type: "symbol",
-			id: source + ":count",
-			source,
-			filter: ["has", "cluster_id"],
-			layout: {
-				"text-field": "{point_count_abbreviated}",
-				"text-size": 12,
-				"text-allow-overlap": true,
-			},
-			paint: {"text-color": "#fff", "text-opacity": alpha},
-		});
-	return layers;
 }
 
 function order(layer: RenderLayer) {
@@ -191,17 +84,12 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		const previous = compiled.get(layer);
 		if (previous !== undefined) return previous;
 		const id = "mapsight:" + layer.id;
+		const alpha = opacity(layer);
 		const source = layer.definition.options?.source;
 		let spec: LayerGroup["source"];
 		let defaults: SourceLayer[];
 		if (layer.features && isVectorFeatureSource(source)) {
-			const styled = styler?.(
-				layer,
-				layer.features,
-				id,
-				view,
-				opacity(layer),
-			);
+			const styled = styler?.(layer, layer.features, id, view, alpha);
 			let data = styled?.data ?? cache.get(layer.features);
 			if (!data) {
 				data = dataFor(layer.features);
@@ -219,12 +107,12 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 						Math.floor(config.maxZoom - 1),
 					);
 			}
-			defaults = styled?.layers ?? vectorLayers(layer, id);
+			defaults = styled?.layers ?? defaultVectorLayers(layer, id, alpha);
 			if (cluster)
 				defaults.push(
-					...clusterLayers(
+					...defaultClusterLayers(
 						id,
-						opacity(layer),
+						alpha,
 						options.clusterLabels === true,
 					),
 				);
@@ -236,14 +124,7 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 				return null;
 			}
 			spec = raster;
-			defaults = [
-				{
-					type: "raster",
-					id: id + ":tiles",
-					source: id,
-					paint: {"raster-opacity": opacity(layer)},
-				},
-			];
+			defaults = defaultRasterLayers(id, alpha);
 		}
 		const layers = options.styleLayers?.(layer, id, defaults) ?? defaults;
 		const interactive =

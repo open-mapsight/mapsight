@@ -99,6 +99,7 @@ editor.setMode("DRAW_POLYGON");
 - In `MODIFY`, pick a line or polygon to show handles. Drag a vertex to move it or a smaller midpoint to insert a vertex. Points can be dragged directly. In `TRANSLATE`, drag any part of the feature to move it. Both modes also support tapping the target and then tapping its destination.
 - With the canvas focused, Escape cancels, Delete or Backspace removes the picked vertex or feature, Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes. Switch to `NAVIGATE` to resume ordinary selection.
 - Drafts use a separate unclustered GeoJSON source. The editor accepts hits on the target layer and keeps its selection from moving the camera during the edit. The host supplies toolbars and save behavior.
+- Use `styleEditorLayers(snapshot, sourceId, defaults)` on web or native to style the draft independently of saved features. Return layers for the supplied source and keep a visible point layer for hit testing the handles. The handle properties include `kind` (vertex or midpoint) and `active`.
 
 ## Behavior and limits
 

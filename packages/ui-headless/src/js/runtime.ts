@@ -39,7 +39,6 @@ export {
 	getGeoJsonFeatureSortAnchor,
 	haversineDistance,
 	type FeatureSortAnchorSelector,
-	type GeoJsonFeatureLike,
 	type LonLatCoordinate,
 	type SortFeaturesByDistanceOptions,
 } from "./helpers/sort-features-by-distance";

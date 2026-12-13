@@ -35,6 +35,7 @@ vi.mock("@maplibre/maplibre-react-native", () => ({
 }));
 vi.mock("react-native", () => ({
 	Pressable: "Pressable",
+	StyleSheet: {create: (styles: unknown) => styles},
 	Text: "Text",
 	FlatList({
 		data,
@@ -208,6 +209,7 @@ it("propagates selections between native sources and accessible rows in both dir
 	expect(all("Pressable")[0]?.props.accessibilityState).toMatchObject({
 		selected: true,
 	});
+	expect(all("Text")[0]?.props.style).toMatchObject({fontWeight: "bold"});
 	expect(all("GeoJSONSource")[0]?.props.data).toBe(data);
 	await update(() => {
 		emit("Pressable", "onPress", undefined, 1);
@@ -294,6 +296,41 @@ it("applies pagination and text filtering to a list without a mounted map", asyn
 	});
 	expect(all("Pressable")).toHaveLength(0);
 	expect(empty).toHaveBeenLastCalledWith("ok");
+});
+
+it("lets hosts replace or remove row styles while retaining selection and accessibility", async () => {
+	const store = setup();
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightFeatureList
+					sort={false}
+					rowStyles={({selected, disabled}) => ({
+						container: {opacity: disabled ? 0.4 : 1},
+						label: {color: selected ? "red" : "blue"},
+					})}
+				/>
+			</Provider>,
+		),
+	);
+	expect(all("Pressable")[2]?.props.style).toEqual({opacity: 0.4});
+	expect(all("Text")[0]?.props.style).toEqual({color: "blue"});
+	await update(() => {
+		emit("Pressable", "onPress");
+	});
+	expect(all("Text")[0]?.props.style).toEqual({color: "red"});
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightFeatureList sort={false} rowStyles={{}} />
+			</Provider>,
+		),
+	);
+	expect(all("Pressable")[0]?.props.style).toBeUndefined();
+	expect(all("Text")[0]?.props.style).toBeUndefined();
+	expect(all("Pressable")[0]?.props.accessibilityState).toMatchObject({
+		selected: true,
+	});
 });
 
 it("routes map, source and handle taps to one editor and returns control to the host", async () => {

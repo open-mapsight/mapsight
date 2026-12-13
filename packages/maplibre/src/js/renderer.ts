@@ -1,4 +1,4 @@
-import type {FeatureEditor} from "@mapsight/ui-headless/feature-editor";
+import {DEFAULT_MAP_ANIMATION_DURATION} from "@mapsight/ui-headless/config/map/navigation";
 import {createFeatureNavigation} from "@mapsight/ui-headless/feature-navigation";
 import {
 	type RenderLayer,
@@ -19,7 +19,7 @@ import {
 	toCamera,
 	toConstraints,
 } from "./camera";
-import {editingScene, editorHit} from "./editing";
+import {type EditorLayerOptions, editingScene, editorHit} from "./editing";
 import {
 	type LayerGroup,
 	type LayerOptions,
@@ -28,9 +28,8 @@ import {
 } from "./layers";
 import {type StyleView, sameStyleView} from "./styles";
 
-export interface MapLibreOptions extends LayerOptions {
+export interface MapLibreOptions extends LayerOptions, EditorLayerOptions {
 	mapName?: string;
-	editor?: FeatureEditor;
 	reducedMotion?: boolean;
 	/** Defaults to true. A source may override fitFeaturesInViewSelections. */
 	fitSelection?: boolean;
@@ -74,7 +73,7 @@ export function bindMapLibre(
 	let scene: Scene = {groups: []};
 	function render(layers: readonly RenderLayer[]) {
 		scene = build(layers, styleView);
-		target.render(editingScene(scene, editor));
+		target.render(editingScene(scene, options));
 	}
 	function editing(layer: RenderLayer) {
 		return editor?.layerId === layer.id && editor.getSnapshot().active;
@@ -147,7 +146,9 @@ export function bindMapLibre(
 				else
 					move({
 						...toCamera(command.options),
-						duration: command.options.duration ?? 300,
+						duration:
+							command.options.duration ??
+							DEFAULT_MAP_ANIMATION_DURATION,
 					});
 			},
 		},
@@ -155,7 +156,7 @@ export function bindMapLibre(
 	);
 
 	const stopEditing = editor?.subscribe(() => {
-		if (!disposed) target.render(editingScene(scene, editor));
+		if (!disposed) target.render(editingScene(scene, options));
 	});
 	const stopStyleView =
 		options.vectorStyle &&
@@ -240,7 +241,11 @@ export function bindMapLibre(
 			const features = previous.get(layerId)?.features;
 			const level = await zoom;
 			if (features && previous.get(layerId)?.features === features)
-				move({center, zoom: level, duration: 300});
+				move({
+					center,
+					zoom: level,
+					duration: DEFAULT_MAP_ANIMATION_DURATION,
+				});
 		},
 	};
 }
