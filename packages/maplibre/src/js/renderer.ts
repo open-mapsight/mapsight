@@ -62,6 +62,7 @@ export function bindMapLibre(
 	let pending: {fit: Fit; layer?: RenderLayer} | undefined;
 	let disposed = false;
 	let hovered: string | undefined;
+	let pressed: {layerId: string; id: string; touch: boolean} | undefined;
 	let size: Position | undefined;
 	function move(camera: Camera) {
 		pending = undefined;
@@ -158,8 +159,12 @@ export function bindMapLibre(
 		},
 		reportSize(next: Position) {
 			if (disposed) return;
-			const resized =
-				size && (size[0] !== next[0] || size[1] !== next[1]);
+			// A collapsed container's first real layout is not a resize.
+			const resized = Boolean(
+				size?.[0] &&
+				size[1] &&
+				(size[0] !== next[0] || size[1] !== next[1]),
+			);
 			size = next;
 			binding.reportSize(next);
 			if (!next[0] || !next[1]) return;
@@ -186,7 +191,26 @@ export function bindMapLibre(
 			}
 		},
 		press(layerId: string, id: string, touch = true) {
-			return binding.interact(layerId, touch ? "touch" : "mousedown", id);
+			const handled = binding.interact(
+				layerId,
+				touch ? "touch" : "mousedown",
+				id,
+			);
+			if (handled) pressed = {layerId, id, touch};
+			return handled;
+		},
+		/** A press that hits no feature releases the feature the map last
+		 * selected, as OpenLayers does. Selections made elsewhere remain. */
+		release() {
+			const last = pressed;
+			pressed = undefined;
+			if (!last || disposed) return;
+			const interaction = last.touch ? "touch" : "mousedown";
+			const layer = previous.get(last.layerId);
+			const name = layer?.definition.options?.selections?.[interaction];
+			const ids = name ? layer?.selections?.[name]?.features : undefined;
+			if (ids?.length === 1 && ids[0] === last.id)
+				binding.interact(last.layerId, interaction);
 		},
 		hover(layerId?: string, id?: string) {
 			if (hovered && hovered !== layerId)

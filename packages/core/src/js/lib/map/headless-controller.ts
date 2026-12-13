@@ -48,13 +48,23 @@ function isExtent(value: unknown): value is MapExtent {
 	);
 }
 
+/** EPSG:3857 resolution at zoom 0 for 256-pixel tiles, as in an OpenLayers view. */
+const MAX_RESOLUTION = (2 * Math.PI * 6378137) / 256;
+
 function deriveVisibleLayerIds(
 	layers: Record<string, LayerState>,
 	state: MapState,
 ): string[] {
 	const view = viewStateSelector(state);
-	const zoom = view?.zoom;
 	const resolution = view?.resolution;
+	// The stored zoom is rounded. Like OpenLayers, compare limits with the exact
+	// zoom of the current resolution, so fractional zooms switch layers correctly.
+	const zoom =
+		typeof resolution === "number" &&
+		Number.isFinite(resolution) &&
+		resolution > 0
+			? Math.log2(MAX_RESOLUTION / resolution)
+			: view?.zoom;
 	const viewport =
 		view?.center && resolution && state.size
 			? calculateViewExtent(

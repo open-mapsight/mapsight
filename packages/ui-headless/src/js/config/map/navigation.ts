@@ -7,21 +7,24 @@ export const DEFAULT_FIT_MAX_ZOOM = 17;
 /** Automatic feature fits leave room for markers in small viewports. */
 export const DEFAULT_FEATURE_FIT_PADDING = [32, 32, 32, 32] as const;
 
+const isFiniteNumber = (value: unknown): value is number =>
+	typeof value === "number" && Number.isFinite(value);
+
 /** Normalize source configuration without applying automatic padding to explicit fits. */
 export function resolveFeatureFitOptions(options?: Options, keepZoom = false) {
-	const padding = options?.padding;
+	const padding: unknown = options?.padding;
+	const duration: unknown = options?.duration;
+	const maxZoom: unknown = options?.maxZoom;
+	const minResolution: unknown = options?.minResolution;
 	return {
 		duration:
-			typeof options?.duration === "number"
-				? options.duration
+			isFiniteNumber(duration) && duration >= 0
+				? duration
 				: DEFAULT_MAP_ANIMATION_DURATION,
-		maxZoom:
-			typeof options?.maxZoom === "number"
-				? options.maxZoom
-				: DEFAULT_FIT_MAX_ZOOM,
+		maxZoom: isFiniteNumber(maxZoom) ? maxZoom : DEFAULT_FIT_MAX_ZOOM,
 		minResolution:
-			typeof options?.minResolution === "number"
-				? options.minResolution
+			isFiniteNumber(minResolution) && minResolution > 0
+				? minResolution
 				: undefined,
 		keepZoom:
 			typeof options?.keepZoom === "boolean"
@@ -31,8 +34,8 @@ export function resolveFeatureFitOptions(options?: Options, keepZoom = false) {
 		padding:
 			Array.isArray(padding) &&
 			padding.length === 4 &&
-			padding.every(Number.isFinite)
-				? (padding as number[])
+			padding.every(isFiniteNumber)
+				? [...padding]
 				: [...DEFAULT_FEATURE_FIT_PADDING],
 	};
 }
