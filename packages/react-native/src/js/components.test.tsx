@@ -23,6 +23,7 @@ import {afterEach, beforeEach, expect, it, vi} from "vitest";
 import {animate, setLayerVisibility} from "@mapsight/core/lib/map/actions";
 import type {Feature} from "@mapsight/core/types";
 
+import {renderRow} from "./feature-row";
 import {MapsightFeatureList, MapsightMap} from "./index";
 
 vi.mock("@maplibre/maplibre-react-native", () => ({
@@ -330,4 +331,23 @@ it("lets hosts replace or remove row styles while retaining selection and access
 	expect(all("Pressable")[0]?.props.accessibilityState).toMatchObject({
 		selected: true,
 	});
+});
+
+it("labels rows with the first non-empty list name or name, then the id", () => {
+	const label = (properties: Record<string, unknown>) => {
+		const row = renderRow({
+			item: {...places[0], properties} as MapsightUiFeature,
+			index: 0,
+			selected: false,
+			disabled: false,
+			onPress: () => undefined,
+		});
+		const text = (row.props as {children: ReactElement}).children;
+		return (text.props as {children: unknown}).children;
+	};
+	expect(label({listName: "City Park", name: "Park"})).toBe("City Park");
+	expect(label({listName: "", name: "Park"})).toBe("Park");
+	expect(label({listName: {de: "Stadtpark"}, name: "Park"})).toBe("Park");
+	expect(label({listName: " ", name: 7})).toBe(7);
+	expect(label({})).toBe("0");
 });

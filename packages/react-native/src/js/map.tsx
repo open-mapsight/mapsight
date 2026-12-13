@@ -172,7 +172,8 @@ export function MapsightMap({
 	const attach = useCallback(
 		(ref: CameraRef | null) => {
 			camera.current = ref;
-			if (ref && pending.current) move(pending.current);
+			// Before the map loads, onDidFinishLoadingMap flushes the pending move.
+			if (ref && ready.current && pending.current) move(pending.current);
 		},
 		[move],
 	);
