@@ -1,0 +1,268 @@
+import {
+	type StyleSpecification,
+	validateStyleMin,
+} from "@maplibre/maplibre-gl-style-spec";
+import {
+	createHeadlessMapsightStore,
+	features,
+	lonLatToWebMercator,
+	map,
+	plain,
+} from "@mapsight/ui-headless";
+import {
+	interactiveFeatures,
+	osm,
+	wms,
+} from "@mapsight/ui-headless/config/map/layers";
+import {describe, expect, it, vi} from "vitest";
+
+import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
+import {
+	animate,
+	fitMapViewToLayerFeature,
+	setLayerVisibility,
+	updateMapSize,
+} from "@mapsight/core/lib/map/actions";
+import type {Feature} from "@mapsight/core/types";
+
+import {
+	type MapLibreTarget,
+	bindMapLibre,
+	createSceneBuilder,
+	fitCamera,
+	fromCamera,
+	toCamera,
+	toConstraints,
+} from "./index";
+
+const park: Feature = {
+	type: "Feature",
+	id: "green:1",
+	geometry: {type: "Point", coordinates: [1, 2]},
+	properties: {name: "Garden"},
+};
+
+function setup() {
+	const day = osm("https://{a-c}.example.invalid/{z}/{x}/{-y}", true, {
+		isBaseLayer: true,
+		attribution: "A & B",
+	});
+	const {store} = createHeadlessMapsightStore({
+		...features({places: plain({features: [park]})}),
+		...map(
+			{
+				places: interactiveFeatures("places", true, {}, "features", {
+					clusterFeatures: true,
+					clusterFeaturesOptions: {distance: 35, maxZoom: 14},
+				}),
+				night: {
+					type: "MapboxVectorLayer",
+					options: {
+						styleUrl: "https://example.invalid/night.json",
+						visible: false,
+					},
+					metaData: {isBaseLayer: true},
+				},
+				day: {...day, options: {...day.options, zIndex: -1}},
+				weather: wms(
+					"https://example.invalid/wms?lang=en",
+					{layers: "rain/cloud", version: "1.1.1"},
+					"EPSG:3857",
+					true,
+					{},
+					0.3,
+				),
+			},
+			{center: [0, 0], zoom: 8, maxZoom: 19},
+		),
+	});
+	const render = vi.fn<MapLibreTarget["render"]>(),
+		move = vi.fn<MapLibreTarget["move"]>(),
+		resize = vi.fn();
+	const binding = bindMapLibre(store, {
+		render,
+		move,
+		constrain: vi.fn(),
+		resize,
+	});
+	const scene = () => render.mock.lastCall![0];
+	return {store, scene, move, binding, resize, render};
+}
+describe("Mercator camera", () => {
+	it("round trips exact scale even when Redux exposes rounded zoom", () => {
+		const view = fromCamera({center: [-74, 40], zoom: 8.25, bearing: 45});
+		expect(view.zoom).toBe(9);
+		expect(view.rotation).toBeCloseTo(-Math.PI / 4);
+		expect(toCamera(view).zoom).toBeCloseTo(8.25);
+		expect(toCamera(view).center?.[1]).toBeCloseTo(40);
+		expect(toCamera({...view, zoom: 10}, view)).toEqual({zoom: 9});
+		expect(toCamera({...view, rotation: 0}, view).bearing).toBeCloseTo(0);
+		expect(
+			toConstraints({
+				minZoom: 3,
+				maxZoom: 16,
+				extent: [0, 0, ...lonLatToWebMercator(90, 45)],
+			}),
+		).toMatchObject({
+			minZoom: 2,
+			maxZoom: 15,
+			maxBounds: [0, 0, expect.closeTo(90), expect.closeTo(45)],
+		});
+	});
+	it("fits rotated bounds with inset, skip, clamp and keep-zoom options", () => {
+		const wide = [-5000, 0, 5000, 0];
+		const fit = fitCamera(wide, {}, {}, [400, 200]);
+		const rotated = fitCamera(
+			wide,
+			{},
+			{rotation: Math.PI / 2},
+			[400, 200],
+		);
+		expect(rotated?.zoom).toBeCloseTo((fit?.zoom ?? 0) - 1);
+		expect(
+			fitCamera(wide, {keepZoom: true}, {zoom: 6}, [400, 200])?.zoom,
+		).toBeCloseTo(5);
+		expect(
+			fitCamera(
+				wide,
+				{skipIfInView: true},
+				{center: [0, 0], zoom: 5},
+				[400, 200],
+			),
+		).toBeUndefined();
+		const point = fitCamera(
+			[0, 0, 0, 0],
+			{padding: [0, 0, 0, 60], maxZoom: 12},
+			{maxZoom: 10},
+			[400, 200],
+		);
+		expect(point?.zoom).toBe(9);
+		expect(point?.center?.[0]).toBeLessThan(0);
+		expect(fitCamera([NaN, 0, 1, 2], {}, {}, [1, 2])).toBeUndefined();
+	});
+});
+describe("MapLibre binding", () => {
+	it("builds valid GL styles with XYZ, WMS, clustered GeoJSON, order and attribution", () => {
+		const {scene, binding} = setup();
+		const {groups} = scene();
+		expect(groups.map((group) => group.layerId)).toEqual([
+			"day",
+			"places",
+			"weather",
+		]);
+		expect(groups[0]?.source).toMatchObject({
+			type: "raster",
+			scheme: "tms",
+			attribution: "A &amp; B",
+			tiles: ["a", "b", "c"].map(
+				(sub) => "https://" + sub + ".example.invalid/{z}/{x}/{y}",
+			),
+		});
+		expect(groups[1]?.source).toMatchObject({
+			cluster: true,
+			clusterRadius: 35,
+			clusterMaxZoom: 13,
+		});
+		expect(groups[2]?.layers[0]?.paint).toEqual({"raster-opacity": 0.3});
+		const raster = groups[2]?.source;
+		const url = raster?.type === "raster" ? raster.tiles?.[0] : "";
+		expect(url).toContain("?lang=en&");
+		expect(url).toContain("SRS=EPSG%3A3857");
+		expect(url).toContain("LAYERS=rain%2Fcloud");
+		expect(url).toContain("BBOX={bbox-epsg-3857}");
+		const style: StyleSpecification = {
+			version: 8,
+			sources: Object.fromEntries(
+				groups.map((group) => [group.id, group.source]),
+			),
+			layers: groups.flatMap((group) => group.layers),
+		};
+		expect(validateStyleMin(style).map((err) => err.message)).toEqual([]);
+		binding.dispose();
+	});
+	it("changes selection paint without copying data, moves once and switches base styles", () => {
+		const {scene, store, binding, move, render} = setup();
+		const before = scene().groups[1]!;
+		binding.reportSize([400, 400]);
+		binding.reportCamera({center: [0, 0], zoom: 8, bearing: 0});
+		expect(render).toHaveBeenCalledTimes(1);
+		expect(binding.press("places", park.id)).toBe(true);
+		const after = scene().groups[1]!;
+		expect(after.layers).not.toEqual(before.layers);
+		if (after.source.type !== "geojson" || before.source.type !== "geojson")
+			throw Error("missing GeoJSON");
+		expect(after.source.data).toBe(before.source.data);
+		expect(park.properties).toEqual({name: "Garden"});
+		expect(move.mock.lastCall?.[0].center?.[0]).toBeCloseTo(1);
+		expect(binding.hover("places", park.id)).toBe(true);
+		binding.hover();
+		expect(move).toHaveBeenCalledTimes(2);
+		store.dispatch(setLayerVisibility("map", "night", true));
+		expect(scene().styleUrl).toContain("night.json");
+		expect(scene().groups.map((g) => g.layerId)).toEqual([
+			"places",
+			"weather",
+		]);
+		binding.dispose();
+	});
+	it("defers fits until layout and drops stale cluster results and late events", async () => {
+		const {store, binding, move, resize} = setup();
+		store.dispatch(
+			fitMapViewToLayerFeature("map", "places", park.id, {maxZoom: 12}),
+		);
+		expect(move).toHaveBeenCalledTimes(1);
+		binding.reportSize([300, 200]);
+		expect(move.mock.lastCall?.[0].zoom).toBe(11);
+		store.dispatch(updateMapSize("map"));
+		expect(resize).toHaveBeenCalledOnce();
+		await binding.expand("places", [1, 2], Promise.resolve(13));
+		expect(move.mock.lastCall?.[0].zoom).toBe(13);
+		const late = binding.expand("places", [1, 2], Promise.resolve(15));
+		store.dispatch(setLayerVisibility("map", "places", false));
+		await late;
+		binding.dispose();
+		store.dispatch(animate("map", {zoom: 3}));
+		expect(move).toHaveBeenCalledTimes(3);
+	});
+	it("allows host styles and reports unsupported projections", () => {
+		const unsupported = vi.fn();
+		const scene = createSceneBuilder({
+			onUnsupportedLayer: unsupported,
+			styleLayers: (_layer, id) => [
+				{
+					type: "fill-extrusion",
+					source: id,
+					id: id + ":buildings",
+					paint: {"fill-extrusion-height": ["get", "height"]},
+				},
+			],
+		});
+		const result = scene([
+			{
+				id: "buildings",
+				definition: interactiveFeatures("buildings", true),
+				features: [park],
+			},
+			{
+				id: "other",
+				definition: wms(
+					"https://example.invalid/",
+					{},
+					"EPSG:4326",
+					true,
+				),
+			},
+		]);
+		expect(unsupported).toHaveBeenCalledOnce();
+		expect(result.groups[0]?.layers[0]?.type).toBe("fill-extrusion");
+	});
+	it("moves when the selection comes from a list", () => {
+		const {binding, store, move} = setup();
+		binding.reportSize([400, 400]);
+		store.dispatch(
+			selectExclusively("featureSelections", "select", park.id),
+		);
+		expect(move.mock.lastCall?.[0].center?.[1]).toBeCloseTo(2);
+		binding.dispose();
+	});
+});

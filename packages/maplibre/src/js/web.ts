@@ -1,0 +1,274 @@
+import {
+	Map as GLMap,
+	type GeoJSONSource,
+	type MapMouseEvent,
+	type MapOptions,
+} from "maplibre-gl";
+
+import type {EnhancedStore} from "@mapsight/core/types";
+
+import {
+	type LayerGroup,
+	type Scene,
+	type SourceLayer,
+	featureIdProperty,
+} from "./layers";
+import {type MapLibreOptions, bindMapLibre} from "./renderer";
+
+export interface WebOptions extends MapLibreOptions {
+	hitTolerance?: number;
+	onError?: (error: Error) => void;
+}
+
+function sourceKey(group: LayerGroup) {
+	const source = group.source;
+	return JSON.stringify(
+		source.type === "geojson" ? {...source, data: undefined} : source,
+	);
+}
+
+function patchPaint(map: GLMap, old: SourceLayer, next: SourceLayer) {
+	const {paint: previous, ...oldStyle} = old;
+	const {paint, ...style} = next;
+	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
+	type Paint = Parameters<GLMap["setPaintProperty"]>;
+	const from: Record<string, unknown> = previous ?? {};
+	const to: Record<string, unknown> = paint ?? {};
+	for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+		if (JSON.stringify(from[key]) !== JSON.stringify(to[key])) {
+			map.setPaintProperty(
+				next.id,
+				key as Paint[1],
+				(to[key] ?? null) as Paint[2],
+			);
+		}
+	}
+	return true;
+}
+
+/** Keep workers and their feature indexes alive across selection and data updates. */
+function reconcile(
+	map: GLMap,
+	previous: Scene,
+	next: Scene,
+	fail: (error: Error) => void,
+) {
+	const before = new Map(previous.groups.map((group) => [group.id, group]));
+	const after = new Map(next.groups.map((group) => [group.id, group]));
+	const reordered = previous.groups.some(
+		(group, index) =>
+			group.id !== next.groups[index]?.id ||
+			group.layers.some(
+				(layer, i) => layer.id !== next.groups[index]?.layers[i]?.id,
+			),
+	);
+	for (const old of previous.groups) {
+		const group = after.get(old.id);
+		if (old === group) continue;
+		if (group && sourceKey(old) === sourceKey(group)) continue;
+		for (const layer of old.layers)
+			if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+		if (map.getSource(old.id)) map.removeSource(old.id);
+		before.delete(old.id);
+	}
+	for (const group of next.groups) {
+		const old = before.get(group.id);
+		if (!old) {
+			map.addSource(group.id, group.source);
+		} else if (
+			old.source.type === "geojson" &&
+			group.source.type === "geojson" &&
+			old.source.data !== group.source.data
+		) {
+			const source = map.getSource<GeoJSONSource>(group.id);
+			void source?.setData(group.source.data).catch(fail);
+		}
+		if (old && old !== group) {
+			for (const layer of old.layers) {
+				if (!group.layers.some((item) => item.id === layer.id))
+					map.removeLayer(layer.id);
+			}
+		}
+	}
+	// Insert from the top down so newly visible groups keep their catalog position.
+	let above: string | undefined;
+	for (const group of [...next.groups].reverse()) {
+		const old = before.get(group.id);
+		for (const layer of [...group.layers].reverse()) {
+			const existing = old?.layers.find((item) => item.id === layer.id);
+			if (
+				!existing ||
+				(old !== group && !patchPaint(map, existing, layer))
+			) {
+				if (existing) map.removeLayer(existing.id);
+				map.addLayer(layer, above);
+			} else if (reordered) map.moveLayer(layer.id, above);
+			above = layer.id;
+		}
+	}
+}
+
+/** Own a MapLibre GL JS map. The fallback style returns when no style layer is visible. */
+export function createMapLibreMap(
+	store: EnhancedStore,
+	mapOptions: MapOptions,
+	options: WebOptions = {},
+) {
+	const fallback = mapOptions.style ?? {
+		version: 8 as const,
+		sources: {},
+		layers: [],
+	};
+	const map = new GLMap({...mapOptions, style: fallback});
+	let scene: Scene = {groups: []};
+	let rendered: Scene = {groups: []};
+	let ready = false;
+	let disposed = false;
+	function fail(error: Error) {
+		if (disposed) return;
+		if (options.onError) options.onError(error);
+		else console.error(error);
+	}
+	function draw() {
+		if (!ready || disposed) return;
+		reconcile(map, rendered, scene, fail);
+		rendered = scene;
+	}
+	function loadStyle() {
+		rendered = {groups: []};
+		ready = true;
+		draw();
+	}
+	map.on("style.load", loadStyle);
+	map.on("error", (event) =>
+		fail(
+			event.error instanceof Error
+				? event.error
+				: new Error(event.error.message),
+		),
+	);
+	function connect() {
+		return bindMapLibre(
+			store,
+			{
+				render(next) {
+					const changeStyle = scene.styleUrl !== next.styleUrl;
+					scene = next;
+					if (changeStyle) {
+						ready = false;
+						map.setStyle(scene.styleUrl ?? fallback, {diff: false});
+					} else draw();
+				},
+				constrain({minZoom, maxZoom, maxBounds}) {
+					map.setMinZoom(minZoom ?? mapOptions.minZoom ?? null);
+					map.setMaxZoom(maxZoom ?? mapOptions.maxZoom ?? null);
+					map.setMaxBounds(maxBounds ?? mapOptions.maxBounds ?? null);
+				},
+				move({duration, ...camera}) {
+					if (duration) map.easeTo({...camera, duration});
+					else map.jumpTo(camera);
+				},
+				resize() {
+					map.resize();
+				},
+			},
+			options,
+		);
+	}
+	const binding = (() => {
+		try {
+			return connect();
+		} catch (error) {
+			map.remove();
+			throw error;
+		}
+	})();
+
+	function sample() {
+		const {lng, lat} = map.getCenter();
+		binding.reportCamera({
+			center: [lng, lat],
+			zoom: map.getZoom(),
+			bearing: map.getBearing(),
+		});
+	}
+	function size() {
+		const container = map.getContainer();
+		binding.reportSize([container.clientWidth, container.clientHeight]);
+	}
+	function clearHover() {
+		map.getCanvas().style.cursor = "";
+		binding.hover();
+	}
+	function hit(event: MapMouseEvent, hover: boolean) {
+		if (!ready) return;
+		const {x, y} = event.point;
+		const tolerance = options.hitTolerance ?? 5;
+		const groups = rendered.groups.filter((group) => group.interactive);
+		const layers = groups.flatMap((group) =>
+			group.layers.map((layer) => layer.id),
+		);
+		if (!layers.length) {
+			if (hover) clearHover();
+			return;
+		}
+		const hits = map.queryRenderedFeatures(
+			[
+				[x - tolerance, y - tolerance],
+				[x + tolerance, y + tolerance],
+			],
+			{layers},
+		);
+		for (const feature of hits) {
+			const group = groups.find((item) => item.id === feature.source);
+			if (!group) continue;
+			const cluster: unknown = feature.properties.cluster_id;
+			if (
+				typeof cluster === "number" &&
+				feature.geometry.type === "Point" &&
+				group.source.type === "geojson" &&
+				group.source.cluster
+			) {
+				if (hover) {
+					binding.hover();
+					map.getCanvas().style.cursor = "pointer";
+				} else {
+					const [lon, lat] = feature.geometry.coordinates;
+					const source = map.getSource<GeoJSONSource>(group.id);
+					if (source && lon !== undefined && lat !== undefined)
+						void binding
+							.expand(
+								group.layerId,
+								[lon, lat],
+								source.getClusterExpansionZoom(cluster),
+							)
+							.catch(fail);
+				}
+				return;
+			}
+			const id: unknown = feature.properties[featureIdProperty];
+			if (typeof id !== "string") continue;
+			if (
+				hover
+					? binding.hover(group.layerId, id)
+					: binding.press(group.layerId, id, false)
+			) {
+				if (hover) map.getCanvas().style.cursor = "pointer";
+				return;
+			}
+		}
+		if (hover) clearHover();
+	}
+	map.on("click", (event) => hit(event, false));
+	map.on("mousemove", (event) => hit(event, true));
+	map.on("mouseout", clearHover);
+	map.on("moveend", sample);
+	map.on("resize", size);
+	map.on("remove", () => {
+		disposed = true;
+		binding.dispose();
+	});
+	size();
+	sample();
+	return map;
+}

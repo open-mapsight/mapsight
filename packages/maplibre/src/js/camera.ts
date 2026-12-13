@@ -1,0 +1,159 @@
+import {
+	lonLatToWebMercator,
+	webMercatorToLonLat,
+} from "@mapsight/ui-headless/helpers/geo";
+
+import type {MapFitOptions} from "@mapsight/core/lib/map/headless-controller";
+import type {MapViewState} from "@mapsight/core/lib/map/state";
+
+export type Position = [number, number];
+export type Bounds = [number, number, number, number];
+export interface Camera {
+	center?: Position;
+	zoom?: number;
+	bearing?: number;
+	duration?: number;
+}
+export interface Constraints {
+	minZoom?: number;
+	maxZoom?: number;
+	maxBounds?: Bounds;
+}
+
+const world = 2 * Math.PI * 6378137;
+// MapLibre's world is 512 logical pixels wide at zoom 0. Mapsight uses 256.
+const zoomFromResolution = (resolution: number) =>
+	Math.log2(world / (512 * resolution));
+export function toCamera(view: MapViewState, previous?: MapViewState): Camera {
+	const camera: Camera = {};
+	if (view.center && view.center !== previous?.center) {
+		const [x, y] = view.center;
+		if (
+			x !== undefined &&
+			y !== undefined &&
+			Number.isFinite(x) &&
+			Number.isFinite(y)
+		)
+			camera.center = webMercatorToLonLat(x, y);
+	}
+	if (
+		view.resolution &&
+		view.resolution > 0 &&
+		view.resolution !== previous?.resolution
+	) {
+		camera.zoom = zoomFromResolution(view.resolution);
+	} else if (view.zoom !== undefined && view.zoom !== previous?.zoom)
+		camera.zoom = view.zoom - 1;
+	// OL rotates the map clockwise, MapLibre measures the camera's compass heading.
+	if (view.rotation !== undefined && view.rotation !== previous?.rotation)
+		camera.bearing = (-view.rotation * 180) / Math.PI;
+	return camera;
+}
+
+export function fromCamera({
+	center,
+	zoom,
+	bearing,
+}: Required<Omit<Camera, "duration">>): MapViewState {
+	return {
+		center: lonLatToWebMercator(...center),
+		zoom: Math.round(zoom + 1),
+		resolution: world / (512 * 2 ** zoom),
+		rotation: (-bearing * Math.PI) / 180,
+	};
+}
+
+export function toConstraints(view: MapViewState): Constraints {
+	const minZoom = view.maxResolution
+		? zoomFromResolution(view.maxResolution)
+		: view.minZoom === undefined
+			? undefined
+			: view.minZoom - 1;
+	const maxZoom = view.minResolution
+		? zoomFromResolution(view.minResolution)
+		: view.maxZoom === undefined
+			? undefined
+			: view.maxZoom - 1;
+	const [west, south, east, north] = view.extent ?? [];
+	const maxBounds: Bounds | undefined =
+		west === undefined ||
+		east === undefined ||
+		south === undefined ||
+		north === undefined
+			? undefined
+			: [
+					...webMercatorToLonLat(west, south),
+					...webMercatorToLonLat(east, north),
+				];
+	return {minZoom, maxZoom, maxBounds};
+}
+
+export interface FitOptions extends MapFitOptions {
+	keepZoom?: boolean;
+	skipIfInView?: boolean;
+}
+
+/** Fit unpitched Mercator cameras identically, including asymmetric insets and point extents. */
+export function fitCamera(
+	bounds: number[],
+	options: FitOptions,
+	view: MapViewState,
+	size: Position,
+): Camera | undefined {
+	const [x1, y1, x2, y2] = bounds;
+	if (
+		x1 === undefined ||
+		y1 === undefined ||
+		x2 === undefined ||
+		y2 === undefined ||
+		!bounds.every(Number.isFinite) ||
+		x1 > x2 ||
+		y1 > y2
+	)
+		return;
+	const [top = 0, right = 0, bottom = 0, left = 0] = options.padding ?? [];
+	const width = size[0] - left - right;
+	const height = size[1] - top - bottom;
+	if (width <= 0 || height <= 0) return;
+	const angle = view.rotation ?? 0;
+	const c = Math.cos(angle),
+		s = Math.sin(angle);
+	const w = Math.abs(c) * (x2 - x1) + Math.abs(s) * (y2 - y1);
+	const h = Math.abs(s) * (x2 - x1) + Math.abs(c) * (y2 - y1);
+	const x = (x1 + x2) / 2,
+		y = (y1 + y2) / 2;
+	const current =
+		view.resolution ??
+		(view.zoom !== undefined ? world / (256 * 2 ** view.zoom) : undefined);
+	if (options.skipIfInView && current && view.center) {
+		const dx = x - (view.center[0] ?? 0),
+			dy = y - (view.center[1] ?? 0);
+		const px = (dx * c + dy * s) / current + (right - left) / 2;
+		const py = (dx * s - dy * c) / current + (bottom - top) / 2;
+		if (
+			Math.abs(px) * 2 + w / current <= width &&
+			Math.abs(py) * 2 + h / current <= height
+		)
+			return;
+	}
+	const limits = toConstraints(view);
+	const upper = Math.min(
+		limits.maxZoom ?? 22,
+		options.minResolution
+			? zoomFromResolution(options.minResolution)
+			: (options.maxZoom ?? 17) - 1,
+		options.keepZoom && current ? zoomFromResolution(current) : Infinity,
+	);
+	const zoom = Math.max(
+		limits.minZoom ?? 0,
+		Math.min(upper, zoomFromResolution(Math.max(w / width, h / height))),
+	);
+	const resolution = world / (512 * 2 ** zoom);
+	const dx = ((right - left) * resolution) / 2,
+		dy = ((bottom - top) * resolution) / 2;
+	return {
+		center: webMercatorToLonLat(x + dx * c + dy * s, y + dx * s - dy * c),
+		zoom,
+		duration: options.duration ?? 300,
+	};
+}

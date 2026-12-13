@@ -1,0 +1,84 @@
+import {setWorkerUrl} from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import {
+	createHeadlessMapsightStore,
+	features,
+	map,
+	plain,
+	selectedFeatureSelector,
+} from "@mapsight/ui-headless";
+import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
+
+import {setData} from "@mapsight/core/lib/feature-sources/actions";
+import {
+	animate,
+	removeLayer,
+	setLayerVisibility,
+} from "@mapsight/core/lib/map/actions";
+import type {Feature} from "@mapsight/core/types";
+
+import {createMapLibreMap} from "../src/js/web";
+
+setWorkerUrl(workerUrl);
+const point: Feature = {
+	type: "Feature",
+	id: "tree:A",
+	geometry: {type: "Point", coordinates: [0, 0]},
+	properties: {name: "Tree"},
+};
+const {store} = createHeadlessMapsightStore({
+	...features({places: plain({features: [point]})}),
+	...map(
+		{sites: interactiveFeatures("places", true)},
+		{center: [0, 0], zoom: 7, minZoom: 3, maxZoom: 18},
+	),
+});
+const errors: string[] = [];
+const gl = createMapLibreMap(
+	store,
+	{container: "map", attributionControl: false},
+	{onError: (error) => errors.push(error.message), reducedMotion: true},
+);
+function hits() {
+	return gl
+		.queryRenderedFeatures([320, 240])
+		.map((hit) => String(hit.properties.__mapsight_id));
+}
+const fixture = {
+	errors,
+	hits,
+	webgl: () => Boolean(gl.getCanvas().getContext("webgl2")),
+	zoom: () => gl.getZoom(),
+	selected: () => selectedFeatureSelector(store.getState())?.id,
+	visible: (value: boolean) =>
+		store.dispatch(setLayerVisibility("map", "sites", value)),
+	update: () =>
+		store.dispatch(
+			setData("featureSources", "places", {
+				type: "FeatureCollection",
+				features: [{...point, id: "tree:B"}],
+			}),
+		),
+	move: () => store.dispatch(animate("map", {zoom: 10, duration: 0})),
+	userMove: () => {
+		gl.jumpTo({zoom: 5.25, bearing: 90});
+		return store.getState().map?.view;
+	},
+	reload: () => {
+		gl.setStyle({version: 8, sources: {}, layers: []}, {diff: false});
+	},
+	remove: () => store.dispatch(removeLayer("map", "sites")),
+	destroy: () => {
+		gl.remove();
+		store.dispatch(animate("map", {zoom: 7}));
+	},
+};
+declare global {
+	interface Window {
+		fixture: typeof fixture;
+	}
+}
+window.fixture = fixture;
