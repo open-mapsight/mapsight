@@ -485,3 +485,70 @@ it("shows every row until something is selected when showing selected only", asy
 	});
 	expect(all("Text").map((text) => text.children)).toEqual([["Garden"]]);
 });
+
+it("lets edit taps reach the map past clusters and prefers handles in any hit order", async () => {
+	const store = setup();
+	let created = 0;
+	const editor = createFeatureEditor(store, {
+		layerId: "poi",
+		mode: "DRAW_POINT",
+		createId: () => "new" + String(++created),
+	});
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap options={{editor}} />
+			</Provider>,
+		),
+	);
+	await update(() => {
+		const stop = emit("GeoJSONSource", "onPress", {
+			lngLat: [3, 4],
+			features: [
+				{
+					properties: {cluster_id: 1, point_count: 2},
+					geometry: {type: "Point", coordinates: [1, 1]},
+				},
+			],
+		});
+		expect(stop).not.toHaveBeenCalled();
+		emit("Map", "onPress", {lngLat: [3, 4]});
+	});
+	expect(getClusterExpansionZoom).not.toHaveBeenCalled();
+	const data = () =>
+		(all("GeoJSONSource")[0]?.props.data as {features: Feature[]}).features;
+	expect(data().at(-1)).toMatchObject({
+		id: "new1",
+		geometry: {type: "Point", coordinates: [3, 4]},
+	});
+
+	await update(() => {
+		editor.setMode("DRAW_LINESTRING");
+		emit("Map", "onPress", {lngLat: [3, 4]});
+		emit("Map", "onPress", {lngLat: [5, 6]});
+		editor.finish();
+		editor.setMode("MODIFY");
+		emit("GeoJSONSource", "onPress", {
+			lngLat: [3, 4],
+			features: [{properties: {[featureIdProperty]: "new2"}}],
+		});
+	});
+	const overlay = (
+		all("GeoJSONSource")[1]?.props.data as {features: Feature[]}
+	).features;
+	const midpoint = overlay.find((f) => f.properties.kind === "midpoint");
+	const edge = overlay.find((f) => typeof f.properties.handle !== "number");
+	expect(midpoint).toBeDefined();
+	expect(editor.getSnapshot().placing).toBe(false);
+	await update(() => {
+		const stop = emit(
+			"GeoJSONSource",
+			"onPress",
+			{lngLat: [4, 5], features: [edge ?? {properties: {}}, midpoint]},
+			1,
+		);
+		expect(stop).toHaveBeenCalledOnce();
+	});
+	expect(editor.getSnapshot().placing).toBe(true);
+	await update(() => editor.dispose());
+});

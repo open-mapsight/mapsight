@@ -228,3 +228,16 @@ it("drops stale edits on source refresh, visibility changes and disposal", () =>
 	expect(editor.tap([0, 0])).toBe(false);
 	expect(listener).not.toHaveBeenCalled();
 });
+
+it("ignores Delete while a midpoint is picked instead of adding an empty edit", () => {
+	const {editor, source} = setup({mode: "MODIFY"});
+	expect(editor.begin([0.5, 0.5], {featureId: "b"})).toBe(true);
+	const midpoint = editor
+		.getSnapshot()
+		.handles.findIndex((handle) => handle.kind === "midpoint");
+	expect(midpoint).toBeGreaterThan(-1);
+	expect(editor.begin([0.5, 0.5], {handle: midpoint})).toBe(true);
+	const history = source().dataHistory?.past.length ?? 0;
+	expect(editor.remove()).toBe(false);
+	expect(source().dataHistory?.past.length ?? 0).toBe(history);
+});

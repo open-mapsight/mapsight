@@ -124,6 +124,8 @@ const fixture = {
 			.features!,
 	at: (x: number, y: number) =>
 		gl.queryRenderedFeatures([x, y]).map((f) => f.source),
+	layersAt: (x: number, y: number) =>
+		gl.queryRenderedFeatures([x, y]).map((f) => f.layer.id),
 	project: (position: number[]) => {
 		const {x, y} = gl.project([position[0]!, position[1]!]);
 		return [Math.round(x), Math.round(y)];

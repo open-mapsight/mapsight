@@ -268,6 +268,24 @@ export function createMapLibreMap(
 					],
 					{layers},
 				);
+		if (editing) {
+			// Prefer handles over the preview and edited features beneath them,
+			// and try the next hit when the editor rejects one. Clusters do not
+			// intercept edit taps.
+			const ordered = [
+				...hits.filter((f) => typeof f.properties.handle === "number"),
+				...hits.filter((f) => typeof f.properties.handle !== "number"),
+			];
+			const position = event.lngLat.toArray();
+			for (const feature of ordered) {
+				const group = groups.find((item) => item.id === feature.source);
+				if (!group || feature.properties.cluster_id !== undefined)
+					continue;
+				if (binding.edit(position, group, feature.properties, begin))
+					return true;
+			}
+			return !begin && binding.edit(position);
+		}
 		for (const feature of hits) {
 			const group = groups.find((item) => item.id === feature.source);
 			if (!group) continue;
@@ -278,7 +296,6 @@ export function createMapLibreMap(
 				group.source.type === "geojson" &&
 				group.source.cluster
 			) {
-				if (begin) return;
 				if (hover) {
 					binding.hover();
 					map.getCanvas().style.cursor = "pointer";
@@ -296,13 +313,6 @@ export function createMapLibreMap(
 				}
 				return;
 			}
-			if (editing)
-				return binding.edit(
-					event.lngLat.toArray(),
-					group,
-					feature.properties,
-					begin,
-				);
 			const id: unknown = feature.properties[featureIdProperty];
 			if (typeof id !== "string") continue;
 			if (
@@ -314,7 +324,6 @@ export function createMapLibreMap(
 				return;
 			}
 		}
-		if (editing && !begin) return binding.edit(event.lngLat.toArray());
 		if (hover) clearHover();
 		else binding.release();
 	}
@@ -350,9 +359,13 @@ export function createMapLibreMap(
 				return;
 			map.getCanvas().focus({preventScroll: true});
 			if (hit(event, false, true)) {
-				event.preventDefault();
+				// The press already selected; skip its click. Only a drag that
+				// moves geometry stops MapLibre from panning the map.
 				skipClick = true;
-				if (editor.getSnapshot().placing) pressed = event;
+				if (editor.getSnapshot().placing) {
+					event.preventDefault();
+					pressed = event;
+				}
 			}
 		});
 		map.on("mouseup", (event) => {

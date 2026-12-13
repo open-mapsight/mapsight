@@ -13,12 +13,16 @@ export function defaultEditorLayers(source: string): SourceLayer[] {
 			type: "line",
 			id: source + ":edge",
 			source,
+			filter: ["!=", ["geometry-type"], "Point"],
 			paint: {"line-color": "#2663db", "line-width": 3},
 		},
 		{
 			type: "circle",
 			id: source + ":handle",
 			source,
+			// Circle layers draw every vertex of lines and polygons, so limit
+			// handles to points. Translated point previews have no handle id.
+			filter: ["==", ["geometry-type"], "Point"],
 			paint: {
 				"circle-color": [
 					"case",

@@ -145,7 +145,17 @@ test("draws, reshapes and translates in WebGL with undo and no navigation side e
 	await page.keyboard.press("Control+Shift+z");
 	await expect.poll(() => at(170, 90)).toContain("mapsight:sites");
 	await page.evaluate(() => window.fixture.editor!.setMode("TRANSLATE"));
-	await drag(170, 90, 190, 120);
+	await page.mouse.move(170, 90);
+	await page.mouse.down();
+	await page.mouse.move(190, 120, {steps: 5});
+	// The moving outline has no handles, even at its vertices.
+	const layersAt = (x: number, y: number) =>
+		page.evaluate(([a, b]) => window.fixture.layersAt(a!, b!), [x, y]);
+	await expect
+		.poll(() => layersAt(120, 170))
+		.toContain("mapsight-editor:edge");
+	expect(await layersAt(120, 170)).not.toContain("mapsight-editor:handle");
+	await page.mouse.up();
 	await expect.poll(line).toEqual([
 		[120, 170],
 		[190, 120],
@@ -191,6 +201,35 @@ test("double click finishes a closed polygon and releases gestures on mode switc
 	await expect
 		.poll(() => page.evaluate(() => window.fixture.selected()))
 		.toBe("tree:A");
+	await page.evaluate(() => window.fixture.destroy());
+	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
+});
+
+test("pans from an edited feature unless the press starts a drag", async ({
+	page,
+}) => {
+	await page.goto("/e2e/?edit");
+	await page.waitForFunction(() => !!window.fixture?.hits().length);
+	await page.evaluate(() =>
+		window.fixture.editor!.setMode("DRAW_LINESTRING"),
+	);
+	await page.mouse.click(100, 140);
+	await page.mouse.click(240, 140);
+	await page.keyboard.press("Enter");
+	await page.evaluate(() => window.fixture.editor!.setMode("MODIFY"));
+	const before = await page.evaluate(() => window.fixture.data()[2]);
+	// Between the vertex and midpoint handles, the press only selects.
+	await page.mouse.move(130, 140);
+	await page.mouse.down();
+	await page.mouse.move(130, 240, {steps: 5});
+	await page.mouse.up();
+	await expect
+		.poll(() => page.evaluate(() => window.fixture.center()[1]))
+		.toBeGreaterThan(0);
+	expect(await page.evaluate(() => window.fixture.data()[2])).toEqual(before);
+	expect(
+		await page.evaluate(() => window.fixture.editor!.getSnapshot().placing),
+	).toBe(false);
 	await page.evaluate(() => window.fixture.destroy());
 	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
 });

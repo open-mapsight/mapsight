@@ -34,6 +34,7 @@ import {
 	featureIdProperty,
 } from "@mapsight/maplibre";
 import type {MapsightUiStore} from "@mapsight/ui-headless";
+import type {FeatureEditor} from "@mapsight/ui-headless/feature-editor";
 import useCallbackRef from "@mapsight/ui-headless/hooks/useCallbackRef";
 
 const emptyStyle: MapProps["mapStyle"] = {version: 8, sources: {}, layers: []};
@@ -58,11 +59,13 @@ const Source = memo(function Source({
 	binding,
 	onError,
 	beforeIds,
+	editor,
 }: {
 	group: LayerGroup;
 	binding: RefObject<MapLibreBinding | null>;
 	onError: ErrorHandler;
 	beforeIds: ReadonlyMap<string, string>;
+	editor?: FeatureEditor;
 }) {
 	const ref = useRef<GeoJSONSourceRef>(null);
 	const {id, source} = group;
@@ -93,7 +96,30 @@ const Source = memo(function Source({
 	function press(event: NativeSyntheticEvent<PressEventWithFeatures>) {
 		const current = binding.current;
 		if (!current) return;
-		for (const {geometry, properties} of event.nativeEvent.features) {
+		const {features, lngLat} = event.nativeEvent;
+		if (editor?.getSnapshot().active) {
+			// Prefer handles regardless of hit order, and never expand clusters
+			// while editing. Unhandled taps reach the map, which places points.
+			const ordered = [
+				...features.filter(
+					(f) => typeof f.properties?.handle === "number",
+				),
+				...features.filter(
+					(f) => typeof f.properties?.handle !== "number",
+				),
+			];
+			for (const {properties} of ordered) {
+				if (
+					properties?.cluster_id === undefined &&
+					current.edit(lngLat, group, properties)
+				) {
+					event.stopPropagation();
+					return;
+				}
+			}
+			return;
+		}
+		for (const {geometry, properties} of features) {
 			const cluster: unknown = properties?.cluster_id;
 			if (
 				source.type === "geojson" &&
@@ -112,10 +138,6 @@ const Source = memo(function Source({
 						ref.current.getClusterExpansionZoom(cluster),
 					)
 					.catch(onError);
-				return;
-			}
-			if (current.edit(event.nativeEvent.lngLat, group, properties)) {
-				event.stopPropagation();
 				return;
 			}
 			const featureId: unknown = properties?.[featureIdProperty];
@@ -272,6 +294,7 @@ export function MapsightMap({
 					binding={binding}
 					onError={onError}
 					beforeIds={beforeIds}
+					editor={options?.editor}
 				/>
 			))}
 		</NativeMap>

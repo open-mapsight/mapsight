@@ -120,6 +120,8 @@ export function editVertex(
 				...handle.position.slice(2),
 			]);
 		} else if (handle.kind === "vertex") points.splice(handle.index, 1);
+		// A midpoint has nothing to delete.
+		else return path;
 		valid = shape.type.endsWith("Point")
 			? points.length === 1
 			: validPath(points, closed);
