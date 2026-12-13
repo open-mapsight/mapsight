@@ -69,3 +69,29 @@ Set these options on a vector feature source.
 - For selection-driven navigation, `fitFeaturesInViewSelections` defaults to `["select"]`. Set it to `[]` and `centerFeaturesInViewSelections` to `["select"]` to pan only. Use `centerFeaturesInViewOptions.duration` for timing.
 - A resize keeps the selections in `keepFeaturesInViewSelections` visible (default `["select"]`). Use `keepAllFeaturesInView` for the whole layer.
 - `fitFeaturesInViewOptions` and `keepFeaturesInViewOptions` support `duration`, `maxZoom`, `minResolution`, `padding` in top/right/bottom/left order, `skipIfInView` and `keepZoom`. The resize default avoids zooming in. The shared navigation helper uses 32 pixels of padding on each side by default.
+
+## Feature editing
+
+`createFeatureEditor` from `@mapsight/ui-headless/runtime` binds to one vector layer and uses its feature source. For local editing, configure the source with `{...plain({features: []}), enableHistory: true, historyLimit: 50}`. History is optional.
+
+```ts
+import {createFeatureEditor} from "@mapsight/ui-headless/runtime";
+
+const editor = createFeatureEditor(store, {layerId: "sites"});
+editor.setMode("DRAW_LINESTRING");
+editor.tap([1, 2]);
+editor.tap([2, 3]);
+editor.finish();
+editor.undo();
+editor.redo();
+editor.dispose();
+```
+
+Use one editor instance for the lifetime of the input. The [MapLibre bindings](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#editing) supply the gestures. A custom renderer can call `tap([longitude, latitude], {featureId})` to pick a feature and pass `{handle}` with a handle index to pick a vertex. For a drag, call `begin(position, hit)`, send samples to `move(position)` and commit with `tap(position)`. Read the preview with `getSnapshot()` and subscribe with `subscribe(listener)`. These functions also work with React's `useSyncExternalStore`.
+
+- `DRAW_POINT` commits immediately. `DRAW_LINESTRING` and `DRAW_POLYGON` accumulate vertices until `finish()`. Use `canFinish` to enable a toolbar button. Set `createId` and `properties` to customize new features. For a dedicated input, `replacePrevious: true` replaces **all** features in the source, including filtered features, in one edit.
+- `MODIFY` exposes vertices and segment midpoints. Pick a midpoint and place it to insert a vertex. `TRANSLATE` moves the entire geometry by the projected displacement. `remove()` removes the last sketch point, a picked vertex or the focused feature. `cancel()` abandons the current edit.
+- `NAVIGATE` and `SELECT` leave interactions to the layer configuration. Switching modes discards unfinished work. A refreshed source, a hidden layer or a filter that hides the edited feature also cancels the draft.
+- Each completed edit dispatches one source mutation. Undo removes an unfinished sketch's last vertex or cancels an active placement before stepping through source history. The host owns persistence. Call `dispose()` when the editor is retired.
+
+Edits preserve properties and additional coordinate dimensions. Supported input includes points, lines, polygon rings and their multipart forms. The editor checks minimum vertex counts and ring closure. Applications that require topology validation, snapping or antimeridian handling must supply those separately.

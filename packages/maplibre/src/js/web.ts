@@ -200,25 +200,30 @@ export function createMapLibreMap(
 		map.getCanvas().style.cursor = "";
 		binding.hover();
 	}
-	function hit(event: MapMouseEvent, hover: boolean) {
+	const {editor} = options;
+	function hit(event: MapMouseEvent, hover: boolean, begin = false) {
 		if (!ready) return;
+		const editing = editor?.getSnapshot().active;
+		if (editing && hover) {
+			clearHover();
+			map.getCanvas().style.cursor = "crosshair";
+			return;
+		}
 		const {x, y} = event.point;
 		const tolerance = options.hitTolerance ?? 5;
 		const groups = rendered.groups.filter((group) => group.interactive);
 		const layers = groups.flatMap((group) =>
 			group.layers.map((layer) => layer.id),
 		);
-		if (!layers.length) {
-			if (hover) clearHover();
-			return;
-		}
-		const hits = map.queryRenderedFeatures(
-			[
-				[x - tolerance, y - tolerance],
-				[x + tolerance, y + tolerance],
-			],
-			{layers},
-		);
+		const hits = !layers.length
+			? []
+			: map.queryRenderedFeatures(
+					[
+						[x - tolerance, y - tolerance],
+						[x + tolerance, y + tolerance],
+					],
+					{layers},
+				);
 		for (const feature of hits) {
 			const group = groups.find((item) => item.id === feature.source);
 			if (!group) continue;
@@ -229,6 +234,7 @@ export function createMapLibreMap(
 				group.source.type === "geojson" &&
 				group.source.cluster
 			) {
+				if (begin) return;
 				if (hover) {
 					binding.hover();
 					map.getCanvas().style.cursor = "pointer";
@@ -246,6 +252,13 @@ export function createMapLibreMap(
 				}
 				return;
 			}
+			if (editing)
+				return binding.edit(
+					event.lngLat.toArray(),
+					group,
+					feature.properties,
+					begin,
+				);
 			const id: unknown = feature.properties[featureIdProperty];
 			if (typeof id !== "string") continue;
 			if (
@@ -257,16 +270,86 @@ export function createMapLibreMap(
 				return;
 			}
 		}
+		if (editing && !begin) return binding.edit(event.lngLat.toArray());
 		if (hover) clearHover();
 	}
-	map.on("click", (event) => hit(event, false));
-	map.on("mousemove", (event) => hit(event, true));
-	map.on("mouseout", clearHover);
+	let pressed: MapMouseEvent | undefined;
+	let skipClick = false;
+	function abortDrag() {
+		if (pressed && editor?.getSnapshot().placing) editor.cancel();
+		pressed = undefined;
+	}
+	function key(event: KeyboardEvent) {
+		if (!editor?.getSnapshot().active) return;
+		const name = event.key.toLowerCase();
+		if (name === "escape") editor.cancel();
+		else if (name === "enter") editor.finish();
+		else if (name === "delete" || name === "backspace") editor.remove();
+		else if (event.ctrlKey || event.metaKey) {
+			if (name === "y" || (name === "z" && event.shiftKey)) editor.redo();
+			else if (name === "z") editor.undo();
+			else return;
+		} else return;
+		pressed = undefined;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+	if (editor) {
+		map.getCanvas().addEventListener("keydown", key, true);
+		map.on("mousedown", (event) => {
+			skipClick = false;
+			if (
+				!editor.getSnapshot().active ||
+				event.originalEvent.button !== 0
+			)
+				return;
+			map.getCanvas().focus({preventScroll: true});
+			if (hit(event, false, true)) {
+				event.preventDefault();
+				skipClick = true;
+				if (editor.getSnapshot().placing) pressed = event;
+			}
+		});
+		map.on("mouseup", (event) => {
+			if (
+				pressed &&
+				event.point.dist(pressed.point) >= 3 &&
+				editor.getSnapshot().placing
+			)
+				editor.tap(event.lngLat.toArray());
+			pressed = undefined;
+		});
+		map.on("dblclick", (event) => {
+			if (!editor.getSnapshot().active) return;
+			event.preventDefault();
+			editor.finish();
+		});
+	}
+	map.on("click", (event) => {
+		if (
+			!skipClick &&
+			!(editor?.getSnapshot().active && event.originalEvent.detail > 1)
+		)
+			hit(event, false);
+		skipClick = false;
+	});
+	map.on("mousemove", (event) => {
+		if (pressed) {
+			if (event.point.dist(pressed.point) >= 3)
+				editor?.move(event.lngLat.toArray());
+		} else hit(event, true);
+	});
+	map.on("mouseout", () => {
+		abortDrag();
+		clearHover();
+	});
 	map.on("moveend", sample);
 	map.on("resize", size);
 	map.on("remove", () => {
 		disposed = true;
+		map.getCanvas().removeEventListener("keydown", key, true);
 		binding.dispose();
+		abortDrag();
 	});
 	size();
 	sample();

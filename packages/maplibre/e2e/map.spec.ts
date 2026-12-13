@@ -80,3 +80,106 @@ test("uses a compiled stylesheet for actual hit geometry, including selection an
 	await page.evaluate(() => window.fixture.destroy());
 	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
 });
+
+test("draws, reshapes and translates in WebGL with undo and no navigation side effects", async ({
+	page,
+}) => {
+	const failures: string[] = [];
+	page.on("pageerror", (error) => failures.push(error.message));
+	await page.goto("/e2e/?edit");
+	await page.waitForFunction(() => !!window.fixture?.editor);
+	const at = (x: number, y: number) =>
+		page.evaluate(([a, b]) => window.fixture.at(a!, b!), [x, y]);
+	const drag = async (x: number, y: number, dx: number, dy: number) => {
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(dx, dy, {steps: 5});
+		await page.mouse.up();
+	};
+	const line = () =>
+		page.evaluate(() => {
+			const shape = window.fixture.data()[2]?.geometry;
+			return shape?.type === "LineString"
+				? shape.coordinates.map(window.fixture.project)
+				: [];
+		});
+	await expect.poll(() => at(320, 240)).toContain("mapsight:sites");
+	await page.evaluate(() =>
+		window.fixture.editor!.setMode("DRAW_LINESTRING"),
+	);
+	await page.mouse.click(100, 140);
+	await page.mouse.click(240, 140);
+	await expect.poll(() => at(170, 140)).toContain("mapsight-editor");
+	expect(await line()).toEqual([]);
+	await page.keyboard.press("Enter");
+	await expect.poll(line).toEqual([
+		[100, 140],
+		[240, 140],
+	]);
+	await expect.poll(() => at(170, 140)).toEqual(["mapsight:sites"]);
+	await page.evaluate(() => window.fixture.editor!.setMode("MODIFY"));
+	await page.mouse.click(170, 140);
+	await expect.poll(() => at(170, 140)).toContain("mapsight-editor");
+	await drag(170, 140, 170, 90);
+	await expect.poll(line).toEqual([
+		[100, 140],
+		[170, 90],
+		[240, 140],
+	]);
+	await page.keyboard.press("Control+z");
+	await expect.poll(line).toEqual([
+		[100, 140],
+		[240, 140],
+	]);
+	await page.keyboard.press("Control+Shift+z");
+	await expect.poll(() => at(170, 90)).toContain("mapsight:sites");
+	await page.evaluate(() => window.fixture.editor!.setMode("TRANSLATE"));
+	await drag(170, 90, 190, 120);
+	await expect.poll(line).toEqual([
+		[120, 170],
+		[190, 120],
+		[260, 170],
+	]);
+	expect(await page.evaluate(() => window.fixture.center())).toEqual([0, 0]);
+	expect(
+		await page.evaluate(() => window.fixture.selected()),
+	).toBeUndefined();
+	await page.evaluate(() => window.fixture.editor!.setMode("DRAW_POLYGON"));
+	await page.mouse.click(320, 240);
+	await page.keyboard.press("Escape");
+	expect(
+		await page.evaluate(() => window.fixture.editor!.getSnapshot().handles),
+	).toEqual([]);
+	expect(await page.evaluate(() => window.fixture.data().length)).toBe(3);
+	await page.evaluate(() => window.fixture.destroy());
+	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
+	expect(failures).toEqual([]);
+});
+
+test("double click finishes a closed polygon and releases gestures on mode switch", async ({
+	page,
+}) => {
+	await page.goto("/e2e/?edit");
+	await page.waitForFunction(() => !!window.fixture?.hits().length);
+	await page.evaluate(() => window.fixture.editor!.setMode("DRAW_POLYGON"));
+	await page.mouse.click(100, 100);
+	await page.mouse.click(200, 100);
+	await page.mouse.dblclick(180, 200);
+	await expect
+		.poll(() => page.evaluate(() => window.fixture.data().length))
+		.toBe(3);
+	const polygon = await page.evaluate(
+		() => window.fixture.data()[2]?.geometry,
+	);
+	if (polygon?.type !== "Polygon") throw Error("missing polygon");
+	expect(polygon.coordinates[0]).toHaveLength(4);
+	expect(polygon.coordinates[0]?.[0]).toEqual(polygon.coordinates[0]?.[3]);
+	expect(await page.evaluate(() => window.fixture.zoom())).toBe(6);
+	await page.evaluate(() => window.fixture.editor!.setMode("NAVIGATE"));
+	await page.mouse.click(320, 240);
+	await expect
+		.poll(() => page.evaluate(() => window.fixture.selected()))
+		.toBe("tree:A");
+	await page.evaluate(() => window.fixture.destroy());
+	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
+});

@@ -101,6 +101,10 @@ const Source = memo(function Source({
 					.catch(onError);
 				return;
 			}
+			if (current.edit(event.nativeEvent.lngLat, group, properties)) {
+				event.stopPropagation();
+				return;
+			}
 			const featureId: unknown = properties?.[featureIdProperty];
 			if (
 				typeof featureId === "string" &&
@@ -139,6 +143,7 @@ export function MapsightMap({
 	onCommandError = console.error,
 	mapStyle = emptyStyle,
 	onLayout,
+	onPress,
 	onRegionDidChange,
 	onDidFinishLoadingMap,
 	children,
@@ -203,6 +208,16 @@ export function MapsightMap({
 		<NativeMap
 			{...props}
 			mapStyle={scene.styleUrl ?? mapStyle}
+			onPress={
+				options?.editor
+					? (event) => {
+							if (
+								!binding.current?.edit(event.nativeEvent.lngLat)
+							)
+								onPress?.(event);
+						}
+					: onPress
+			}
 			onLayout={(event) => {
 				const {width, height} = event.nativeEvent.layout;
 				size.current = [width, height];
