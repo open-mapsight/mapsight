@@ -3,6 +3,7 @@ import {type Selector, createSelector} from "@reduxjs/toolkit";
 import {getAllFeatures} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
 
+import {DEFAULT_LIST_PAGINATION} from "../config/constants/list";
 import getFeatureProperty from "../helpers/get-feature-property";
 import sortFeaturesByDistance from "../helpers/sort-features-by-distance";
 import {
@@ -87,8 +88,8 @@ export function getFeatureListPage(
 	{
 		filter = true,
 		sort = true,
-		itemsPerPage = 10,
-		paginationControl = false,
+		itemsPerPage = DEFAULT_LIST_PAGINATION.itemsPerPage,
+		paginationControl = DEFAULT_LIST_PAGINATION.paginationControl,
 	}: Pick<FeatureListOptions, "filter" | "sort"> & {
 		itemsPerPage?: number;
 		paginationControl?: boolean;

@@ -1,3 +1,4 @@
+import {DEFAULT_MAP_ANIMATION_DURATION} from "@mapsight/ui-headless/config/map/navigation";
 import {createFeatureNavigation} from "@mapsight/ui-headless/feature-navigation";
 import {
 	type RenderLayer,
@@ -127,7 +128,9 @@ export function bindMapLibre(
 				else
 					move({
 						...toCamera(command.options),
-						duration: command.options.duration ?? 300,
+						duration:
+							command.options.duration ??
+							DEFAULT_MAP_ANIMATION_DURATION,
 					});
 			},
 		},
@@ -198,7 +201,11 @@ export function bindMapLibre(
 			const features = previous.get(layerId)?.features;
 			const level = await zoom;
 			if (features && previous.get(layerId)?.features === features)
-				move({center, zoom: level, duration: 300});
+				move({
+					center,
+					zoom: level,
+					duration: DEFAULT_MAP_ANIMATION_DURATION,
+				});
 		},
 	};
 }

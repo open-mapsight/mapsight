@@ -1,11 +1,10 @@
 import {type ReactElement, useMemo} from "react";
-import {FlatList, type FlatListProps, Pressable, Text} from "react-native";
+import {FlatList, type FlatListProps} from "react-native";
 import {useSelector} from "react-redux";
 
 import {
 	type MapsightUiFeature,
 	createFeatureListSelector,
-	getFeatureProperty,
 	listUiOptionsSelector,
 	preselectSelectionFeatureIdsSelector,
 	selectSelectionFeatureIdsSelector,
@@ -15,13 +14,9 @@ import {
 	useSelectFeatureHeadless,
 } from "@mapsight/ui-headless";
 
-export interface FeatureRow {
-	item: MapsightUiFeature;
-	index: number;
-	selected: boolean;
-	disabled: boolean;
-	onPress: () => void;
-}
+import {type FeatureRow, type FeatureRowStyles, renderRow} from "./feature-row";
+
+export type {FeatureRow, FeatureRowStyles} from "./feature-row";
 
 export interface MapsightFeatureListProps extends Omit<
 	FlatListProps<MapsightUiFeature>,
@@ -31,33 +26,13 @@ export interface MapsightFeatureListProps extends Omit<
 	autoload?: boolean;
 	sort?: boolean;
 	filter?: boolean;
+	/** Replace the default appearance without replacing the accessible row. */
+	rowStyles?: FeatureRowStyles | ((row: FeatureRow) => FeatureRowStyles);
 	renderItem?: (row: FeatureRow) => ReactElement | null;
 	renderEmpty?: (
 		state: ReturnType<typeof useFeatureSourceLoadState>,
 	) => ReactElement | null;
 	onSelect?: (feature: MapsightUiFeature | null) => void;
-}
-
-function renderRow({item, selected, disabled, onPress}: FeatureRow) {
-	const label =
-		getFeatureProperty(item, "listName") ??
-		getFeatureProperty(item, "name") ??
-		item.id;
-	return (
-		<Pressable
-			accessibilityRole="button"
-			accessibilityState={{selected, disabled}}
-			disabled={disabled}
-			onPress={onPress}
-			style={{padding: 12}}
-		>
-			<Text style={{fontWeight: selected ? "bold" : "normal"}}>
-				{typeof label === "string" || typeof label === "number"
-					? label
-					: item.id}
-			</Text>
-		</Pressable>
-	);
 }
 
 const keyById = (feature: MapsightUiFeature) => String(feature.id);
@@ -68,7 +43,8 @@ export function MapsightFeatureList({
 	autoload = true,
 	sort = true,
 	filter = true,
-	renderItem = renderRow,
+	rowStyles,
+	renderItem = (row) => renderRow(row, rowStyles),
 	renderEmpty,
 	onSelect,
 	...props

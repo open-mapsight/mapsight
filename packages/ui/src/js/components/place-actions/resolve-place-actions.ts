@@ -1,3 +1,5 @@
+import {DEFAULT_FIT_MAX_ZOOM} from "@mapsight/ui-headless/config/map/navigation";
+
 import {
 	resolveFeaturePermalink,
 	resolveFeatureSchema,
@@ -31,7 +33,6 @@ export {
 export {lonLatBbox, lonLatFromGeometry} from "../../helpers/geo";
 
 const DEFAULT_NAV_TARGETS = ["geo", "google", "apple"] as const;
-const DEFAULT_SHOW_ON_MAP_MAX_ZOOM = 17;
 
 function isBuiltInNavTargetId(target: unknown): target is BuiltInNavTargetId {
 	return target === "geo" || target === "google" || target === "apple";
@@ -277,7 +278,7 @@ function resolveShowOnMap(
 		kind: "showOnMap",
 		maxZoom:
 			(typeof maxZoom === "function" ? maxZoom(feature) : maxZoom) ??
-			DEFAULT_SHOW_ON_MAP_MAX_ZOOM,
+			DEFAULT_FIT_MAX_ZOOM,
 	};
 }
 
