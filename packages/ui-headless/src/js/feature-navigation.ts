@@ -23,17 +23,23 @@ function selected(
 	defaults: string[],
 ): readonly Feature[] {
 	const ids = new Set<string>();
+	let known: Set<string> | undefined;
 	for (const name of Array.isArray(names) ? names : defaults) {
 		if (typeof name !== "string") continue;
 		const selection = layer.selections?.[name];
 		if (!selection) continue;
-		if (
-			previous &&
-			selection === previous.selections?.[name] &&
-			layer.features === previous.features
-		)
+		const selectedIds = getFilteredFeatures(selection) ?? [];
+		if (previous && selection === previous.selections?.[name]) {
+			// A refresh keeps the camera. Like OpenLayers, only navigate to
+			// selected features that were not in the source before, e.g. on load.
+			if (layer.features === previous.features) continue;
+			known ??= new Set(
+				previous.features?.map((feature) => String(feature.id)),
+			);
+			for (const id of selectedIds) if (!known.has(id)) ids.add(id);
 			continue;
-		for (const id of getFilteredFeatures(selection) ?? []) ids.add(id);
+		}
+		for (const id of selectedIds) ids.add(id);
 	}
 	if (!ids.size) return [];
 	return (

@@ -137,8 +137,12 @@ export function bindMapLibre(
 		},
 		reportSize(next: Position) {
 			if (disposed) return;
-			const resized =
-				size && (size[0] !== next[0] || size[1] !== next[1]);
+			// A collapsed container's first real layout is not a resize.
+			const resized = Boolean(
+				size?.[0] &&
+				size[1] &&
+				(size[0] !== next[0] || size[1] !== next[1]),
+			);
 			size = next;
 			binding.reportSize(next);
 			if (!next[0] || !next[1]) return;

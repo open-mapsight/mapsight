@@ -339,6 +339,36 @@ describe("MapLibre binding", () => {
 		binding.dispose();
 	});
 
+	it("does not treat the first layout after a collapsed one as a resize", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{
+					sites: interactiveFeatures("places", true, {}, "features", {
+						keepAllFeaturesInView: true,
+						keepFeaturesInViewOptions: {skipIfInView: false},
+					}),
+				},
+				{center: [0, 0], zoom: 8},
+			),
+		});
+		const move = vi.fn<MapLibreTarget["move"]>();
+		const binding = bindMapLibre(store, {
+			render: vi.fn(),
+			move,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+		});
+		// The binding first moves to the initial view.
+		expect(move).toHaveBeenCalledOnce();
+		binding.reportSize([0, 0]);
+		binding.reportSize([640, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledTimes(2);
+		binding.dispose();
+	});
+
 	it("drops an automatic fit if its layer disappears before layout", () => {
 		const {binding, store, move} = setup();
 		binding.press("places", park.id);
