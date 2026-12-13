@@ -85,7 +85,10 @@ function reconcile(
 		}
 		if (old && old !== group) {
 			for (const layer of old.layers) {
-				if (!group.layers.some((item) => item.id === layer.id))
+				if (
+					!group.layers.some((item) => item.id === layer.id) &&
+					map.getLayer(layer.id)
+				)
 					map.removeLayer(layer.id);
 			}
 		}
@@ -100,7 +103,8 @@ function reconcile(
 				!existing ||
 				(old !== group && !patchPaint(map, existing, layer))
 			) {
-				if (existing) map.removeLayer(existing.id);
+				if (existing && map.getLayer(existing.id))
+					map.removeLayer(existing.id);
 				map.addLayer(layer, above);
 			} else if (reordered) map.moveLayer(layer.id, above);
 			above = layer.id;
@@ -160,9 +164,28 @@ export function createMapLibreMap(
 					} else draw();
 				},
 				constrain({minZoom, maxZoom, maxBounds}) {
-					map.setMinZoom(minZoom ?? mapOptions.minZoom ?? null);
-					map.setMaxZoom(maxZoom ?? mapOptions.maxZoom ?? null);
-					map.setMaxBounds(maxBounds ?? mapOptions.maxBounds ?? null);
+					const min = minZoom ?? mapOptions.minZoom ?? null;
+					const max = maxZoom ?? mapOptions.maxZoom ?? null;
+					try {
+						// MapLibre rejects a minimum above the current maximum, so
+						// raise the maximum first when the zoom range moves up.
+						if (min !== null && min > map.getMaxZoom()) {
+							map.setMaxZoom(max);
+							map.setMinZoom(min);
+						} else {
+							map.setMinZoom(min);
+							map.setMaxZoom(max);
+						}
+						map.setMaxBounds(
+							maxBounds ?? mapOptions.maxBounds ?? null,
+						);
+					} catch (error) {
+						fail(
+							error instanceof Error
+								? error
+								: new Error(String(error)),
+						);
+					}
 				},
 				move({duration, ...camera}) {
 					if (duration) map.easeTo({...camera, duration});

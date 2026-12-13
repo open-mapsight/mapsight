@@ -23,6 +23,13 @@ test("renders and updates a headless store in WebGL without a tile service", asy
 	await expect.poll(hits).toEqual(["tree:B"]);
 	await page.evaluate(() => window.fixture.move());
 	expect(await page.evaluate(() => window.fixture.zoom())).toBeCloseTo(9);
+	// MapLibre rejects a minimum above the current maximum.
+	expect(await page.evaluate(() => window.fixture.constrain(19, 22))).toEqual(
+		[18, 21],
+	);
+	expect(await page.evaluate(() => window.fixture.constrain(3, 18))).toEqual([
+		2, 17,
+	]);
 	expect(await page.evaluate(() => window.fixture.userMove())).toMatchObject({
 		zoom: 6,
 		rotation: -Math.PI / 2,
