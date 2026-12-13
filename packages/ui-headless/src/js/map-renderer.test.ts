@@ -208,8 +208,13 @@ describe("bindMapRenderer", () => {
 			}),
 		);
 		binding.reportSize([100, 100]);
-		binding.reportView({resolution: 10});
+		const zoom0 = (2 * Math.PI * 6378137) / 256;
+		const center = [-1e6, -1e6];
+		binding.reportView({center, zoom: 4, resolution: zoom0 / 2 ** 4});
 		expect(store.getState().map?.visibleLayers).toEqual(["max", "tiles"]);
+		// The stored zoom is rounded; limits use the exact resolution zoom.
+		binding.reportView({center, zoom: 4, resolution: zoom0 / 2 ** 4.3});
+		expect(store.getState().map?.visibleLayers).toEqual(["min", "tiles"]);
 		binding.reportView({center: [610, 610], zoom: 5, resolution: 5});
 		expect(store.getState().map?.visibleLayers).toEqual([
 			"min",
