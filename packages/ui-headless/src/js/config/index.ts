@@ -14,6 +14,8 @@ import featureSelections, {
 	FEATURE_SELECTION_SELECT,
 } from "./feature/selections";
 
+export * from "./map/navigation";
+
 /** Structural stand-ins for the OpenLayers types (`ol/coordinate`, `ol/extent`, `ol/proj`). */
 export type Coordinate = number[];
 export type Extent = number[];

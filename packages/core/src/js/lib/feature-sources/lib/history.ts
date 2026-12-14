@@ -67,7 +67,7 @@ export function nextDataHistory(
 	];
 
 	return {
-		...oldDataHistory,
+		future: [],
 		past:
 			featureSourceState.historyLimit === undefined
 				? past

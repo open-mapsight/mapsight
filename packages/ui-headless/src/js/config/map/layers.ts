@@ -111,10 +111,10 @@ export function osm(url: string, visible = false, _metaData = {}) {
 	};
 }
 
-export function wms(
+export function wms<TProjection extends ProjectionLike = string>(
 	url: string,
 	params = {},
-	projection: ProjectionLike = "EPSG:3857",
+	projection?: TProjection,
 	visible = false,
 	_metaData: LayerMetaData = {},
 	opacity?: number,
@@ -126,7 +126,7 @@ export function wms(
 			source: {
 				type: "TileWMSSource",
 				options: {
-					projection,
+					projection: projection ?? "EPSG:3857",
 					url,
 					params,
 				},
