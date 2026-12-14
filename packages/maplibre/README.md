@@ -82,6 +82,25 @@ Register icons in the browser with `addImage` or in the native map with `Images`
 
 `onUnsupported` reports derived geometries, geometry collections, unsupported image types and missing anchor dimensions once per map. The converter handles the common stylesheet subset. Custom JavaScript OpenLayers style functions and renderer-specific options still require a host adapter. Use `styleLayers` to adjust the generated layers.
 
+## Editing
+
+Create a [headless editor](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-editing) for a visible vector layer and pass it in the same options object as the style. Enable history on the feature source to support undo and redo across completed edits.
+
+```ts
+import {createFeatureEditor} from "@mapsight/ui-headless/runtime";
+
+const editor = createFeatureEditor(store, {layerId: "sites"});
+const gl = createMapLibreMap(store, {container: "map"}, {editor});
+editor.setMode("DRAW_POLYGON");
+// When the input is retired, call gl.remove() and editor.dispose().
+```
+
+- Draw a point with one tap. For lines and polygons, add vertices and finish with Enter, a double click, a tap on the last line vertex or first polygon vertex, or a host button calling `editor.finish()`.
+- In `MODIFY`, pick a line or polygon to show handles. Drag a vertex to move it or a smaller midpoint to insert a vertex. Points can be dragged directly. In `TRANSLATE`, drag any part of the feature to move it. Both modes also support tapping the target and then tapping its destination.
+- With the canvas focused, Escape cancels, Delete or Backspace removes the picked vertex or feature, Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes. Switch to `NAVIGATE` to resume ordinary selection.
+- Drafts use a separate unclustered GeoJSON source. The editor accepts hits on the target layer and keeps its selection from moving the camera during the edit. The host supplies toolbars and save behavior.
+- Use `styleEditorLayers(snapshot, sourceId, defaults)` on web or native to style the draft independently of saved features. Return layers for the supplied source and keep a visible point layer for hit testing the handles. The handle properties include `kind` (vertex or midpoint) and `active`.
+
 ## Behavior and limits
 
 - GeoJSON uses WGS84. View centers, constraints and fit extents use EPSG:3857. The binding converts clockwise radians and compensates for MapLibre's 512-pixel world. It keeps fractional resolution when reporting rounded zoom. The shared fit calculation assumes an unpitched Mercator view.
@@ -89,6 +108,6 @@ Register icons in the browser with `addImage` or in the native map with `Images`
 - For custom icons, labels, extrusion or application themes pass `styleLayers(layer, sourceId, defaults)` in the third argument. Return style-spec layers with unique IDs and the supplied source. The callback receives the original Mapsight layer definition and filtered data. Treat layer and feature objects as immutable.
 - Raster sources support OSM/XYZ templates, TMS, subdomain ranges, raster TileJSON and EPSG:3857 tile WMS. Provide attribution in the style, source metadata or host UI. Only use trusted HTML for `dangerouslySetAttributionHtml`.
 - Use `fitSelection: false` to leave list navigation to the host. Otherwise selection fits default to `select`. The [headless navigation options](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-navigation) also support centering without a zoom change and keeping a selection visible across resizes. Set `reducedMotion` to skip animations.
-- Use `onUnsupportedLayer` to detect skipped source types and `onError` for browser map errors. Custom projections, arbitrary WMTS grids, edit interactions and HTML overlays need renderer-specific implementations.
+- Use `onUnsupportedLayer` to detect skipped source types and `onError` for browser map errors. Custom projections, arbitrary WMTS grids and HTML overlays need renderer-specific implementations.
 
 The [Playwright fixture](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre/e2e) exercises a real WebGL map and a plain browser list in both directions. Run `pnpm --filter @mapsight/maplibre test:e2e` with Chromium installed after building workspace dependencies.

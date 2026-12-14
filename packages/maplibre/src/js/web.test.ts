@@ -5,10 +5,12 @@ import {
 	plain,
 } from "@mapsight/ui-headless";
 import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
+import {createFeatureEditor} from "@mapsight/ui-headless/feature-editor";
 import type {MapOptions} from "maplibre-gl";
 import {expect, it, vi} from "vitest";
 
 import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
+import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import type {Feature} from "@mapsight/core/types";
 
 import type {StyleDeclarations} from "./styles";
@@ -89,11 +91,18 @@ const fakes = vi.hoisted(() => {
 		getContainer() {
 			return {clientWidth: 400, clientHeight: 300};
 		}
+		canvas = {
+			style: {},
+			addEventListener() {},
+			removeEventListener() {},
+			focus() {},
+		};
 		getCanvas() {
-			return {style: {}};
+			return this.canvas;
 		}
+		hits: unknown[] = [];
 		queryRenderedFeatures() {
-			return [];
+			return this.hits;
 		}
 		remove() {
 			this.fire("remove");
@@ -142,5 +151,48 @@ it("updates selection filters and layout in place without re-adding layers", () 
 	expect(fake.calls.filter((call) => /^(add|remove) /.test(call))).toEqual(
 		[],
 	);
+	gl.remove();
+});
+
+it("places edit taps on clustered layers instead of expanding clusters", () => {
+	const {store} = createHeadlessMapsightStore({
+		...features({places: plain({features: places})}),
+		...map(
+			{
+				sites: interactiveFeatures("places", true, {}, "features", {
+					clusterFeatures: true,
+				}),
+			},
+			{zoom: 5},
+		),
+	});
+	const editor = createFeatureEditor(store, {
+		layerId: "sites",
+		mode: "DRAW_POINT",
+		createId: () => "c",
+	});
+	const gl = createMapLibreMap(store, {} as MapOptions, {editor});
+	const fake = fakes.maps.at(-1)!;
+	fake.fire("style.load");
+	const source = [...fake.sources].find((id) => id !== "mapsight-editor")!;
+	fake.hits = [
+		{
+			source,
+			properties: {cluster_id: 1, point_count: 2},
+			geometry: {type: "Point", coordinates: [0.5, 0.5]},
+		},
+	];
+	fake.fire("click", {
+		point: {x: 10, y: 10},
+		lngLat: {toArray: () => [3, 4]},
+		originalEvent: {detail: 1},
+	});
+	const data = (store.getState().featureSources as FeatureSourcesState)
+		.places!.data!.features!;
+	expect(data.at(-1)).toMatchObject({
+		id: "c",
+		geometry: {type: "Point", coordinates: [3, 4]},
+	});
+	editor.dispose();
 	gl.remove();
 });
