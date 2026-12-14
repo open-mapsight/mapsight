@@ -14,8 +14,14 @@ import {
 	defaultRasterLayers,
 	defaultVectorLayers,
 } from "./default-style";
-import {dataFor} from "./feature-data";
+import {dataFor, featureIdProperty} from "./feature-data";
 import {rasterSource} from "./raster";
+import {
+	type StyleView,
+	type VectorStyleOptions,
+	createVectorStyler,
+	sameStyleView,
+} from "./styles";
 
 export type SourceLayer = Extract<
 	LayerSpecification,
@@ -42,6 +48,7 @@ export interface Scene {
 	groups: LayerGroup[];
 }
 export interface LayerOptions {
+	vectorStyle?: VectorStyleOptions;
 	/** Override the generated style, including symbol layers that reference host images. */
 	styleLayers?: (
 		layer: RenderLayer,
@@ -68,7 +75,11 @@ function order(layer: RenderLayer) {
 /** One compiler per map. Changes of selection or style reuse the GeoJSON object. */
 export function createSceneBuilder(options: LayerOptions = {}) {
 	const cache = new WeakMap<readonly Feature[], FeatureCollection>();
-	const compiled = new WeakMap<RenderLayer, LayerGroup | null>();
+	let compiled = new WeakMap<RenderLayer, LayerGroup | null>();
+	const styler =
+		options.vectorStyle &&
+		createVectorStyler(options.vectorStyle, featureIdProperty);
+	let view: StyleView = {zoom: 0};
 	function group(layer: RenderLayer): LayerGroup | null {
 		const previous = compiled.get(layer);
 		if (previous !== undefined) return previous;
@@ -78,7 +89,8 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		let spec: LayerGroup["source"];
 		let defaults: SourceLayer[];
 		if (layer.features && isVectorFeatureSource(source)) {
-			let data = cache.get(layer.features);
+			const styled = styler?.(layer, layer.features, id, view, alpha);
+			let data = styled?.data ?? cache.get(layer.features);
 			if (!data) {
 				data = dataFor(layer.features);
 				cache.set(layer.features, data);
@@ -95,7 +107,7 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 						Math.floor(config.maxZoom - 1),
 					);
 			}
-			defaults = defaultVectorLayers(layer, id, alpha);
+			defaults = styled?.layers ?? defaultVectorLayers(layer, id, alpha);
 			if (cluster)
 				defaults.push(
 					...defaultClusterLayers(
@@ -131,7 +143,15 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		return result;
 	}
 
-	return (layers: readonly RenderLayer[]): Scene => {
+	return (
+		layers: readonly RenderLayer[],
+		level: number | StyleView = 0,
+	): Scene => {
+		const next = typeof level === "number" ? {zoom: level} : level;
+		if (styler && !sameStyleView(view, next)) {
+			view = next;
+			compiled = new WeakMap();
+		}
 		const scene: Scene = {groups: []};
 		for (const layer of [...layers].sort((a, b) => order(a) - order(b))) {
 			const url = layer.definition.options?.styleUrl;

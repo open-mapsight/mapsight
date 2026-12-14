@@ -3,6 +3,7 @@ import {
 	validateStyleMin,
 } from "@maplibre/maplibre-gl-style-spec";
 import {
+	createFeatureEditor,
 	createHeadlessMapsightStore,
 	features,
 	lonLatToWebMercator,
@@ -26,6 +27,7 @@ import {
 import type {Feature} from "@mapsight/core/types";
 
 import {
+	type MapLibreOptions,
 	type MapLibreTarget,
 	bindMapLibre,
 	createSceneBuilder,
@@ -170,6 +172,62 @@ describe("Mercator camera", () => {
 	});
 });
 describe("MapLibre binding", () => {
+	it("styles draft handles independently and removes the preview on cancel", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{sites: interactiveFeatures("places", true)},
+				{center: [0, 0], zoom: 8},
+			),
+		});
+		const editor = createFeatureEditor(store, {
+			layerId: "sites",
+			mode: "DRAW_LINESTRING",
+		});
+		const render = vi.fn<MapLibreTarget["render"]>();
+		const styleEditorLayers = vi.fn<
+			NonNullable<MapLibreOptions["styleEditorLayers"]>
+		>((_snapshot, _id, defaults) =>
+			defaults.map((layer) =>
+				layer.type === "circle"
+					? {...layer, paint: {...layer.paint, "circle-radius": 12}}
+					: layer,
+			),
+		);
+		const binding = bindMapLibre(
+			store,
+			{render, move: vi.fn(), resize: vi.fn(), constrain: vi.fn()},
+			{editor, styleEditorLayers},
+		);
+		const groups = () => render.mock.lastCall![0].groups;
+		const saved = groups()[0];
+		expect(styleEditorLayers).not.toHaveBeenCalled();
+		binding.edit([1, 2]);
+		binding.edit([3, 4]);
+		const draft = groups()[1]!;
+		expect(styleEditorLayers).toHaveBeenLastCalledWith(
+			editor.getSnapshot(),
+			draft.id,
+			expect.arrayContaining([expect.objectContaining({type: "circle"})]),
+		);
+		expect(
+			draft.layers.find((layer) => layer.type === "circle"),
+		).toMatchObject({
+			source: draft.id,
+			paint: {"circle-radius": 12},
+		});
+		expect(groups()[0]).toBe(saved);
+		editor.cancel();
+		expect(groups()).toEqual([saved]);
+		binding.edit([1, 2]);
+		binding.edit([3, 4]);
+		expect(binding.edit([3, 4], groups()[1], {handle: 1})).toBe(true);
+		expect(groups()).toHaveLength(1);
+		expect(editor.getSnapshot().handles).toHaveLength(0);
+		binding.dispose();
+		editor.dispose();
+	});
+
 	it("builds valid GL styles with XYZ, WMS, clustered GeoJSON, order and attribution", () => {
 		const {scene, binding} = setup();
 		const {groups} = scene();
@@ -303,6 +361,90 @@ describe("MapLibre binding", () => {
 		expect(unsupported).toHaveBeenCalledOnce();
 		expect(result.groups[0]?.layers[0]?.type).toBe("fill-extrusion");
 	});
+	it("centers without changing scale and keeps the selected point in a smaller viewport", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{
+					sites: interactiveFeatures("places", true, {}, "features", {
+						fitFeaturesInViewSelections: [],
+						centerFeaturesInViewSelections: ["select"],
+						centerFeaturesInViewOptions: {duration: 80},
+						keepFeaturesInViewOptions: {skipIfInView: false},
+					}),
+				},
+				{center: [0, 0], zoom: 19, maxZoom: 21},
+			),
+		});
+		const move = vi.fn<MapLibreTarget["move"]>();
+		const binding = bindMapLibre(store, {
+			render: vi.fn(),
+			move,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+		});
+		binding.reportSize([640, 480]);
+		binding.press("sites", park.id);
+		expect(move.mock.lastCall?.[0]).toEqual({
+			center: [expect.closeTo(1), expect.closeTo(2)],
+			duration: 80,
+		});
+		binding.reportCamera({center: [1, 2], zoom: 18, bearing: 0});
+		binding.reportSize([640, 480]);
+		expect(move).toHaveBeenCalledTimes(2);
+		binding.reportSize([320, 480]);
+		expect(move.mock.lastCall?.[0].zoom).toBeCloseTo(18);
+		binding.dispose();
+	});
+
+	it("does not treat the first layout after a collapsed one as a resize", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{
+					sites: interactiveFeatures("places", true, {}, "features", {
+						keepAllFeaturesInView: true,
+						keepFeaturesInViewOptions: {skipIfInView: false},
+					}),
+				},
+				{center: [0, 0], zoom: 8},
+			),
+		});
+		const move = vi.fn<MapLibreTarget["move"]>();
+		const binding = bindMapLibre(store, {
+			render: vi.fn(),
+			move,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+		});
+		// The binding first moves to the initial view.
+		expect(move).toHaveBeenCalledOnce();
+		binding.reportSize([0, 0]);
+		binding.reportSize([640, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledTimes(2);
+		binding.dispose();
+	});
+
+	it("drops an automatic fit if its layer disappears before layout", () => {
+		const {binding, store, move} = setup();
+		binding.press("places", park.id);
+		store.dispatch(setLayerVisibility("map", "places", false));
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		binding.dispose();
+	});
+
+	it("does not navigate to a selection cleared before first layout", () => {
+		const {binding, store, move} = setup();
+		binding.press("places", park.id);
+		store.dispatch(selectExclusively("featureSelections", "select", []));
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		binding.dispose();
+	});
+
 	it("moves when the selection comes from a list", () => {
 		const {binding, store, move} = setup();
 		binding.reportSize([400, 400]);

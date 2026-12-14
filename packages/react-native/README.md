@@ -63,7 +63,21 @@ export default function App() {
 - `mapStyle` accepts a native MapLibre style object or URL. A visible Mapsight base style takes precedence. Pass native map props, callbacks, a map ref or children such as `Images` directly to `MapsightMap`. The component manages the camera.
 - Use `options` for the [shared MapLibre settings and layer support](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#behavior-and-limits), including `styleLayers`, `reducedMotion`, `clusterLabels` and `fitSelection`. Keep the options object stable across renders. Replacing it reconnects the renderer. Use one map per controller.
 - Layout and completed camera changes update Mapsight. Feature taps use the layer's `touch` selection. Cluster taps request the expansion zoom. Handle rejected camera and cluster operations with `onCommandError`.
-- Use WGS84 GeoJSON and Web Mercator view coordinates. Native support for style properties, expressions and tile URL placeholders depends on the platform SDK. OpenLayers style functions and editing controls require separate implementations.
+- Use WGS84 GeoJSON and Web Mercator view coordinates. Native support for style properties, expressions and tile URL placeholders depends on the platform SDK. Use [compiled vector styles](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#shared-vector-styles) to share Mapsight stylesheet rules with the browser.
+
+## Editing with taps
+
+Create a [feature editor](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-editing) once for the target layer and pass it to the map.
+
+```tsx
+const editor = createFeatureEditor(store, {layerId: "sites"});
+const options = {editor};
+editor.setMode("MODIFY");
+// In the component under Provider
+<MapsightMap options={options} style={{flex: 1}} />;
+```
+
+Import `createFeatureEditor` from `@mapsight/ui-headless/runtime`. Tap a line or polygon, tap a vertex or midpoint handle, then tap the new location. For points and whole-feature translation, tap the feature and then its destination. Native pan and pinch gestures stay available. Drawing uses map taps. Use host controls for `finish()`, `cancel()`, `remove()`, `undo()` and `redo()`. Editing consumes source and background taps while active. Set `NAVIGATE` to restore ordinary press behavior. The owner calls `editor.dispose()` at teardown.
 
 ## List
 

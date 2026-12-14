@@ -4,13 +4,13 @@ import {useSelector} from "react-redux";
 
 import {
 	type MapsightUiFeature,
+	createFeatureListSelector,
 	listUiOptionsSelector,
 	preselectSelectionFeatureIdsSelector,
 	selectSelectionFeatureIdsSelector,
 	useAutoloadFeatureSource,
 	useFeatureListFeatureSource,
 	useFeatureSourceLoadState,
-	usePaginatedFilteredFeatures,
 	useSelectFeatureHeadless,
 } from "@mapsight/ui-headless";
 
@@ -49,18 +49,15 @@ export function MapsightFeatureList({
 	onSelect,
 	...props
 }: MapsightFeatureListProps) {
-	const {featureSource, featureSourceId} =
-		useFeatureListFeatureSource(listControllerName);
+	const {featureSourceId} = useFeatureListFeatureSource(listControllerName);
 	useAutoloadFeatureSource(autoload, featureSourceId);
 	const status = useFeatureSourceLoadState(featureSourceId ?? "");
 	const options = useSelector(listUiOptionsSelector);
-	const {filteredFeatures} = usePaginatedFilteredFeatures(
-		featureSource,
-		featureSourceId,
-		options,
-		sort,
-		filter,
+	const selectPage = useMemo(
+		() => createFeatureListSelector({listControllerName, filter, sort}),
+		[listControllerName, filter, sort],
 	);
+	const {filteredFeatures: data} = useSelector(selectPage);
 	const {selectFeature, clearSelection, selectionName} =
 		useSelectFeatureHeadless();
 	const ids = useSelector(
@@ -69,11 +66,6 @@ export function MapsightFeatureList({
 			: selectSelectionFeatureIdsSelector,
 	);
 	const selection = useMemo(() => new Set(ids), [ids]);
-	// As on the web, the filter applies only while something is selected.
-	const data =
-		options.showSelectedOnly && selection.size
-			? filteredFeatures.filter((item) => selection.has(String(item.id)))
-			: filteredFeatures;
 	return (
 		<FlatList
 			keyExtractor={keyById}
