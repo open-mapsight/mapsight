@@ -650,6 +650,9 @@ importers:
         specifier: ^7946.0.16
         version: 7946.0.16
     devDependencies:
+      '@mapsight/vector-style-compiler':
+        specifier: workspace:*
+        version: link:../vector-style-compiler
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.2

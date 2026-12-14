@@ -1,0 +1,198 @@
+import {
+	createHeadlessMapsightStore,
+	features,
+	map,
+	plain,
+} from "@mapsight/ui-headless";
+import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
+import {createFeatureEditor} from "@mapsight/ui-headless/feature-editor";
+import type {MapOptions} from "maplibre-gl";
+import {expect, it, vi} from "vitest";
+
+import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
+import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
+import type {Feature} from "@mapsight/core/types";
+
+import type {StyleDeclarations} from "./styles";
+import {createMapLibreMap} from "./web";
+
+const fakes = vi.hoisted(() => {
+	type Listener = (event: unknown) => void;
+	class FakeMap {
+		layers = new Map<string, {id: string}>();
+		sources = new Set<string>();
+		listeners = new Map<string, Listener[]>();
+		calls: string[] = [];
+		constructor() {
+			fakes.maps.push(this);
+		}
+		on(type: string, listener: Listener) {
+			this.listeners.set(type, [
+				...(this.listeners.get(type) ?? []),
+				listener,
+			]);
+			return this;
+		}
+		fire(type: string, event: unknown = {}) {
+			for (const listener of this.listeners.get(type) ?? [])
+				listener(event);
+		}
+		addSource(id: string) {
+			this.sources.add(id);
+		}
+		getSource(id: string) {
+			return this.sources.has(id)
+				? {setData: () => Promise.resolve()}
+				: undefined;
+		}
+		removeSource(id: string) {
+			this.sources.delete(id);
+		}
+		addLayer(layer: {id: string}) {
+			this.calls.push("add " + layer.id);
+			this.layers.set(layer.id, layer);
+		}
+		getLayer(id: string) {
+			return this.layers.get(id);
+		}
+		removeLayer(id: string) {
+			this.calls.push("remove " + id);
+			this.layers.delete(id);
+		}
+		moveLayer() {}
+		setFilter(id: string) {
+			this.calls.push("filter " + id);
+		}
+		setLayoutProperty(id: string, key: string) {
+			this.calls.push("layout " + id + " " + key);
+		}
+		setPaintProperty(id: string, key: string) {
+			this.calls.push("paint " + id + " " + key);
+		}
+		setStyle() {}
+		setMinZoom() {}
+		setMaxZoom() {}
+		getMaxZoom() {
+			return 22;
+		}
+		setMaxBounds() {}
+		easeTo() {}
+		jumpTo() {}
+		resize() {}
+		getCenter() {
+			return {lng: 0, lat: 0};
+		}
+		getZoom() {
+			return 4;
+		}
+		getBearing() {
+			return 0;
+		}
+		getContainer() {
+			return {clientWidth: 400, clientHeight: 300};
+		}
+		canvas = {
+			style: {},
+			addEventListener() {},
+			removeEventListener() {},
+			focus() {},
+		};
+		getCanvas() {
+			return this.canvas;
+		}
+		hits: unknown[] = [];
+		queryRenderedFeatures() {
+			return this.hits;
+		}
+		remove() {
+			this.fire("remove");
+		}
+	}
+	return {FakeMap, maps: [] as FakeMap[]};
+});
+vi.mock("maplibre-gl", () => ({Map: fakes.FakeMap}));
+
+const places: Feature[] = ["a", "b"].map((id, index) => ({
+	type: "Feature",
+	id,
+	properties: {},
+	geometry: {type: "Point", coordinates: [index, index]},
+}));
+
+it("updates selection filters and layout in place without re-adding layers", () => {
+	const {store} = createHeadlessMapsightStore({
+		...features({places: plain({features: places})}),
+		...map({sites: interactiveFeatures("places", true)}, {zoom: 5}),
+	});
+	const declarations: StyleDeclarations = (_env, props) => ({
+		marker: {
+			image: {type: {value: "icon"}},
+			icon: {
+				src: {value: props.state === "highlight" ? "big" : "small"},
+				sizeX: {value: 10},
+				sizeY: {value: 10},
+			},
+		},
+	});
+	const gl = createMapLibreMap(store, {} as MapOptions, {
+		vectorStyle: {declarations},
+	});
+	const fake = fakes.maps.at(-1)!;
+	fake.fire("style.load");
+	expect(fake.calls.filter((call) => call.startsWith("add"))).not.toEqual([]);
+	fake.calls.length = 0;
+	store.dispatch(selectExclusively("featureSelections", "highlight", "a"));
+	expect(fake.calls).toEqual(
+		expect.arrayContaining([
+			expect.stringMatching(/^filter .*:style:/),
+			expect.stringMatching(/^layout .*:style:.* icon-image$/),
+		]),
+	);
+	expect(fake.calls.filter((call) => /^(add|remove) /.test(call))).toEqual(
+		[],
+	);
+	gl.remove();
+});
+
+it("places edit taps on clustered layers instead of expanding clusters", () => {
+	const {store} = createHeadlessMapsightStore({
+		...features({places: plain({features: places})}),
+		...map(
+			{
+				sites: interactiveFeatures("places", true, {}, "features", {
+					clusterFeatures: true,
+				}),
+			},
+			{zoom: 5},
+		),
+	});
+	const editor = createFeatureEditor(store, {
+		layerId: "sites",
+		mode: "DRAW_POINT",
+		createId: () => "c",
+	});
+	const gl = createMapLibreMap(store, {} as MapOptions, {editor});
+	const fake = fakes.maps.at(-1)!;
+	fake.fire("style.load");
+	const source = [...fake.sources].find((id) => id !== "mapsight-editor")!;
+	fake.hits = [
+		{
+			source,
+			properties: {cluster_id: 1, point_count: 2},
+			geometry: {type: "Point", coordinates: [0.5, 0.5]},
+		},
+	];
+	fake.fire("click", {
+		point: {x: 10, y: 10},
+		lngLat: {toArray: () => [3, 4]},
+		originalEvent: {detail: 1},
+	});
+	const data = (store.getState().featureSources as FeatureSourcesState)
+		.places!.data!.features!;
+	expect(data.at(-1)).toMatchObject({
+		id: "c",
+		geometry: {type: "Point", coordinates: [3, 4]},
+	});
+	editor.dispose();
+	gl.remove();
+});

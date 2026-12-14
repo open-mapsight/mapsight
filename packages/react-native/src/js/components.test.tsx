@@ -4,6 +4,7 @@ import {Provider} from "react-redux";
 import {featureIdProperty} from "@mapsight/maplibre";
 import {
 	type MapsightUiFeature,
+	createFeatureEditor,
 	createHeadlessMapsightStore,
 	featureList,
 	features,
@@ -334,6 +335,82 @@ it("lets hosts replace or remove row styles while retaining selection and access
 	});
 });
 
+it("routes map, source and handle taps to one editor and returns control to the host", async () => {
+	const store = setup();
+	const editor = createFeatureEditor(store, {
+		layerId: "poi",
+		mode: "DRAW_LINESTRING",
+		createId: () => "path",
+	});
+	const onPress = vi.fn();
+	const data = () =>
+		(all("GeoJSONSource")[0]?.props.data as {features: Feature[]}).features;
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap onPress={onPress} options={{editor}} />
+			</Provider>,
+		),
+	);
+	await update(() => {
+		emit("Map", "onPress", {lngLat: [3, 4]});
+	});
+	expect(all("GeoJSONSource")[1]?.props.id).toBe("mapsight-editor");
+	expect(data()).toHaveLength(3);
+	await update(() => {
+		emit("Map", "onPress", {lngLat: [5, 6]});
+		editor.finish();
+		editor.setMode("MODIFY");
+	});
+	expect(data()[3]?.geometry).toEqual({
+		type: "LineString",
+		coordinates: [
+			[3, 4],
+			[5, 6],
+		],
+	});
+	expect(all("GeoJSONSource")).toHaveLength(1);
+	await update(() => {
+		expect(
+			emit("GeoJSONSource", "onPress", {
+				lngLat: [3, 4],
+				features: [{properties: {[featureIdProperty]: "path"}}],
+			}),
+		).toHaveBeenCalledOnce();
+	});
+	const handles = (
+		all("GeoJSONSource")[1]?.props.data as {features: Feature[]}
+	).features;
+	const midpoint = handles.find((f) => f.properties.kind === "midpoint")!;
+	await update(() => {
+		expect(
+			emit(
+				"GeoJSONSource",
+				"onPress",
+				{lngLat: [4, 5], features: [midpoint]},
+				1,
+			),
+		).toHaveBeenCalledOnce();
+		emit("Map", "onPress", {lngLat: [4, 7]});
+	});
+	expect(data()[3]?.geometry).toEqual({
+		type: "LineString",
+		coordinates: [
+			[3, 4],
+			[4, 7],
+			[5, 6],
+		],
+	});
+	expect(selectSelectionFeatureIdsSelector(store.getState())).toEqual([]);
+	expect(onPress).not.toHaveBeenCalled();
+	await update(() => {
+		editor.setMode("NAVIGATE");
+		emit("Map", "onPress", {lngLat: [0, 0]});
+		editor.dispose();
+	});
+	expect(onPress).toHaveBeenCalledOnce();
+});
+
 it("labels rows with the first non-empty list name or name, then the id", () => {
 	const label = (properties: Record<string, unknown>) => {
 		const row = renderRow({
@@ -407,4 +484,71 @@ it("shows every row until something is selected when showing selected only", asy
 		emit("Pressable", "onPress", undefined, 1);
 	});
 	expect(all("Text").map((text) => text.children)).toEqual([["Garden"]]);
+});
+
+it("lets edit taps reach the map past clusters and prefers handles in any hit order", async () => {
+	const store = setup();
+	let created = 0;
+	const editor = createFeatureEditor(store, {
+		layerId: "poi",
+		mode: "DRAW_POINT",
+		createId: () => "new" + String(++created),
+	});
+	await update(() =>
+		root.render(
+			<Provider store={store}>
+				<MapsightMap options={{editor}} />
+			</Provider>,
+		),
+	);
+	await update(() => {
+		const stop = emit("GeoJSONSource", "onPress", {
+			lngLat: [3, 4],
+			features: [
+				{
+					properties: {cluster_id: 1, point_count: 2},
+					geometry: {type: "Point", coordinates: [1, 1]},
+				},
+			],
+		});
+		expect(stop).not.toHaveBeenCalled();
+		emit("Map", "onPress", {lngLat: [3, 4]});
+	});
+	expect(getClusterExpansionZoom).not.toHaveBeenCalled();
+	const data = () =>
+		(all("GeoJSONSource")[0]?.props.data as {features: Feature[]}).features;
+	expect(data().at(-1)).toMatchObject({
+		id: "new1",
+		geometry: {type: "Point", coordinates: [3, 4]},
+	});
+
+	await update(() => {
+		editor.setMode("DRAW_LINESTRING");
+		emit("Map", "onPress", {lngLat: [3, 4]});
+		emit("Map", "onPress", {lngLat: [5, 6]});
+		editor.finish();
+		editor.setMode("MODIFY");
+		emit("GeoJSONSource", "onPress", {
+			lngLat: [3, 4],
+			features: [{properties: {[featureIdProperty]: "new2"}}],
+		});
+	});
+	const overlay = (
+		all("GeoJSONSource")[1]?.props.data as {features: Feature[]}
+	).features;
+	const midpoint = overlay.find((f) => f.properties.kind === "midpoint");
+	const edge = overlay.find((f) => typeof f.properties.handle !== "number");
+	expect(midpoint).toBeDefined();
+	expect(editor.getSnapshot().placing).toBe(false);
+	await update(() => {
+		const stop = emit(
+			"GeoJSONSource",
+			"onPress",
+			{lngLat: [4, 5], features: [edge ?? {properties: {}}, midpoint]},
+			1,
+		);
+		expect(stop).toHaveBeenCalledOnce();
+	});
+	expect(editor.getSnapshot().placing).toBe(true);
+	await update(() => editor.dispose());
 });

@@ -5,6 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
 import {
+	createFeatureEditor,
 	createFeatureListSelector,
 	createHeadlessMapsightStore,
 	featureList,
@@ -18,6 +19,7 @@ import {
 
 import {set} from "@mapsight/core/lib/base/actions";
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
+import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import {
 	animate,
 	removeLayer,
@@ -27,6 +29,7 @@ import type {MapState} from "@mapsight/core/lib/map/state";
 import {viewStateSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {Feature} from "@mapsight/core/types";
 
+import type {StyleDeclarations} from "../src/js/index";
 import {createMapLibreMap} from "../src/js/web";
 
 setWorkerUrl(workerUrl);
@@ -38,17 +41,20 @@ const point: Feature = {
 };
 const {store} = createHeadlessMapsightStore({
 	...features({
-		places: plain({
-			features: [
-				point,
-				{
-					...point,
-					id: "park",
-					properties: {name: "Park"},
-					geometry: {type: "Point", coordinates: [30, 5]},
-				},
-			],
-		}),
+		places: {
+			enableHistory: true,
+			...plain({
+				features: [
+					point,
+					{
+						...point,
+						id: "park",
+						properties: {name: "Park"},
+						geometry: {type: "Point", coordinates: [30, 5]},
+					},
+				],
+			}),
+		},
 	}),
 	...featureList("places", true),
 	...map(
@@ -57,10 +63,30 @@ const {store} = createHeadlessMapsightStore({
 	),
 });
 const errors: string[] = [];
+const styleUrl = new URLSearchParams(location.search).has("styled")
+	? "/test-style.js"
+	: undefined;
+const vectorStyle = styleUrl
+	? {
+			declarations: (
+				(await import(/* @vite-ignore */ styleUrl)) as {
+					default: StyleDeclarations;
+				}
+			).default,
+		}
+	: undefined;
+const editor = new URLSearchParams(location.search).has("edit")
+	? createFeatureEditor(store, {layerId: "sites"})
+	: undefined;
 const gl = createMapLibreMap(
 	store,
 	{container: "map", attributionControl: false},
-	{onError: (error) => errors.push(error.message), reducedMotion: true},
+	{
+		editor,
+		vectorStyle,
+		onError: (error) => errors.push(error.message),
+		reducedMotion: true,
+	},
 );
 function hits() {
 	return gl
@@ -92,8 +118,22 @@ const unsubscribe = store.subscribe(renderList);
 renderList();
 
 const fixture = {
+	editor,
+	data: () =>
+		(store.getState().featureSources as FeatureSourcesState).places!.data!
+			.features!,
+	at: (x: number, y: number) =>
+		gl.queryRenderedFeatures([x, y]).map((f) => f.source),
+	layersAt: (x: number, y: number) =>
+		gl.queryRenderedFeatures([x, y]).map((f) => f.layer.id),
+	project: (position: number[]) => {
+		const {x, y} = gl.project([position[0]!, position[1]!]);
+		return [Math.round(x), Math.round(y)];
+	},
+	center: () => gl.getCenter().toArray(),
 	errors,
 	hits,
+	hitAt: (x: number) => gl.queryRenderedFeatures([x, 240]).length,
 	webgl: () => Boolean(gl.getCanvas().getContext("webgl2")),
 	zoom: () => gl.getZoom(),
 	selected: () => selectedFeatureSelector(store.getState())?.id,
@@ -128,6 +168,7 @@ const fixture = {
 	destroy: () => {
 		unsubscribe();
 		gl.remove();
+		editor?.dispose();
 		store.dispatch(animate("map", {zoom: 7}));
 	},
 };

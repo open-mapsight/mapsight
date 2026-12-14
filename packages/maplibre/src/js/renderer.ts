@@ -19,9 +19,16 @@ import {
 	toCamera,
 	toConstraints,
 } from "./camera";
-import {type LayerOptions, type Scene, createSceneBuilder} from "./layers";
+import {type EditorLayerOptions, editingScene, editorHit} from "./editing";
+import {
+	type LayerGroup,
+	type LayerOptions,
+	type Scene,
+	createSceneBuilder,
+} from "./layers";
+import {type StyleView, sameStyleView} from "./styles";
 
-export interface MapLibreOptions extends LayerOptions {
+export interface MapLibreOptions extends LayerOptions, EditorLayerOptions {
 	mapName?: string;
 	reducedMotion?: boolean;
 	/** Defaults to true. A source may override fitFeaturesInViewSelections. */
@@ -44,11 +51,33 @@ export function bindMapLibre(
 ) {
 	const build = createSceneBuilder(options);
 	const navigation = createFeatureNavigation(options.fitSelection);
-	const name = options.mapName ?? "map";
+	const {editor} = options;
+	const name = options.mapName ?? editor?.mapName ?? "map";
+	if (editor && editor.mapName !== name)
+		throw new TypeError("Editor and renderer must target the same map");
 	const state = () => store.getState()[name] as MapState;
+	function readStyleView(): StyleView {
+		const map = state();
+		const view = viewStateSelector(map);
+		return {
+			zoom: view?.zoom ?? 0,
+			resolution: view?.resolution,
+			rotation: view?.rotation,
+			size: map.size,
+		};
+	}
+	let styleView = readStyleView();
 	let previous = new Map<string, RenderLayer>();
 	let pending: {fit: Fit; layer?: RenderLayer} | undefined;
 	let disposed = false;
+	let scene: Scene = {groups: []};
+	function render(layers: readonly RenderLayer[]) {
+		scene = build(layers, styleView);
+		target.render(editingScene(scene, options));
+	}
+	function editing(layer: RenderLayer) {
+		return editor?.layerId === layer.id && editor.getSnapshot().active;
+	}
 	let hovered: string | undefined;
 	let pressed: {layerId: string; id: string; touch: boolean} | undefined;
 	let size: Position | undefined;
@@ -79,10 +108,12 @@ export function bindMapLibre(
 			render(layers) {
 				const old = previous;
 				previous = new Map(layers.map((layer) => [layer.id, layer]));
-				target.render(build(layers));
+				styleView = readStyleView();
+				render(layers);
 				if (pending?.layer && !previous.has(pending.layer.id))
 					pending = undefined;
 				for (const layer of layers) {
+					if (editing(layer)) continue;
 					const request = navigation.changed(
 						layer,
 						old.get(layer.id),
@@ -125,8 +156,21 @@ export function bindMapLibre(
 		name,
 	);
 
+	const stopEditing = editor?.subscribe(() => {
+		if (!disposed) target.render(editingScene(scene, options));
+	});
+	const stopStyleView =
+		options.vectorStyle &&
+		store.subscribe(() => {
+			const next = readStyleView();
+			if (disposed || sameStyleView(styleView, next)) return;
+			styleView = next;
+			render([...previous.values()]);
+		});
 	return {
 		dispose() {
+			stopEditing?.();
+			stopStyleView?.();
 			disposed = true;
 			pending = undefined;
 			previous.clear();
@@ -150,6 +194,7 @@ export function bindMapLibre(
 				const deferred = pending;
 				pending = undefined;
 				const layer = deferred.layer && previous.get(deferred.layer.id);
+				if (layer && editing(layer)) return;
 				if (layer === deferred.layer) fit(deferred.fit);
 				else if (layer) {
 					// Recheck a selection or source that changed before first layout.
@@ -160,6 +205,7 @@ export function bindMapLibre(
 				}
 			} else if (resized) {
 				for (const layer of previous.values()) {
+					if (editing(layer)) continue;
 					const request = navigation.resized(layer);
 					if (request) {
 						fit(request, layer);
@@ -167,6 +213,22 @@ export function bindMapLibre(
 					}
 				}
 			}
+		},
+		edit(
+			position: Position,
+			group?: LayerGroup,
+			properties?: Record<string, unknown> | null,
+			begin = false,
+		) {
+			if (
+				!editor?.getSnapshot().active ||
+				(group && group.layerId !== editor.layerId)
+			)
+				return false;
+			const hit = editorHit(group, properties);
+			if (begin) return editor.begin(position, hit);
+			editor.tap(position, hit);
+			return true;
 		},
 		press(layerId: string, id: string, touch = true) {
 			const handled = binding.interact(

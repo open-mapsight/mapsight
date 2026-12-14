@@ -74,3 +74,4 @@ export * from "./plugins/common/reveal-feature-source";
 export * from "./map-renderer";
 export * from "./selectors/feature-list";
 export {createFeatureNavigation} from "./feature-navigation";
+export * from "./feature-editor";
