@@ -2,7 +2,7 @@ import {useCallback, useMemo} from "react";
 import {useSelector, useStore} from "react-redux";
 
 import {setLayerVisibility} from "@mapsight/core/lib/map/actions";
-import type {MapState} from "@mapsight/core/lib/map/types";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../config/constants/controllers";

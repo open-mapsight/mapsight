@@ -1,39 +1,24 @@
 import type {MapsightUiFeature} from "../types";
+import {
+	type GeoExtent,
+	type GeoJsonFeatureLike,
+	getGeoJsonFeatureBounds,
+} from "./geojson-bounds";
+
+export {
+	type GeoExtent,
+	type GeoJsonFeatureLike,
+	getGeoJsonFeatureBounds,
+} from "./geojson-bounds";
 
 const EARTH_RADIUS = 6378137;
 const MAX_MERCATOR_LAT = 85.05112877980659;
-
-export type GeoExtent = [number, number, number, number];
 
 /** `[west, south, east, north]` from a GeoJSON 2D (4) or 3D (6) bbox. */
 export function lonLatBbox(
 	bbox: number[] | undefined,
 ): [number, number, number, number] | null {
-	if (!bbox) {
-		return null;
-	}
-	const west = bbox[0];
-	const south = bbox[1];
-	if (typeof west !== "number" || typeof south !== "number") {
-		return null;
-	}
-	if (bbox.length === 4) {
-		const east = bbox[2];
-		const north = bbox[3];
-		if (typeof east !== "number" || typeof north !== "number") {
-			return null;
-		}
-		return [west, south, east, north];
-	}
-	if (bbox.length === 6) {
-		const east = bbox[3];
-		const north = bbox[4];
-		if (typeof east !== "number" || typeof north !== "number") {
-			return null;
-		}
-		return [west, south, east, north];
-	}
-	return null;
+	return getGeoJsonFeatureBounds({bbox});
 }
 
 export function lonLatFromGeometry(
@@ -82,19 +67,30 @@ export function webMercatorToLonLat(x: number, y: number): [number, number] {
 
 /** Web Mercator extent for `animate({bounds})`. Point geometries collapse to a point. */
 export function mapExtentFromFeature(
-	feature: MapsightUiFeature,
+	feature: GeoJsonFeatureLike,
 ): GeoExtent | null {
-	const bbox = lonLatBbox(feature.bbox);
-	if (bbox) {
-		const [x1, y1] = lonLatToWebMercator(bbox[0], bbox[1]);
-		const [x2, y2] = lonLatToWebMercator(bbox[2], bbox[3]);
-		return [x1, y1, x2, y2];
-	}
+	const bbox = getGeoJsonFeatureBounds(feature);
+	if (!bbox) return null;
+	const [x1, y1] = lonLatToWebMercator(bbox[0], bbox[1]);
+	const [x2, y2] = lonLatToWebMercator(bbox[2], bbox[3]);
+	return [x1, y1, x2, y2];
+}
 
-	const coords = lonLatFromGeometry(feature);
-	if (!coords) {
-		return null;
+/** Combine projected extents without flattening large geometry collections. */
+export function mapExtentFromFeatures(
+	features: readonly GeoJsonFeatureLike[],
+): GeoExtent | null {
+	let result: GeoExtent | null = null;
+	for (const feature of features) {
+		const extent = mapExtentFromFeature(feature);
+		if (!extent) continue;
+		if (!result) result = extent;
+		else {
+			result[0] = Math.min(result[0], extent[0]);
+			result[1] = Math.min(result[1], extent[1]);
+			result[2] = Math.max(result[2], extent[2]);
+			result[3] = Math.max(result[3], extent[3]);
+		}
 	}
-	const [x, y] = lonLatToWebMercator(coords.lon, coords.lat);
-	return [x, y, x, y];
+	return result;
 }

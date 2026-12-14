@@ -3,19 +3,14 @@ import type {
 	MapsightUiPlace,
 	MapsightUiPlacesData,
 } from "../types";
+import {
+	type GeoJsonFeatureLike,
+	getGeoJsonFeatureBounds,
+} from "./geojson-bounds";
+
+export type {GeoJsonFeatureLike} from "./geojson-bounds";
 
 export type LonLatCoordinate = [number, number];
-
-type GeoJsonGeometryLike = {
-	type: string;
-	coordinates?: unknown;
-	geometries?: GeoJsonGeometryLike[];
-};
-
-export type GeoJsonFeatureLike = {
-	bbox?: number[];
-	geometry?: GeoJsonGeometryLike | null;
-};
 
 /** Same mean WGS84 spherical earth radius (meters) as `ol/sphere.DEFAULT_RADIUS`. */
 const EARTH_MEAN_RADIUS_METERS = 6371008.8;
@@ -44,62 +39,6 @@ export function haversineDistance(
 	return 2 * radius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function isLonLatPair(value: unknown): value is [number, number] {
-	return (
-		Array.isArray(value) &&
-		value.length >= 2 &&
-		typeof value[0] === "number" &&
-		typeof value[1] === "number" &&
-		Number.isFinite(value[0]) &&
-		Number.isFinite(value[1])
-	);
-}
-
-function extendBoundsFromCoords(
-	coords: unknown,
-	bounds: [number, number, number, number],
-): boolean {
-	if (!Array.isArray(coords) || coords.length === 0) {
-		return false;
-	}
-	if (typeof coords[0] === "number") {
-		if (!isLonLatPair(coords)) {
-			return false;
-		}
-		if (coords[0] < bounds[0]) bounds[0] = coords[0];
-		if (coords[1] < bounds[1]) bounds[1] = coords[1];
-		if (coords[0] > bounds[2]) bounds[2] = coords[0];
-		if (coords[1] > bounds[3]) bounds[3] = coords[1];
-		return true;
-	}
-	let found = false;
-	for (const child of coords) {
-		if (extendBoundsFromCoords(child, bounds)) {
-			found = true;
-		}
-	}
-	return found;
-}
-
-function extendBoundsFromGeometry(
-	geometry: GeoJsonGeometryLike,
-	bounds: [number, number, number, number],
-): boolean {
-	if (
-		geometry.type === "GeometryCollection" &&
-		Array.isArray(geometry.geometries)
-	) {
-		let found = false;
-		for (const child of geometry.geometries) {
-			if (child && extendBoundsFromGeometry(child, bounds)) {
-				found = true;
-			}
-		}
-		return found;
-	}
-	return extendBoundsFromCoords(geometry.coordinates, bounds);
-}
-
 /**
  * Pure-JS GeoJSON sort anchor (`[lon, lat]`).
  * Prefers `feature.bbox`, then `Point` coordinates, then bounding-box center
@@ -108,54 +47,10 @@ function extendBoundsFromGeometry(
 export function getGeoJsonFeatureSortAnchor(
 	feature: GeoJsonFeatureLike | null | undefined,
 ): LonLatCoordinate | null {
-	if (!feature) {
-		return null;
-	}
-
-	if (Array.isArray(feature.bbox) && feature.bbox.every(Number.isFinite)) {
-		if (feature.bbox.length === 4) {
-			const [minX, minY, maxX, maxY] = feature.bbox as [
-				number,
-				number,
-				number,
-				number,
-			];
-			return [(minX + maxX) / 2, (minY + maxY) / 2];
-		}
-		if (feature.bbox.length === 6) {
-			const [minX, minY, , maxX, maxY] = feature.bbox as [
-				number,
-				number,
-				number,
-				number,
-				number,
-				number,
-			];
-			return [(minX + maxX) / 2, (minY + maxY) / 2];
-		}
-	}
-
-	const geometry = feature.geometry;
-	if (!geometry) {
-		return null;
-	}
-
-	if (geometry.type === "Point") {
-		return isLonLatPair(geometry.coordinates)
-			? [geometry.coordinates[0], geometry.coordinates[1]]
-			: null;
-	}
-
-	const bounds: [number, number, number, number] = [
-		Number.POSITIVE_INFINITY,
-		Number.POSITIVE_INFINITY,
-		Number.NEGATIVE_INFINITY,
-		Number.NEGATIVE_INFINITY,
-	];
-	if (!extendBoundsFromGeometry(geometry, bounds)) {
-		return null;
-	}
-	return [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
+	const bounds = getGeoJsonFeatureBounds(feature);
+	return bounds
+		? [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]
+		: null;
 }
 
 export type FeatureSortAnchorSelector = (

@@ -1,7 +1,10 @@
 import {batchActions} from "redux-batched-actions";
 
 import {mergeConfigAll} from "@mapsight/core/lib/base/actions";
-import {deselectAll} from "@mapsight/core/lib/feature-selections/actions";
+import {
+	deselectAll,
+	selectExclusively,
+} from "@mapsight/core/lib/feature-selections/actions";
 import {isDevelopment} from "@mapsight/core/lib/helpers";
 import {animate as animateMap} from "@mapsight/core/lib/map/actions";
 import type {ActionOrThunk, State, ThunkAction} from "@mapsight/core/types";
@@ -24,9 +27,14 @@ import type {
 	FetchTextState,
 	FullUiState,
 	MapsightUiFeature,
+	MapsightUiFeatureId,
 } from "../types";
 import type {RootStateSlice} from "./selectors";
-import {featureDetailsUrlSelector, regionsSelector} from "./selectors";
+import {
+	featureDetailsUrlSelector,
+	listUiOptionSelectionSelectionSelector,
+	regionsSelector,
+} from "./selectors";
 
 function ensureFullUrl(url: string) {
 	let requestUrl = url.trim();
@@ -55,6 +63,27 @@ export function setView(value: View) {
 	return {
 		type: SET_VIEW,
 		value: value,
+	};
+}
+
+/** Clear hover and update the configured list selection in one dispatch. */
+export function selectListFeature(id: MapsightUiFeatureId | null): ThunkAction {
+	return (dispatch, getState) => {
+		const selection = listUiOptionSelectionSelectionSelector(
+			getState() as RootStateSlice,
+		);
+		dispatch(
+			batchActions([
+				deselectAll(c.FEATURE_SELECTIONS, FEATURE_SELECTION_HIGHLIGHT),
+				id === null
+					? deselectAll(c.FEATURE_SELECTIONS, selection)
+					: selectExclusively(
+							c.FEATURE_SELECTIONS,
+							selection,
+							String(id),
+						),
+			]),
+		);
 	};
 }
 

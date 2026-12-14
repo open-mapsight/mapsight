@@ -84,6 +84,7 @@ type FeatureSourcesControllerAction =
 	  >
 	| (FeatureSourceActionWithId<typeof FEATURE_SOURCE_DATA_ADD_FEATURE> & {
 			feature: Feature;
+			options?: {replacePrevious?: boolean};
 	  })
 	| (FeatureSourceActionWithId<typeof FEATURE_SOURCE_DATA_ADD_FEATURES> & {
 			features: Feature[];
@@ -660,40 +661,36 @@ export class FeatureSourcesController extends BaseController {
 				});
 
 			case FEATURE_SOURCE_DATA_UNDO:
+			case FEATURE_SOURCE_DATA_REDO: {
+				const source = ensureNonNullable(state[featureSourceAction.id]);
+				const undo =
+					featureSourceAction.type === FEATURE_SOURCE_DATA_UNDO;
+				if (!source.dataHistory?.[undo ? "past" : "future"].length)
+					return state;
 				return mergeSource(
 					state,
 					featureSourceAction.id,
 					withRestoredFeatureCollectionIndexes(
-						undoChange(
-							ensureNonNullable(state[featureSourceAction.id]),
-						),
+						undo ? undoChange(source) : redoChange(source),
 					),
 				);
+			}
 
-			case FEATURE_SOURCE_DATA_REDO:
-				return mergeSource(
-					state,
-					featureSourceAction.id,
-					withRestoredFeatureCollectionIndexes(
-						redoChange(
-							ensureNonNullable(state[featureSourceAction.id]),
-						),
-					),
-				);
-
-			case FEATURE_SOURCE_DATA_ADD_FEATURE:
+			case FEATURE_SOURCE_DATA_ADD_FEATURE: {
+				const {feature, options} = featureSourceAction;
 				return updateSourceData(
 					state,
 					featureSourceAction.id,
 					(oldData) => ({
 						...oldData,
-						features: [
-							...((oldData && oldData.features) || []),
-							featureSourceAction.feature,
-						],
+						features:
+							options?.replacePrevious === true
+								? [feature]
+								: [...(oldData.features ?? []), feature],
 					}),
 					featureSourceAction.type,
 				);
+			}
 
 			case FEATURE_SOURCE_DATA_ADD_FEATURES:
 				return updateSourceData(

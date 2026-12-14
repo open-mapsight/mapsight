@@ -2,8 +2,8 @@ import {useCallback, useMemo} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
 import {animate} from "@mapsight/core/lib/map/actions";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {viewZoomSelector} from "@mapsight/core/lib/map/state-selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../config/constants/controllers";

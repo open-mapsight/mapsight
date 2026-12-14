@@ -23,8 +23,8 @@ import {
 	featureSourceIdSelector,
 } from "@mapsight/core/lib/list/selectors";
 import type {ListState} from "@mapsight/core/lib/list/types";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {visibleLayersWithMiniLegendsSelector} from "@mapsight/core/lib/map/state-selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
 import type {UserGeolocationState} from "@mapsight/core/lib/user-geolocation/selectors";
 import type {State} from "@mapsight/core/types";
 

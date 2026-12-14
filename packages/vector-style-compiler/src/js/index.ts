@@ -1,7 +1,10 @@
 import cssToRules from "./cssToRules.ts";
 import findStyleWarnings from "./findStyleWarnings.ts";
 import rulesToTree from "./rulesToTree.ts";
-import defaultTemplate, {type Template} from "./template.ts";
+import defaultTemplate, {
+	type Template,
+	declarationTemplate,
+} from "./template.ts";
 import treeToProgram from "./treeToProgram.ts";
 
 export type Options = {
@@ -39,5 +42,17 @@ export default function compileMapsightVectorStyle(
 		program1: treeToProgram(tree, "hash", baseIndent),
 		program2: treeToProgram(tree, "declaration", baseIndent),
 		...additionalData,
+	});
+}
+
+/** Compile trusted Mapsight CSS at build time, without a renderer dependency in the output. */
+export function compileStyleDeclarations(
+	content: string,
+	options: Pick<Options, "onWarning"> = {},
+) {
+	return compileMapsightVectorStyle(content, {
+		...options,
+		template: declarationTemplate,
+		baseIndent: 1,
 	});
 }

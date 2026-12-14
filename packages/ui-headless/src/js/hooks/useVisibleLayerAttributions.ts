@@ -1,8 +1,8 @@
 import {shallowEqual, useSelector} from "react-redux";
 
+import type {MapState} from "@mapsight/core/lib/map/state";
 import type {LayerAttributions} from "@mapsight/core/lib/map/state-selectors";
 import {visibleLayerAttributionsSelector} from "@mapsight/core/lib/map/state-selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../config/constants/controllers";

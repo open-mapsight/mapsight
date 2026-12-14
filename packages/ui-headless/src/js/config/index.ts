@@ -1,6 +1,5 @@
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
-import type {LayerDefinition} from "@mapsight/core/lib/map/lib/WithLayers";
-import type {Options} from "@mapsight/core/lib/map/types";
+import type {LayerState, Options} from "@mapsight/core/lib/map/state";
 
 import {
 	FEATURE_LIST,
@@ -14,6 +13,8 @@ import featureSelections, {
 	FEATURE_SELECTION_HIGHLIGHT,
 	FEATURE_SELECTION_SELECT,
 } from "./feature/selections";
+
+export * from "./map/navigation";
 
 /** Structural stand-ins for the OpenLayers types (`ol/coordinate`, `ol/extent`, `ol/proj`). */
 export type Coordinate = number[];
@@ -59,7 +60,7 @@ export function mapView(
  * adds the OpenLayers ones.
  */
 export function map(
-	layers: Record<string, LayerDefinition>,
+	layers: Record<string, LayerState>,
 	view: Options,
 	projections = defaultProjections,
 	visible = false,

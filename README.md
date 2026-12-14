@@ -32,6 +32,14 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 <td><strong>Headless UI state (React, no DOM)</strong><br>The state, selectors, config builders, filters, i18n and React hooks behind <code>@mapsight/ui</code>, without browser DOM, React DOM or OpenLayers imports. Use it to drive a custom or native renderer from the same Redux store.</td>
 </tr>
 <tr>
+<td><strong><a href="packages/maplibre/README.md"><code>maplibre</code></a></strong></td>
+<td><strong>MapLibre renderer</strong><br>Shared GeoJSON and raster layers, camera and selection handling, with an optional WebGL 2 browser map.</td>
+</tr>
+<tr>
+<td><strong><a href="packages/react-native/README.md"><code>react-native</code></a></strong></td>
+<td><strong>React Native components</strong><br>MapLibre Native map and virtualized feature list for iOS and Android using a shared headless store.</td>
+</tr>
+<tr>
 <td><nobr>🎨 <strong><code>traffic-style</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/traffic-style"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Ftraffic-style?style=flat"></a> | <a href="packages/traffic-style/README.md">README</a></nobr></td>
 <td><strong>Default style package (icons and vector styles)</strong><br>The default style package with icons and vector styles, tailored for traffic applications, but also provides a set of general POI styles and icons, suitable for various use cases.</td>
 </tr>

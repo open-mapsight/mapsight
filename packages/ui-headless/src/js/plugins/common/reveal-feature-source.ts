@@ -3,7 +3,7 @@ import {load} from "@mapsight/core/lib/feature-sources/actions";
 import {findFeatureSourceIdForFeatureId} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import {setLayerVisibility} from "@mapsight/core/lib/map/actions";
-import type {MapState} from "@mapsight/core/lib/map/types";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import type {EnhancedStore, FeatureId} from "@mapsight/core/types";
 
 import {AbortObserving, observeState} from "@mapsight/lib-redux/observe-state";

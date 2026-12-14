@@ -116,6 +116,7 @@ export const redo = (controllerName: string, id: string) =>
 		[controllerName],
 	);
 
+/** Pass {replacePrevious: true} to replace the entire collection in one local edit. */
 export const addFeature = (
 	controllerName: string,
 	sourceId: string,

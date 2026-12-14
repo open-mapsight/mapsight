@@ -1,7 +1,7 @@
 import {useSelector} from "react-redux";
 
+import type {MapState, MapViewState} from "@mapsight/core/lib/map/state";
 import {viewStateSelector} from "@mapsight/core/lib/map/state-selectors";
-import type {MapState, MapViewState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../config/constants/controllers";
