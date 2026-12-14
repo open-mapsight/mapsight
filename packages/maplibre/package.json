@@ -10,6 +10,7 @@
 		"@types/geojson": "^7946.0.16"
 	},
 	"devDependencies": {
+		"@mapsight/vector-style-compiler": "workspace:^",
 		"@playwright/test": "catalog:",
 		"@types/node": "catalog:",
 		"maplibre-gl": "^6.22.0",

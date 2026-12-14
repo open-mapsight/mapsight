@@ -1,34 +1,34 @@
-import {
-	DEFAULT_MAP_ANIMATION_DURATION,
-	resolveFeatureFitOptions,
-} from "@mapsight/ui-headless/config/map/navigation";
-import {mapExtentFromFeatures} from "@mapsight/ui-headless/helpers/geo";
+import {DEFAULT_MAP_ANIMATION_DURATION} from "@mapsight/ui-headless/config/map/navigation";
+import {createFeatureNavigation} from "@mapsight/ui-headless/feature-navigation";
 import {
 	type RenderLayer,
 	bindMapRenderer,
 } from "@mapsight/ui-headless/map-renderer";
 
-import {getFilteredFeatures} from "@mapsight/core/lib/feature-selections/selectors";
-import {
-	type MapState,
-	isVectorFeatureSource,
-} from "@mapsight/core/lib/map/state";
+import type {MapCommand} from "@mapsight/core/lib/map/headless-controller";
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {viewStateSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {
 	type Camera,
 	type Constraints,
-	type FitOptions,
 	type Position,
 	fitCamera,
 	fromCamera,
 	toCamera,
 	toConstraints,
 } from "./camera";
-import {type LayerOptions, type Scene, createSceneBuilder} from "./layers";
+import {type EditorLayerOptions, editingScene, editorHit} from "./editing";
+import {
+	type LayerGroup,
+	type LayerOptions,
+	type Scene,
+	createSceneBuilder,
+} from "./layers";
+import {type StyleView, sameStyleView} from "./styles";
 
-export interface MapLibreOptions extends LayerOptions {
+export interface MapLibreOptions extends LayerOptions, EditorLayerOptions {
 	mapName?: string;
 	reducedMotion?: boolean;
 	/** Defaults to true. A source may override fitFeaturesInViewSelections. */
@@ -41,49 +41,7 @@ export interface MapLibreTarget {
 	resize(): void;
 }
 
-type Fit = {bounds: number[]; options: FitOptions};
-function automaticFit(
-	layer: RenderLayer,
-	previous: RenderLayer | undefined,
-	allowSelection: boolean,
-): Fit | undefined {
-	const source = layer.definition.options?.source;
-	if (!layer.features?.length || !isVectorFeatureSource(source)) return;
-	const opts = source.options;
-	const all = opts.fitAllFeaturesInView;
-	let features = layer.features;
-	if (all === true || all === "once") {
-		if (
-			previous?.features === features ||
-			(all === "once" && previous?.features?.length)
-		)
-			return;
-	} else {
-		if (!allowSelection) return;
-		const selections = Array.isArray(opts.fitFeaturesInViewSelections)
-			? opts.fitFeaturesInViewSelections
-			: ["select"];
-		const ids = new Set<string>();
-		for (const name of selections) {
-			if (typeof name !== "string") continue;
-			const current = layer.selections?.[name];
-			if (
-				current === previous?.selections?.[name] &&
-				previous?.features?.length
-			)
-				continue;
-			for (const id of getFilteredFeatures(current) ?? []) ids.add(id);
-		}
-		if (!ids.size) return;
-		features = features.filter((feature) => ids.has(String(feature.id)));
-	}
-	const bounds = mapExtentFromFeatures(features);
-	if (!bounds) return;
-	return {
-		bounds,
-		options: resolveFeatureFitOptions(opts.fitFeaturesInViewOptions),
-	};
-}
+type Fit = Extract<MapCommand, {type: "fit"}>;
 
 /** Shared bidirectional binding for GL JS and MapLibre Native. */
 export function bindMapLibre(
@@ -92,11 +50,34 @@ export function bindMapLibre(
 	options: MapLibreOptions = {},
 ) {
 	const build = createSceneBuilder(options);
-	const name = options.mapName ?? "map";
+	const navigation = createFeatureNavigation(options.fitSelection);
+	const {editor} = options;
+	const name = options.mapName ?? editor?.mapName ?? "map";
+	if (editor && editor.mapName !== name)
+		throw new TypeError("Editor and renderer must target the same map");
 	const state = () => store.getState()[name] as MapState;
+	function readStyleView(): StyleView {
+		const map = state();
+		const view = viewStateSelector(map);
+		return {
+			zoom: view?.zoom ?? 0,
+			resolution: view?.resolution,
+			rotation: view?.rotation,
+			size: map.size,
+		};
+	}
+	let styleView = readStyleView();
 	let previous = new Map<string, RenderLayer>();
-	let pending: Fit | undefined;
+	let pending: {fit: Fit; layer?: RenderLayer} | undefined;
 	let disposed = false;
+	let scene: Scene = {groups: []};
+	function render(layers: readonly RenderLayer[]) {
+		scene = build(layers, styleView);
+		target.render(editingScene(scene, options));
+	}
+	function editing(layer: RenderLayer) {
+		return editor?.layerId === layer.id && editor.getSnapshot().active;
+	}
 	let hovered: string | undefined;
 	let pressed: {layerId: string; id: string; touch: boolean} | undefined;
 	let size: Position | undefined;
@@ -107,9 +88,9 @@ export function bindMapLibre(
 				options.reducedMotion ? {...camera, duration: 0} : camera,
 			);
 	}
-	function fit(request: Fit) {
+	function fit(request: Fit, layer?: RenderLayer) {
 		if (!size || !size[0] || !size[1]) {
-			pending = request;
+			pending = {fit: request, layer};
 			return;
 		}
 		pending = undefined;
@@ -125,19 +106,27 @@ export function bindMapLibre(
 		store,
 		{
 			render(layers) {
-				let request: Fit | undefined;
-				for (const layer of layers) {
-					const old = previous.get(layer.id);
-					if (layer !== old)
-						request ??= automaticFit(
-							layer,
-							old,
-							options.fitSelection !== false,
-						);
-				}
+				const old = previous;
 				previous = new Map(layers.map((layer) => [layer.id, layer]));
-				target.render(build(layers));
-				if (request) fit(request);
+				styleView = readStyleView();
+				render(layers);
+				if (pending?.layer && !previous.has(pending.layer.id))
+					pending = undefined;
+				for (const layer of layers) {
+					if (editing(layer)) continue;
+					const request = navigation.changed(
+						layer,
+						old.get(layer.id),
+					);
+					if (!request) continue;
+					if (request.type === "fit") fit(request, layer);
+					else
+						move({
+							...toCamera(request.options),
+							duration: request.options.duration,
+						});
+					break;
+				}
 			},
 			view(view, old) {
 				if (
@@ -167,8 +156,21 @@ export function bindMapLibre(
 		name,
 	);
 
+	const stopEditing = editor?.subscribe(() => {
+		if (!disposed) target.render(editingScene(scene, options));
+	});
+	const stopStyleView =
+		options.vectorStyle &&
+		store.subscribe(() => {
+			const next = readStyleView();
+			if (disposed || sameStyleView(styleView, next)) return;
+			styleView = next;
+			render([...previous.values()]);
+		});
 	return {
 		dispose() {
+			stopEditing?.();
+			stopStyleView?.();
 			disposed = true;
 			pending = undefined;
 			previous.clear();
@@ -179,9 +181,54 @@ export function bindMapLibre(
 		},
 		reportSize(next: Position) {
 			if (disposed) return;
+			// A collapsed container's first real layout is not a resize.
+			const resized = Boolean(
+				size?.[0] &&
+				size[1] &&
+				(size[0] !== next[0] || size[1] !== next[1]),
+			);
 			size = next;
 			binding.reportSize(next);
-			if (pending) fit(pending);
+			if (!next[0] || !next[1]) return;
+			if (pending) {
+				const deferred = pending;
+				pending = undefined;
+				const layer = deferred.layer && previous.get(deferred.layer.id);
+				if (layer && editing(layer)) return;
+				if (layer === deferred.layer) fit(deferred.fit);
+				else if (layer) {
+					// Recheck a selection or source that changed before first layout.
+					const current = createFeatureNavigation(
+						options.fitSelection,
+					).changed(layer);
+					if (current?.type === "fit") fit(current);
+				}
+			} else if (resized) {
+				for (const layer of previous.values()) {
+					if (editing(layer)) continue;
+					const request = navigation.resized(layer);
+					if (request) {
+						fit(request, layer);
+						break;
+					}
+				}
+			}
+		},
+		edit(
+			position: Position,
+			group?: LayerGroup,
+			properties?: Record<string, unknown> | null,
+			begin = false,
+		) {
+			if (
+				!editor?.getSnapshot().active ||
+				(group && group.layerId !== editor.layerId)
+			)
+				return false;
+			const hit = editorHit(group, properties);
+			if (begin) return editor.begin(position, hit);
+			editor.tap(position, hit);
+			return true;
 		},
 		press(layerId: string, id: string, touch = true) {
 			const handled = binding.interact(

@@ -65,7 +65,7 @@
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#readme",
 	"license": "MIT",
 	"peerDependencies": {
-		"react": "catalog:"
+		"react": "^19.3.0"
 	},
 	"repository": {
 		"type": "git",

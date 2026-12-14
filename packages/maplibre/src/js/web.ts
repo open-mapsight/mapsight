@@ -27,22 +27,43 @@ function sourceKey(group: LayerGroup) {
 	);
 }
 
-function patchPaint(map: GLMap, old: SourceLayer, next: SourceLayer) {
-	const {paint: previous, ...oldStyle} = old;
-	const {paint, ...style} = next;
-	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
-	type Paint = Parameters<GLMap["setPaintProperty"]>;
-	const from: Record<string, unknown> = previous ?? {};
-	const to: Record<string, unknown> = paint ?? {};
-	for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
-		if (JSON.stringify(from[key]) !== JSON.stringify(to[key])) {
-			map.setPaintProperty(
-				next.id,
-				key as Paint[1],
-				(to[key] ?? null) as Paint[2],
-			);
-		}
+function patchProperties(
+	from: unknown,
+	to: unknown,
+	set: (key: string, value: unknown) => void,
+) {
+	const before = (from ?? {}) as Record<string, unknown>;
+	const after = (to ?? {}) as Record<string, unknown>;
+	for (const key of new Set([
+		...Object.keys(before),
+		...Object.keys(after),
+	])) {
+		if (JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+			set(key, after[key] ?? null);
 	}
+}
+
+/** Update a layer in place. Re-adding a symbol layer resets its placement and
+ * fades labels and icons on every hover. */
+function patchLayer(map: GLMap, old: SourceLayer, next: SourceLayer) {
+	const {
+		paint: oldPaint,
+		layout: oldLayout,
+		filter: oldFilter,
+		...oldStyle
+	} = old;
+	const {paint, layout, filter, ...style} = next;
+	if (JSON.stringify(oldStyle) !== JSON.stringify(style)) return false;
+	type Layout = Parameters<GLMap["setLayoutProperty"]>;
+	type Paint = Parameters<GLMap["setPaintProperty"]>;
+	if (JSON.stringify(oldFilter) !== JSON.stringify(filter))
+		map.setFilter(next.id, filter ?? null);
+	patchProperties(oldLayout, layout, (key, value) =>
+		map.setLayoutProperty(next.id, key as Layout[1], value as Layout[2]),
+	);
+	patchProperties(oldPaint, paint, (key, value) =>
+		map.setPaintProperty(next.id, key as Paint[1], value as Paint[2]),
+	);
 	return true;
 }
 
@@ -101,7 +122,7 @@ function reconcile(
 			const existing = old?.layers.find((item) => item.id === layer.id);
 			if (
 				!existing ||
-				(old !== group && !patchPaint(map, existing, layer))
+				(old !== group && !patchLayer(map, existing, layer))
 			) {
 				if (existing && map.getLayer(existing.id))
 					map.removeLayer(existing.id);
@@ -223,26 +244,48 @@ export function createMapLibreMap(
 		map.getCanvas().style.cursor = "";
 		binding.hover();
 	}
-	function hit(event: MapMouseEvent, hover: boolean) {
+	const {editor} = options;
+	function hit(event: MapMouseEvent, hover: boolean, begin = false) {
 		if (!ready) return;
+		const editing = editor?.getSnapshot().active;
+		if (editing && hover) {
+			clearHover();
+			map.getCanvas().style.cursor = "crosshair";
+			return;
+		}
 		const {x, y} = event.point;
 		const tolerance = options.hitTolerance ?? 5;
 		const groups = rendered.groups.filter((group) => group.interactive);
 		const layers = groups.flatMap((group) =>
 			group.layers.map((layer) => layer.id),
 		);
-		if (!layers.length) {
-			if (hover) clearHover();
-			else binding.release();
-			return;
+		const hits = !layers.length
+			? []
+			: map.queryRenderedFeatures(
+					[
+						[x - tolerance, y - tolerance],
+						[x + tolerance, y + tolerance],
+					],
+					{layers},
+				);
+		if (editing) {
+			// Prefer handles over the preview and edited features beneath them,
+			// and try the next hit when the editor rejects one. Clusters do not
+			// intercept edit taps.
+			const ordered = [
+				...hits.filter((f) => typeof f.properties.handle === "number"),
+				...hits.filter((f) => typeof f.properties.handle !== "number"),
+			];
+			const position = event.lngLat.toArray();
+			for (const feature of ordered) {
+				const group = groups.find((item) => item.id === feature.source);
+				if (!group || feature.properties.cluster_id !== undefined)
+					continue;
+				if (binding.edit(position, group, feature.properties, begin))
+					return true;
+			}
+			return !begin && binding.edit(position);
 		}
-		const hits = map.queryRenderedFeatures(
-			[
-				[x - tolerance, y - tolerance],
-				[x + tolerance, y + tolerance],
-			],
-			{layers},
-		);
 		for (const feature of hits) {
 			const group = groups.find((item) => item.id === feature.source);
 			if (!group) continue;
@@ -284,14 +327,87 @@ export function createMapLibreMap(
 		if (hover) clearHover();
 		else binding.release();
 	}
-	map.on("click", (event) => hit(event, false));
-	map.on("mousemove", (event) => hit(event, true));
-	map.on("mouseout", clearHover);
+	let pressed: MapMouseEvent | undefined;
+	let skipClick = false;
+	function abortDrag() {
+		if (pressed && editor?.getSnapshot().placing) editor.cancel();
+		pressed = undefined;
+	}
+	function key(event: KeyboardEvent) {
+		if (!editor?.getSnapshot().active) return;
+		const name = event.key.toLowerCase();
+		if (name === "escape") editor.cancel();
+		else if (name === "enter") editor.finish();
+		else if (name === "delete" || name === "backspace") editor.remove();
+		else if (event.ctrlKey || event.metaKey) {
+			if (name === "y" || (name === "z" && event.shiftKey)) editor.redo();
+			else if (name === "z") editor.undo();
+			else return;
+		} else return;
+		pressed = undefined;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+	if (editor) {
+		map.getCanvas().addEventListener("keydown", key, true);
+		map.on("mousedown", (event) => {
+			skipClick = false;
+			if (
+				!editor.getSnapshot().active ||
+				event.originalEvent.button !== 0
+			)
+				return;
+			map.getCanvas().focus({preventScroll: true});
+			if (hit(event, false, true)) {
+				// The press already selected; skip its click. Only a drag that
+				// moves geometry stops MapLibre from panning the map.
+				skipClick = true;
+				if (editor.getSnapshot().placing) {
+					event.preventDefault();
+					pressed = event;
+				}
+			}
+		});
+		map.on("mouseup", (event) => {
+			if (
+				pressed &&
+				event.point.dist(pressed.point) >= 3 &&
+				editor.getSnapshot().placing
+			)
+				editor.tap(event.lngLat.toArray());
+			pressed = undefined;
+		});
+		map.on("dblclick", (event) => {
+			if (!editor.getSnapshot().active) return;
+			event.preventDefault();
+			editor.finish();
+		});
+	}
+	map.on("click", (event) => {
+		if (
+			!skipClick &&
+			!(editor?.getSnapshot().active && event.originalEvent.detail > 1)
+		)
+			hit(event, false);
+		skipClick = false;
+	});
+	map.on("mousemove", (event) => {
+		if (pressed) {
+			if (event.point.dist(pressed.point) >= 3)
+				editor?.move(event.lngLat.toArray());
+		} else hit(event, true);
+	});
+	map.on("mouseout", () => {
+		abortDrag();
+		clearHover();
+	});
 	map.on("moveend", sample);
 	map.on("resize", size);
 	map.on("remove", () => {
 		disposed = true;
+		map.getCanvas().removeEventListener("keydown", key, true);
 		binding.dispose();
+		abortDrag();
 	});
 	size();
 	sample();

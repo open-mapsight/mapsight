@@ -13,6 +13,13 @@ export default {
 	indent: "\t",
 	versionGroups: [
 		{
+			label: "Allow the React patch shipped with React Native hosts",
+			packages: ["@mapsight/ui-headless", "@mapsight/react-native"],
+			dependencies: ["react"],
+			dependencyTypes: ["peer"],
+			isIgnored: true,
+		},
+		{
 			label: "Copy-out starters use explicit npm semver pins",
 			packages: [...STARTER_PACKAGES],
 			isIgnored: true,

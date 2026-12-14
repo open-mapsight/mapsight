@@ -98,10 +98,7 @@ export function toConstraints(view: MapViewState): Constraints {
 	return {minZoom, maxZoom, maxBounds};
 }
 
-export interface FitOptions extends MapFitOptions {
-	keepZoom?: boolean;
-	skipIfInView?: boolean;
-}
+export type FitOptions = MapFitOptions;
 
 /** Fit unpitched Mercator cameras identically, including asymmetric insets and point extents. */
 export function fitCamera(
@@ -151,12 +148,13 @@ export function fitCamera(
 	const limits = toConstraints(view);
 	const upper = Math.min(
 		limits.maxZoom ?? MAPLIBRE_MAX_ZOOM,
-		isPositive(options.minResolution)
-			? zoomFromResolution(options.minResolution)
-			: (isFiniteNumber(options.maxZoom)
-					? options.maxZoom
-					: DEFAULT_FIT_MAX_ZOOM) - 1,
-		options.keepZoom && current ? zoomFromResolution(current) : Infinity,
+		options.keepZoom && current
+			? zoomFromResolution(current)
+			: isPositive(options.minResolution)
+				? zoomFromResolution(options.minResolution)
+				: (isFiniteNumber(options.maxZoom)
+						? options.maxZoom
+						: DEFAULT_FIT_MAX_ZOOM) - 1,
 	);
 	const zoom = Math.max(
 		limits.minZoom ?? MAPLIBRE_MIN_ZOOM,
