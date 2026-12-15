@@ -1,5 +1,16 @@
 # @mapsight/ui
 
+## 7.19.1
+
+### Patch Changes
+
+- 333c2c8: Add shared MapLibre layer and camera support and an optional GL JS renderer. Use shared headless navigation defaults for camera commands, feature fits and the show-on-map action. Preserve the concrete WMS projection type so a layer with a string projection can be passed directly to the headless map builder.
+- 6cd3ca8: Closing a `Modal` or `ShareFeatureLinkModal` no longer scrolls the page: focus returns to the opener with `preventScroll`. The page jumped when the opener was close to the edge of the window, for example the legend button at the bottom of a map. Pass `preventScroll={false}` to `Modal` for the old behavior.
+- Updated dependencies [`333c2c8`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/ui-headless@0.1.0 → 0.2.0` (minor)
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+
 ## 7.19.0
 
 ### Minor Changes

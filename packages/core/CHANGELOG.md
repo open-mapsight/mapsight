@@ -1,5 +1,18 @@
 # @mapsight/core
 
+## 14.10.0
+
+### Minor Changes
+
+- 333c2c8: Add a store-backed feature editor with drawing, vertex editing, translation, deletion, transient previews and history. MapLibre GL JS supports mouse drags and keyboard controls. Both MapLibre targets support tapping to place geometry. Core now ignores empty history commands, clears redo after a new edit and supports replacing a collection in a single local edit.
+- 333c2c8: Bind custom maps with typed camera commands, filtered feature layers, selection events and view feedback. Both map controllers now resolve dependent layers in one pass and switch exclusive base layers. Headless views respect zoom, resolution and extent limits. Feature fits support all GeoJSON geometries, and disabling list sorting preserves filtering.
+
+### Patch Changes
+
+- 333c2c8: Expose a React-free runtime and memoized feature lists. Share filtering, pagination and selection actions with React Native. Support centering and keeping features visible on resize in both MapLibre adapters.
+- Updated dependencies [`333c2c8`]:
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+
 ## 14.9.0
 
 ### Minor Changes

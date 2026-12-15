@@ -1,5 +1,16 @@
 # @mapsight/vector-style-compiler
 
+## 13.4.0
+
+### Minor Changes
+
+- 333c2c8: Compile Mapsight vector styles into standalone declarations and render them on MapLibre GL JS and MapLibre Native. The new `vectorStyle` option supports feature attributes, zoom, interaction states, grouped symbols, sprite resolution and labels.
+
+### Patch Changes
+
+- Updated dependencies [`333c2c8`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+
 ## 13.3.5
 
 ### Patch Changes
