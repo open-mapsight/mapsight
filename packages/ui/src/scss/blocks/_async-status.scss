@@ -137,7 +137,8 @@
 		display: inline;
 
 		.ms3-async-status--overlay > & {
-			overflow-wrap: break-word;
+			// unlike `break-word`, lets the card shrink below its longest word
+			overflow-wrap: anywhere;
 		}
 	}
 
