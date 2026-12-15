@@ -108,7 +108,9 @@
 		align-items: flex-start;
 		gap: 0.5em;
 		box-sizing: border-box;
-		max-width: 16rem;
+		// px, as hosts choose the root font size: with 10px, 16rem leaves too
+		// little room for the text beside the icon and the close button.
+		max-width: 300px;
 		padding: 0.45em 0.7em;
 		margin: 5px 15px;
 		color: var(--ms3-primary-color);
@@ -133,6 +135,10 @@
 
 	&__message {
 		display: inline;
+
+		.ms3-async-status--overlay > & {
+			overflow-wrap: break-word;
+		}
 	}
 
 	&__retry {
