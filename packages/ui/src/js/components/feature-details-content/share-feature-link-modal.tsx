@@ -33,6 +33,7 @@ function ShareFeatureLinkModal({
 			className="ms3-modal"
 			overlayClassName="ms3-app-overlay"
 			shouldCloseOnOverlayClick={true}
+			preventScroll={true}
 		>
 			<div className="ms3-modal__inner">
 				<div className="ms3-share-link">
