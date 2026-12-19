@@ -34,12 +34,20 @@ function stripLeadingMetaCharset(html: string): string {
 	return html.slice(tagEnd + 1).trimStart();
 }
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 export function renderAppShellSnippetDocument(
 	description: string,
 	deployBase: string,
 	bodyMarkup: string,
 ): string {
-	const normalizedDeployBase = deployBase.replace(/\/+$/, "");
+	const normalizedDeployBase = stripTrailingSlashes(deployBase);
 
 	return `<!--
 ${description}

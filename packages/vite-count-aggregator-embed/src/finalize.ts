@@ -34,8 +34,16 @@ async function pathExists(targetPath: string): Promise<boolean> {
 	}
 }
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 function buildAppShellHtaccess(config: CountAggregatorAppShellEmbedConfig) {
-	const htaccessBase = config.htaccessBase.replace(/\/+$/, "");
+	const htaccessBase = stripTrailingSlashes(config.htaccessBase);
 
 	return `# Mapsight count-aggregator static assets under ${htaccessBase}/.
 # Page HTML comes from the host CMS (paste ${config.snippetsDir}/${config.snippetName}.html).

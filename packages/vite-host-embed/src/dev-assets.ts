@@ -39,12 +39,20 @@ export type HostEmbedDevAssetsOptions = Pick<
 	dataDir?: string;
 };
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 /** Map deploy asset URLs to source modules during `vite` dev / preview. */
 export function mapsightHostEmbedDevPlugin(
 	appRoot: string,
 	options: HostEmbedDevAssetsOptions,
 ): Plugin {
-	const normalizedAssetsBase = options.assetsBase.replace(/\/+$/, "");
+	const normalizedAssetsBase = stripTrailingSlashes(options.assetsBase);
 	const assetsBase = `${normalizedAssetsBase}/assets`;
 	const imgBase = `${normalizedAssetsBase}/img`;
 	const dataDir = options.dataDir ?? "data";

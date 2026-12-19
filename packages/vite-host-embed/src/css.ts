@@ -163,8 +163,16 @@ function skipBadUrlRemnants(css: string, start: number): number {
 	return css.length;
 }
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 export function rewriteCssUrlPaths(css: string, assetBasePath: string): string {
-	const normalizedBase = assetBasePath.replace(/\/+$/, "");
+	const normalizedBase = stripTrailingSlashes(assetBasePath);
 
 	if (normalizedBase.length === 0) {
 		return css;

@@ -121,12 +121,20 @@ export function extractSnippetRegion(source: string, filePath: string): string {
 	);
 }
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 export function renderSnippetDocument(
 	config: HostEmbedConfig,
 	description: string,
 	bodyMarkup: string,
 ): string {
-	const assetsBase = config.assetsBase.replace(/\/+$/, "");
+	const assetsBase = stripTrailingSlashes(config.assetsBase);
 
 	return `<!--
 ${description}

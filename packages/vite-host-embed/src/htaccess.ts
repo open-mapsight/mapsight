@@ -5,7 +5,11 @@ function escapeRegExp(value: string): string {
 }
 
 function normalizeBasePrefix(base: string): string {
-	return base.replace(/\/+$/, "");
+	let end = base.length;
+	while (end > 0 && base.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return base.slice(0, end);
 }
 
 export function buildCacheControlBlock(config: HostEmbedCacheConfig): string {
