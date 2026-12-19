@@ -22,6 +22,16 @@ async function selectFirstListEntry(context: ScenarioContext) {
 	await page.waitForTimeout(1500);
 }
 
+async function selectAndCloseDetails(context: ScenarioContext) {
+	await selectFirstListEntry(context);
+	context.step("close details");
+	await context.root
+		.getByRole("button", {
+			name: "Informationsdialog schließen",
+		})
+		.click();
+}
+
 const config: AuditConfig = {
 	name: "Developer demos",
 	baseUrl: "http://localhost:4173",
@@ -54,17 +64,17 @@ const config: AuditConfig = {
 				{
 					id: "select-and-close",
 					title: "Close details and return to the list",
-					viewports: ["desktop", "mobile"],
-					run: async (context) => {
-						await selectFirstListEntry(context);
-						context.step("close details");
-						await context.root
-							.getByRole("button", {
-								name: "Informationsdialog schließen",
-							})
-							.click();
-					},
+					viewports: ["desktop"],
+					run: selectAndCloseDetails,
 					expectFocusWithin: ".ms3-list",
+					checks: ["axe", "keyboard"],
+				},
+				{
+					id: "select-and-close-mobile",
+					title: "Close details and keep focus in the map overlay",
+					viewports: ["mobile"],
+					run: selectAndCloseDetails,
+					expectFocusWithin: ".ms3-wrapper--mapOnly",
 					checks: ["axe", "keyboard"],
 				},
 			],
