@@ -123,6 +123,10 @@ describe("PointInputControls", () => {
 		const {container} = render(tree());
 		configureReactModalAppElement(container);
 		const help = screen.getByRole("button", {name: "Tastaturhilfe"});
+		// Decorative icon only (no visible text that conflicts with aria-label / WCAG 2.5.3).
+		expect(help.textContent).toBe("");
+		expect(help.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+		expect(help.getAttribute("aria-haspopup")).toBe("dialog");
 		help.focus();
 		fireEvent.click(help);
 		expect(

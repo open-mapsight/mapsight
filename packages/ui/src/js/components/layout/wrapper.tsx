@@ -1,17 +1,15 @@
 import type {HTMLAttributes, ReactNode} from "react";
-import {memo, useContext, useId, useMemo, useRef} from "react";
-import {FocusScope} from "react-aria";
+import {memo, useContext, useEffect, useId, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
-
-import {FocusTrap} from "focus-trap-react";
 
 import {VIEW_FULLSCREEN} from "../../config/constants/app";
 import {announceStatus} from "../../helpers/announce-status";
 import {ComponentsContext} from "../../helpers/components";
 import {translate} from "../../helpers/i18n";
+import {isNestedPlatformModalOpen} from "../../helpers/nested-platform-modal";
 import {isOverlayChromeView, pairedView} from "../../helpers/view-pairing";
 import useInertOutside from "../../hooks/useInertOutside";
-import useNestedPlatformModal from "../../hooks/useNestedPlatformModal";
+import {shouldDismissOnEscape} from "../../hooks/useOverlayDismiss";
 import {setView} from "../../store/actions";
 import {
 	isEmbeddedMapSelector,
@@ -19,6 +17,7 @@ import {
 	viewSelector,
 } from "../../store/selectors";
 import ErrorBoundary from "../error-boundary";
+import OverlayFocusContainment from "../overlay-focus-containment";
 import SkipLinks from "./skip-links";
 
 import "./host-slots";
@@ -38,16 +37,10 @@ function AppWrapper({
 	const isMapVisible = useSelector(mapVisible);
 	const {AppWrapperStart} = useContext(ComponentsContext);
 	const wrapperRef = useRef<HTMLDivElement>(null);
-	const isOverlayViewRef = useRef(false);
-	const viewRef = useRef(view);
+	const returnFocusRef = useRef<HTMLElement | null>(null);
 	const descriptionId = useId();
 
 	const isOverlayView = isOverlayChromeView(view);
-	isOverlayViewRef.current = isOverlayView;
-	viewRef.current = view;
-
-	useInertOutside(wrapperRef, isOverlayView);
-	const nestedPlatformModal = useNestedPlatformModal(wrapperRef);
 
 	const overlayLabel = isOverlayView
 		? translate(
@@ -57,48 +50,80 @@ function AppWrapper({
 			)
 		: undefined;
 	const escapeHint = translate("ui.wrapper.overlay.escape");
-
-	// focus-trap-react reads focusTrapOptions when the trap mounts, which
-	// happens in desktop/mobile view, so callbacks must read live values.
-	const announcementRef = useRef<string | undefined>(undefined);
-	announcementRef.current = overlayLabel
+	const announcement = overlayLabel
 		? `${overlayLabel}. ${escapeHint}`
 		: undefined;
 
-	const focusTrapOptions = useMemo(
-		() => ({
-			allowOutsideClick: true,
-			clickOutsideDeactivates: false,
-			escapeDeactivates: (event: KeyboardEvent) =>
-				!event.defaultPrevented,
-			preventScroll: true,
-			returnFocusOnDeactivate: true,
-			fallbackFocus: () => wrapperRef.current ?? document.body,
-			initialFocus: () => {
-				const active = document.activeElement;
-				if (
-					active instanceof HTMLElement &&
-					wrapperRef.current?.contains(active)
-				) {
-					return active;
-				}
-				return wrapperRef.current ?? false;
-			},
-			onDeactivate: () => {
-				if (!isOverlayViewRef.current) {
-					return;
-				}
-				dispatch(setView(pairedView(viewRef.current)));
-			},
-			onPostActivate: () => {
-				const announcement = announcementRef.current;
-				if (announcement) {
-					announceStatus(announcement);
-				}
-			},
-		}),
-		[dispatch],
-	);
+	// Capture the previously focused element before useInertOutside marks
+	// outside host chrome inert (which can blur an outside opener).
+	useEffect(() => {
+		if (!isOverlayView) {
+			return;
+		}
+		const active = document.activeElement;
+		returnFocusRef.current =
+			active instanceof HTMLElement && active !== document.body
+				? active
+				: null;
+	}, [isOverlayView]);
+
+	useInertOutside(wrapperRef, isOverlayView);
+
+	// Declared after useInertOutside so cleanup runs after host siblings are
+	// un-inerted and focus can return cleanly to an outside opener.
+	useEffect(() => {
+		if (!isOverlayView) {
+			return;
+		}
+
+		const wrapper = wrapperRef.current;
+		if (wrapper && !isNestedPlatformModalOpen(wrapper)) {
+			const active = document.activeElement;
+			if (!(active instanceof HTMLElement) || !wrapper.contains(active)) {
+				wrapper.focus({preventScroll: true});
+			}
+		}
+
+		return () => {
+			const target = returnFocusRef.current;
+			returnFocusRef.current = null;
+			if (
+				target &&
+				target.isConnected &&
+				!target.closest("[inert]") &&
+				!isNestedPlatformModalOpen(wrapper)
+			) {
+				target.focus({preventScroll: true});
+			}
+		};
+	}, [isOverlayView]);
+
+	useEffect(() => {
+		if (announcement) {
+			announceStatus(announcement);
+		}
+	}, [announcement]);
+
+	// Document-level bubble Escape runs after React bubble handlers and
+	// document.body listeners (e.g. ToolOverlay), so inner overlays win first.
+	useEffect(() => {
+		if (!isOverlayView) {
+			return;
+		}
+
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (isNestedPlatformModalOpen(wrapperRef.current)) {
+				return;
+			}
+			if (shouldDismissOnEscape(event, wrapperRef.current, "document")) {
+				event.preventDefault();
+				dispatch(setView(pairedView(view)));
+			}
+		};
+
+		document.addEventListener("keydown", onKeyDown);
+		return () => document.removeEventListener("keydown", onKeyDown);
+	}, [dispatch, isOverlayView, view]);
 
 	const className = [
 		"ms3-wrapper",
@@ -111,37 +136,34 @@ function AppWrapper({
 		.join(" ");
 
 	return (
-		<FocusScope>
-			<FocusTrap
-				active={isOverlayView}
-				paused={nestedPlatformModal}
-				focusTrapOptions={focusTrapOptions}
+		<OverlayFocusContainment
+			active={isOverlayView}
+			containerRef={wrapperRef}
+		>
+			<div
+				{...attributes}
+				ref={wrapperRef}
+				className={className}
+				role={isOverlayView ? "dialog" : undefined}
+				aria-modal={isOverlayView ? true : undefined}
+				aria-label={overlayLabel}
+				aria-describedby={isOverlayView ? descriptionId : undefined}
+				tabIndex={isOverlayView ? -1 : undefined}
 			>
-				<div
-					{...attributes}
-					ref={wrapperRef}
-					className={className}
-					role={isOverlayView ? "dialog" : undefined}
-					aria-modal={isOverlayView ? true : undefined}
-					aria-label={overlayLabel}
-					aria-describedby={isOverlayView ? descriptionId : undefined}
-					tabIndex={isOverlayView ? -1 : undefined}
-				>
-					<SkipLinks rootRef={wrapperRef} />
-					{isOverlayView ? (
-						<p id={descriptionId} className="ms3-visuallyhidden">
-							{escapeHint}
-						</p>
-					) : null}
-					{AppWrapperStart ? (
-						<ErrorBoundary variant="region">
-							<AppWrapperStart />
-						</ErrorBoundary>
-					) : null}
-					{children}
-				</div>
-			</FocusTrap>
-		</FocusScope>
+				<SkipLinks rootRef={wrapperRef} />
+				{isOverlayView ? (
+					<p id={descriptionId} className="ms3-visuallyhidden">
+						{escapeHint}
+					</p>
+				) : null}
+				{AppWrapperStart ? (
+					<ErrorBoundary variant="region">
+						<AppWrapperStart />
+					</ErrorBoundary>
+				) : null}
+				{children}
+			</div>
+		</OverlayFocusContainment>
 	);
 }
 
