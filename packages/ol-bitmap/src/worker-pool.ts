@@ -19,6 +19,7 @@ import {
 	type MapBitmapWorkerPoolStats,
 	type WorkerRenderRequest,
 	normalizeOriginList,
+	scaledBitmapDimensions,
 	serializePathPatterns,
 	validateWorkerRenderRequest,
 	verifyPngDimensions,
@@ -551,17 +552,18 @@ export function createMapBitmapWorkerPool(
 			return;
 		}
 		if (message.type === "result") {
+			const expected = scaledBitmapDimensions(
+				job.request.width,
+				job.request.height,
+				job.request.pixelRatio,
+			);
 			let buffer: Buffer;
 			try {
 				if (!(message.buffer instanceof Uint8Array)) {
 					throw new Error("result carries no PNG data");
 				}
 				buffer = Buffer.from(message.buffer);
-				verifyPngDimensions(
-					buffer,
-					job.request.width,
-					job.request.height,
-				);
+				verifyPngDimensions(buffer, expected.width, expected.height);
 			} catch (error) {
 				protocolViolation(
 					handle,
@@ -574,8 +576,8 @@ export function createMapBitmapWorkerPool(
 			breaker.success();
 			job.resolve({
 				buffer,
-				width: job.request.width,
-				height: job.request.height,
+				width: expected.width,
+				height: expected.height,
 				elapsedMs:
 					typeof message.elapsedMs === "number" &&
 					Number.isFinite(message.elapsedMs)
@@ -654,6 +656,9 @@ export function createMapBitmapWorkerPool(
 				5000,
 				Math.max(100, startupBackoffMs * 2),
 			);
+			if (respawnTimer) {
+				clearTimeout(respawnTimer);
+			}
 			respawnTimer = setTimeout(() => {
 				respawnTimer = null;
 				fillWorkers();
