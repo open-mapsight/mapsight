@@ -1,7 +1,10 @@
 import {compose} from "@reduxjs/toolkit";
 
 import type {FeatureSelectionsState} from "@mapsight/core/lib/feature-selections/selectors";
-import {LOAD_FEATURE_SOURCE_SUCCESS} from "@mapsight/core/lib/feature-sources/actions";
+import {
+	LOAD_FEATURE_SOURCE_ERROR,
+	LOAD_FEATURE_SOURCE_SUCCESS,
+} from "@mapsight/core/lib/feature-sources/actions";
 import {findFeatureInFeatureSourcesById} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import type {State} from "@mapsight/core/types";
@@ -87,22 +90,42 @@ export default function createFeatureDetailsLoadedPlugin(
 			);
 
 			return new Promise<void>(function (resolve) {
-				if (!featureId) {
+				let settled = false;
+				const finish = () => {
+					if (settled) return;
+					settled = true;
+					actionWatcherSources.handler = null;
+					actionWatcherDetails.handler = null;
 					resolve();
+				};
+
+				if (!featureId || !context.store) {
+					finish();
 					return;
 				}
 
-				function checkSources() {
-					if (!featureId) return;
-					if (!context.store) return;
+				const store = context.store;
 
-					const feature = findFeatureInFeatureSourcesById(
-						context.store.getState()[
-							FEATURE_SOURCES
-						] as FeatureSourcesState,
-						featureId,
+				function hasLoadingSource(
+					sources: FeatureSourcesState | undefined,
+				) {
+					if (!sources) return false;
+					return Object.values(sources).some((source) =>
+						Boolean(source?.isLoading),
 					);
+				}
+
+				function checkSources() {
+					if (settled || !featureId) return;
+
+					const sources = store.getState()[FEATURE_SOURCES];
+					const feature = sources
+						? findFeatureInFeatureSourcesById(sources, featureId)
+						: undefined;
 					if (!feature) {
+						if (!hasLoadingSource(sources)) {
+							finish();
+						}
 						return;
 					}
 
@@ -112,7 +135,7 @@ export default function createFeatureDetailsLoadedPlugin(
 					);
 					if (!detailsUrl || typeof detailsUrl !== "string") {
 						// no need to wait, because we do not have a details url to load
-						resolve();
+						finish();
 						return;
 					}
 
@@ -122,17 +145,17 @@ export default function createFeatureDetailsLoadedPlugin(
 						(detailsState.status === FETCH_TEXT_STATUS_SUCCESS ||
 							detailsState.status === FETCH_TEXT_STATUS_ERROR)
 					) {
-						resolve();
+						finish();
 						return;
 					}
 
 					actionWatcherDetails.handler = (action) => {
 						if (
-							action.type === FETCH_TEXT_SUCCESS ||
-							action.type === FETCH_TEXT_FAILURE
+							action.key === DETAILS_CONTENT_STATE_KEY &&
+							(action.type === FETCH_TEXT_SUCCESS ||
+								action.type === FETCH_TEXT_FAILURE)
 						) {
-							resolve();
-							actionWatcherDetails.handler = null;
+							finish();
 						}
 					};
 					if (
@@ -141,17 +164,26 @@ export default function createFeatureDetailsLoadedPlugin(
 					) {
 						return;
 					}
-					context.store.dispatch(setFeatureDetailsUrl(detailsUrl));
+					store.dispatch(setFeatureDetailsUrl(detailsUrl));
+					const afterDispatch = detailsContentState(context);
+					if (afterDispatch?.status !== FETCH_TEXT_STATUS_LOADING) {
+						finish();
+					}
 				}
 
 				checkSources();
 
-				actionWatcherSources.handler = (action) => {
-					// wait for feature sources to be loaded
-					if (action.type === LOAD_FEATURE_SOURCE_SUCCESS) {
-						checkSources();
-					}
-				};
+				if (!settled) {
+					actionWatcherSources.handler = (action) => {
+						// wait for feature sources to settle
+						if (
+							action.type === LOAD_FEATURE_SOURCE_SUCCESS ||
+							action.type === LOAD_FEATURE_SOURCE_ERROR
+						) {
+							checkSources();
+						}
+					};
+				}
 			});
 		},
 	};

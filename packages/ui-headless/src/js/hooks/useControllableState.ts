@@ -1,8 +1,7 @@
 import type {Dispatch, SetStateAction} from "react";
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 
 import useCallbackRef from "./useCallbackRef";
-import usePrevious from "./usePrevious";
 
 const noop = () => {
 	// empty
@@ -19,15 +18,18 @@ export default function useControllableState<T>({
 }) {
 	const [state, setState] = useState<T | undefined>(defaultProp);
 	const handleChange = useCallbackRef(onChange);
-
-	const prevState = usePrevious(state);
-	useEffect(() => {
-		if (prevState !== state) {
-			handleChange(state as T);
-		}
-	}, [state, prevState, handleChange]);
-
 	const isControlled = prop !== undefined;
+	const prevStateRef = useRef(state);
+
+	useEffect(() => {
+		if (prevStateRef.current !== state) {
+			prevStateRef.current = state;
+			if (!isControlled) {
+				handleChange(state as T);
+			}
+		}
+	}, [state, isControlled, handleChange]);
+
 	const value = isControlled ? prop : state;
 
 	const setValue: Dispatch<SetStateAction<T | undefined>> = useCallback(
