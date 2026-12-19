@@ -4,6 +4,55 @@ import set from "lodash/set";
 
 import {observeState} from "./observe-state";
 
+const MISSING_STORAGE_KEY_ERROR =
+	"@mapsight/lib-redux: Cannot access local storage without a key. Please set a storage key using the `string: storageKey` property on `createStorage(string?: storageKey)` or using the `setStorageKey(string: storageKey)` method on an existing storage object.";
+
+type StorageLike = {
+	getItem(key: string): string | null;
+	setItem(key: string, value: string): void;
+};
+
+type ReadStorageResult = {ok: true; value: unknown} | {ok: false};
+
+function getLocalStorage(): StorageLike | null {
+	if (typeof window === "undefined") {
+		return null;
+	}
+
+	try {
+		return typeof window.localStorage !== "undefined" &&
+			window.localStorage !== null
+			? window.localStorage
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+function readLocalStorageState(key: string): ReadStorageResult {
+	const storage = getLocalStorage();
+	if (!storage) {
+		return {ok: false};
+	}
+
+	let rawValue: string | null;
+	try {
+		rawValue = storage.getItem(key);
+	} catch {
+		return {ok: false};
+	}
+
+	if (!rawValue) {
+		return {ok: true, value: null};
+	}
+
+	try {
+		return {ok: true, value: JSON.parse(rawValue) as unknown};
+	} catch {
+		return {ok: true, value: null};
+	}
+}
+
 /**
  * Creates a storage object to access local storage.
  *
@@ -17,28 +66,27 @@ export function createStorage(storageKey: string | null = null) {
 
 	function getLocalStorageState(): unknown {
 		if (!storageKey) {
-			throw Error(
-				"@mapsight/lib-redux: Cannot access local storage without a key. Please set a storage key using the `string: storageKey` property on `createStorage(string?: storageKey)` or using the `setStorageKey(string: storageKey)` method on an existing storage object.",
-			);
+			throw Error(MISSING_STORAGE_KEY_ERROR);
 		}
 
-		if (typeof window !== "undefined") {
-			const value = window.localStorage.getItem(storageKey);
-			return window.localStorage && value ? JSON.parse(value) : null;
-		}
-
-		return null;
+		const result = readLocalStorageState(storageKey);
+		return result.ok ? result.value : null;
 	}
 
 	function setLocalStorageState(state: unknown) {
 		if (!storageKey) {
-			throw Error(
-				"@mapsight/lib-redux: Cannot access local storage without a key. Please set a storage key using the `string: storageKey` property on `createStorage(string?: storageKey)` or using the `setStorageKey(string: storageKey)` method on an existing storage object.",
-			);
+			throw Error(MISSING_STORAGE_KEY_ERROR);
 		}
 
-		if (window.localStorage) {
-			window.localStorage.setItem(storageKey, JSON.stringify(state));
+		const storage = getLocalStorage();
+		if (!storage) {
+			return;
+		}
+
+		try {
+			storage.setItem(storageKey, JSON.stringify(state));
+		} catch {
+			// Ignore storage quota or access errors (e.g. Safari private mode).
 		}
 	}
 
@@ -47,17 +95,23 @@ export function createStorage(storageKey: string | null = null) {
 		value: unknown,
 	) {
 		if (!storageKey) {
-			throw Error(
-				"@mapsight/lib-redux: Cannot access local storage without a key. Please set a storage key using the `string: storageKey` property on `createStorage(string?: storageKey)` or using the `setStorageKey(string: storageKey)` method on an existing storage object.",
-			);
+			throw Error(MISSING_STORAGE_KEY_ERROR);
 		}
 
-		const currentState = getLocalStorageState();
-		setLocalStorageState(
-			currentState !== null && typeof currentState === "object"
-				? set(currentState, path, value)
-				: currentState,
-		);
+		const result = readLocalStorageState(storageKey);
+		if (!result.ok) {
+			return;
+		}
+
+		const currentState = result.value;
+		const nextBase: Record<string, unknown> =
+			currentState !== null &&
+			typeof currentState === "object" &&
+			!Array.isArray(currentState)
+				? (currentState as Record<string, unknown>)
+				: {};
+
+		setLocalStorageState(set(nextBase, path, value));
 	}
 
 	/**
@@ -73,12 +127,10 @@ export function createStorage(storageKey: string | null = null) {
 		paths: Array<string | Array<string>>,
 	) {
 		if (!storageKey) {
-			throw Error(
-				"@mapsight/lib-redux: Cannot access local storage without a key. Please set a storage key using the `string: storageKey` property on `createStorage(string?: storageKey)` or using the `setStorageKey(string: storageKey)` method on an existing storage object.",
-			);
+			throw Error(MISSING_STORAGE_KEY_ERROR);
 		}
 
-		if (window.localStorage) {
+		if (getLocalStorage()) {
 			paths.forEach(function synchronizePathToLocalStorage(path) {
 				observeState(
 					store,

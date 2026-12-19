@@ -1,15 +1,34 @@
 import type Interaction from "ol/interaction/Interaction";
 
-import forEach from "lodash/forEach";
-
 import type {MapController} from "@/lib/map/controller";
-import {di, updateProxyObject} from "@/ol-proxy";
+import VectorFeatureSource from "@/lib/map/lib/VectorFeatureSource/VectorFeatureSource";
+import {type Description, di, updateProxyObject} from "@/ol-proxy";
 
 import WithMap from "./WithMap";
 import proxyPassOpenLayersEventsToMapController from "./proxyPassOpenLayersEventsToMapController";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type InteractionDefinition = any; // TODO: Implement types for definitions in redux and ol-proxy
+type InteractionDefinition = Description;
+
+function cleanupRemovedInteraction(interaction: Interaction) {
+	const source =
+		"getSource" in interaction &&
+		typeof interaction.getSource === "function"
+			? (interaction.getSource as () => unknown)()
+			: null;
+
+	if (
+		"setSource" in interaction &&
+		typeof interaction.setSource === "function"
+	) {
+		(interaction.setSource as (source: null) => void)(null);
+	}
+
+	if (source instanceof VectorFeatureSource) {
+		source.dispose();
+	}
+
+	interaction.dispose();
+}
 
 export default class WithInteractions extends WithMap {
 	override init() {
@@ -23,39 +42,55 @@ export default class WithInteractions extends WithMap {
 
 		const interactions: Record<string, Interaction> = {};
 
-		let oldDefinitions: Record<string, InteractionDefinition> = {};
-		this.getAndObserveUncontrolled(
+		this.getAndObserveUncontrolled<
+			Record<string, InteractionDefinition | undefined> | undefined
+		>(
 			(state) =>
-				state.interactions as Record<string, InteractionDefinition>,
-			(newDefinitions = {}) => {
-				forEach(newDefinitions, (newDefinition, id) =>
+				state.interactions as
+					| Record<string, InteractionDefinition | undefined>
+					| undefined,
+			(newDefinitions, oldDefinitions) => {
+				const nextDefinitions = newDefinitions ?? {};
+				const previousDefinitions = oldDefinitions ?? {};
+				const ids = new Set([
+					...Object.keys(interactions),
+					...Object.keys(previousDefinitions),
+					...Object.keys(nextDefinitions),
+				]);
+
+				for (const id of ids) {
+					const newDefinition = nextDefinitions[id];
+					const oldDefinition = previousDefinitions[id];
 					updateProxyObject({
 						di: di,
 						oldObject: interactions[id],
-						oldDefinition: oldDefinitions && oldDefinitions[id],
-						newDefinition: newDefinition,
+						oldDefinition,
+						newDefinition,
 						remover: () => {
 							const interaction = interactions[id];
 							if (interaction !== undefined) {
 								map.removeInteraction(interaction);
+								cleanupRemovedInteraction(interaction);
 							}
 							delete interactions[id];
 						},
 						adder: (object) => {
 							interactions[id] = object;
 							map.addInteraction(object);
-							proxyPassOpenLayersEventsToMapController(
-								this as unknown as MapController,
-								object,
-								newDefinition.type,
-								id,
-							);
+							const type =
+								newDefinition?.type ?? oldDefinition?.type;
+							if (type) {
+								proxyPassOpenLayersEventsToMapController(
+									this as unknown as MapController,
+									object,
+									type,
+									id,
+								);
+							}
 						},
 						parentObject: this,
-					}),
-				);
-
-				oldDefinitions = newDefinitions;
+					});
+				}
 			},
 		);
 	}

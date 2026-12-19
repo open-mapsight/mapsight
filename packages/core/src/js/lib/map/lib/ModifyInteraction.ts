@@ -64,9 +64,7 @@ export default class ModifyInteraction extends Modify {
 	}
 
 	removeAllFeatures() {
-		this._featureCollection.forEach((feature) =>
-			this.removeFeature(feature),
-		);
+		this._featureCollection.clear();
 	}
 
 	getStyle() {
@@ -75,5 +73,11 @@ export default class ModifyInteraction extends Modify {
 
 	setStyle(styleFunction: StyleFunction) {
 		this.getOverlay().setStyle(styleFunction);
+	}
+
+	override disposeInternal() {
+		this.setSource(null);
+		this.removeAllFeatures();
+		super.disposeInternal();
 	}
 }
