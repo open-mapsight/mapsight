@@ -32,8 +32,16 @@ export async function getStationTypeDisplay(
 	let promise = stationTypesByBaseUrl.get(apiBaseUrl);
 
 	if (promise === undefined) {
-		promise = loadStationTypeDisplays(apiBaseUrl);
-		stationTypesByBaseUrl.set(apiBaseUrl, promise);
+		const request: Promise<Map<StationType, StationTypeDisplay>> =
+			loadStationTypeDisplays(apiBaseUrl).catch((error: unknown) => {
+				if (stationTypesByBaseUrl.get(apiBaseUrl) === request) {
+					stationTypesByBaseUrl.delete(apiBaseUrl);
+				}
+
+				throw error;
+			});
+		stationTypesByBaseUrl.set(apiBaseUrl, request);
+		promise = request;
 	}
 
 	const displays = await promise;

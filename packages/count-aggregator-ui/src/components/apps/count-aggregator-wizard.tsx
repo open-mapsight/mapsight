@@ -1,9 +1,9 @@
 import {type FormEvent, type ReactElement, useCallback, useState} from "react";
 
 import {
-	useAggregatedValues,
-	useRawValues,
-	useStations,
+	useAggregatedValuesQuery,
+	useRawValuesQuery,
+	useStationsQuery,
 } from "../../api/hooks.js";
 import {applyPresetDateRanges} from "../../config/platform.js";
 import {
@@ -42,6 +42,9 @@ function SelectionPanel({
 	appId,
 	stationType,
 	stationsById,
+	isStationsLoading,
+	isStationsError,
+	onRetryStations,
 	selectedStationIds,
 	onSelectedStationIdsChange,
 	startDate,
@@ -64,6 +67,9 @@ function SelectionPanel({
 	appId: string;
 	stationType: string;
 	stationsById: Map<number, Station> | undefined;
+	isStationsLoading: boolean;
+	isStationsError: boolean;
+	onRetryStations: () => void;
 	selectedStationIds: readonly number[];
 	onSelectedStationIdsChange: (ids: readonly number[]) => void;
 	startDate: Date;
@@ -112,6 +118,7 @@ function SelectionPanel({
 						stationIds={selectedStationIds}
 						onChange={onSelectedStationIdsChange}
 						isMulti={true}
+						isLoading={isStationsLoading}
 						showDescriptionInSelection={false}
 						placeholder={t(
 							stationType === "bicycleSensorTotal"
@@ -134,6 +141,25 @@ function SelectionPanel({
 						/>
 					) : null}
 				</div>
+				{isStationsError ? (
+					<div
+						className="msca:mt-2 msca:flex msca:flex-wrap msca:items-center msca:justify-between msca:gap-2 msca:bg-(--msca-color-danger-surface) msca:p-2 msca:text-sm"
+						role="alert"
+					>
+						<span>{t("station.error")}</span>
+						<WizardButton type="button" onClick={onRetryStations}>
+							{t("action.retry")}
+						</WizardButton>
+					</div>
+				) : isStationsLoading ? (
+					<p
+						className="msca:mt-2 msca:text-sm msca:text-(--msca-color-muted-foreground)"
+						role="status"
+						aria-live="polite"
+					>
+						{t("station.loading")}
+					</p>
+				) : null}
 				{showBulkActions ? (
 					<div className="msca:mt-2 msca:flex msca:flex-wrap msca:gap-2">
 						<WizardButton type="button" onClick={handleSelectAll}>
@@ -178,7 +204,7 @@ function SelectionPanel({
 	);
 }
 
-export function CountAggregatorWizard({
+function CountAggregatorWizardContent({
 	appId,
 	initialSelectedStationIds = [],
 }: {
@@ -224,9 +250,11 @@ export function CountAggregatorWizard({
 	const isRaw = resolution === "raw";
 	const showMetricSelect =
 		isFeatureEnabled(appConfig, "metricSelect") && !isRaw;
-	const stationsById = useStations(appId);
-	const valuesEnabled = !isStepped || step === 1;
-	const aggregatedData = useAggregatedValues(
+	const stationsQuery = useStationsQuery(appId);
+	const stationsById = stationsQuery.data;
+	const isDateRangeValid = startDate <= endDate;
+	const valuesEnabled = (!isStepped || step === 1) && isDateRangeValid;
+	const aggregatedQuery = useAggregatedValuesQuery(
 		appId,
 		{
 			stationIds: selectedStationIds,
@@ -239,7 +267,7 @@ export function CountAggregatorWizard({
 		},
 		{enabled: valuesEnabled && !isRaw},
 	);
-	const rawData = useRawValues(
+	const rawQuery = useRawValuesQuery(
 		appId,
 		{
 			stationIds: selectedStationIds,
@@ -249,7 +277,19 @@ export function CountAggregatorWizard({
 		},
 		{enabled: valuesEnabled && isRaw},
 	);
-	const data = isRaw ? rawData : aggregatedData;
+	const activeQuery = isRaw ? rawQuery : aggregatedQuery;
+	const data = activeQuery.data;
+	const isValuesLoading =
+		valuesEnabled &&
+		selectedStationIds.length > 0 &&
+		activeQuery.isPending &&
+		data === undefined;
+	const isValuesError =
+		valuesEnabled && selectedStationIds.length > 0 && activeQuery.isError;
+	const refetchStations = stationsQuery.refetch;
+	const handleRetryStations = useCallback(() => {
+		void refetchStations();
+	}, [refetchStations]);
 
 	const handlePresetChange = useCallback((preset: PresetData | null) => {
 		if (preset === null) {
@@ -287,6 +327,8 @@ export function CountAggregatorWizard({
 			appId={appId}
 			selectedStationIds={selectedStationIds}
 			data={data}
+			isLoading={isValuesLoading}
+			isError={isValuesError}
 			startDate={startDate}
 			endDate={endDate}
 			stationsById={stationsById}
@@ -303,17 +345,18 @@ export function CountAggregatorWizard({
 		/>
 	);
 
-	const eventsSection = showEvents ? (
-		<Section title={t("events.section")}>
-			<Events appId={appId} startDate={startDate} endDate={endDate} />
+	const eventsSection =
+		showEvents && isDateRangeValid ? (
+			<Section title={t("events.section")}>
+				<Events appId={appId} startDate={startDate} endDate={endDate} />
 
-			<CalendarLinks
-				startDate={startDate}
-				endDate={endDate}
-				calendarBaseUrl="/msp/traffic-calendar/calendar"
-			/>
-		</Section>
-	) : null;
+				<CalendarLinks
+					startDate={startDate}
+					endDate={endDate}
+					calendarBaseUrl="/msp/traffic-calendar/calendar"
+				/>
+			</Section>
+		) : null;
 
 	if (isStepped) {
 		return (
@@ -328,6 +371,9 @@ export function CountAggregatorWizard({
 							appId={appId}
 							stationType={appConfig.stationType}
 							stationsById={stationsById}
+							isStationsLoading={stationsQuery.isPending}
+							isStationsError={stationsQuery.isError}
+							onRetryStations={handleRetryStations}
 							selectedStationIds={selectedStationIds}
 							onSelectedStationIdsChange={setSelectedStationIds}
 							startDate={startDate}
@@ -373,6 +419,9 @@ export function CountAggregatorWizard({
 				appId={appId}
 				stationType={appConfig.stationType}
 				stationsById={stationsById}
+				isStationsLoading={stationsQuery.isPending}
+				isStationsError={stationsQuery.isError}
+				onRetryStations={handleRetryStations}
 				selectedStationIds={selectedStationIds}
 				onSelectedStationIdsChange={setSelectedStationIds}
 				startDate={startDate}
@@ -397,5 +446,23 @@ export function CountAggregatorWizard({
 			{resultStep}
 			{eventsSection}
 		</form>
+	);
+}
+
+export function CountAggregatorWizard({
+	appId,
+	initialSelectedStationIds = [],
+}: {
+	appId: string;
+	initialSelectedStationIds?: readonly number[];
+}): ReactElement {
+	const appConfig = useAppConfig(appId);
+
+	return (
+		<CountAggregatorWizardContent
+			key={`${appId}:${appConfig.stationType}`}
+			appId={appId}
+			initialSelectedStationIds={initialSelectedStationIds}
+		/>
 	);
 }

@@ -69,6 +69,10 @@ function trimTrailingSlash(baseUrl: string): string {
 	return baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
 }
 
+function encodePathSegment(segment: string | number): string {
+	return encodeURIComponent(String(segment));
+}
+
 function joinMetrics(
 	metrics: readonly BucketMetric[] | undefined,
 ): string | undefined {
@@ -97,7 +101,7 @@ export function buildMultipleValuesUrl(
 	baseUrl: string,
 	request: MultipleValuesRequest,
 ): string {
-	const path = `${trimTrailingSlash(baseUrl)}/${request.type}/values/${request.from}/${request.to}/${request.resolution}`;
+	const path = `${trimTrailingSlash(baseUrl)}/${encodePathSegment(request.type)}/values/${encodePathSegment(request.from)}/${encodePathSegment(request.to)}/${encodePathSegment(request.resolution)}`;
 
 	return appendQueryString(path, {
 		stationIds: request.stationIds.join(","),
@@ -110,7 +114,7 @@ export function buildMultipleValuesQueryUrl(
 	baseUrl: string,
 	request: MultipleValuesQueryRequest,
 ): string {
-	const path = `${trimTrailingSlash(baseUrl)}/${request.type}/values`;
+	const path = `${trimTrailingSlash(baseUrl)}/${encodePathSegment(request.type)}/values`;
 
 	return appendQueryString(path, {
 		stationIds: request.stationIds.join(","),
@@ -126,7 +130,7 @@ export function buildMultipleLastValuesUrl(
 	baseUrl: string,
 	request: MultipleLastValuesRequest,
 ): string {
-	const path = `${trimTrailingSlash(baseUrl)}/${request.type}/last-values/${request.resolution}`;
+	const path = `${trimTrailingSlash(baseUrl)}/${encodePathSegment(request.type)}/last-values/${encodePathSegment(request.resolution)}`;
 
 	return appendQueryString(path, {
 		stationIds: request.stationIds.join(","),
@@ -142,7 +146,7 @@ export function buildSingleStationValuesUrl(
 	baseUrl: string,
 	request: SingleStationValuesRequest,
 ): string {
-	const path = `${trimTrailingSlash(baseUrl)}/${request.type}/${request.stationId}/values/${request.from}/${request.to}/${request.resolution}`;
+	const path = `${trimTrailingSlash(baseUrl)}/${encodePathSegment(request.type)}/${encodePathSegment(request.stationId)}/values/${encodePathSegment(request.from)}/${encodePathSegment(request.to)}/${encodePathSegment(request.resolution)}`;
 
 	return appendQueryString(path, {
 		metrics: joinMetrics(request.metrics),
@@ -153,7 +157,7 @@ export function buildSingleStationLastValuesUrl(
 	baseUrl: string,
 	request: SingleStationLastValuesRequest,
 ): string {
-	const path = `${trimTrailingSlash(baseUrl)}/${request.type}/${request.stationId}/last-values/${request.resolution}`;
+	const path = `${trimTrailingSlash(baseUrl)}/${encodePathSegment(request.type)}/${encodePathSegment(request.stationId)}/last-values/${encodePathSegment(request.resolution)}`;
 
 	return appendQueryString(path, {
 		limit: request.limit,
@@ -168,14 +172,14 @@ export function buildStationSumsUrl(
 	type: StationType,
 	stationId: number,
 ): string {
-	return `${trimTrailingSlash(baseUrl)}/${type}/${stationId}/sums`;
+	return `${trimTrailingSlash(baseUrl)}/${encodePathSegment(type)}/${encodePathSegment(stationId)}/sums`;
 }
 
 export function buildRawValuesUrl(
 	baseUrl: string,
 	request: MultipleRawValuesRequest,
 ): string {
-	const path = `${trimTrailingSlash(baseUrl)}/${request.type}/raw-values`;
+	const path = `${trimTrailingSlash(baseUrl)}/${encodePathSegment(request.type)}/raw-values`;
 
 	return appendQueryString(path, {
 		stationIds: request.stationIds.join(","),
@@ -216,7 +220,7 @@ export function buildLastValuesCsvExportUrl(
 }
 
 export function buildStationsUrl(baseUrl: string, type: StationType): string {
-	return `${trimTrailingSlash(baseUrl)}/${type}/stations`;
+	return `${trimTrailingSlash(baseUrl)}/${encodePathSegment(type)}/stations`;
 }
 
 export function buildStationsGeoJsonUrl(
