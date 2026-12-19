@@ -316,9 +316,31 @@ export default function PointInputControls({
 							type="button"
 							className="ms3-point-input-controls__help"
 							aria-label={translate("ui.point-input.help")}
+							aria-haspopup="dialog"
 							onClick={() => setShowHelp(true)}
 						>
-							?
+							<svg
+								aria-hidden="true"
+								focusable="false"
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M5.75 5.75a2.25 2.25 0 1 1 3.3 2c-.65.38-1.05.92-1.05 1.75v.5"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="1.75"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								/>
+								<circle
+									cx="8"
+									cy="12.75"
+									r="1"
+									fill="currentColor"
+								/>
+							</svg>
 						</button>
 					) : null}
 				</div>
