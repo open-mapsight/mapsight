@@ -1,4 +1,5 @@
 import {createRoot} from "react-dom/client";
+import ReactModal from "react-modal";
 
 import {createMapsightStore} from "@mapsight/core";
 import {setAll} from "@mapsight/core/lib/base/actions";
@@ -78,6 +79,7 @@ editor.store.dispatch(
 
 const container = window.document.getElementById("ms3-poi-editor");
 if (container) {
+	ReactModal.setAppElement(container);
 	const root = createRoot(container);
 	root.render(<VectorEditor editor={editor} />);
 }

@@ -9,18 +9,118 @@ export function getQueryStringParameter(uri: string, key: string) {
 	return match && match[1];
 }
 
+export function getSafeOpenerDocument(
+	win: Pick<Window, "opener"> | null | undefined = typeof window !==
+	"undefined"
+		? window
+		: undefined,
+): Document | undefined {
+	try {
+		const opener = win?.opener as
+			| (Pick<Window, "closed"> & {document?: Document | null})
+			| null
+			| undefined;
+		if (!opener || opener.closed) {
+			return undefined;
+		}
+		return opener.document ?? undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+export function isOpenerClosed(
+	win: Pick<Window, "opener"> | null | undefined = typeof window !==
+	"undefined"
+		? window
+		: undefined,
+): boolean {
+	try {
+		const opener = win?.opener as Pick<Window, "closed"> | null | undefined;
+		return Boolean(opener?.closed);
+	} catch {
+		return false;
+	}
+}
+
+export function queryRemoteElement(
+	remoteDocument: Document | undefined,
+	selector: string,
+): Element | null {
+	try {
+		return remoteDocument?.querySelector(selector) ?? null;
+	} catch {
+		return null;
+	}
+}
+
+export function isBoundOpenerDocumentActive(
+	boundDocument: Document,
+	boundElement?: Element | null,
+	win: Pick<Window, "opener"> | null | undefined = typeof window !==
+	"undefined"
+		? window
+		: undefined,
+): boolean {
+	const currentOpenerDocument = getSafeOpenerDocument(win);
+	if (!currentOpenerDocument || currentOpenerDocument !== boundDocument) {
+		return false;
+	}
+
+	try {
+		const opener = win?.opener as Window | null | undefined;
+		if (
+			boundDocument.defaultView &&
+			opener &&
+			boundDocument.defaultView !== opener
+		) {
+			return false;
+		}
+
+		if (boundElement && boundElement.isConnected === false) {
+			return false;
+		}
+	} catch {
+		return false;
+	}
+
+	return true;
+}
+
+export function writeRemoteElement(
+	element: Element | null | undefined,
+	data: string,
+	attributeName = "value",
+) {
+	try {
+		if (element && data) {
+			if ("value" in element) {
+				(element as HTMLInputElement).value = data;
+			} else {
+				element.setAttribute(attributeName, data);
+			}
+		}
+	} catch {
+		// Ignore cross-origin or detached document write errors.
+	}
+}
+
 export function readRemoteData(
 	remoteDocument: Document | undefined,
 	selector: string,
 	attributeName = "value",
 ) {
-	const element = remoteDocument?.querySelector(selector);
-	return (
-		element &&
-		(attributeName === "value"
-			? (element as HTMLInputElement).value
-			: element.getAttribute(attributeName))
-	);
+	try {
+		const element = remoteDocument?.querySelector(selector);
+		return (
+			element &&
+			(attributeName === "value"
+				? (element as HTMLInputElement).value
+				: element.getAttribute(attributeName))
+		);
+	} catch {
+		return undefined;
+	}
 }
 
 type Data = geojson.Feature | geojson.FeatureCollection | geojson.Geometry;
@@ -47,7 +147,7 @@ export function readRemoteDataGeoJson(
 			const feature: geojson.Feature = {
 				type: "Feature",
 				geometry: json,
-				properties: [],
+				properties: {},
 			};
 			json = {type: "FeatureCollection", features: [feature]};
 		}
@@ -56,6 +156,9 @@ export function readRemoteDataGeoJson(
 		// unpack geometry collections and ensure unique ids per feature
 		const features = json.features
 			.flatMap((feature) => {
+				if (!feature.geometry) {
+					return [];
+				}
 				if (feature.geometry.type === "GeometryCollection") {
 					return feature.geometry.geometries;
 				} else {
@@ -66,7 +169,7 @@ export function readRemoteDataGeoJson(
 				type: "Feature",
 				id: String(i++),
 				geometry,
-				properties: [],
+				properties: {},
 			}));
 
 		return {features};
@@ -81,12 +184,16 @@ export function writeRemoteData(
 	data: string,
 	attributeName = "value",
 ) {
-	const element = remoteDocument.querySelector(selector);
-	if (element && data) {
-		if ("value" in element) {
-			element.value = data;
-		} else {
-			element.setAttribute(attributeName, data);
+	try {
+		const element = remoteDocument.querySelector(selector);
+		if (element && data) {
+			if ("value" in element) {
+				element.value = data;
+			} else {
+				element.setAttribute(attributeName, data);
+			}
 		}
+	} catch {
+		// Ignore cross-origin or detached document write errors.
 	}
 }
