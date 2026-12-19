@@ -83,16 +83,16 @@ embeds or static map exports to third parties** — multi-tenant presets, quotas
 
 ## Product-type comparison
 
-| Approach                             | Typical use                           | Open / sovereign                             | CMS or embed                          | Pro geoportal tools      | Mapsight stance                                                |
-| ------------------------------------ | ------------------------------------- | -------------------------------------------- | ------------------------------------- | ------------------------ | -------------------------------------------------------------- |
-| **Mapsight + host site**             | Communicative maps (all stakeholders) | Strong (OSS; [license TBD](../LICENSING.md)) | **Native embed**; host-native theming | No                       | **Primary product**                                            |
-| **GeoServer (+ PostGIS)**            | OGC layer publishing                  | Strong (OSS)                                 | N/A (server)                          | Feeds geoportal & embeds | **Use together** — data layer                                  |
-| **Masterportal / CIVITAS geoportal** | Municipal geoportal                   | Strong (EUPL/MIT)                            | Weak (full-page portal)               | Partial                  | **Adjacent** — not duplicate                                   |
-| **ArcGIS Enterprise / Online**       | Enterprise GIS + portal               | Proprietary                                  | Costly embed path                     | Strong                   | Optional **data source** (REST/WMS)                            |
-| **Google Maps Platform**             | Quick SaaS embeds                     | Weak (ToS, billing)                          | iframe/JS                             | No                       | **Avoid as default** for PMPC/trust-sensitive hosts            |
-| **Mapbox GL / tiles**                | Styled web maps                       | Weak (API billing)                           | Possible                              | No                       | **Avoid as default basemap** — prefer self-hosted/OSM patterns |
-| **QGIS Desktop**                     | Analysis, cartography                 | Strong (GPL)                                 | N/A                                   | N/A                      | **Publish** GeoJSON/WMS for Mapsight                           |
-| **QGIS Server / Lizmap**             | Self-hosted geoportal                 | Strong                                       | Varies                                | Partial                  | Different category — geoportal, not embed framework            |
+| Approach                             | Typical use                           | Open / sovereign                     | CMS or embed                          | Pro geoportal tools      | Mapsight stance                                                |
+| ------------------------------------ | ------------------------------------- | ------------------------------------ | ------------------------------------- | ------------------------ | -------------------------------------------------------------- |
+| **Mapsight + host site**             | Communicative maps (all stakeholders) | Strong (OSS; [MIT](../LICENSING.md)) | **Native embed**; host-native theming | No                       | **Primary product**                                            |
+| **GeoServer (+ PostGIS)**            | OGC layer publishing                  | Strong (OSS)                         | N/A (server)                          | Feeds geoportal & embeds | **Use together** — data layer                                  |
+| **Masterportal / CIVITAS geoportal** | Municipal geoportal                   | Strong (EUPL/MIT)                    | Weak (full-page portal)               | Partial                  | **Adjacent** — not duplicate                                   |
+| **ArcGIS Enterprise / Online**       | Enterprise GIS + portal               | Proprietary                          | Costly embed path                     | Strong                   | Optional **data source** (REST/WMS)                            |
+| **Google Maps Platform**             | Quick SaaS embeds                     | Weak (ToS, billing)                  | iframe/JS                             | No                       | **Avoid as default** for PMPC/trust-sensitive hosts            |
+| **Mapbox GL / tiles**                | Styled web maps                       | Weak (API billing)                   | Possible                              | No                       | **Avoid as default basemap** — prefer self-hosted/OSM patterns |
+| **QGIS Desktop**                     | Analysis, cartography                 | Strong (GPL)                         | N/A                                   | N/A                      | **Publish** GeoJSON/WMS for Mapsight                           |
+| **QGIS Server / Lizmap**             | Self-hosted geoportal                 | Strong                               | Varies                                | Partial                  | Different category — geoportal, not embed framework            |
 
 ---
 

@@ -77,7 +77,11 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 </tr>
 <tr>
 <td><nobr>🛰️ <strong><code>ssr-sidecar</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/ssr-sidecar"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fssr-sidecar?style=flat"></a> | <a href="packages/ssr-sidecar/README.md">README</a></nobr></td>
-<td><strong>HTML embed SSR sidecar (Node 24)</strong><br>Generic <code>GET /health</code>, <code>POST /v1/render</code>, and <code>POST /purge</code> process. Hosts pull <code>ghcr.io/open-mapsight/ssr-sidecar</code> and bind-mount their <code>render.js</code>. npm <code>beta</code> is for image builds and tests.</td>
+<td><strong>HTML embed SSR sidecar (Node 24)</strong><br>Generic <code>GET /health</code>, <code>POST /v1/render</code>, <code>POST /v1/og</code>, and <code>POST /purge</code> process. Hosts pull <code>ghcr.io/open-mapsight/ssr-sidecar</code> and bind-mount their <code>render.js</code>. npm <code>beta</code> is for image builds and tests.</td>
+</tr>
+<tr>
+<td><nobr>♿ <strong><code>a11y-audit</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/a11y-audit"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fa11y-audit?style=flat"></a> | <a href="packages/a11y-audit/README.md">README</a></nobr></td>
+<td><strong>Accessibility audit CLI</strong><br>Rerunnable Playwright accessibility audit (axe-core plus keyboard, dialog, map, language, text-spacing, and reflow checks) with ownership attribution, baselines, and a WCAG coverage matrix. Beta.</td>
 </tr>
 </tbody>
 </table>
