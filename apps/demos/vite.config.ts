@@ -44,7 +44,7 @@ export default defineConfig(({command}) => ({
 							name: "ol",
 						},
 						{
-							test: /node_modules\/{react|redux|reselect}/,
+							test: /node_modules\/(react|redux|reselect)/,
 							name: "react-redux",
 						},
 						{
