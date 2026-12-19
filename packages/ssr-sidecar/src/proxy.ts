@@ -83,18 +83,66 @@ export function installEnvHttpProxyDispatcher(
 	return proxyUrl;
 }
 
+type RewriteWrapperRecord = {
+	state: {active: boolean};
+	wrapper: typeof fetch;
+	originalFetch: typeof fetch;
+	httpHosts: readonly string[];
+};
+
+let activeWrapperRecord: RewriteWrapperRecord | undefined;
+
+function sameHosts(
+	a: readonly string[] | undefined,
+	b: readonly string[],
+): boolean {
+	return (
+		a !== undefined &&
+		a.length === b.length &&
+		a.every((host, index) => host === b[index])
+	);
+}
+
+function deactivateCurrentWrapper(): void {
+	if (activeWrapperRecord === undefined) {
+		return;
+	}
+	activeWrapperRecord.state.active = false;
+	if (globalThis.fetch === activeWrapperRecord.wrapper) {
+		globalThis.fetch = activeWrapperRecord.originalFetch;
+	}
+	activeWrapperRecord = undefined;
+}
+
+export function uninstallHttpsOriginRewrite(): void {
+	deactivateCurrentWrapper();
+}
+
 export function installHttpsOriginRewrite(
 	env: NodeJS.ProcessEnv = process.env,
 ): string[] {
 	const httpHosts = httpOriginHostsFromEnv(env);
 	if (httpHosts.length === 0) {
+		uninstallHttpsOriginRewrite();
 		return [];
 	}
+	if (
+		activeWrapperRecord !== undefined &&
+		globalThis.fetch === activeWrapperRecord.wrapper &&
+		sameHosts(activeWrapperRecord.httpHosts, httpHosts)
+	) {
+		return httpHosts;
+	}
+	deactivateCurrentWrapper();
 	const originalFetch = globalThis.fetch;
-	globalThis.fetch = function mapsightSsrFetch(
+	const state = {active: true};
+	const wrapped: typeof fetch = function mapsightSsrFetch(
 		input: Parameters<typeof fetch>[0],
 		init?: Parameters<typeof fetch>[1],
 	): Promise<Response> {
+		if (!state.active) {
+			return originalFetch(input, init);
+		}
 		const href = requestHref(input);
 		if (href === undefined) {
 			return originalFetch(input, init);
@@ -108,6 +156,8 @@ export function installHttpsOriginRewrite(
 		}
 		return originalFetch(new Request(rewritten, input), init);
 	};
+	activeWrapperRecord = {state, wrapper: wrapped, originalFetch, httpHosts};
+	globalThis.fetch = wrapped;
 	return httpHosts;
 }
 

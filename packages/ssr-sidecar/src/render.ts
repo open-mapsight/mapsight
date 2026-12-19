@@ -45,6 +45,7 @@ export type PlacePageMeta = {
 
 export type SsrEnvelope = {
 	html: string;
+	state?: unknown;
 	pageMeta: PlacePageMeta | null;
 };
 
