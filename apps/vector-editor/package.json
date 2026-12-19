@@ -52,6 +52,7 @@
 		"dev:app": "vite",
 		"lint": "eslint",
 		"start": "vite preview",
+		"test": "node --test \"src/js/**/*.test.ts\"",
 		"typecheck": "tsc --noEmit"
 	}
 }
