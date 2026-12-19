@@ -220,4 +220,42 @@ describe("pseudo-state selectors", () => {
 		);
 		expect(output).not.toContain('const state = props["state"];');
 	});
+
+	it("keeps group names on rules where a pseudo-state precedes the group selector", async () => {
+		const output = compile(`
+			#features { stroke-color: blue; }
+			#features .badge { text-text: "normal"; }
+			#features :selected .badge { text-text: "selected"; }
+		`);
+		const style = await loadStyleModule(output);
+		const feature = new Feature({
+			geometry: new Point([0, 0]),
+			state: "selected",
+		});
+
+		const styles = style({style: "features"}, feature);
+		expect(styles).toHaveLength(2);
+		expect(styles[0]?.getStroke()?.getColor()).toBe("blue");
+		expect(styles[1]?.getText()?.getText()).toBe("selected");
+	});
+});
+
+describe("literal $ patterns in compiled expressions", () => {
+	it("preserves $&, $$, $', $`, and $1 in calc() and replace() expressions", async () => {
+		const output = compile(`
+			* {
+				text-text: calc("price: $$100 $& $' $\` $1");
+			}
+			.replaced {
+				text-text: replace("foo", "$&!", "foo");
+			}
+		`);
+		expect(output).not.toContain("%%%");
+		const style = await loadStyleModule(output);
+		const styles = style({}, new Feature(new Point([0, 0])));
+		expect(styles[0]?.getText()?.getText()).toBe(
+			"price: $$100 $& $' $` $1",
+		);
+		expect(styles[1]?.getText()?.getText()).toBe("foo!");
+	});
 });

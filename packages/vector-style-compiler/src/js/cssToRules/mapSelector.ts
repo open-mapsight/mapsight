@@ -47,7 +47,7 @@ export default function mapSelector(selector: string) {
 	let state;
 	let group;
 	for (const part of selectorParts) {
-		if (!state && "group" in part) group = part.group;
+		if (!group && "group" in part) group = part.group;
 		if (!style && "style" in part) style = part.style;
 		if (!state && "state" in part) state = part.state;
 		if (state && style && group) break;

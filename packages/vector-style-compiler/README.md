@@ -188,7 +188,7 @@ Example (Simplestyle-style flat keys):
 ### Property Examples
 
 <!-- markdownlint-disable MD013 -->
-
+<!-- prettier-ignore -->
 ```css
 /* @formatter:off */
 /* MapBox-like custom properties */
@@ -212,19 +212,19 @@ text-text: attr("env-prop|title"); /* literal env key — quote in SCSS */
 /* Complex nested properties */
 image-type: icon;
 icon-src: "path/to/icon.png";
-icon-sizex: 32;
-icon-sizey: 32;
-icon-offsetx: attr(offsetX);
+icon-sizeX: 32;
+icon-sizeY: 32;
+icon-offsetX: attr(offsetX);
 
 /* Runtime icons (async-loaded, cache-aware) */
 icon-src: calc(mapsightRuntimeIcon(attr(mapsightIconId), "default"));
 
 /* Regular polygons, stars, crosses and rotated line arrowheads */
 image-type: regularShape;
-regularshape-points: 3;
-regularshape-radius: 6;
-regularshape-angle: 0;
-regularshape-fill-color: #0071ad;
+regularShape-points: 3;
+regularShape-radius: 6;
+regularShape-angle: 0;
+regularShape-fill-color: #0071ad;
 /* @formatter:on */
 ```
 

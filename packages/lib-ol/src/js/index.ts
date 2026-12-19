@@ -24,7 +24,8 @@ export type BoolishStyleValue =
 export type NumberArrayStyleValue = Array<string | number> | string;
 export type NoneAble<T> = "unset" | "none" | T;
 
-export type StyleType = "circle" | "icon" | "stroke" | "fill" | "text";
+export type StyleType =
+	"circle" | "icon" | "regularShape" | "stroke" | "fill" | "text";
 
 export type StyleValues = Record<string, {value: string | number}>;
 export type NoneAbleStyleValues = {value?: "none" | "unset"} | StyleValues;
@@ -34,7 +35,7 @@ export type StyleDeclaration =
 
 export type RootStyleDeclaration = {
 	display?: {value: "none"};
-	image?: {type: {value: "icon" | "circle"}};
+	image?: {type: {value: "icon" | "circle" | "regularShape"}};
 	geometry?: {value: GeometryType | Derivation};
 	/** `extrusion-height` for the `extrusion*` geometry derivations, in map units. */
 	extrusion?: {height?: {value: number | string}};

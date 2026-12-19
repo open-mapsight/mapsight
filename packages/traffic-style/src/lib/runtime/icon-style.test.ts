@@ -15,6 +15,7 @@ import {
 	bindRuntimeIconStyleFeatureScope,
 	getRuntimeIconGeneration,
 	mapsightRuntimeIcon,
+	onRuntimeIconChange,
 	setRuntimeIconMapRenderCallback,
 } from "./icon-style.ts";
 
@@ -285,5 +286,218 @@ describe("multiple style functions", () => {
 		expect(cache.get).toHaveBeenCalledWith("museum", "small");
 		await flushPendingGetResults(cache.get);
 		expect(changed).toHaveBeenCalledTimes(2);
+	});
+});
+
+function deferred<T>() {
+	let resolve!: (value: T) => void;
+	let reject!: (reason?: unknown) => void;
+	const promise = new Promise<T>((promiseResolve, promiseReject) => {
+		resolve = promiseResolve;
+		reject = promiseReject;
+	});
+	return {promise, resolve, reject};
+}
+
+describe("null, rejected, and concurrent cache.get handling", () => {
+	it.each([null, undefined, {dataUrl: ""}])(
+		"does not notify or re-render when cache.get resolves to %o and cleans up pending features",
+		async (unresolvedValue) => {
+			const changedStale = vi.fn();
+			const changedFresh = vi.fn();
+			const listener = vi.fn();
+			const renderMap = vi.fn();
+			const removeListener = onRuntimeIconChange(listener);
+			setRuntimeIconMapRenderCallback(renderMap);
+
+			const scope = createStyleScopeRegistry();
+			bindRuntimeIconStyleFeatureScope(scope.register);
+
+			const cache = {
+				getCached: vi.fn(() => undefined),
+				get: vi
+					.fn()
+					.mockResolvedValueOnce(unresolvedValue)
+					.mockResolvedValueOnce({
+						dataUrl: "data:image/png;base64,registered",
+					}),
+			} as MockIconCache & IconCache;
+
+			const generationBefore = getRuntimeIconGeneration();
+
+			scope.enter({changed: changedStale});
+			const src = mapsightRuntimeIcon("fa-missing", "default", cache);
+			scope.exit();
+
+			expect(src).toBe(RUNTIME_ICON_PLACEHOLDER_SRC);
+			await flushDeferredRender();
+
+			expect(changedStale).not.toHaveBeenCalled();
+			expect(listener).not.toHaveBeenCalled();
+			expect(renderMap).not.toHaveBeenCalled();
+			expect(getRuntimeIconGeneration()).toBe(generationBefore);
+
+			// Subsequent call (e.g. after dynamic icon registration) resolves cleanly
+			// and does not leak/notify the earlier feature from the failed lookup.
+			scope.enter({changed: changedFresh});
+			mapsightRuntimeIcon("fa-missing", "default", cache);
+			scope.exit();
+
+			await flushDeferredRender();
+
+			expect(changedStale).not.toHaveBeenCalled();
+			expect(changedFresh).toHaveBeenCalledTimes(1);
+			expect(listener).toHaveBeenCalledTimes(1);
+			expect(renderMap).toHaveBeenCalledTimes(1);
+			expect(getRuntimeIconGeneration()).toBe(generationBefore + 1);
+
+			removeListener();
+		},
+	);
+
+	it("catches rejected cache.get calls without unhandled rejection and cleans up state", async () => {
+		const unhandledRejections: unknown[] = [];
+		const onUnhandled = (reason: unknown) => {
+			unhandledRejections.push(reason);
+		};
+		process.on("unhandledRejection", onUnhandled);
+
+		try {
+			const changedFirst = vi.fn();
+			const changedRetry = vi.fn();
+			const listener = vi.fn();
+			const renderMap = vi.fn();
+			const removeListener = onRuntimeIconChange(listener);
+			setRuntimeIconMapRenderCallback(renderMap);
+
+			const scope = createStyleScopeRegistry();
+			bindRuntimeIconStyleFeatureScope(scope.register);
+
+			const cache = {
+				getCached: vi.fn(() => undefined),
+				get: vi
+					.fn()
+					.mockRejectedValueOnce(new Error("rasterize failed"))
+					.mockResolvedValueOnce({
+						dataUrl: "data:image/png;base64,recovered",
+					}),
+			} as MockIconCache & IconCache;
+
+			const generationBefore = getRuntimeIconGeneration();
+
+			scope.enter({changed: changedFirst});
+			expect(mapsightRuntimeIcon("museum", "default", cache)).toBe(
+				RUNTIME_ICON_PLACEHOLDER_SRC,
+			);
+			scope.exit();
+
+			await flushDeferredRender();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(unhandledRejections).toEqual([]);
+			expect(changedFirst).not.toHaveBeenCalled();
+			expect(listener).not.toHaveBeenCalled();
+			expect(renderMap).not.toHaveBeenCalled();
+			expect(getRuntimeIconGeneration()).toBe(generationBefore);
+
+			// Retry after transient failure succeeds and only notifies the new feature.
+			scope.enter({changed: changedRetry});
+			mapsightRuntimeIcon("museum", "default", cache);
+			scope.exit();
+
+			await flushDeferredRender();
+
+			expect(changedFirst).not.toHaveBeenCalled();
+			expect(changedRetry).toHaveBeenCalledTimes(1);
+			expect(listener).toHaveBeenCalledTimes(1);
+			expect(renderMap).toHaveBeenCalledTimes(1);
+			expect(getRuntimeIconGeneration()).toBe(generationBefore + 1);
+
+			removeListener();
+		} finally {
+			process.off("unhandledRejection", onUnhandled);
+		}
+	});
+
+	it("deduplicates concurrent in-flight lookups and notifies once when resolved", async () => {
+		const pending = deferred<{dataUrl: string}>();
+		const cache = {
+			getCached: vi.fn(() => undefined),
+			get: vi.fn(() => pending.promise),
+		} as MockIconCache & IconCache;
+
+		const listener = vi.fn();
+		const renderMap = vi.fn();
+		const removeListener = onRuntimeIconChange(listener);
+		setRuntimeIconMapRenderCallback(renderMap);
+
+		const scope = createStyleScopeRegistry();
+		bindRuntimeIconStyleFeatureScope(scope.register);
+
+		const features = Array.from({length: 50}, () => ({changed: vi.fn()}));
+		const generationBefore = getRuntimeIconGeneration();
+
+		for (const feature of features) {
+			scope.enter(feature);
+			expect(mapsightRuntimeIcon("museum", "default", cache)).toBe(
+				RUNTIME_ICON_PLACEHOLDER_SRC,
+			);
+			scope.exit();
+		}
+
+		expect(cache.get).toHaveBeenCalledTimes(1);
+
+		pending.resolve({dataUrl: "data:image/png;base64,deduped"});
+		await flushDeferredRender();
+
+		for (const feature of features) {
+			expect(feature.changed).toHaveBeenCalledTimes(1);
+		}
+		expect(listener).toHaveBeenCalledTimes(1);
+		expect(renderMap).toHaveBeenCalledTimes(1);
+		expect(getRuntimeIconGeneration()).toBe(generationBefore + 1);
+
+		removeListener();
+	});
+
+	it("isolates in-flight and pending state per IconCache instance", async () => {
+		const pendingA = deferred<{dataUrl: string}>();
+		const pendingB = deferred<{dataUrl: string}>();
+		const cacheA = {
+			getCached: vi.fn(() => undefined),
+			get: vi.fn(() => pendingA.promise),
+		} as MockIconCache & IconCache;
+		const cacheB = {
+			getCached: vi.fn(() => undefined),
+			get: vi.fn(() => pendingB.promise),
+		} as MockIconCache & IconCache;
+
+		const featureA = {changed: vi.fn()};
+		const featureB = {changed: vi.fn()};
+		const scope = createStyleScopeRegistry();
+		bindRuntimeIconStyleFeatureScope(scope.register);
+
+		scope.enter(featureA);
+		mapsightRuntimeIcon("museum", "default", cacheA);
+		scope.exit();
+
+		scope.enter(featureB);
+		mapsightRuntimeIcon("museum", "default", cacheB);
+		scope.exit();
+
+		expect(cacheA.get).toHaveBeenCalledTimes(1);
+		expect(cacheB.get).toHaveBeenCalledTimes(1);
+
+		pendingA.resolve({dataUrl: "data:image/png;base64,a"});
+		await flushDeferredRender();
+
+		expect(featureA.changed).toHaveBeenCalledTimes(1);
+		expect(featureB.changed).not.toHaveBeenCalled();
+
+		pendingB.resolve({dataUrl: "data:image/png;base64,b"});
+		await flushDeferredRender();
+
+		expect(featureA.changed).toHaveBeenCalledTimes(1);
+		expect(featureB.changed).toHaveBeenCalledTimes(1);
 	});
 });
