@@ -2,6 +2,8 @@ import type {HTMLAttributes, ReactNode} from "react";
 import {useCallback} from "react";
 import {useDispatch} from "react-redux";
 
+import {asSafeHttpHref} from "@mapsight/ui-headless/helpers/safe-url";
+
 import {
 	deselectAll,
 	selectExclusively,
@@ -38,8 +40,9 @@ function FeatureListItemHead({
 	className = "",
 	...attributes
 }: FeatureListItemHeadProps) {
-	const permanentLink = getFeatureProperty(feature, "permanentLink") as
-		string | undefined;
+	const permanentLink =
+		asSafeHttpHref(getFeatureProperty(feature, "permanentLink")) ??
+		undefined;
 
 	const dispatch = useDispatch();
 	const onFeatureHighlight = useCallback(
