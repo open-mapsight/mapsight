@@ -5,6 +5,7 @@ import {
 	createContext,
 	useCallback,
 	useContext,
+	useId,
 	useMemo,
 	useState,
 } from "react";
@@ -43,6 +44,7 @@ export function CountAggregatorRoot({
 	style?: CSSProperties;
 	children: ReactNode;
 }): ReactElement {
+	const portalId = useId();
 	const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
 	const [portalElement, setPortalElement] = useState<HTMLDivElement | null>(
 		null,
@@ -80,11 +82,7 @@ export function CountAggregatorRoot({
 				style={{...themeStyle, ...style}}
 			>
 				{children}
-				<div
-					ref={portalRef}
-					id="msp-count-aggregator-portal"
-					aria-hidden="true"
-				/>
+				<div ref={portalRef} id={portalId} aria-hidden="true" />
 			</div>
 		</CountAggregatorRootContext.Provider>
 	);

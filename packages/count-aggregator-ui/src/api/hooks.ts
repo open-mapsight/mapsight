@@ -100,7 +100,7 @@ export function useStations(appId: string): Map<number, Station> | undefined {
 	return useStationsQuery(appId).data;
 }
 
-export function useLastValues(
+export function useLastValuesQuery(
 	appId: string,
 	request: {
 		stationIds: readonly number[];
@@ -110,7 +110,7 @@ export function useLastValues(
 		metrics?: readonly BucketMetric[];
 	},
 	options?: {enabled?: boolean},
-): AggregatedValuesData | undefined {
+): UseQueryResult<AggregatedValuesData> {
 	const appConfig = useAppConfig(appId);
 	const metrics = normalizeSelectedMetrics(
 		request.metrics,
@@ -137,7 +137,7 @@ export function useLastValues(
 		metrics,
 	]);
 
-	const {data} = useQuery({
+	return useQuery({
 		queryKey: [
 			"count-aggregator",
 			appId,
@@ -147,33 +147,51 @@ export function useLastValues(
 			req,
 		],
 		queryFn: async ({signal}) => {
+			if (req === null) {
+				throw new Error(
+					"Cannot fetch last values without selected stations.",
+				);
+			}
+
 			const client = createCountAggregatorClient(appConfig.apiBaseUrl);
 			const response = await getLastValues(
 				client,
 				{
 					type: appConfig.stationType,
-					resolution: req!.resolution,
-					stationIds: req!.stationIds,
-					limit: req!.limit,
-					startDate: req!.startDate,
-					metrics: req!.metrics,
+					resolution: req.resolution,
+					stationIds: req.stationIds,
+					limit: req.limit,
+					startDate: req.startDate,
+					metrics: req.metrics,
 				},
 				{signal},
 			);
-			return mapTimeSeriesMap(response, req!.metrics);
+			return mapTimeSeriesMap(response, req.metrics);
 		},
 		staleTime: STALE_TIME_MS,
 		enabled: (options?.enabled ?? true) && req !== null,
 	});
-
-	return data;
 }
 
-export function useAggregatedValues(
+export function useLastValues(
+	appId: string,
+	request: {
+		stationIds: readonly number[];
+		resolution: Resolution;
+		limit?: number;
+		startDate?: string;
+		metrics?: readonly BucketMetric[];
+	},
+	options?: {enabled?: boolean},
+): AggregatedValuesData | undefined {
+	return useLastValuesQuery(appId, request, options).data;
+}
+
+export function useAggregatedValuesQuery(
 	appId: string,
 	request: Partial<ValuesRequest>,
 	options?: {enabled?: boolean},
-): AggregatedValuesData | undefined {
+): UseQueryResult<AggregatedValuesData> {
 	const appConfig = useAppConfig(appId);
 	const resolution =
 		request.resolution ?? appConfig.defaultResolution ?? "daily";
@@ -207,7 +225,7 @@ export function useAggregatedValues(
 		metrics,
 	]);
 
-	const {data} = useQuery({
+	return useQuery({
 		queryKey: [
 			"count-aggregator",
 			appId,
@@ -217,29 +235,41 @@ export function useAggregatedValues(
 			req,
 		],
 		queryFn: async ({signal}) => {
+			if (req === null) {
+				throw new Error(
+					"Cannot fetch aggregated values without selected stations and date range.",
+				);
+			}
+
 			const client = createCountAggregatorClient(appConfig.apiBaseUrl);
 			const response = await getValues(
 				client,
 				{
 					type: appConfig.stationType,
-					from: req!.from,
-					to: req!.to,
-					resolution: req!.resolution,
-					stationIds: req!.stationIds,
-					metrics: req!.metrics,
+					from: req.from,
+					to: req.to,
+					resolution: req.resolution,
+					stationIds: req.stationIds,
+					metrics: req.metrics,
 				},
 				{signal},
 			);
-			return mapTimeSeriesMap(response, req!.metrics);
+			return mapTimeSeriesMap(response, req.metrics);
 		},
 		staleTime: STALE_TIME_MS,
 		enabled: (options?.enabled ?? true) && req !== null,
 	});
-
-	return data;
 }
 
-export function useRawValues(
+export function useAggregatedValues(
+	appId: string,
+	request: Partial<ValuesRequest>,
+	options?: {enabled?: boolean},
+): AggregatedValuesData | undefined {
+	return useAggregatedValuesQuery(appId, request, options).data;
+}
+
+export function useRawValuesQuery(
 	appId: string,
 	request: {
 		stationIds: readonly number[];
@@ -249,7 +279,7 @@ export function useRawValues(
 		order?: "asc" | "desc";
 	},
 	options?: {enabled?: boolean},
-): AggregatedValuesData | undefined {
+): UseQueryResult<AggregatedValuesData> {
 	const appConfig = useAppConfig(appId);
 	const metric = appConfig.defaultMetric ?? "sum";
 
@@ -275,7 +305,7 @@ export function useRawValues(
 		metric,
 	]);
 
-	const {data} = useQuery({
+	return useQuery({
 		queryKey: [
 			"count-aggregator",
 			appId,
@@ -285,26 +315,44 @@ export function useRawValues(
 			req,
 		],
 		queryFn: async ({signal}) => {
+			if (req === null) {
+				throw new Error(
+					"Cannot fetch raw values without selected stations.",
+				);
+			}
+
 			const client = createCountAggregatorClient(appConfig.apiBaseUrl);
 			const response = await getRawValues(
 				client,
 				{
 					type: appConfig.stationType,
-					stationIds: req!.stationIds,
-					from: req!.from,
-					to: req!.to,
-					limit: req!.limit,
-					order: req!.order,
+					stationIds: req.stationIds,
+					from: req.from,
+					to: req.to,
+					limit: req.limit,
+					order: req.order,
 				},
 				{signal},
 			);
-			return mapRawValuesMap(response, req!.metric);
+			return mapRawValuesMap(response, req.metric);
 		},
 		staleTime: STALE_TIME_MS,
 		enabled: (options?.enabled ?? true) && req !== null,
 	});
+}
 
-	return data;
+export function useRawValues(
+	appId: string,
+	request: {
+		stationIds: readonly number[];
+		from?: string;
+		to?: string;
+		limit?: number;
+		order?: "asc" | "desc";
+	},
+	options?: {enabled?: boolean},
+): AggregatedValuesData | undefined {
+	return useRawValuesQuery(appId, request, options).data;
 }
 
 export function useTrafficEvents(
@@ -325,12 +373,16 @@ export function useTrafficEvents(
 			endDate,
 		],
 		queryFn: async ({signal}) => {
-			if (eventsEndpoint === undefined) {
+			if (
+				eventsEndpoint === undefined ||
+				startDate === null ||
+				endDate === null
+			) {
 				return {manualEvents: []};
 			}
 
-			const startDateStr = dateToYmd(startDate!);
-			const endDateStr = dateToYmd(endDate!);
+			const startDateStr = dateToYmd(startDate);
+			const endDateStr = dateToYmd(endDate);
 			const response = await fetch(
 				`${eventsEndpoint}/${startDateStr}/${endDateStr}`,
 				{headers: {Accept: "application/json"}, signal},

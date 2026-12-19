@@ -1,4 +1,4 @@
-import {cleanup, render, screen} from "@testing-library/react";
+import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
@@ -8,6 +8,7 @@ import type {
 	Station,
 	StationValue,
 } from "../../types/index.js";
+import {ChartTypeSelect} from "./chart-type-select.js";
 import {ResultStep} from "./result-step.js";
 
 vi.mock("../charts/time-series-chart.js", async (importActual) => {
@@ -191,5 +192,79 @@ describe("ResultStep", () => {
 		expect(
 			screen.getByText(/Bitte nutzen Sie den Download-Link/),
 		).toBeTruthy();
+	});
+
+	it("renders an accessible loading status instead of a blank chart while fetching", () => {
+		renderResultStep(
+			{data: undefined, isLoading: true, isError: false},
+			{locale: "en"},
+		);
+
+		const status = screen.getByRole("status");
+		expect(status.textContent).toContain("Loading measurements");
+		expect(screen.queryByTestId("time-series-chart")).toBeNull();
+	});
+
+	it("renders an accessible error alert when loading measurements fails without cached data", () => {
+		renderResultStep(
+			{
+				data: undefined,
+				isLoading: false,
+				isError: true,
+				showChartTypeSelect: true,
+				onChartTypeChange: vi.fn(),
+			},
+			{locale: "en"},
+		);
+
+		const alert = screen.getByRole("alert");
+		expect(alert.textContent).toContain("Measurements could not be loaded");
+		expect(screen.queryByTestId("time-series-chart")).toBeNull();
+		expect(screen.queryByLabelText(/Chart type:/)).toBeNull();
+	});
+
+	it("preserves the rendered chart and controls with a warning banner when a background refresh fails", () => {
+		renderResultStep(
+			{
+				data: createData([{date: startDate, value: 12}]),
+				isLoading: false,
+				isError: true,
+				showChartTypeSelect: true,
+				onChartTypeChange: vi.fn(),
+			},
+			{locale: "en"},
+		);
+
+		const alert = screen.getByRole("alert");
+		expect(alert.textContent).toContain("Measurements could not be loaded");
+		expect(screen.getByTestId("time-series-chart")).toBeTruthy();
+		expect(screen.getByLabelText(/Chart type:/)).toBeTruthy();
+	});
+
+	it("aligns ChartTypeSelect options with the default line chart type and uses unique IDs", () => {
+		const onChange = vi.fn();
+
+		render(
+			<CountAggregatorProvider config={{...config, locale: "en"}}>
+				<ChartTypeSelect chartType="line" onChange={onChange} />
+				<ChartTypeSelect chartType="area" onChange={onChange} />
+			</CountAggregatorProvider>,
+		);
+
+		const selects =
+			screen.getAllByLabelText<HTMLSelectElement>(/Chart type:/);
+		expect(selects).toHaveLength(2);
+		expect(selects[0]!.value).toBe("line");
+		expect(selects[1]!.value).toBe("area");
+		expect(selects[0]!.id).not.toBe("");
+		expect(selects[0]!.id).not.toBe(selects[1]!.id);
+
+		const options = Array.from(selects[0]!.options).map(
+			(option) => option.value,
+		);
+		expect(options).toEqual(["line", "area", "column"]);
+
+		fireEvent.change(selects[0]!, {target: {value: "column"}});
+		expect(onChange).toHaveBeenCalledWith("column");
 	});
 });
