@@ -87,7 +87,7 @@ describe("finalizeCountAggregatorAppShellPlugin", () => {
 		await expect(
 			fs.readFile(path.join(assetsDir, "app-abcd1234.css"), "utf8"),
 		).resolves.toBe(
-			".a{background:url(\"/mapsight-assets/img/icon.svg\")}.b{background:url('/mapsight-assets/img/pin.svg')}.c{background:url(/mapsight-assets/img/marker.svg)}",
+			".a{background:url(/mapsight-assets/img/icon.svg)}.b{background:url(/mapsight-assets/img/pin.svg)}.c{background:url(/mapsight-assets/img/marker.svg)}",
 		);
 
 		// Snippet extracted with doctype/charset stripped
