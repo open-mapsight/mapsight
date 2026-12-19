@@ -13,6 +13,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
 	VIEW_DESKTOP,
+	VIEW_FULLSCREEN,
 	VIEW_MAP_ONLY,
 	VIEW_MOBILE,
 } from "../../config/constants/app";
@@ -23,7 +24,7 @@ import {
 	FEATURE_SELECTION_SELECT,
 } from "../../config/feature/selections";
 import {setView} from "../../store/actions";
-import type {MapsightUiFeature} from "../../types";
+import type {MapsightUiFeature, MapsightUiView} from "../../types";
 import {
 	FeatureListContextProvider,
 	type FeatureListContextValue,
@@ -67,7 +68,10 @@ function emptySelections() {
 	};
 }
 
-function makeStore(view = VIEW_DESKTOP, list = listContext.listUiOptions) {
+function makeStore(
+	view: MapsightUiView = VIEW_DESKTOP,
+	list = listContext.listUiOptions,
+) {
 	return configureStore({
 		reducer: {
 			app: (state = {view, list}) => state,
@@ -224,6 +228,22 @@ it("treats mobile round-tour map navigation as selection even with detailsInList
 	expect(trigger.getAttribute("aria-pressed")).toBe("true");
 });
 
+it("does not trigger scrollToMap or mapOnly transitions when selecting in fullscreen view", () => {
+	const store = makeStore(VIEW_FULLSCREEN, {
+		...listContext.listUiOptions,
+		selectionBehavior: {
+			desktop: "scrollToMap",
+			mobile: "showInMapOnlyView",
+		},
+	});
+	const {result} = renderHook(() => useSelectFeature(), {
+		wrapper: ({children}) => <Provider store={store}>{children}</Provider>,
+	});
+	const batched = result.current("museum-1");
+	expect(batched.payload).toHaveLength(2);
+	expect(batched.payload).not.toContainEqual(setView(VIEW_MAP_ONLY));
+});
+
 it("closes inline details on scoped Escape and restores focus to their trigger", () => {
 	const {container, getByText, trigger} = renderInlineRow();
 	const details = document.getElementById(
@@ -270,8 +290,8 @@ it.each([false, true])(
 				...(legacy ? {overrideListHtml: `<span>${id}</span>`} : {}),
 			},
 		}));
-		const select = (id: string) =>
-			store.dispatch({type: "test/select", features: [id]});
+		const select = (id: string | number) =>
+			store.dispatch({type: "test/select", features: [String(id)]});
 		const deselect = () =>
 			store.dispatch({type: "test/select", features: []});
 		const children = features.map((feature) => (

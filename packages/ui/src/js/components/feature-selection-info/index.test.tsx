@@ -14,6 +14,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {Heading, type HeadingOptions, HeadingsProvider} from "../../headings";
 import {setDocumentLanguage} from "../../helpers/i18n";
+import type {MapsightUiFeature} from "../../types";
 import BottomSheet from "../bottom-sheet";
 import FeatureSelectionSheet from "../feature-selection-sheet";
 import FeatureSelectionInfo from "./index";
@@ -32,7 +33,7 @@ const feature = {
 	type: "Feature" as const,
 	geometry: null,
 	properties: {name: "Place"},
-};
+} as unknown as MapsightUiFeature;
 
 function setup({
 	stickyHeader = false,
@@ -242,7 +243,7 @@ describe("selection details focus", () => {
 				featureSources: {
 					places: {
 						ids: ["place"];
-						featuresById: {place: feature};
+						featuresById: {place: typeof feature};
 						data: {
 							type: "FeatureCollection";
 							features: [typeof feature];

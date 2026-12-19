@@ -151,7 +151,7 @@ describe("wmsCapabilitiesToLayers (WMS 1.3.0)", () => {
 		const formatOf = (formats: string[], format?: string) =>
 			(
 				wmsCapabilitiesToLayers(parsed(formats), {format})[0]
-					?.definition as {
+					?.definition as unknown as {
 					options: {source: {options: {params: {FORMAT: string}}}};
 				}
 			).options.source.options.params.FORMAT;

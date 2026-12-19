@@ -19,7 +19,7 @@ describe("nodeEmbed SSR emit contract", () => {
 	it("render returns the server HTML shell", () => {
 		const renderer = stubServerRenderer("<p>shell</p>");
 		const embed = nodeEmbed({
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: minimalConfig,
 			createOptions: {
 				renderer,
@@ -35,7 +35,7 @@ describe("nodeEmbed SSR emit contract", () => {
 
 	it("emitFragment wraps shell html with data-dehydrated-state", () => {
 		const embed = nodeEmbed({
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: minimalConfig,
 			createOptions: {
 				renderer: stubServerRenderer("<span>list</span>"),
@@ -56,7 +56,7 @@ describe("nodeEmbed SSR emit contract", () => {
 
 	it("round-trips emitFragment into browserEmbed hydration", () => {
 		const server = nodeEmbed({
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: minimalConfig,
 			createOptions: {
 				renderer: stubServerRenderer("<div>ssr-shell</div>"),
@@ -82,7 +82,7 @@ describe("nodeEmbed SSR emit contract", () => {
 			(_c: unknown, _p: unknown, _hydrate?: boolean) => undefined,
 		);
 		browserEmbed(embedRoot, {
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: minimalConfig,
 			createOptions: {
 				renderer: clientRenderer,
@@ -97,7 +97,7 @@ describe("nodeEmbed SSR emit contract", () => {
 
 	it("does not emit in-flight feature source loading flags", () => {
 		const embed = nodeEmbed({
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: {
 				...minimalConfig,
 				featureSources: {

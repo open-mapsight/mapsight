@@ -4,7 +4,7 @@ import type {MapsightUiFeature} from "../types";
 import {buildPlacePageMeta} from "./build-place-page-meta";
 
 function feature(
-	overrides: Partial<MapsightUiFeature> & {
+	overrides: Partial<Omit<MapsightUiFeature, "properties">> & {
 		properties?: Record<string, unknown>;
 	} = {},
 ): MapsightUiFeature {
@@ -32,7 +32,6 @@ describe("buildPlacePageMeta", () => {
 		const meta = buildPlacePageMeta(feature(), {
 			location,
 			ogImage: "https://www.example.de/plan/img/og-default.png",
-			navigation: {fromGeometry: false},
 		});
 
 		expect(meta).toMatchObject({

@@ -2,13 +2,14 @@ import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {setDocumentLanguage} from "../../helpers/i18n";
+import type {MapsightUiFeature} from "../../types";
 import FeatureListCycling from "./feature-list-cycling";
 
 const features = [
 	{id: "a", properties: {name: "Castle"}},
 	{id: "b", properties: {name: "Museum", listName: "City Museum"}},
 	{id: "c"},
-];
+] as unknown as MapsightUiFeature[];
 
 function renderCycling() {
 	const onFeatureSelection = vi.fn();

@@ -11,7 +11,7 @@ export type Props = PropsWithChildren<{
 	feature: MapsightUiFeature;
 	url?: string;
 	hasError: boolean;
-	html?: string;
+	html?: string | null;
 	handleContentChange?: (element: HTMLElement | null) => void;
 	/** Pass `null` to hide actions on this surface. Omit to use `FeaturePlaceActions`. */
 	actions?: ReactNode;

@@ -16,7 +16,7 @@ it("announces a measurement result without repeating it on unrelated renders", (
 	createMeasureDistancePlugin();
 	const feature = {
 		geometry: {
-			type: "LineString",
+			type: "LineString" as const,
 			coordinates: [
 				[10.52, 52.26],
 				[10.53, 52.26],

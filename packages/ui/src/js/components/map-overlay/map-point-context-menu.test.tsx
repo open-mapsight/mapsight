@@ -145,11 +145,6 @@ describe("MapPointContextMenu", () => {
 			screen.getByRole("menuitem", {name: "Koordinaten kopieren"}),
 		).toBeTruthy();
 
-		const thunks = dispatch.mock.calls
-			.map(([action]) => action)
-			.filter((action) => typeof action === "function");
-		expect(thunks.length).toBeGreaterThan(0);
-
 		const inner: unknown[] = [];
 		const innerDispatch = vi.fn((action: unknown) => {
 			if (typeof action === "function") {
@@ -158,9 +153,17 @@ describe("MapPointContextMenu", () => {
 			inner.push(action);
 			return action;
 		});
-		(thunks[0] as (dispatch: typeof innerDispatch) => unknown)(
-			innerDispatch,
-		);
+		const thunks = dispatch.mock.calls
+			.map(([action]): unknown => action)
+			.filter(
+				(
+					action,
+				): action is (dispatch: typeof innerDispatch) => unknown =>
+					typeof action === "function",
+			);
+		expect(thunks.length).toBeGreaterThan(0);
+
+		thunks[0]!(innerDispatch);
 
 		expect(
 			inner.some(

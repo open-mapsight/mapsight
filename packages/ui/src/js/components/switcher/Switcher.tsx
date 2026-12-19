@@ -43,10 +43,14 @@ function Switcher(props: SwitcherProps) {
 	} = props;
 	const Headline = useHeadingElement("switcher", "h3", headlineAs);
 
+	const rootAttributes: PolymorphicProps & Record<`data-${string}`, unknown> =
+		{
+			...attributes,
+			className: `${baseClass} ${attributes.className || ""}`,
+		};
 	const headerAttributes = {...headerAttributes_};
 	const entriesAttributes = {...entriesAttributes_};
 
-	attributes.className = `${baseClass} ${attributes.className || ""}`;
 	headerAttributes.className = `${baseClass}__header ${
 		headerAttributes.className || ""
 	}`;
@@ -55,13 +59,13 @@ function Switcher(props: SwitcherProps) {
 	}`;
 
 	if (group) {
-		attributes["data-ms3-switcher-group"] = group;
+		rootAttributes["data-ms3-switcher-group"] = group;
 		headerAttributes["data-ms3-switcher-header-group"] = group;
 		entriesAttributes["data-ms3-switcher-entries-group"] = group;
 	}
 
 	return (
-		<T {...(T === Fragment ? {} : attributes)}>
+		<T {...(T === Fragment ? {} : rootAttributes)}>
 			{group
 				? renderHeader(group, {as: Headline, ...headerAttributes})
 				: null}

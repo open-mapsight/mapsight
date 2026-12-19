@@ -56,7 +56,7 @@ function FeatureSorter({
 }: {
 	places: MapsightUiPlacesData;
 	sorting: string | undefined;
-	geolocationStatus: string;
+	geolocationStatus: string | null;
 	geolocationError?: unknown;
 	onChange: (value: string) => void;
 	requestGeolocation: () => void;

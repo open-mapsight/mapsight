@@ -43,8 +43,8 @@ const value = {
 } as unknown as FeatureListContextValue;
 
 it.each([
-	{groupAs: "auto", enabled: true, groupLevel: 4, itemLevel: 5},
-	{groupAs: "auto", enabled: false, groupLevel: 3, itemLevel: 2},
+	{groupAs: "auto" as const, enabled: true, groupLevel: 4, itemLevel: 5},
+	{groupAs: "auto" as const, enabled: false, groupLevel: 3, itemLevel: 2},
 	{groupAs: null, enabled: true, groupLevel: null, itemLevel: 4},
 ])(
 	"preserves grouping and explicit elements: %j",

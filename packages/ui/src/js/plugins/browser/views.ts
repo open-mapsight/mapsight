@@ -129,13 +129,12 @@ function diffBreakpoints(a: string[], b: string[]): string[] {
 }
 
 function calculateCurrentBreakpoints(
-	breakpoints: Record<MapsightUiView, [number, number]>,
+	breakpoints: Record<string, [number, number]>,
 	currentWidth: number,
 ) {
-	return Object.keys(breakpoints).filter((key: MapsightUiView) => {
-		const from = breakpoints[key][0];
-		const end = breakpoints[key][1];
-
-		return from <= currentWidth && (end === -1 || end >= currentWidth);
-	}) as MapsightUiView[];
+	return Object.entries(breakpoints)
+		.filter(([, [from, end]]) => {
+			return from <= currentWidth && (end === -1 || end >= currentWidth);
+		})
+		.map(([key]) => key) as MapsightUiView[];
 }

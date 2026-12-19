@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import type {State} from "@mapsight/core/types";
 
-import {USER_GEOLOCATION} from "../config/constants/controllers";
+import {TAG_FILTER, USER_GEOLOCATION} from "../config/constants/controllers";
 import type {RootStateSlice} from "./selectors";
 import {
 	listFilterOptionsSelector,
@@ -13,8 +13,9 @@ import {
 function baseState(app: RootStateSlice["app"] = {}): RootStateSlice & State {
 	return {
 		app,
+		[TAG_FILTER]: {},
 		[USER_GEOLOCATION]: {},
-	} as RootStateSlice & State;
+	};
 }
 
 describe("listFilterOptionsSelector", () => {

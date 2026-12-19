@@ -1,7 +1,10 @@
 import {FeatureSourcesController} from "@mapsight/core/lib/feature-sources/controller";
 
 import * as c from "../../config/constants/controllers";
-import {searchResultSelectionFeatureSourceSelector} from "../../store/selectors";
+import {
+	type RootStateSlice,
+	searchResultSelectionFeatureSourceSelector,
+} from "../../store/selectors";
 import type {PluginInstance} from "../../types";
 
 const defaultFeatureSourceId = "searchResult";
@@ -32,9 +35,10 @@ export default function createPlugin(
 				context.controllers?.[featureSourcesControllerName];
 
 			if (controller && controller instanceof FeatureSourcesController) {
-				controller.bindFeatureSourceToStore(
-					featureSourceId,
-					searchResultSelectionFeatureSourceSelector,
+				controller.bindFeatureSourceToStore(featureSourceId, (state) =>
+					searchResultSelectionFeatureSourceSelector(
+						state as RootStateSlice,
+					),
 				);
 			}
 		},

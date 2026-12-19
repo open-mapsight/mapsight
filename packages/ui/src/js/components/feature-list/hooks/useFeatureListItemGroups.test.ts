@@ -1,4 +1,4 @@
-import {createElement} from "react";
+import {type ComponentProps, type ReactElement, createElement} from "react";
 
 import {renderHook} from "@testing-library/react";
 import {describe, expect, it} from "vitest";
@@ -49,7 +49,9 @@ describe("useFeatureListItemGroups", () => {
 		expect(result.current.items).toHaveLength(1);
 		expect(result.current.items[0]).toHaveLength(2);
 
-		const first = result.current.items[0]![0]!;
+		const first = result.current.items[0]![0]! as ReactElement<
+			ComponentProps<typeof FeatureListItem>
+		>;
 		expect(first.type).toBe(FeatureListItem);
 		expect(first.props.as).toBe(HostItemWrapper);
 		expect(first.props.feature).toBe(features[0]);
