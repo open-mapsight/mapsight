@@ -2,6 +2,12 @@ import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types"
 import type {LayerState, Options} from "@mapsight/core/lib/map/state";
 
 import {
+	type MapsightSiteConfig,
+	defaultTopOffsetForView,
+	getSiteConfig,
+	setSiteConfig,
+} from "../runtime/ssr-context";
+import {
 	FEATURE_LIST,
 	FEATURE_SELECTIONS,
 	FEATURE_SOURCES,
@@ -15,6 +21,12 @@ import featureSelections, {
 } from "./feature/selections";
 
 export * from "./map/navigation";
+export {
+	defaultTopOffsetForView,
+	getSiteConfig,
+	setSiteConfig,
+	type MapsightSiteConfig,
+};
 
 /** Structural stand-ins for the OpenLayers types (`ol/coordinate`, `ol/extent`, `ol/proj`). */
 export type Coordinate = number[];
@@ -110,23 +122,53 @@ export function timeFilter(visible = false) {
 	};
 }
 
-export function defaultTopOffsetForView(_view: string) {
-	return 0;
-}
-
-export const siteConfig = {
-	/** base url of app. this must be set for server-side rendering and is not used when run in browser */
-	baseUrl: "//set this for server based rendering//",
-
-	/** images base url */
-	imagesUrl: "/images/",
-
-	/** search api url for feature search */
-	searchUrl: "/poi-search-api/",
-
-	/** search api query parameter for feature search */
-	searchQueryParameter: "query",
-
-	/** function to get top offset for the given view */
-	topOffsetForView: defaultTopOffsetForView,
-};
+/**
+ * Active site configuration proxy.
+ *
+ * Inside a `MapsightRuntimeScope` (via `runWithMapsightRuntime` or
+ * `setMapsightRuntimeScopeResolver`), reads and writes transparently target the
+ * active scope's isolated `siteConfig`. Outside any scope, reads and writes
+ * target the module-level default `siteConfig` for backwards compatibility.
+ */
+export const siteConfig: MapsightSiteConfig = new Proxy(
+	{} as MapsightSiteConfig,
+	{
+		get(_target, prop) {
+			return Reflect.get(getSiteConfig(), prop) as unknown;
+		},
+		set(_target, prop, value) {
+			return Reflect.set(getSiteConfig(), prop, value);
+		},
+		defineProperty(_target, prop, descriptor) {
+			// Proxy invariants forbid returning true for defining a
+			// non-configurable property that does not exist as non-configurable
+			// on the target; reject cleanly before mutating the active store.
+			if (descriptor.configurable === false) {
+				return false;
+			}
+			return Reflect.defineProperty(getSiteConfig(), prop, descriptor);
+		},
+		has(_target, prop) {
+			return Reflect.has(getSiteConfig(), prop);
+		},
+		ownKeys() {
+			return Reflect.ownKeys(getSiteConfig());
+		},
+		getOwnPropertyDescriptor(_target, prop) {
+			const descriptor = Reflect.getOwnPropertyDescriptor(
+				getSiteConfig(),
+				prop,
+			);
+			return descriptor ? {...descriptor, configurable: true} : undefined;
+		},
+		deleteProperty(_target, prop) {
+			return Reflect.deleteProperty(getSiteConfig(), prop);
+		},
+		isExtensible() {
+			return true;
+		},
+		preventExtensions() {
+			return false;
+		},
+	},
+);

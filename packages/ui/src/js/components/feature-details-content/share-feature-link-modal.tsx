@@ -2,9 +2,10 @@ import type {ElementType, MouseEvent} from "react";
 import {memo, useId} from "react";
 import ReactModal from "react-modal";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {Heading, useHeadingElement} from "../../headings";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import type {MapsightUiFeature} from "../../types";
 
 const selectInputContent = (e: MouseEvent<HTMLInputElement>) =>
@@ -22,6 +23,7 @@ function ShareFeatureLinkModal({
 	feature: MapsightUiFeature;
 	headlineAs?: ElementType;
 }) {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("dialogTitle", "h3", headlineAs, {
 		level: 2,
 	});

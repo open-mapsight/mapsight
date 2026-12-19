@@ -6,6 +6,7 @@ import {
 } from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useSiteConfig} from "@mapsight/ui-headless/runtime/react";
 import type {Dispatch} from "@reduxjs/toolkit";
 
 import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
@@ -45,6 +46,7 @@ export function withKeyboard<P extends WithKeyboardProps>(
 	function Wrapped({enableCursor: pEC, ...props}: P) {
 		const {filteredFeatures, tabIndex, itemProps} = props;
 		const dispatch = useDispatch();
+		const siteConfig = useSiteConfig();
 		const selectionBehavior = useSelector(
 			listUiOptionSelectionBehaviorSelector,
 		);
@@ -97,6 +99,7 @@ export function withKeyboard<P extends WithKeyboardProps>(
 								selectionBehaviorSelection,
 								view,
 								dispatch,
+								siteConfig,
 							)
 					: undefined,
 			[
@@ -107,6 +110,7 @@ export function withKeyboard<P extends WithKeyboardProps>(
 				selectionBehaviorSelection,
 				view,
 				dispatch,
+				siteConfig,
 			],
 		);
 
@@ -173,6 +177,7 @@ const select = (
 	selectionBehaviorSelection: string,
 	view: string,
 	dispatch: Dispatch<any>,
+	activeSiteConfig: ReturnType<typeof useSiteConfig>,
 ) => {
 	if (!sourceIds.length || idx >= sourceIds.length) {
 		return;
@@ -187,6 +192,7 @@ const select = (
 		selectionBehaviorSelection,
 		view,
 		dispatch,
+		activeSiteConfig,
 	)(targetId);
 };
 
@@ -199,6 +205,7 @@ function handleKeyboardEvent(
 	selectionBehaviorSelection: string,
 	view: string,
 	dispatch: Dispatch<any>,
+	activeSiteConfig: ReturnType<typeof useSiteConfig>,
 ) {
 	if (ev.key === "ArrowUp") {
 		movePrev(featureIds, selectionIndex, dispatch);
@@ -218,6 +225,7 @@ function handleKeyboardEvent(
 			selectionBehaviorSelection,
 			view,
 			dispatch,
+			activeSiteConfig,
 		);
 		ev.preventDefault();
 	}

@@ -12,6 +12,7 @@ import type {EnhancedStore, Feature} from "@mapsight/core/types";
 import type {View} from "./config/constants/app";
 import type {TAG_FILTER, TIME_FILTER} from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
+import type {MapsightRuntimeScope} from "./runtime/ssr-context";
 import type {FETCH_JSON_STATUS, FETCH_TEXT_STATUS} from "./store/actions";
 import type {RootStateSlice} from "./store/selectors";
 import type {MapsightTrackingHandler} from "./tracking";
@@ -444,6 +445,11 @@ export type HeadlessCreateOptions = {
 	 * tracked. See `MapsightTrackingEvent`.
 	 */
 	tracking?: MapsightTrackingHandler;
+	/**
+	 * Optional per-request / per-instance runtime scope isolating i18n,
+	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
+	 */
+	runtimeScope?: MapsightRuntimeScope;
 } & Partial<SiteConfig>;
 
 /** Alias kept compatible with web plugins that only read headless context fields. */

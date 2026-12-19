@@ -3,8 +3,7 @@ import {memo} from "react";
 import {parseMapsightIcon, uiIconSrc} from "@mapsight/traffic-style/icon";
 import {hasIcon, isComposableIcon} from "@mapsight/traffic-style/icon-meta";
 import {hasPictogram} from "@mapsight/traffic-style/pictograms";
-
-import {siteConfig} from "../../config";
+import {useSiteConfig} from "@mapsight/ui-headless/runtime/react";
 
 export type MapsightIconProps = {
 	id: string | undefined;
@@ -25,6 +24,7 @@ function SpriteMapsightIcon({
 	width?: number;
 	height?: number;
 }) {
+	const siteConfig = useSiteConfig();
 	const iconFileName = `${id}-plain.png`;
 	const iconSrc1x = `${siteConfig.imagesUrl}mapsight-icons/${iconFileName}`;
 	const iconSrcSet =

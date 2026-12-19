@@ -1,7 +1,8 @@
 import type {ForwardedRef} from "react";
 import {forwardRef} from "react";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import type {Props} from "../query-input";
 import QueryInput from "../query-input";
 
@@ -9,6 +10,7 @@ function SearchQueryInput(
 	props: Omit<Props, "label"> & {label?: Props["label"]},
 	ref: ForwardedRef<HTMLInputElement>,
 ) {
+	const translate = useTranslate();
 	return (
 		<QueryInput
 			ref={ref}

@@ -10,7 +10,8 @@ import {
 import {mergeProps, usePress} from "react-aria";
 import {useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {isNestedPlatformModalOpen} from "../../helpers/nested-platform-modal";
 import useFocusScopeTarget from "../../hooks/useFocusScopeTarget";
 import useOverlayDismiss, {
@@ -46,6 +47,7 @@ const LayerSwitcherContent = memo(function LayerSwitcherContent({
 	panelRef: RefObject<HTMLDivElement | null>;
 	triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
+	const translate = useTranslate();
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);
 
 	const handlePanelKeyDown = useCallback(
@@ -109,6 +111,7 @@ const LayerSwitcherContent = memo(function LayerSwitcherContent({
 });
 
 function LayerSwitcherOverlay() {
+	const translate = useTranslate();
 	const [isExpanded, setIsExpanded] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);

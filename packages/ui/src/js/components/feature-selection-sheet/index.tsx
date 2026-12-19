@@ -9,12 +9,13 @@ import {
 } from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {removeFrom} from "@mapsight/core/lib/base/actions";
 
 import {FEATURE_SELECTIONS} from "../../config/constants/controllers";
 import {FEATURE_SELECTION_SELECT} from "../../config/feature/selections";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import useHydrated from "../../hooks/useHydrated";
 import useMapViewportSync from "../../hooks/useMapViewportSync";
 import {
@@ -92,6 +93,7 @@ function measureAvailableLayoutHeight(
 export default function FeatureSelectionSheet({
 	restoreFocus = true,
 }: FeatureSelectionSheetProps = {}): ReactElement | null {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const feature = useSelector(selectedFeatureSelector);
 	const {bottomSheetSnaps} = useSelector(
@@ -253,7 +255,7 @@ export default function FeatureSelectionSheet({
 					),
 				),
 			),
-		[hydrated],
+		[hydrated, translate],
 	);
 
 	if (!feature) {

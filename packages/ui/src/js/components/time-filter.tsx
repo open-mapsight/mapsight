@@ -2,6 +2,7 @@ import type {ElementType, FormEvent, MouseEvent} from "react";
 import {memo, useCallback, useEffect, useId, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 // TODO: Make optional to reduce bundle size
 import flatpickr from "flatpickr";
 // TODO: Make optional to reduce bundle size
@@ -13,7 +14,6 @@ import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 
 import {TIME_FILTER} from "../config/constants/controllers";
 import {Heading, useHeadingElement} from "../headings";
-import {translate} from "../helpers/i18n";
 // TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
 import {trackEvent} from "../helpers/piwik";
 
@@ -116,6 +116,7 @@ function toDateSelector(state: TimeFilterRootState) {
 }
 
 function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("timeFilter", "h2", headlineAs);
 	// TODO: use react input fields
 

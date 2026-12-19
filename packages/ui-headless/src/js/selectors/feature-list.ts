@@ -2,6 +2,10 @@ import {type Selector, createSelector} from "@reduxjs/toolkit";
 
 import {getAllFeatures} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
+import {
+	type FilterRegistry,
+	getActiveFilterRegistry,
+} from "@mapsight/core/lib/filter/selectors";
 
 import {DEFAULT_LIST_PAGINATION} from "../config/constants/list";
 import getFeatureProperty from "../helpers/get-feature-property";
@@ -136,7 +140,7 @@ export function createFeatureListSelector({
 	PaginatedFilteredFeaturesState
 > {
 	const source = createFeatureSourceSelector(listControllerName);
-	return createSelector(
+	const selectWithRegistry = createSelector(
 		[
 			source,
 			listPageSelector,
@@ -150,6 +154,12 @@ export function createFeatureListSelector({
 					? preselectSelectionFeatureIdsSelector(state)
 					: selectSelectionFeatureIdsSelector(state);
 			},
+			(_state: RootStateSlice, registry: FilterRegistry) => registry,
+			(
+				_state: RootStateSlice,
+				_registry: FilterRegistry,
+				registryVersion: number,
+			) => registryVersion,
 		],
 		(
 			{featureSource},
@@ -166,4 +176,9 @@ export function createFeatureListSelector({
 				ids,
 			),
 	);
+
+	return (state: RootStateSlice) => {
+		const registry = getActiveFilterRegistry();
+		return selectWithRegistry(state, registry, registry.getVersion());
+	};
 }

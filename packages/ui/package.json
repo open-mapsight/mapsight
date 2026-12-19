@@ -86,6 +86,10 @@
 			"types": "./dist/helpers/i18n/index.d.ts",
 			"default": "./dist/helpers/i18n/index.js"
 		},
+		"./runtime": {
+			"types": "./dist/runtime/index.d.ts",
+			"default": "./dist/runtime/index.js"
+		},
 		"./config/schema/*": {
 			"types": "./dist/config/schema/*.d.ts",
 			"default": "./dist/config/schema/*.js"

@@ -1,7 +1,8 @@
 import {memo, useCallback, useState} from "react";
 import {useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {
 	haveSearchInMapSelector,
 	isViewMobileOrMapOnlySelector,
@@ -13,6 +14,7 @@ import Search from "../search";
 export type SearchOverlayProps = {renderForm?: boolean};
 
 function SearchOverlay({renderForm}: SearchOverlayProps) {
+	const translate = useTranslate();
 	const configuredRenderForm = useSelector(searchRenderFormSelector);
 	const searchProps = {renderForm: renderForm ?? configuredRenderForm};
 	const [isExpanded, setIsExpanded] = useState(false);

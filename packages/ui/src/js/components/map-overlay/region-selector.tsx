@@ -1,7 +1,8 @@
 import {memo, useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {setSelectedRegionIdAndAnimateMap} from "../../store/actions";
 import {regionsSelector, selectedRegionIdSelector} from "../../store/selectors";
 import type {MapsightUiStore} from "../../types";
@@ -46,6 +47,7 @@ const RegionSelector = memo(function RegionSelector({
 	as: T = "ul",
 	style = {},
 }: Pick<PolymorphicProps, "as" | "style">) {
+	const translate = useTranslate();
 	const regions = useSelector(regionsSelector);
 
 	if (!regions) {

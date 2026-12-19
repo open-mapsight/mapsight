@@ -2,9 +2,10 @@ import type {ElementType, ReactNode} from "react";
 import {memo, useMemo} from "react";
 import {useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {Heading, HeadingContent, useHeadingElement} from "../../headings";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import {useAsyncStatusDisplay} from "../../lib/async-status";
 import {
 	SEARCH_STATUS_INACTIVE,
@@ -34,6 +35,7 @@ function SearchResult({
 	onResultSelected,
 	groupHeadlineAs,
 }: Omit<SearchResultEntryProps, "feature"> & {groupHeadlineAs?: ElementType}) {
+	const translate = useTranslate();
 	const GroupHeadline = useHeadingElement(
 		"searchGroup",
 		"h4",

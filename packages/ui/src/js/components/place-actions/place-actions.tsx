@@ -11,12 +11,13 @@ import {
 import {OverlayProvider} from "react-aria";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {animate} from "@mapsight/core/lib/map/actions";
 
 import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {mapExtentFromFeature} from "../../helpers/geo";
-import {translate} from "../../helpers/i18n";
 import {isMapOutOfViewportSelector} from "../../store/selectors";
 import type {MapsightUiFeature} from "../../types";
 import {
@@ -107,9 +108,10 @@ function Root({
 	children,
 	"aria-label": ariaLabel,
 }: PlaceActionsRootProps): ReactElement | null {
+	const translate = useTranslate();
 	const actions = useMemo(
-		() => resolvePlaceActions(feature, config),
-		[feature, config],
+		() => resolvePlaceActions(feature, config, translate),
+		[feature, config, translate],
 	);
 
 	const value = useMemo(() => ({feature, actions}), [feature, actions]);
@@ -145,6 +147,7 @@ function Share({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const share = ctx ? actionOf(ctx.actions, "share") : null;
 	const [dialogOpen, setDialogOpen] = useState(false);
@@ -167,7 +170,7 @@ function Share({
 			setCopied(false);
 			announceStatus(translate("ui.place-actions.copy-failed"));
 		}
-	}, [share]);
+	}, [share, translate]);
 
 	const onShare = useCallback(async () => {
 		if (!share) {
@@ -256,6 +259,7 @@ function ShowOnMapButton({
 	feature: MapsightUiFeature;
 	maxZoom: number;
 }): ReactElement {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const isMapOutOfViewport = useSelector(isMapOutOfViewportSelector);
 	const dispatchAppChannelEvent = useAppChannelDispatchEvent();
@@ -314,6 +318,7 @@ function CopyCoords({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const copyCoords = ctx ? actionOf(ctx.actions, "copyCoords") : null;
 	const [copied, setCopied] = useState(false);
@@ -332,7 +337,7 @@ function CopyCoords({
 			setCopied(false);
 			announceStatus(translate("ui.place-actions.copy-failed"));
 		}
-	}, [copyCoords]);
+	}, [copyCoords, translate]);
 
 	if (!copyCoords) {
 		return null;
@@ -386,6 +391,7 @@ function Navigate({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const navigate = ctx ? actionOf(ctx.actions, "navigate") : null;
 	const [open, setOpen] = useState(false);
@@ -454,6 +460,7 @@ function Website({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const website = ctx ? actionOf(ctx.actions, "website") : null;
 
@@ -493,6 +500,7 @@ function Call({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const call = ctx ? actionOf(ctx.actions, "call") : null;
 

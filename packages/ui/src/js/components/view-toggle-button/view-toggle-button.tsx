@@ -2,8 +2,9 @@ import type {CSSProperties, MouseEvent} from "react";
 import {memo, useCallback} from "react";
 import {useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import type {View} from "../../config/constants/app";
-import {translate} from "../../helpers/i18n";
 import {pairedView} from "../../helpers/view-pairing";
 import {viewSelector} from "../../store/selectors";
 
@@ -16,14 +17,6 @@ export type ViewToggleButtonProps = {
 	style?: CSSProperties;
 };
 
-function getAriaLabel(view: View) {
-	return translate("ui.view-toggle-button.ariaLabel" + view);
-}
-
-function getLabel(view: View) {
-	return translate("ui.view-toggle-button.label" + view);
-}
-
 function ViewToggleButton({
 	isMapOutOfViewport = false,
 	changeView,
@@ -34,6 +27,7 @@ function ViewToggleButton({
 
 	style = {},
 }: ViewToggleButtonProps) {
+	const translate = useTranslate();
 	const view = useSelector(viewSelector);
 	const otherView = pairedView(view);
 
@@ -56,9 +50,13 @@ function ViewToggleButton({
 			style={style}
 			className={className}
 			onClick={onClick}
-			aria-label={getAriaLabel(otherView)}
+			aria-label={translate(
+				"ui.view-toggle-button.ariaLabel" + otherView,
+			)}
 		>
-			<span className={`${baseClass}__label`}>{getLabel(otherView)}</span>
+			<span className={`${baseClass}__label`}>
+				{translate("ui.view-toggle-button.label" + otherView)}
+			</span>
 		</button>
 	);
 }

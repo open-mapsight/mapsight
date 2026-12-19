@@ -1,6 +1,8 @@
 import {useEffect} from "react";
 import {Provider as ReduxProvider} from "react-redux";
 
+import {MapsightRuntimeProvider} from "@mapsight/ui-headless/runtime/react";
+import type {MapsightRuntimeScope} from "@mapsight/ui-headless/runtime/ssr-context";
 import type {Store} from "@reduxjs/toolkit";
 
 import {EMPTY_FUTURE_FLAGS, FutureFlagsContext} from "../../future/context";
@@ -19,6 +21,7 @@ function AppContext({
 	appChannelListeners = [],
 	future = EMPTY_FUTURE_FLAGS,
 	headings,
+	runtimeScope,
 	children,
 }: {
 	store: Store;
@@ -28,13 +31,14 @@ function AppContext({
 	appChannelListeners?: AppChannelListenerDefinition[];
 	future?: FutureFlags;
 	headings?: HeadingOptions;
+	runtimeScope?: MapsightRuntimeScope;
 	children?: React.ReactNode;
 }) {
 	useEffect(() => {
 		onCommit?.();
 	}, [onCommit]);
 
-	return (
+	const tree = (
 		<ReduxProvider store={store} serverState={serverState}>
 			<AppChannelProvider listeners={appChannelListeners}>
 				<FutureFlagsContext.Provider value={future}>
@@ -51,6 +55,14 @@ function AppContext({
 				</FutureFlagsContext.Provider>
 			</AppChannelProvider>
 		</ReduxProvider>
+	);
+
+	return runtimeScope ? (
+		<MapsightRuntimeProvider scope={runtimeScope}>
+			{tree}
+		</MapsightRuntimeProvider>
+	) : (
+		tree
 	);
 }
 

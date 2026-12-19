@@ -1,8 +1,9 @@
 import type {ReactNode} from "react";
 import {memo} from "react";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {makeReplaceableComponent} from "../../helpers/components";
-import {translate} from "../../helpers/i18n";
 
 export type AsyncStatusIndicatorProps = {
 	phase: "loading" | "error" | "refreshing";
@@ -21,6 +22,7 @@ function AsyncStatusIndicator({
 	className = "",
 	"aria-live": ariaLive,
 }: AsyncStatusIndicatorProps) {
+	const translate = useTranslate();
 	const isLive = ariaLive !== "off";
 	const resolvedMessage =
 		message === null

@@ -2,6 +2,7 @@ import type {MouseEvent} from "react";
 import {Fragment, memo, useCallback, useEffect, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 import proj4 from "proj4";
 
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
@@ -12,7 +13,6 @@ import {createUserGeolocationSelector} from "@mapsight/core/lib/user-geolocation
 import * as c from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {geolocationErrorMessage} from "../../helpers/geolocation-error-message";
-import {translate} from "../../helpers/i18n";
 import modClasses from "../../helpers/mod-classes";
 import type {MapsightUiStore} from "../../types";
 import AsyncStatusIndicator from "../async-status/AsyncStatusIndicator";
@@ -25,6 +25,7 @@ const UserGeoLocationButton = memo(function UserGeoLocationButton({
 }: {
 	additionalClasses?: string;
 }) {
+	const translate = useTranslate();
 	const dispatch = useDispatch<MapsightUiStore["dispatch"]>();
 	const {longitude, latitude, error, isEnabled, isRequesting} =
 		useSelector(geoLocSelector);
@@ -54,9 +55,9 @@ const UserGeoLocationButton = memo(function UserGeoLocationButton({
 		if (isRequesting) {
 			announceStatus(translate("ui.user-geo-location-button.requesting"));
 		} else if (error) {
-			announceStatus(geolocationErrorMessage(error));
+			announceStatus(geolocationErrorMessage(error, translate));
 		}
-	}, [isRequesting, error]);
+	}, [isRequesting, error, translate]);
 
 	// Show the reason only for a request started with this button. Background
 	// requests still switch the icon and are announced above.
@@ -95,7 +96,7 @@ const UserGeoLocationButton = memo(function UserGeoLocationButton({
 					error={
 						<Fragment>
 							<span className="ms3-async-status__message">
-								{geolocationErrorMessage(error)}
+								{geolocationErrorMessage(error, translate)}
 							</span>
 							<CloseOverlayButton onClose={dismissError} />
 						</Fragment>

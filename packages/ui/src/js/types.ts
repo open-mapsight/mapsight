@@ -7,6 +7,7 @@ import type {
 	MapsightConfig,
 	MapsightCoreAction,
 	MapsightCoreState,
+	MapsightRuntimeScope,
 	MapsightUiAppReducer,
 	MapsightUiReHydrationState,
 	MapsightUiStore,
@@ -31,6 +32,7 @@ import type {HeadingOptions} from "./headings";
 import type {MapsightUiComponents} from "./helpers/components";
 
 export type {
+	CreateMapsightRuntimeScopeOptions,
 	DeepPartial,
 	FetchJsonState,
 	FetchTextState,
@@ -52,6 +54,9 @@ export type {
 	MapsightCoreAction,
 	MapsightCoreReducer,
 	MapsightCoreState,
+	MapsightRuntimeScope,
+	MapsightRuntimeScopeResolver,
+	MapsightSiteConfig,
 	MapsightUiAppReducer,
 	MapsightUiFeature,
 	MapsightUiFeatureId,
@@ -158,6 +163,7 @@ export type InternalMapsightUiRendererProps = {
 	appChannelListeners: AppChannelListenerDefinition[];
 	future?: FutureFlags;
 	headings?: HeadingOptions;
+	runtimeScope?: MapsightRuntimeScope;
 };
 
 export type ExternalMapsightUiRendererProps = {
@@ -265,6 +271,11 @@ export type CreateOptions = {
 	 * to use another tool, or `false` to track nothing.
 	 */
 	tracking?: MapsightTrackingHandler | false;
+	/**
+	 * Optional per-request / per-instance runtime scope isolating i18n,
+	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
+	 */
+	runtimeScope?: MapsightRuntimeScope;
 } & Partial<SiteConfig>;
 
 export type FeatureListProps<T extends ElementType = "div"> = {

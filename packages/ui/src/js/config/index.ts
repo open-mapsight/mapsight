@@ -14,6 +14,7 @@ import mapInteractions from "./map/interactions";
 export type {
 	Coordinate,
 	Extent,
+	MapsightSiteConfig,
 	ProjectionLike,
 } from "@mapsight/ui-headless/config";
 export {
@@ -21,9 +22,11 @@ export {
 	defaultTopOffsetForView,
 	featureList,
 	features,
+	getSiteConfig,
 	mapView,
 	mapViewCenter,
 	mapViewExtent,
+	setSiteConfig,
 	siteConfig,
 	timeFilter,
 } from "@mapsight/ui-headless/config";

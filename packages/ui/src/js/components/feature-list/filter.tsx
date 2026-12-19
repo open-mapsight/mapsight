@@ -1,8 +1,9 @@
 import {memo, useEffect, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {announceStatus} from "../../helpers/announce-status";
-import {translate} from "../../helpers/i18n";
 import useDebounce from "../../hooks/useDebounce";
 import {filterListQuery} from "../../store/actions";
 import {listQueryEpochSelector, listQuerySelector} from "../../store/selectors";
@@ -11,6 +12,7 @@ import {useFeatureListContext} from "./context";
 import FeaturesQueryInput from "./query-input";
 
 function FeatureFilter() {
+	const translate = useTranslate();
 	const dispatch = useDispatch<MapsightUiStore["dispatch"]>();
 	const listQuery = useSelector(listQuerySelector) ?? "";
 	const listQueryEpoch = useSelector(listQueryEpochSelector);
@@ -75,7 +77,14 @@ function FeatureFilter() {
 			announcedResult.current = resultKey;
 		}, 300);
 		return () => clearTimeout(timer);
-	}, [input, listQuery, resultKey, featureCount, totalFeatureCount]);
+	}, [
+		input,
+		listQuery,
+		resultKey,
+		featureCount,
+		totalFeatureCount,
+		translate,
+	]);
 
 	return (
 		<div className="ms3-list__filter-box">

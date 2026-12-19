@@ -2,7 +2,8 @@ import type {MouseEventHandler} from "react";
 import {memo, useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {toggleUserPreferenceListVisible} from "../../store/actions";
 import {userPreferenceListVisibleSelector} from "../../store/selectors";
 import {useMainPanelContext} from "./context";
@@ -24,6 +25,7 @@ export const ListToggleButton = memo(function ListToggleButton({
 	active,
 	onClick,
 }: ListToggleButtonProps) {
+	const translate = useTranslate();
 	return (
 		<button
 			className={`ms3-button [ ms3-list-toggle-button ${

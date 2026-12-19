@@ -3,15 +3,22 @@ import {useEffect, useMemo} from "react";
 import GeoJSON from "ol/format/GeoJSON";
 import {getLength} from "ol/sphere";
 
+import {
+	useDocumentLanguage,
+	useTranslate,
+} from "@mapsight/ui-headless/runtime/react";
 import type {Feature} from "geojson";
 
 import {announceStatus} from "../../helpers/announce-status";
-import {getDocumentLanguage, translate} from "../../helpers/i18n";
+import {getDocumentLanguage} from "../../helpers/i18n";
 
 const geoJsonFormat = new GeoJSON();
-export function formatLength(length: number) {
+export function formatLength(
+	length: number,
+	language: string = getDocumentLanguage(),
+) {
 	const isKilometer = length > 1000;
-	const format = new Intl.NumberFormat(getDocumentLanguage(), {
+	const format = new Intl.NumberFormat(language, {
 		style: "unit",
 		maximumFractionDigits: 2,
 		unit: isKilometer ? "kilometer" : "meter",
@@ -20,6 +27,8 @@ export function formatLength(length: number) {
 }
 
 function MeasureDistanceInfo({feature}: {feature?: Partial<Feature> | null}) {
+	const translate = useTranslate();
+	const language = useDocumentLanguage();
 	const fGeo = feature?.geometry;
 	const geometry = useMemo(() => {
 		if (fGeo?.type !== "LineString") {
@@ -32,14 +41,16 @@ function MeasureDistanceInfo({feature}: {feature?: Partial<Feature> | null}) {
 		});
 	}, [fGeo]);
 
-	const formattedValue = geometry ? formatLength(getLength(geometry)) : null;
+	const formattedValue = geometry
+		? formatLength(getLength(geometry), language)
+		: null;
 	useEffect(() => {
 		if (formattedValue) {
 			announceStatus(
 				`${translate("ui.measure-distance.measurement")}: ${formattedValue}`,
 			);
 		}
-	}, [formattedValue, fGeo]);
+	}, [formattedValue, fGeo, translate]);
 
 	if (!geometry) {
 		return null;
@@ -50,6 +61,7 @@ function MeasureDistanceInfo({feature}: {feature?: Partial<Feature> | null}) {
 
 /** Labelled distance output, laid out like the share tool's labelled link. */
 export function MeasurementOutput({value}: {value: string | null}) {
+	const translate = useTranslate();
 	return (
 		<p className="ms3-measure-distance ms3-tool-overlay__output">
 			<span className="ms3-tool-overlay__output-label">

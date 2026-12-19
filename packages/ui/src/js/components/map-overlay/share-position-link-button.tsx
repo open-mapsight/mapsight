@@ -9,15 +9,18 @@ import {
 } from "react";
 import {useDispatch, useSelector, useStore} from "react-redux";
 
-import {createSelector} from "@reduxjs/toolkit";
+import {
+	useMapsightRuntimeScope,
+	useTranslate,
+} from "@mapsight/ui-headless/runtime/react";
 
 import {removeAllFeatures} from "@mapsight/core/lib/feature-sources/actions";
 import {createFilteredFeatureSourceSelector} from "@mapsight/core/lib/feature-sources/selectors";
+import {runWithFilterRegistry} from "@mapsight/core/lib/filter/selectors";
 import type {MapController} from "@mapsight/core/lib/map/controller";
-import type {EnhancedStore} from "@mapsight/core/types";
+import type {EnhancedStore, State} from "@mapsight/core/types";
 
 import {FEATURE_SOURCES, MAP} from "../../config/constants/controllers";
-import {translate} from "../../helpers/i18n";
 import useControllableState from "../../hooks/useControllableState";
 import {lonLatFromMapCoordinate} from "../../plugins/browser/marked-point";
 import {
@@ -40,6 +43,7 @@ const SharePositionLinkButton = ({
 	opened,
 	onOpenedChange,
 }: SharePositionLinkButtonProps) => {
+	const translate = useTranslate();
 	const [isOpened = false, setIsOpened] = useControllableState({
 		prop: opened,
 		defaultProp: false,
@@ -58,18 +62,26 @@ const SharePositionLinkButton = ({
 		() => removeAllFeatures(FEATURE_SOURCES, `${pluginName}_featureSource`),
 		[pluginName],
 	);
-	const featureSelector = useMemo(
+	const scope = useMapsightRuntimeScope();
+	const filterRegistry = scope?.filterRegistry;
+	const filteredSourceSelector = useMemo(
 		() =>
-			createSelector(
-				createFilteredFeatureSourceSelector(
-					FEATURE_SOURCES,
-					`${pluginName}_featureSource`,
-					MAP,
-				),
-				(featureSourceState) => featureSourceState?.data?.features?.[0],
+			createFilteredFeatureSourceSelector(
+				FEATURE_SOURCES,
+				`${pluginName}_featureSource`,
+				MAP,
 			),
 		[pluginName],
 	);
+	const featureSelector = useMemo(() => {
+		const select = (state: State) =>
+			filteredSourceSelector(state)?.data?.features?.[0];
+		if (!filterRegistry) {
+			return select;
+		}
+		return (state: State) =>
+			runWithFilterRegistry(filterRegistry, () => select(state));
+	}, [filteredSourceSelector, filterRegistry]);
 
 	const store = useStore() as EnhancedStore;
 	const keyboardDrawing = useSelector(
