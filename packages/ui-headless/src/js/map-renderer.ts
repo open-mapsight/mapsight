@@ -13,6 +13,7 @@ import {
 import type {FeatureInteractionName} from "@mapsight/core/lib/map/lib/featureInteractionNames";
 import {
 	type LayerState,
+	type MapState,
 	type MapViewState,
 	isVectorFeatureSource,
 } from "@mapsight/core/lib/map/state";
@@ -152,7 +153,7 @@ export function bindMapRenderer(
 
 	const stopLayers = store.subscribe(render);
 	const stopView = map.observeUncontrolled(
-		viewStateSelector,
+		(state) => viewStateSelector(state as MapState),
 		(view, previous) => {
 			if (view) renderer.view(view, previous);
 		},

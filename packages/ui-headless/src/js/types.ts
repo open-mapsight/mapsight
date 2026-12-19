@@ -1,9 +1,4 @@
-import type {
-	AnyAction,
-	Reducer,
-	StoreEnhancer,
-	ThunkAction,
-} from "@reduxjs/toolkit";
+import type {AnyAction, StoreEnhancer, ThunkAction} from "@reduxjs/toolkit";
 import type {BatchAction} from "redux-batched-actions";
 
 import type {BaseController} from "@mapsight/core/lib/base/controller";
@@ -101,7 +96,7 @@ export type FullUiState = {
 	isFullscreen: boolean;
 
 	regions: RegionsState;
-	selectedRegion: string;
+	selectedRegion: string | null;
 
 	places: MapsightUiPlacesData;
 
@@ -228,7 +223,7 @@ export type FullUiState = {
 		show: boolean;
 		featureSourceId: string;
 	};
-	miniLegendLayer: string;
+	miniLegendLayer: string | null;
 };
 
 export type UiState = DeepPartial<FullUiState>;
@@ -263,7 +258,9 @@ export type MapsightCoreState =
 export type MapsightCoreReducer<
 	T extends MapsightCoreState = MapsightCoreState,
 	U extends MapsightCoreAction = MapsightCoreAction,
-> = Reducer<T, U>;
+> = {
+	bivarianceHack(state: T | undefined, action: U): T;
+}["bivarianceHack"];
 
 export type MapsightUiAppReducer = MapsightCoreReducer<UiState>;
 
@@ -328,13 +325,36 @@ export type MapsightUiFeatureProperty =
 
 export type MapsightUiFeatureId = string | number;
 
+export type MapsightUiFeatureTagGroup = {
+	andJunction?: boolean | undefined;
+	tags: string[];
+};
+
+export type MapsightUiFeatureProperties = {
+	id: MapsightUiFeatureId;
+	title?: string | undefined;
+	description?: string | undefined;
+	listInformation?: string | undefined;
+	detailsUrl?: string | undefined;
+	group?: string | undefined;
+	mapsightIconId?: string | undefined;
+	listName?: string | undefined;
+	name?: string | undefined;
+	tooltip?: string | undefined;
+	tagGroups?:
+		Record<string, MapsightUiFeatureTagGroup | undefined> | undefined;
+	permanentLink?: string | undefined;
+	overrideListHtml?: string | undefined;
+	__overrideListHtmlProp?: string | undefined;
+	isIncompleteSuggest?: boolean | undefined;
+	[key: string]: unknown;
+};
+
 export type MapsightUiFeature = Feature & {
 	id: MapsightUiFeatureId;
 	// TODO: Why are we using `object` here instead of the default `Geometry` type?
 	geometry: object;
-	properties: Record<MapsightUiFeatureProperty, any> & {
-		id: MapsightUiFeatureId;
-	};
+	properties: MapsightUiFeatureProperties;
 	bbox?: [number, number, number, number];
 };
 

@@ -52,7 +52,6 @@ import type {TagFilterState} from "../filters/tag-filter";
 import type {
 	FetchStateSlots,
 	FetchTextState,
-	FullUiState,
 	LayerSwitcherConfigState,
 	ListDefaultSortingConfig,
 	ListDefaultSortingConfigByFeatureSource,
@@ -237,11 +236,10 @@ export const searchQuerySelector = (state: RootStateSlice) =>
 	state.app.searchQuery;
 export const searchResultSelector = (state: RootStateSlice) =>
 	state.app.searchResult;
-export const getSearchResultStatus = (
-	searchResult?: FullUiState["searchResult"],
-) => searchResult?.status;
+export const getSearchResultStatus = (searchResult?: UiState["searchResult"]) =>
+	searchResult?.status;
 
-const getSearchResultFeatures = (searchResult?: FullUiState["searchResult"]) =>
+const getSearchResultFeatures = (searchResult?: UiState["searchResult"]) =>
 	(searchResult?.data?.features ?? []) as MapsightUiFeature[];
 export const searchResultFeaturesSelector: Selector<
 	RootStateSlice,
@@ -347,12 +345,8 @@ export const searchStatusSelector: Selector<RootStateSlice, SEARCH_STATUS> =
 		createSelector(
 			getSearchResultStatus,
 			getSearchResultFeatures,
-			(_: unknown, query: string | undefined) => !!query,
-			(
-				status: FullUiState["searchResult"]["status"],
-				features: MapsightUiFeature[],
-				hasQuery: boolean,
-			) => {
+			(_: UiState["searchResult"], query: string | undefined) => !!query,
+			(status, features, hasQuery): SEARCH_STATUS => {
 				switch (status) {
 					case FETCH_JSON_STATUS_ERROR:
 						return SEARCH_STATUS_ERROR;
@@ -370,17 +364,78 @@ export const searchStatusSelector: Selector<RootStateSlice, SEARCH_STATUS> =
 							: SEARCH_STATUS_INACTIVE;
 				}
 			},
-		) as Selector<
-			FullUiState["searchResult"],
-			SEARCH_STATUS,
-			[string | undefined]
-		>,
+		),
 	);
 export const userPreferenceListVisibleSelector = (state: RootStateSlice) =>
 	state.app.userPreferenceListVisible;
 
-export const searchResultSelectionFeaturesSelector = (state: RootStateSlice) =>
-	state.app.searchResultSelectionFeatures;
+const EMPTY_SEARCH_RESULT_SELECTION_FEATURES: MapsightUiFeature[] = [];
+
+const GEOJSON_COORDINATE_GEOMETRY_TYPES = new Set([
+	"Point",
+	"MultiPoint",
+	"LineString",
+	"MultiLineString",
+	"Polygon",
+	"MultiPolygon",
+]);
+
+function isValidGeometry(value: unknown): value is object {
+	if (typeof value !== "object" || value === null) {
+		return false;
+	}
+	const geometry = value as Record<string, unknown>;
+	if (
+		typeof geometry.type === "string" &&
+		GEOJSON_COORDINATE_GEOMETRY_TYPES.has(geometry.type)
+	) {
+		return Array.isArray(geometry.coordinates);
+	}
+	if (geometry.type === "GeometryCollection") {
+		return Array.isArray(geometry.geometries);
+	}
+	return false;
+}
+
+function isMapsightUiFeature(value: unknown): value is MapsightUiFeature {
+	if (typeof value !== "object" || value === null) {
+		return false;
+	}
+	const feature = value as Record<string, unknown>;
+	if (feature.type !== "Feature") {
+		return false;
+	}
+	if (typeof feature.id !== "string" && typeof feature.id !== "number") {
+		return false;
+	}
+	if (!isValidGeometry(feature.geometry)) {
+		return false;
+	}
+	if (typeof feature.properties !== "object" || feature.properties === null) {
+		return false;
+	}
+	const props = feature.properties as Record<string, unknown>;
+	return typeof props.id === "string" || typeof props.id === "number";
+}
+
+export const searchResultSelectionFeaturesSelector: Selector<
+	RootStateSlice,
+	MapsightUiFeature[]
+> = createSelector(
+	(state: RootStateSlice) => state.app.searchResultSelectionFeatures,
+	(features) => {
+		if (!features?.length) {
+			return EMPTY_SEARCH_RESULT_SELECTION_FEATURES;
+		}
+
+		if (features.every(isMapsightUiFeature)) {
+			return features;
+		}
+
+		const valid = features.filter(isMapsightUiFeature);
+		return valid.length ? valid : EMPTY_SEARCH_RESULT_SELECTION_FEATURES;
+	},
+);
 export const searchResultSelectionFeatureSourceSelector: Selector<
 	RootStateSlice,
 	FeatureSourceState
@@ -495,7 +550,8 @@ export const createMainPanelContentTypeSelector = (
 ): Selector<State, MainPanelState> =>
 	createSelector(
 		selectedFeatureSelector,
-		userPreferenceListVisibleSelector,
+		(state: State) =>
+			(state.app as UiState | undefined)?.userPreferenceListVisible,
 		function getMainPanelState(feature, userPreferenceListVisible) {
 			const {showSelectionInfo, showList, collapsible} = options;
 
