@@ -197,3 +197,40 @@ it("exposes allowedProps: false when the style hashes every prop", () => {
 
 	expect(styleFunction.allowedProps).toBe(false);
 });
+
+it("preserves falsy allowedProps values (0, false, empty string) in style evaluation and cache keys", () => {
+	const styleFunction = createCachedStyleFunction({
+		constructorsMap: {
+			style: Style,
+			text: Text,
+		},
+		allowedProps: ["count", "enabled", "label"],
+		declarationHashFunction: (_env, props, envHash, geometryType) =>
+			[envHash, geometryType, JSON.stringify(props)].join("|"),
+		declarationFunction: (_env, props) => ({
+			default: {
+				text: {
+					text: {
+						value: JSON.stringify(props),
+					},
+				},
+			},
+		}),
+	});
+
+	const falsyFeature = new Feature({
+		geometry: new Point([0, 0]),
+		count: 0,
+		enabled: false,
+		label: "",
+	});
+	const missingFeature = new Feature(new Point([0, 0]));
+
+	const [falsyStyle] = styleFunction({}, falsyFeature) as Style[];
+	const [missingStyle] = styleFunction({}, missingFeature) as Style[];
+
+	expect(falsyStyle?.getText()?.getText()).toBe(
+		JSON.stringify({count: 0, enabled: false, label: ""}),
+	);
+	expect(missingStyle?.getText()?.getText()).toBe(JSON.stringify({}));
+});

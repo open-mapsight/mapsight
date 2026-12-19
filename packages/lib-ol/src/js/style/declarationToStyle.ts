@@ -5,20 +5,52 @@ import type Style from "ol/style/Style";
 
 import type {
 	BoolishStyleValue,
-	NumberArrayStyleValue,
 	RootStyleDeclaration,
 	StyleDeclaration,
-	StyleLiteral,
-	StyleValues,
 	UnitStyleValue,
 } from "../index";
 
-const IMAGE_TYPES = ["image", "icon", "circle"];
+type RuntimeStyleValue =
+	string | number | boolean | Array<string | number> | null;
+
+type RuntimeStyleValues = Record<string, {value: RuntimeStyleValue}>;
+
+type NormalizedStyleOptions = {
+	[styleKey: string]:
+		| number
+		| boolean
+		| string
+		| Style
+		| Array<string | number>
+		| null
+		| undefined;
+} & {
+	image?: Image | null;
+	anchor?: Array<number>;
+	size?: Array<number>;
+	imgSize?: Array<number>;
+	offset?: number | [number, number];
+	displacement?: [number, number];
+	padding?: [number, number, number, number];
+	scale?: number | [number, number];
+	color?: [number, number, number, number];
+	lineDash?: Array<number>;
+};
+
+const IMAGE_TYPES = ["image", "icon", "circle", "regularShape"];
 const NONE_ABLE_PROPS = ["fill", "stroke", "src"];
 
-function hasIconSource(style: StyleLiteral): boolean {
+function hasIconSource(style: NormalizedStyleOptions): boolean {
 	const src = style.src;
 	return typeof src === "string" && src.length > 0;
+}
+
+function isNonNegativeFiniteNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isPositiveFiniteNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
 function isNoneShorthand(declaration: object): boolean {
@@ -42,23 +74,94 @@ const unitFromAnchorValue = (a?: string | null) =>
 	a && typeof a === "string" && a.indexOf("px") > -1 ? "pixels" : "fraction";
 const boolishValue = (a?: BoolishStyleValue) =>
 	a === true || a === 1 || a === "1" || a === "true";
-const numberValue = (a?: string | number | null) =>
-	a ? parseFloat(String(a)) : 0;
-const intValue = (a?: string | number | null) =>
-	a ? parseInt(String(a), 10) : 0;
-const numberArrayValue = (a?: NumberArrayStyleValue) => {
-	let arr: Array<string | number> = [];
-	if (a) {
-		if (Array.isArray(a)) {
-			arr = a;
+const parseNumber = (a?: unknown): number | undefined => {
+	if (typeof a === "number") {
+		return Number.isFinite(a) ? a : undefined;
+	}
+	if (typeof a === "string") {
+		const parsed = parseFloat(a);
+		return Number.isFinite(parsed) ? parsed : undefined;
+	}
+	return undefined;
+};
+const numberValue = (a?: unknown) => parseNumber(a) ?? 0;
+const intValue = (a?: unknown) => {
+	const parsed = parseNumber(a);
+	return parsed !== undefined ? Math.trunc(parsed) : 0;
+};
+const parseNumberArray = (
+	a?: unknown,
+	options?: {allowEmptyArray?: boolean},
+): Array<number> | undefined => {
+	let parts: Array<unknown>;
+	if (Array.isArray(a)) {
+		if (a.length === 0) {
+			return options?.allowEmptyArray ? [] : undefined;
 		}
-
-		if (typeof a === "string") {
-			arr = a.split(",");
+		parts = a;
+	} else if (typeof a === "string") {
+		const trimmed = a.trim();
+		if (trimmed.length === 0) {
+			return undefined;
 		}
+		parts = trimmed.split(/[\s,]+/);
+	} else if (typeof a === "number") {
+		const parsed = parseNumber(a);
+		return parsed !== undefined ? [parsed] : undefined;
+	} else {
+		return undefined;
 	}
 
-	return arr.map((b) => parseFloat(String(b).trim()));
+	const numbers: Array<number> = [];
+	for (const part of parts) {
+		const parsed = parseNumber(part);
+		if (parsed === undefined) {
+			return undefined;
+		}
+		numbers.push(parsed);
+	}
+
+	return numbers;
+};
+const parseNumberPair = (a?: unknown): [number, number] | undefined => {
+	const parsed = parseNumberArray(a);
+	return parsed && parsed.length === 2 ? [parsed[0]!, parsed[1]!] : undefined;
+};
+const parsePadding = (
+	a?: unknown,
+): [number, number, number, number] | undefined => {
+	const parsed = parseNumberArray(a);
+	if (!parsed) {
+		return undefined;
+	}
+	switch (parsed.length) {
+		case 1:
+			return [parsed[0]!, parsed[0]!, parsed[0]!, parsed[0]!];
+		case 2:
+			return [parsed[0]!, parsed[1]!, parsed[0]!, parsed[1]!];
+		case 3:
+			return [parsed[0]!, parsed[1]!, parsed[2]!, parsed[1]!];
+		case 4:
+			return [parsed[0]!, parsed[1]!, parsed[2]!, parsed[3]!];
+		default:
+			return undefined;
+	}
+};
+const parseScale = (a?: unknown): number | [number, number] | undefined => {
+	if (Array.isArray(a)) {
+		return parseNumberPair(a);
+	}
+	if (typeof a === "string") {
+		const trimmed = a.trim();
+		if (trimmed.length === 0) {
+			return undefined;
+		}
+		if (/[\s,]/.test(trimmed)) {
+			return parseNumberPair(trimmed);
+		}
+		return parseNumber(trimmed);
+	}
+	return parseNumber(a);
 };
 
 /** Width the OpenLayers canvas renderer uses for a stroke without one. */
@@ -76,18 +179,23 @@ function getDefaultCache() {
 	return defaultCache;
 }
 
-function applyPaintOpacity(style: StyleLiteral) {
+function applyPaintOpacity(style: NormalizedStyleOptions) {
 	const opacity = style.opacity;
-	if (typeof opacity !== "number" && typeof opacity !== "string") {
+	if (opacity === undefined) {
 		return;
 	}
 
 	delete style.opacity;
 
+	const parsedOpacity = parseNumber(opacity);
+	if (parsedOpacity === undefined) {
+		return;
+	}
+
 	const color = Array.isArray(style.color)
 		? [...style.color]
 		: [...asArray(String(style.color ?? "#000"))];
-	color[3] = (color[3] ?? 1) * numberValue(opacity);
+	color[3] = (color[3] ?? 1) * parsedOpacity;
 	style.color = color as [number, number, number, number];
 }
 
@@ -95,7 +203,7 @@ function applyPaintOpacity(style: StyleLiteral) {
  * Raise the effective paint alpha to at least `minOpacity`, after `opacity` was applied.
  * Unlike `opacity`, this can reveal a transparent color while keeping its RGB channels.
  */
-function applyPaintMinOpacity(style: StyleLiteral) {
+function applyPaintMinOpacity(style: NormalizedStyleOptions) {
 	const minOpacity = style.minOpacity;
 	if (minOpacity === undefined) {
 		return;
@@ -103,8 +211,9 @@ function applyPaintMinOpacity(style: StyleLiteral) {
 
 	delete style.minOpacity;
 
+	const parsedMinOpacity = parseNumber(minOpacity);
 	if (
-		(typeof minOpacity !== "number" && typeof minOpacity !== "string") ||
+		parsedMinOpacity === undefined ||
 		style.color === undefined ||
 		style.color === null
 	) {
@@ -114,12 +223,12 @@ function applyPaintMinOpacity(style: StyleLiteral) {
 	const color = Array.isArray(style.color)
 		? [...style.color]
 		: [...asArray(String(style.color))];
-	color[3] = Math.max(color[3] ?? 1, Math.min(1, numberValue(minOpacity)));
+	color[3] = Math.max(color[3] ?? 1, Math.min(1, parsedMinOpacity));
 	style.color = color as [number, number, number, number];
 }
 
 /** Add `widthOffset` to the resolved stroke width, e.g. to widen any data-driven width. */
-function applyStrokeWidthOffset(style: StyleLiteral) {
+function applyStrokeWidthOffset(style: NormalizedStyleOptions) {
 	const widthOffset = style.widthOffset;
 	if (widthOffset === undefined) {
 		return;
@@ -127,15 +236,13 @@ function applyStrokeWidthOffset(style: StyleLiteral) {
 
 	delete style.widthOffset;
 
-	if (typeof widthOffset !== "number" && typeof widthOffset !== "string") {
+	const parsedWidthOffset = parseNumber(widthOffset);
+	if (parsedWidthOffset === undefined) {
 		return;
 	}
 
-	const width =
-		style.width === undefined || style.width === null
-			? DEFAULT_STROKE_WIDTH
-			: numberValue(style.width as string | number);
-	style.width = Math.max(0, width + numberValue(widthOffset));
+	const width = parseNumber(style.width) ?? DEFAULT_STROKE_WIDTH;
+	style.width = Math.max(0, width + parsedWidthOffset);
 }
 
 function _declarationToStyle(
@@ -145,7 +252,7 @@ function _declarationToStyle(
 	cache: LRUCache<Style | null>,
 	root = true,
 ): Style | null {
-	const style: StyleLiteral = {};
+	const style: NormalizedStyleOptions = {};
 
 	if (root) {
 		const rootDeclaration = declaration as Readonly<RootStyleDeclaration>;
@@ -161,7 +268,7 @@ function _declarationToStyle(
 			if (imageType) {
 				if (rootDeclaration[imageType]) {
 					// FIXME: converting `Style` to `Image`
-					style.image = declarationToStyle(
+					const image = declarationToStyle(
 						constructorsMap,
 						rootDeclaration[
 							imageType
@@ -171,6 +278,9 @@ function _declarationToStyle(
 						cache,
 						false,
 					) as Image | null;
+					if (image) {
+						style.image = image;
+					}
 				}
 			} else {
 				console.error("Image type unknown", imageType, rootDeclaration);
@@ -183,9 +293,9 @@ function _declarationToStyle(
 			return;
 		}
 
-		const values = declaration as Readonly<StyleValues>;
+		const values = declaration as Readonly<RuntimeStyleValues>;
 		const declarationValue = values[key];
-		if (typeof declarationValue !== "object") {
+		if (typeof declarationValue !== "object" || declarationValue === null) {
 			return;
 		}
 
@@ -242,9 +352,64 @@ function _declarationToStyle(
 			//	style.size = declarationValueValue ? declarationValueValue.split(' ').map(part => parseFloat(part)) : style.size;
 			//	break;
 
+			case "points":
 			case "radius":
-				style.radius = numberValue(declarationValueValue);
+			case "radius2":
+			case "angle":
+			case "rotation":
+			case "opacity":
+			case "width":
+			case "height":
+			case "zIndex":
+			case "lineDashOffset":
+			case "miterLimit":
+			case "maxAngle":
+			case "repeat": {
+				const parsed = parseNumber(declarationValueValue);
+				if (parsed !== undefined) {
+					style[key] = parsed;
+				}
 				break;
+			}
+
+			case "scale": {
+				const parsed = parseScale(declarationValueValue);
+				if (parsed !== undefined) {
+					style.scale = parsed;
+				}
+				break;
+			}
+
+			case "displacement": {
+				const parsed = parseNumberPair(declarationValueValue);
+				if (parsed !== undefined) {
+					style.displacement = parsed;
+				}
+				break;
+			}
+
+			case "padding": {
+				const parsed = parsePadding(declarationValueValue);
+				if (parsed !== undefined) {
+					style.padding = parsed;
+				}
+				break;
+			}
+
+			case "offset": {
+				if (type === "stroke") {
+					const parsed = parseNumber(declarationValueValue);
+					if (parsed !== undefined) {
+						style.offset = parsed;
+					}
+				} else {
+					const parsed = parseNumberPair(declarationValueValue);
+					if (parsed !== undefined) {
+						style.offset = parsed;
+					}
+				}
+				break;
+			}
 
 			case "sizeX":
 				style.size = style.size || [0, 0];
@@ -288,20 +453,26 @@ function _declarationToStyle(
 				break;
 
 			// can be directly (offsetX in ol.style.Text or offset array in ol.style.Icon)
-			case "offsetX":
-				style.offset = style.offset || [0, 0];
-				style.offsetX = style.offset[0] = numberValue(
-					declarationValueValue,
-				);
+			case "offsetX": {
+				const offset: [number, number] = Array.isArray(style.offset)
+					? style.offset
+					: [0, 0];
+				offset[0] = numberValue(declarationValueValue);
+				style.offset = offset;
+				style.offsetX = offset[0];
 				break;
+			}
 
 			// can be directly (offsetY in ol.style.Text or offset array in ol.style.Icon)
-			case "offsetY":
-				style.offset = style.offset || [0, 0];
-				style.offsetY = style.offset[1] = numberValue(
-					declarationValueValue,
-				);
+			case "offsetY": {
+				const offset: [number, number] = Array.isArray(style.offset)
+					? style.offset
+					: [0, 0];
+				offset[1] = numberValue(declarationValueValue);
+				style.offset = offset;
+				style.offsetY = offset[1];
 				break;
+			}
 
 			case "colorRed":
 				style.color = style.color || [0, 0, 0, 1];
@@ -323,11 +494,15 @@ function _declarationToStyle(
 				style.color[3] = numberValue(declarationValueValue);
 				break;
 
-			case "lineDash":
-				style.lineDash = numberArrayValue(
-					declarationValueValue as NumberArrayStyleValue,
-				);
+			case "lineDash": {
+				const parsed = parseNumberArray(declarationValueValue, {
+					allowEmptyArray: true,
+				});
+				if (parsed !== undefined) {
+					style.lineDash = parsed;
+				}
 				break;
+			}
 
 			default:
 				style[key] = declarationValueValue;
@@ -351,8 +526,25 @@ function _declarationToStyle(
 		return null;
 	}
 
+	if (
+		type === "circle" &&
+		(isNoneShorthand(declaration) ||
+			!isNonNegativeFiniteNumber(style.radius))
+	) {
+		return null;
+	}
+
+	if (
+		type === "regularShape" &&
+		(isNoneShorthand(declaration) ||
+			!isPositiveFiniteNumber(style.points) ||
+			!isNonNegativeFiniteNumber(style.radius))
+	) {
+		return null;
+	}
+
 	const StyleCtor = constructorsMap[type] as
-		(new (style: StyleLiteral) => Style) | undefined;
+		(new (style: NormalizedStyleOptions) => Style) | undefined;
 	return StyleCtor ? new StyleCtor(style) : null;
 }
 
