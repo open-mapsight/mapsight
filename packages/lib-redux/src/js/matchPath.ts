@@ -20,8 +20,8 @@ function parsePatternSegment(patternSegment: string): PatternSegment {
 	}
 }
 
-// TODO: lru/limit cache?
-const parsePathPatternCache: Record<string, Array<PatternSegment>> = {};
+const MAX_PATTERN_CACHE_SIZE = 500;
+const parsePathPatternCache = new Map<string, Array<PatternSegment>>();
 
 /**
  * Parses a path pattern
@@ -30,13 +30,21 @@ const parsePathPatternCache: Record<string, Array<PatternSegment>> = {};
  * @returns parsed pattern
  */
 function parsePathPattern(pattern: string): Array<PatternSegment> {
-	const fromCache = parsePathPatternCache[pattern];
+	const fromCache = parsePathPatternCache.get(pattern);
 	if (fromCache !== undefined) {
+		parsePathPatternCache.delete(pattern);
+		parsePathPatternCache.set(pattern, fromCache);
 		return fromCache;
 	}
 
 	const patternSegments = pattern.split("/").map(parsePatternSegment);
-	parsePathPatternCache[pattern] = patternSegments;
+	if (parsePathPatternCache.size >= MAX_PATTERN_CACHE_SIZE) {
+		const oldestKey = parsePathPatternCache.keys().next().value;
+		if (oldestKey !== undefined) {
+			parsePathPatternCache.delete(oldestKey);
+		}
+	}
+	parsePathPatternCache.set(pattern, patternSegments);
 	return patternSegments;
 }
 

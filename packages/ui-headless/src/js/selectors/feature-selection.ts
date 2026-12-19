@@ -16,6 +16,7 @@ import {
 } from "../config/feature/selections";
 
 const EMPTY_FEATURE_IDS: FeatureId[] = [];
+const EMPTY_FEATURE_ID_SET: ReadonlySet<FeatureId> = new Set();
 
 const createFilteredFeatureIdsSelector = (
 	selectionSelector: Selector<State, FeatureSelectionState | undefined>,
@@ -23,6 +24,13 @@ const createFilteredFeatureIdsSelector = (
 	createSelector(selectionSelector, (selection) => {
 		return getFilteredFeatures(selection) ?? EMPTY_FEATURE_IDS;
 	});
+
+const createFilteredFeatureIdSetSelector = (
+	idsSelector: Selector<State, FeatureId[]>,
+): Selector<State, ReadonlySet<FeatureId>> =>
+	createSelector(idsSelector, (ids) =>
+		ids.length === 0 ? EMPTY_FEATURE_ID_SET : new Set(ids),
+	);
 
 export const selectSelectionFeatureIdsSelector =
 	createFilteredFeatureIdsSelector(
@@ -48,63 +56,38 @@ export const highlightSelectionFeatureIdsSelector =
 		),
 	);
 
+export const selectSelectionFeatureIdSetSelector =
+	createFilteredFeatureIdSetSelector(selectSelectionFeatureIdsSelector);
+
+export const preselectSelectionFeatureIdSetSelector =
+	createFilteredFeatureIdSetSelector(preselectSelectionFeatureIdsSelector);
+
+export const highlightSelectionFeatureIdSetSelector =
+	createFilteredFeatureIdSetSelector(highlightSelectionFeatureIdsSelector);
+
 /** True when the primary select selection contains at least one feature. */
 export const hasSelectSelectionSelector = createSelector(
 	selectSelectionFeatureIdsSelector,
 	(ids) => ids.length > 0,
 );
 
-const isSelectedSelectorCache = new Map<FeatureId, Selector<State, boolean>>();
-const isPreselectedSelectorCache = new Map<
-	FeatureId,
-	Selector<State, boolean>
->();
-const isHighlightedSelectorCache = new Map<
-	FeatureId,
-	Selector<State, boolean>
->();
-
-function getOrCreateMembershipSelector(
-	cache: Map<FeatureId, Selector<State, boolean>>,
-	idsSelector: Selector<State, FeatureId[]>,
-	featureId: FeatureId,
-): Selector<State, boolean> {
-	let selector = cache.get(featureId);
-	if (!selector) {
-		selector = createSelector(idsSelector, (ids) =>
-			ids.includes(featureId),
-		);
-		cache.set(featureId, selector);
-	}
-	return selector;
-}
-
 export function createIsSelectedSelector(
 	featureId: FeatureId,
 ): Selector<State, boolean> {
-	return getOrCreateMembershipSelector(
-		isSelectedSelectorCache,
-		selectSelectionFeatureIdsSelector,
-		featureId,
-	);
+	return (state: State) =>
+		selectSelectionFeatureIdSetSelector(state).has(featureId);
 }
 
 export function createIsPreselectedSelector(
 	featureId: FeatureId,
 ): Selector<State, boolean> {
-	return getOrCreateMembershipSelector(
-		isPreselectedSelectorCache,
-		preselectSelectionFeatureIdsSelector,
-		featureId,
-	);
+	return (state: State) =>
+		preselectSelectionFeatureIdSetSelector(state).has(featureId);
 }
 
 export function createIsHighlightedSelector(
 	featureId: FeatureId,
 ): Selector<State, boolean> {
-	return getOrCreateMembershipSelector(
-		isHighlightedSelectorCache,
-		highlightSelectionFeatureIdsSelector,
-		featureId,
-	);
+	return (state: State) =>
+		highlightSelectionFeatureIdSetSelector(state).has(featureId);
 }
