@@ -7,6 +7,13 @@ function escapeRegExpReplace(value: string): string {
 	return value.replace(/\$/g, "$$$$");
 }
 
+function splitHash(uri: string): [base: string, hash: string] {
+	const hashIndex = uri.indexOf("#");
+	return hashIndex === -1
+		? [uri, ""]
+		: [uri.slice(0, hashIndex), uri.slice(hashIndex)];
+}
+
 function decodeQueryValue(value: string): string {
 	try {
 		return decodeURIComponent(value);
@@ -26,10 +33,11 @@ export function getQueryStringParameter(
 	uri: string,
 	key: string,
 ): string | null {
+	const [base] = splitHash(uri);
 	const match = new RegExp(
 		"(?:^|[?&])" + escapeRegExp(key) + "=(.*?)(?:&|$)",
 		"i",
-	).exec(uri);
+	).exec(base);
 	return match?.[1] ? decodeQueryValue(match[1]) : null;
 }
 
@@ -41,12 +49,13 @@ export function getQueryStringParameter(
  * @returns uri without key
  */
 export function removeQueryStringParameter(uri: string, key: string): string {
+	const [base, hash] = splitHash(uri);
 	const re = new RegExp("([?&])" + escapeRegExp(key) + "=.*?(&|$)", "i");
 
-	return uri.match(re)
-		? uri
+	return base.match(re)
+		? base
 				.replace(re, "$1") // remove key if exists
-				.replace(/[?&]$/, "") // remove trailing separator
+				.replace(/[?&]$/, "") + hash // remove trailing separator
 		: uri;
 }
 
@@ -55,7 +64,7 @@ export function removeQueryStringParameter(uri: string, key: string): string {
  *
  * @param uri uri to parse
  * @param key key to update or set
- * @param value new value to set. it will get transformed with encodeURI()
+ * @param value new value to set. it will get transformed with encodeURIComponent()
  * @returns uri with the key and new value
  */
 export function updateQueryStringParameter(
@@ -63,17 +72,19 @@ export function updateQueryStringParameter(
 	key: string,
 	value: string,
 ): string {
-	value = encodeURI(value);
+	const [base, hash] = splitHash(uri);
+	const encodedValue = encodeURIComponent(value);
 	const re = new RegExp("([?&])" + escapeRegExp(key) + "=.*?(&|$)", "i");
-	const separator = uri.indexOf("?") !== -1 ? "&" : "?";
-	return uri.match(re)
-		? uri.replace(
+	const separator = base.indexOf("?") !== -1 ? "&" : "?";
+	const updated = base.match(re)
+		? base.replace(
 				re,
 				"$1" +
 					escapeRegExpReplace(key) +
 					"=" +
-					escapeRegExpReplace(value) +
+					escapeRegExpReplace(encodedValue) +
 					"$2",
 			)
-		: uri + separator + key + "=" + value;
+		: base + separator + key + "=" + encodedValue;
+	return updated + hash;
 }

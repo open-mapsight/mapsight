@@ -2,8 +2,6 @@ import {z} from "zod";
 
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
 
-import {unreachable} from "../helpers/unreachable";
-
 export const timeFilterConfigSchema = z.looseObject({
 	options: z
 		.looseObject({
@@ -18,6 +16,14 @@ export type TimeFilterState = z.infer<typeof timeFilterConfigSchema>;
 
 /** `when` sits on the feature itself, not in `properties`. */
 type TimedFeature = {when?: {start?: string; end?: string}};
+
+const parseTimestamp = (value: string | null | undefined): number | null => {
+	if (!value) {
+		return null;
+	}
+	const timestamp = Date.parse(value);
+	return Number.isFinite(timestamp) ? timestamp : null;
+};
 
 // TODO: document/collect magic property names
 export interface FeatureWithWhen {
@@ -47,18 +53,35 @@ const timeFilter: FilterFunction = (features, filterState) => {
 		return features;
 	}
 
+	const parsedFrom = parseTimestamp(fromDate);
+	const parsedTo = parseTimestamp(toDate);
+	if ((fromDate && parsedFrom === null) || (toDate && parsedTo === null)) {
+		return [];
+	}
+
 	// TODO: document/collect magic property names (here: when.start, when.end)
-	// ISO 8601 strings, compared as strings like `fromDate` / `toDate`.
-	const lowerBound = fromDate || new Date().toISOString();
-	const isInRange = toDate
-		? ({when}: TimedFeature) =>
-				!!when?.start &&
-				!!when.end &&
-				when.start <= toDate &&
-				when.end >= lowerBound
-		: fromDate
-			? ({when}: TimedFeature) => !!when?.end && when.end >= fromDate
-			: unreachable();
+	// Compare ISO 8601 timestamps numerically so timezone offsets (+02:00, -02:00)
+	// and optional fractional seconds (Z vs .000Z) compare accurately.
+	// When `allowEmpty` is true and neither bound is set, fall back to
+	// filtering with `lowerBound` (now) so undated and already-ended features
+	// are excluded.
+	const lowerBound = parsedFrom ?? Date.now();
+	const isInRange =
+		parsedTo !== null
+			? ({when}: TimedFeature) => {
+					const start = parseTimestamp(when?.start);
+					const end = parseTimestamp(when?.end);
+					return (
+						start !== null &&
+						end !== null &&
+						start <= parsedTo &&
+						end >= lowerBound
+					);
+				}
+			: ({when}: TimedFeature) => {
+					const end = parseTimestamp(when?.end);
+					return end !== null && end >= lowerBound;
+				};
 
 	return features.filter((feature) => isInRange(feature as TimedFeature));
 };

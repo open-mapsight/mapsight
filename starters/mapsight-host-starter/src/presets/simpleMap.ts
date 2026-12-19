@@ -73,7 +73,7 @@ export function simpleMap(options: SimpleMapOptions = {}): {
 						),
 					),
 					data: interactiveFeatures(
-						"data",
+						"demo",
 						true,
 						metaData(
 							"Demo points",
