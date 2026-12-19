@@ -121,9 +121,8 @@ export const timeFilterVisible = (state: RootStateSlice) =>
 	state.app.timeFilter?.show ?? false;
 
 export const mapAndListVisible: Selector<RootStateSlice, boolean> =
-	createSelector(
-		[mapVisible, listVisible],
-		(map, list) => map !== undefined && list !== undefined,
+	createSelector([mapVisible, listVisible], (map, list) =>
+		Boolean(map && list),
 	);
 
 export const viewBreakpointsSelector = (state: RootStateSlice) =>

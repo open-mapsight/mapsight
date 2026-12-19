@@ -560,7 +560,7 @@ function reduceSetGroupVisible(
 				[action.tagGroup]: getPath(
 					state,
 					["visibleTags", action.featureSourceId, action.tagGroup],
-					[],
+					{},
 				),
 			},
 		}) as UiState;

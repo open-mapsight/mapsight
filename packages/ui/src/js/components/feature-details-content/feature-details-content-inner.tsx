@@ -1,6 +1,7 @@
 import type {PropsWithChildren, ReactNode} from "react";
 import {memo, useCallback, useContext, useEffect, useRef} from "react";
 
+import {asSafeHttpHref} from "@mapsight/ui-headless/helpers/safe-url";
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {ComponentsContext} from "../../helpers/components";
@@ -51,8 +52,9 @@ function FeatureDetailsContentInner({
 		handleContentChange?.(containerRef.current);
 	}, [handleContentChange, html, hasError, desc, feature]);
 
+	const safeUrl = asSafeHttpHref(url);
 	let content: ReactNode = null;
-	if (url) {
+	if (safeUrl) {
 		if (html) {
 			// success
 			content = (
@@ -72,7 +74,7 @@ function FeatureDetailsContentInner({
 					{translate("ui.feature-details.content-inner.error")}
 					<br />
 
-					<a href={url}>
+					<a href={safeUrl}>
 						{translate("ui.feature-details.content-inner.gotoPage")}
 					</a>
 				</div>

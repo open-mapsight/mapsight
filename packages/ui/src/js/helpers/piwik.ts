@@ -7,6 +7,9 @@ if (typeof window !== "undefined") {
 }
 
 function pushPiwikCommand(command: Array<unknown>) {
+	if (typeof window === "undefined") {
+		return;
+	}
 	const piwikWindow: PiwikWindow = window;
 	(piwikWindow._paq ||= []).push(command);
 }

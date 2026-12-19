@@ -21,6 +21,7 @@ import {
 } from "../config/feature/selections";
 import {validateMapsightConfig} from "../config/schema/validate";
 import {updateQueryStringParameter} from "../helpers/query-string";
+import {asSafeHttpHref} from "../helpers/safe-url";
 import {track} from "../tracking";
 import type {
 	FetchStateSlots,
@@ -38,7 +39,11 @@ import {
 
 function ensureFullUrl(url: string) {
 	let requestUrl = url.trim();
-	if (typeof window === "undefined" && requestUrl.startsWith("/")) {
+	if (
+		typeof window === "undefined" &&
+		requestUrl.startsWith("/") &&
+		!requestUrl.startsWith("//")
+	) {
 		requestUrl = siteConfig.baseUrl.replace(/\/*$/, "") + requestUrl;
 	}
 	return requestUrl;
@@ -419,16 +424,25 @@ export function fetchText(key: string, url: string): ThunkAction {
 			((getState() as RootStateSlice).app as FetchStateSlots)[key] as
 				FetchTextState | undefined;
 
-		// do not fetch again if already running
-		const state = selectState();
-		if (state?.url === url && state.status === FETCH_TEXT_STATUS_LOADING) {
+		const safeUrl = asSafeHttpHref(url);
+		if (!safeUrl) {
+			dispatch(fetchTextReset(key));
 			return;
 		}
 
-		dispatch(fetchTextRequest(key, url));
+		// do not fetch again if already running
+		const state = selectState();
+		if (
+			state?.url === safeUrl &&
+			state.status === FETCH_TEXT_STATUS_LOADING
+		) {
+			return;
+		}
+
+		dispatch(fetchTextRequest(key, safeUrl));
 
 		// TODO: Fix this magic!
-		const requestUrl = ensureFullUrl(url);
+		const requestUrl = ensureFullUrl(safeUrl);
 
 		// Do not dispatch from a catch, because that will also catch
 		// any errors in the dispatch and resulting render,
@@ -439,7 +453,7 @@ export function fetchText(key: string, url: string): ThunkAction {
 			.then(
 				(data) => {
 					// discard response if url changed
-					if (selectState()?.url !== url) {
+					if (selectState()?.url !== safeUrl) {
 						return;
 					}
 
@@ -447,7 +461,7 @@ export function fetchText(key: string, url: string): ThunkAction {
 				},
 				(error: unknown) => {
 					// discard response if url changed
-					if (selectState()?.url !== url) {
+					if (selectState()?.url !== safeUrl) {
 						return;
 					}
 
@@ -599,15 +613,16 @@ export const selectSearchResult = (feature: MapsightUiFeature) => ({
 export const setFeatureDetailsUrl =
 	(detailsUrl: string): ThunkAction =>
 	(dispatch, getState) => {
+		const safeUrl = asSafeHttpHref(detailsUrl);
 		const currentUrl = featureDetailsUrlSelector(
 			getState() as RootStateSlice,
 		);
-		if (currentUrl !== detailsUrl) {
-			if (detailsUrl) {
-				dispatch(fetchText(DETAILS_CONTENT_STATE_KEY, detailsUrl));
-			} else {
-				dispatch(fetchTextReset(DETAILS_CONTENT_STATE_KEY));
+		if (safeUrl) {
+			if (currentUrl !== safeUrl) {
+				dispatch(fetchText(DETAILS_CONTENT_STATE_KEY, safeUrl));
 			}
+		} else if (currentUrl) {
+			dispatch(fetchTextReset(DETAILS_CONTENT_STATE_KEY));
 		}
 	};
 
