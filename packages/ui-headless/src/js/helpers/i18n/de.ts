@@ -35,6 +35,7 @@ const de: Record<string, string> = {
 	reset: "zurücksetzen",
 	show: "anzeigen",
 	from: "von",
+	to: "bis",
 	nextEntry: "Nächster Eintrag",
 	prevEntry: "Vorheriger Eintrag",
 

@@ -1,5 +1,5 @@
 import type {ElementType, FormEvent, MouseEvent} from "react";
-import {memo, useCallback, useEffect, useRef} from "react";
+import {memo, useCallback, useEffect, useId, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
 // TODO: Make optional to reduce bundle size
@@ -17,12 +17,19 @@ import {translate} from "../helpers/i18n";
 // TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
 import {trackEvent} from "../helpers/piwik";
 
-type TimeFilterRootState = {
-	[TIME_FILTER]?: {fromDate?: string | null; toDate?: string | null};
+type TimeFilterDateOptions = {
+	fromDate?: string | null;
+	toDate?: string | null;
 };
 
-const ID_FROM = "ms3-timefilter__from";
-const ID_TO = "ms3-timefilter__to";
+type TimeFilterRootState = {
+	[TIME_FILTER]?: TimeFilterDateOptions & {
+		options?: TimeFilterDateOptions;
+	};
+};
+
+const NAME_FROM = "ms3-timefilter__from";
+const NAME_TO = "ms3-timefilter__to";
 
 const DATEPICKER_OPTIONS = {
 	// TODO: Support other languages
@@ -31,18 +38,28 @@ const DATEPICKER_OPTIONS = {
 };
 
 const parseDate = (str: string) => {
-	const parts = str.replace(/\s/, "").match(/(\d+)/g);
-	try {
-		const date = new Date(
-			Number(parts![2]),
-			Number(parts![1]) - 1,
-			Number(parts![0]),
-		);
-
-		return !isNaN(date.getTime()) ? date : null;
-	} catch (_e) {
+	const parts = str
+		.replace(/\s+/g, "")
+		.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+	if (!parts) {
 		return null;
 	}
+
+	const day = Number(parts[1]);
+	const month = Number(parts[2]);
+	const year = Number(parts[3]);
+	const date = new Date(Date.UTC(year, month - 1, day));
+
+	if (
+		isNaN(date.getTime()) ||
+		date.getUTCFullYear() !== year ||
+		date.getUTCMonth() !== month - 1 ||
+		date.getUTCDate() !== day
+	) {
+		return null;
+	}
+
+	return date;
 };
 
 // FIXME i18n
@@ -55,25 +72,56 @@ const formatDate = (date: string | null | undefined) => {
 	// on the server and client, irrespective of the host process timezone.
 	const value = new Date(date);
 	if (isNaN(value.getTime())) return "";
-	const day = value.getUTCDate();
-	const monthIndex = value.getUTCMonth();
+	const day = String(value.getUTCDate()).padStart(2, "0");
+	const month = String(value.getUTCMonth() + 1).padStart(2, "0");
 	const year = value.getUTCFullYear();
 
-	return day + "." + String(monthIndex + 1).padStart(2, "0") + "." + year;
+	return `${day}.${month}.${year}`;
+};
+
+const toLocalCalendarDate = (date: string | null | undefined) => {
+	if (!date) {
+		return null;
+	}
+
+	const value = new Date(date);
+	if (isNaN(value.getTime())) {
+		return null;
+	}
+
+	// Flatpickr renders and compares Date objects in local time; map the UTC
+	// calendar date onto local midnight so UTC+ and UTC- timezones show the
+	// exact same calendar day.
+	return new Date(
+		value.getUTCFullYear(),
+		value.getUTCMonth(),
+		value.getUTCDate(),
+	);
 };
 
 function fromDateSelector(state: TimeFilterRootState) {
-	return state[TIME_FILTER] && state[TIME_FILTER].fromDate;
+	const slice = state[TIME_FILTER];
+	if (!slice) return undefined;
+	return slice.options && "fromDate" in slice.options
+		? slice.options.fromDate
+		: slice.fromDate;
 }
 
 function toDateSelector(state: TimeFilterRootState) {
-	return state[TIME_FILTER] && state[TIME_FILTER].toDate;
+	const slice = state[TIME_FILTER];
+	if (!slice) return undefined;
+	return slice.options && "toDate" in slice.options
+		? slice.options.toDate
+		: slice.toDate;
 }
 
 function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 	const Headline = useHeadingElement("timeFilter", "h2", headlineAs);
-	// FIXME: stop using hardcoded ids
 	// TODO: use react input fields
+
+	const baseId = useId();
+	const fromId = `${baseId}-from`;
+	const toId = `${baseId}-to`;
 
 	const dispatch = useDispatch();
 
@@ -84,38 +132,79 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 		null,
 	);
 	const toInputRef = useRef<HTMLInputElement & {_flatpickr?: Instance}>(null);
+	const fromPickerRef = useRef<Instance | null>(null);
+	const toPickerRef = useRef<Instance | null>(null);
 
 	useEffect(() => {
+		const fromInput = fromInputRef.current;
+		const toInput = toInputRef.current;
+		if (!fromInput || !toInput) {
+			return;
+		}
+
 		// The change handlers run after both datepickers have been initialized.
-
-		const from = flatpickr(fromInputRef.current!, {
+		const from = flatpickr(fromInput, {
 			...DATEPICKER_OPTIONS,
 			onChange: function onChange(selectedDates) {
-				if (selectedDates.length) {
-					to.set("minDate", selectedDates[0]!);
-					to.redraw();
-				}
+				to.set("minDate", selectedDates[0] ?? undefined);
+				to.redraw();
 			},
 		});
 
-		const to = flatpickr(toInputRef.current!, {
+		const to = flatpickr(toInput, {
 			...DATEPICKER_OPTIONS,
 			onChange: function onChange(selectedDates) {
-				if (selectedDates.length) {
-					from.set("maxDate", selectedDates[0]!);
-					from.redraw();
-				}
+				from.set("maxDate", selectedDates[0] ?? undefined);
+				from.redraw();
 			},
 		});
+
+		fromPickerRef.current = from;
+		toPickerRef.current = to;
+
+		return () => {
+			fromPickerRef.current = null;
+			toPickerRef.current = null;
+			from.destroy();
+			to.destroy();
+		};
 	}, []);
+
+	useEffect(() => {
+		const from = fromPickerRef.current;
+		const to = toPickerRef.current;
+		if (!from || !to) {
+			return;
+		}
+
+		const localFrom = toLocalCalendarDate(fromDate);
+		const localTo = toLocalCalendarDate(toDate);
+
+		// Update constraints before setting dates so shifting the range outside
+		// previous minDate/maxDate bounds is never rejected by flatpickr.
+		to.set("minDate", localFrom ?? undefined);
+		from.set("maxDate", localTo ?? undefined);
+
+		if (localFrom) {
+			from.setDate(localFrom, false);
+		} else {
+			from.clear(false);
+		}
+
+		if (localTo) {
+			to.setDate(localTo, false);
+		} else {
+			to.clear(false);
+		}
+	}, [fromDate, toDate]);
 
 	const onSubmit = useCallback(
 		(e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
 
 			// get values
-			const myFromDate = parseDate(fromInputRef.current!.value);
-			const myToDate = parseDate(toInputRef.current!.value);
+			const myFromDate = parseDate(fromInputRef.current?.value ?? "");
+			const myToDate = parseDate(toInputRef.current?.value ?? "");
 
 			dispatch(
 				mergeFilterOptions(TIME_FILTER, {
@@ -132,9 +221,9 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 	const onReset = useCallback(
 		(_e: MouseEvent<HTMLButtonElement>) => {
 			[fromInputRef.current, toInputRef.current].forEach((element) => {
-				element!._flatpickr!.clear();
-				element!._flatpickr!.set("minDate", undefined);
-				element!._flatpickr!.set("maxDate", undefined);
+				element?._flatpickr?.clear();
+				element?._flatpickr?.set("minDate", undefined);
+				element?._flatpickr?.set("maxDate", undefined);
 			});
 
 			dispatch(
@@ -153,23 +242,27 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 		<form onSubmit={onSubmit} className="ms3-timefilter">
 			<Heading as={Headline}>{translate("ui.time-filter.span")}</Heading>
 			<p>
-				<label htmlFor={ID_FROM}>
+				<label htmlFor={fromId}>
 					<span className="ms3-visuallyhidden">
 						{translate("from")}
 					</span>
 					<input
-						id={ID_FROM}
-						name={ID_FROM}
+						id={fromId}
+						name={NAME_FROM}
 						defaultValue={formatDate(fromDate)}
 						ref={fromInputRef}
 					/>
 				</label>
 
-				<label htmlFor={ID_TO}>
-					-
+				<span aria-hidden="true">-</span>
+
+				<label htmlFor={toId}>
+					<span className="ms3-visuallyhidden">
+						{translate("to")}
+					</span>
 					<input
-						id={ID_TO}
-						name={ID_TO}
+						id={toId}
+						name={NAME_TO}
 						defaultValue={formatDate(toDate)}
 						ref={toInputRef}
 					/>
