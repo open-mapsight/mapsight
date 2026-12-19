@@ -107,6 +107,23 @@ describe("UserGeoLocationButton", () => {
 		expect(screen.queryByRole("alert")).toBeNull();
 	});
 
+	it("shows the reason beside the button, not in the column of controls", async () => {
+		deny();
+		const button = renderButton();
+		const row = button.parentElement;
+		button.focus();
+
+		fireEvent.click(button);
+
+		const message = await screen.findByText(BLOCKED);
+		expect(row?.className).toBe("ms3-map-overlay__button-row");
+		expect(
+			message.closest(".ms3-map-overlay__button-notice")?.parentElement,
+		).toBe(row);
+		// The same element, so it keeps the focus.
+		expect(document.activeElement).toBe(button);
+	});
+
 	it("can be dismissed and comes back on the next failed click", async () => {
 		deny();
 		const button = renderButton();

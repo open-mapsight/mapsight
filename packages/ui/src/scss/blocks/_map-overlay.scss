@@ -63,6 +63,55 @@
 		}
 	}
 
+	// A button with a notice beside it, towards the middle of the map. The
+	// notice takes no height and grows away from the map's edge, so the controls
+	// above and below stay in place when it opens.
+	&__button-row,
+	&__button-notice {
+		display: flex;
+		align-items: flex-end;
+
+		.ms3-map-overlay__area--top-left &,
+		.ms3-map-overlay__area--top-right & {
+			align-items: flex-start;
+		}
+	}
+
+	&__button-row {
+		justify-content: flex-end;
+
+		.ms3-map-overlay__area--top-left &,
+		.ms3-map-overlay__area--bottom-left & {
+			flex-direction: row-reverse;
+		}
+
+		> .ms3-map-overlay__button {
+			flex-shrink: 0;
+		}
+	}
+
+	&__button-notice {
+		height: 0;
+
+		// The button's margin is the gap between the two.
+		> .ms3-async-status--overlay {
+			margin-right: 0;
+
+			.ms3-map-overlay__area--top-left &,
+			.ms3-map-overlay__area--bottom-left & {
+				margin-right: 15px;
+				margin-left: 0;
+			}
+
+			@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
+				.ms3-map-overlay__area--top-left &,
+				.ms3-map-overlay__area--bottom-left & {
+					margin-right: 7px;
+				}
+			}
+		}
+	}
+
 	&__button {
 		display: block;
 		min-width: 24px;

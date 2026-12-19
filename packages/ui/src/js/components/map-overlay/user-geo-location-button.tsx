@@ -86,22 +86,24 @@ const UserGeoLocationButton = memo(function UserGeoLocationButton({
 	}
 
 	return (
-		<Fragment>
+		<div className="ms3-map-overlay__button-row">
 			{showError && error ? (
-				// Visual only: the effect above already announces the reason.
-				<AsyncStatusIndicator
-					phase="error"
-					variant="overlay"
-					aria-live="off"
-					error={
-						<Fragment>
-							<span className="ms3-async-status__message">
-								{geolocationErrorMessage(error, translate)}
-							</span>
-							<CloseOverlayButton onClose={dismissError} />
-						</Fragment>
-					}
-				/>
+				<div className="ms3-map-overlay__button-notice">
+					{/* Visual only: the effect above already announces the reason. */}
+					<AsyncStatusIndicator
+						phase="error"
+						variant="overlay"
+						aria-live="off"
+						error={
+							<Fragment>
+								<span className="ms3-async-status__message">
+									{geolocationErrorMessage(error, translate)}
+								</span>
+								<CloseOverlayButton onClose={dismissError} />
+							</Fragment>
+						}
+					/>
+				</div>
 			) : null}
 			<button
 				type="button"
@@ -124,7 +126,7 @@ const UserGeoLocationButton = memo(function UserGeoLocationButton({
 					{translate("ui.user-geo-location-button.label")}
 				</span>
 			</button>
-		</Fragment>
+		</div>
 	);
 });
 export default UserGeoLocationButton;
