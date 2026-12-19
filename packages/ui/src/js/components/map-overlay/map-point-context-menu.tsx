@@ -13,12 +13,13 @@ import {useDispatch, useStore} from "react-redux";
 import type OlMap from "ol/Map";
 import type {Coordinate} from "ol/coordinate";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {makeReplaceableComponent} from "../../helpers/components";
-import {translate} from "../../helpers/i18n";
 import {fetchNearestAddress} from "../../helpers/nearest-address";
 import {
 	DEFAULT_MARKED_POINT_PLUGIN,
@@ -100,16 +101,21 @@ function navTargetsForPoint(
 	lon: number,
 	lat: number,
 	navigation: PlaceActionsConfig["navigation"] | undefined,
+	translate: (key: string) => string,
 ): ResolvedNavTarget[] {
-	const actions = resolvePlaceActions(createMarkedPointFeature(lon, lat), {
-		permalink: () => null,
-		showOnMap: false,
-		copyCoords: false,
-		navigation: {
-			...navigation,
-			fromGeometry: true,
+	const actions = resolvePlaceActions(
+		createMarkedPointFeature(lon, lat),
+		{
+			permalink: () => null,
+			showOnMap: false,
+			copyCoords: false,
+			navigation: {
+				...navigation,
+				fromGeometry: true,
+			},
 		},
-	});
+		translate,
+	);
 	const navigate = actions.find((action) => action.kind === "navigate");
 	return navigate?.targets ?? [];
 }
@@ -144,7 +150,11 @@ function fromHereTargets(
 	return next;
 }
 
-async function copyCoordinates(lat: number, lon: number): Promise<void> {
+async function copyCoordinates(
+	lat: number,
+	lon: number,
+	translate: (key: string) => string,
+): Promise<void> {
 	try {
 		await window.navigator.clipboard.writeText(
 			formatCoordinateSpellings(lat, lon).text,
@@ -163,6 +173,7 @@ function MapPointContextMenu({
 	navigation,
 	nearestUrl,
 }: MapPointContextMenuProps) {
+	const translate = useTranslate();
 	const store = useStore() as EnhancedStore;
 	const dispatch = useDispatch();
 	const [open, setOpen] = useState(false);
@@ -244,6 +255,7 @@ function MapPointContextMenu({
 			mapControllerName,
 			nearestUrl,
 			pluginName,
+			translate,
 		],
 	);
 
@@ -461,17 +473,22 @@ function MapPointContextMenu({
 				return;
 			}
 			if (key === "copy-coords") {
-				void copyCoordinates(point.lat, point.lon);
+				void copyCoordinates(point.lat, point.lon, translate);
 			}
 		},
-		[point],
+		[point, translate],
 	);
 
 	if (!point) {
 		return null;
 	}
 
-	const toTargets = navTargetsForPoint(point.lon, point.lat, navigation);
+	const toTargets = navTargetsForPoint(
+		point.lon,
+		point.lat,
+		navigation,
+		translate,
+	);
 	const fromTargets = fromHereTargets(point.lon, point.lat, toTargets);
 
 	return (

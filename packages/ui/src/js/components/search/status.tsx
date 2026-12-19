@@ -1,6 +1,7 @@
 import {useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import useDebounce from "../../hooks/useDebounce";
 import {
 	searchQuerySelector,
@@ -9,6 +10,7 @@ import {
 } from "../../store/selectors";
 
 export default function SearchStatus() {
+	const translate = useTranslate();
 	const query = useSelector(searchQuerySelector);
 	const status = useSelector(searchStatusSelector);
 	const features = useSelector(searchResultFeaturesSelector);

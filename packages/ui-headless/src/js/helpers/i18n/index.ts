@@ -1,42 +1,75 @@
 // TODO: https://www.npmjs.com/package/i18next ?
-import de from "./de";
-import en from "./en";
+import {
+	DEFAULT_LANGUAGE,
+	createBaseDictionary,
+	getActiveMapsightRuntimeScope,
+} from "../../runtime/ssr-context";
 
-const DEFAULT_LANGUAGE = "de";
 // Never derive first-render text from the browser document or runtime locale.
 // Hosts choose the same language on both sides via the lang plugin or setter.
-let documentLanguage = DEFAULT_LANGUAGE;
+let defaultDocumentLanguage = DEFAULT_LANGUAGE;
 
-const DICTIONARY: Record<string, Record<string, string>> = {de, en};
+const DEFAULT_DICTIONARY: Record<
+	string,
+	Record<string, string>
+> = createBaseDictionary();
 
 // use this to make dictionary expandable/overwritable by clients
 export function getDictionary() {
-	return DICTIONARY;
+	return getActiveMapsightRuntimeScope()?.dictionary ?? DEFAULT_DICTIONARY;
 }
 
 /**
- * Merge host/app translation catalogs into the shared UI dictionary.
+ * Merge host/app translation catalogs into the active UI dictionary.
  *
+ * When invoked inside a `MapsightRuntimeScope`, only that scope's isolated
+ * dictionary is updated (never the shared built-in catalogs or global default).
  * Later keys overwrite earlier ones for the same language. Prefer calling this
  * once during app bootstrap rather than mutating `getDictionary()` ad hoc.
  */
 export function registerTranslations(
 	messages: Record<string, Record<string, string>>,
 ) {
+	const dictionary = getDictionary();
 	for (const [language, languageTranslations] of Object.entries(messages)) {
-		DICTIONARY[language] = {
-			...DICTIONARY[language],
+		dictionary[language] = {
+			...dictionary[language],
 			...languageTranslations,
 		};
 	}
 }
 
 export function setDocumentLanguage(value: string) {
-	documentLanguage = value;
+	const activeScope = getActiveMapsightRuntimeScope();
+	if (activeScope) {
+		activeScope.language = value;
+		return;
+	}
+	defaultDocumentLanguage = value;
 }
 
 export function getDocumentLanguage() {
-	return documentLanguage;
+	return getActiveMapsightRuntimeScope()?.language ?? defaultDocumentLanguage;
+}
+
+/**
+ * Pure translation lookup against a specific dictionary and language with the
+ * standard regional -> base language -> German -> raw key fallback chain.
+ */
+export function translateWithDictionary(
+	dictionary: Record<string, Record<string, string>>,
+	key: string,
+	language: string,
+): string {
+	return (
+		dictionary[language]?.[key] ??
+		dictionary[language.toLowerCase().replaceAll("_", "-")]?.[key] ??
+		dictionary[
+			language.toLowerCase().split(/[-_]/)[0] ?? DEFAULT_LANGUAGE
+		]?.[key] ??
+		dictionary[DEFAULT_LANGUAGE]?.[key] ??
+		key
+	);
 }
 
 /**
@@ -44,17 +77,10 @@ export function getDocumentLanguage() {
  * @param language language
  * @returns translation
  */
-export function translate(
-	key: string,
-	language: string = documentLanguage,
-): string {
-	return (
-		DICTIONARY[language]?.[key] ??
-		DICTIONARY[language.toLowerCase().replaceAll("_", "-")]?.[key] ??
-		DICTIONARY[
-			language.toLowerCase().split(/[-_]/)[0] ?? DEFAULT_LANGUAGE
-		]?.[key] ??
-		DICTIONARY[DEFAULT_LANGUAGE]?.[key] ??
-		key
-	);
+export function translate(key: string, language?: string): string {
+	const activeScope = getActiveMapsightRuntimeScope();
+	const dictionary = activeScope?.dictionary ?? DEFAULT_DICTIONARY;
+	const resolvedLanguage =
+		language ?? activeScope?.language ?? defaultDocumentLanguage;
+	return translateWithDictionary(dictionary, key, resolvedLanguage);
 }

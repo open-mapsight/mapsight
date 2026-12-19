@@ -2,10 +2,11 @@ import type {HTMLAttributes, ReactNode} from "react";
 import {memo, useContext, useEffect, useId, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {VIEW_FULLSCREEN} from "../../config/constants/app";
 import {announceStatus} from "../../helpers/announce-status";
 import {ComponentsContext} from "../../helpers/components";
-import {translate} from "../../helpers/i18n";
 import {isNestedPlatformModalOpen} from "../../helpers/nested-platform-modal";
 import {isOverlayChromeView, pairedView} from "../../helpers/view-pairing";
 import useInertOutside from "../../hooks/useInertOutside";
@@ -31,6 +32,7 @@ function AppWrapper({
 	className: classNameProp = "",
 	...attributes
 }: AppWrapperProps) {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const view = useSelector(viewSelector);
 	const isEmbeddedMap = useSelector(isEmbeddedMapSelector);

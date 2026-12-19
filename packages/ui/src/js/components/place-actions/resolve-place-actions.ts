@@ -135,8 +135,11 @@ function builtInNavHref(
 	return `https://maps.apple.com/?daddr=${query}`;
 }
 
-function builtInNavLabel(id: BuiltInNavTargetId): string {
-	return translate(`ui.place-actions.navigate.${id}`);
+function builtInNavLabel(
+	id: BuiltInNavTargetId,
+	translateFn: (key: string) => string,
+): string {
+	return translateFn(`ui.place-actions.navigate.${id}`);
 }
 
 function isCustomNavTarget(target: unknown): target is CustomNavTarget {
@@ -168,6 +171,7 @@ function resolveCustomNavHref(
 function resolveNavTargets(
 	feature: MapsightUiFeature,
 	config: PlaceActionsConfig | undefined,
+	translateFn: (key: string) => string,
 ): ResolvedNavTarget[] {
 	const fromGeometry = config?.navigation?.fromGeometry !== false;
 	const coords = fromGeometry ? lonLatFromGeometry(feature) : null;
@@ -192,7 +196,7 @@ function resolveNavTargets(
 			}
 			targets.push({
 				id: target,
-				label: builtInNavLabel(target),
+				label: builtInNavLabel(target, translateFn),
 				href,
 			});
 			continue;
@@ -285,8 +289,9 @@ function resolveShowOnMap(
 function resolveNavigate(
 	feature: MapsightUiFeature,
 	config: PlaceActionsConfig | undefined,
+	translateFn: (key: string) => string,
 ): NavigatePlaceAction | null {
-	const targets = resolveNavTargets(feature, config);
+	const targets = resolveNavTargets(feature, config, translateFn);
 	if (targets.length === 0) {
 		return null;
 	}
@@ -324,6 +329,7 @@ function resolveCall(
 export function resolvePlaceActions(
 	feature: MapsightUiFeature,
 	config: PlaceActionsConfig = {},
+	translateFn: (key: string) => string = translate,
 ): PlaceAction[] {
 	const actions: PlaceAction[] = [];
 	const share = resolveShare(feature, config);
@@ -338,7 +344,7 @@ export function resolvePlaceActions(
 	if (showOnMap) {
 		actions.push(showOnMap);
 	}
-	const navigate = resolveNavigate(feature, config);
+	const navigate = resolveNavigate(feature, config, translateFn);
 	if (navigate) {
 		actions.push(navigate);
 	}

@@ -1,9 +1,10 @@
 import type {PropsWithChildren, ReactNode} from "react";
 import {memo, useCallback, useContext, useEffect, useRef} from "react";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {ComponentsContext} from "../../helpers/components";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import type {MapsightUiFeature} from "../../types";
 import AsyncStatusIndicator from "../async-status/AsyncStatusIndicator";
 
@@ -25,6 +26,7 @@ function FeatureDetailsContentInner({
 	handleContentChange,
 	actions,
 }: Props) {
+	const translate = useTranslate();
 	const comps = useContext(ComponentsContext);
 
 	// NOTE(PG): using useCallback in addition to useRef alone so we actually get called when node changes

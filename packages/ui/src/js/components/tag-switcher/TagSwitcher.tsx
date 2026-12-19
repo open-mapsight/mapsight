@@ -1,7 +1,8 @@
 import type {ElementType} from "react";
 import {memo, useMemo} from "react";
 
-import {getDocumentLanguage} from "../../helpers/i18n";
+import {useDocumentLanguage} from "@mapsight/ui-headless/runtime/react";
+
 import GroupedSwitcher from "../switcher/GroupedSwitcher";
 import type {SwitcherHeaderProps} from "../switcher/SwitcherHeader";
 import createTagSwitcherEntry from "./createTagSwitcherEntry";
@@ -50,7 +51,7 @@ function TagSwitcher({
 		);
 	}
 
-	const locale = getDocumentLanguage();
+	const locale = useDocumentLanguage();
 
 	const groupedIds = useMemo(() => {
 		// Object.fromEntries needs babel runtime core3

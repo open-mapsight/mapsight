@@ -11,6 +11,8 @@ import {
 } from "ol/proj";
 import type {ProjectionLike} from "ol/proj";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
 import type {
 	FeatureSourceData,
@@ -20,7 +22,6 @@ import type {MapController} from "@mapsight/core/lib/map/controller";
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {FEATURE_SOURCES, MAP} from "../../config/constants/controllers";
-import {translate} from "../../helpers/i18n";
 import {
 	type MapTargetKeyboard,
 	bindMapTargetKeyboard,
@@ -146,6 +147,7 @@ export default function PointInputControls({
 	help = "dialog",
 	layout = "card",
 }: PointInputControlsProps) {
+	const translate = useTranslate();
 	const store = useStore() as EnhancedStore;
 	const map = (
 		store.getController(mapControllerName) as MapController

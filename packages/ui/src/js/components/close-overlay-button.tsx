@@ -1,17 +1,15 @@
 import type {ComponentPropsWithoutRef, FC, MouseEvent} from "react";
 
-import {translate} from "../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 export type Props = {
 	label?: string;
 	onClose?: (event: MouseEvent<HTMLButtonElement>) => void;
 } & ComponentPropsWithoutRef<"button">;
 
-const CloseOverlayButton: FC<Props> = ({
-	label = translate("close"),
-	onClose,
-	...attributes
-}) => {
+const CloseOverlayButton: FC<Props> = ({label, onClose, ...attributes}) => {
+	const translate = useTranslate();
+	const resolvedLabel = label ?? translate("close");
 	return (
 		<button
 			className="ms3-dialog-close-button"
@@ -19,7 +17,7 @@ const CloseOverlayButton: FC<Props> = ({
 			onClick={onClose}
 			{...attributes}
 		>
-			<span className="ms3-visuallyhidden">{label}</span>
+			<span className="ms3-visuallyhidden">{resolvedLabel}</span>
 		</button>
 	);
 };

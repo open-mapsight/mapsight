@@ -49,6 +49,18 @@ type StoreOptions = {
 };
 
 export type {FutureFlags};
+export {
+	createFilterRegistry,
+	getActiveFilterRegistry,
+	getDefaultFilterRegistry,
+	getFilterRegistryScopeResolver,
+	runWithFilterRegistry,
+	setFilterRegistryScopeResolver,
+	type FilterRegistry,
+	type FilterRegistryInitial,
+	type FilterRegistryOptions,
+	type FilterRegistryScopeResolver,
+} from "@/lib/filter/selectors";
 
 /**
  * Creates an enhanced redux store, which contains all the state of a mapsight application.

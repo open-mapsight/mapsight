@@ -1,7 +1,7 @@
 import {Fragment} from "react";
 import {Button, Disclosure, DisclosurePanel} from "react-aria-components";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 export type ToolKeyboardHelpItem = {
 	/** Translated key names, e.g. ["Leertaste", "Eingabe"]. */
@@ -20,6 +20,7 @@ export default function ToolKeyboardHelp({
 }: {
 	items: ToolKeyboardHelpItem[];
 }) {
+	const translate = useTranslate();
 	return (
 		<Disclosure className="ms3-tool-overlay__keyboard-help">
 			<Button

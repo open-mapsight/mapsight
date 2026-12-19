@@ -1,6 +1,6 @@
 import type {ComponentPropsWithRef, ReactElement, ReactNode} from "react";
 
-import {translate} from "../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 export type ButtonVariant =
 	"primary" | "secondary" | "quiet" | "icon" | "close";
@@ -41,6 +41,7 @@ export default function Button({
 	children,
 	...attributes
 }: ButtonProps): ReactElement {
+	const translate = useTranslate();
 	const hiddenLabel =
 		label ?? (variant === "close" ? translate("close") : undefined);
 	return (

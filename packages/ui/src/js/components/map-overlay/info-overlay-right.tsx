@@ -1,6 +1,7 @@
 import {memo, useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 import {createSelector} from "@reduxjs/toolkit";
 
 import {
@@ -11,7 +12,6 @@ import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../../config/constants/controllers";
-import {translate} from "../../helpers/i18n";
 import {setOverlayModalVisible} from "../../store/actions";
 import Attribution from "./attribution";
 
@@ -22,6 +22,7 @@ const legendsSelector = createSelector(
 );
 
 function InfoOverlayRight() {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 
 	const legends = useSelector(legendsSelector);

@@ -54,6 +54,14 @@
 			"types": "./dist/helpers/i18n/index.d.ts",
 			"default": "./dist/helpers/i18n/index.js"
 		},
+		"./runtime/ssr-context": {
+			"types": "./dist/runtime/ssr-context.d.ts",
+			"default": "./dist/runtime/ssr-context.js"
+		},
+		"./runtime/react": {
+			"types": "./dist/runtime/react.d.ts",
+			"default": "./dist/runtime/react.js"
+		},
 		"./plugins/common/reveal-feature-source": {
 			"types": "./dist/plugins/common/reveal-feature-source.d.ts",
 			"default": "./dist/plugins/common/reveal-feature-source.js"

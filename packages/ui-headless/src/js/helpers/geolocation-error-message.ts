@@ -19,11 +19,14 @@ const MESSAGE_KEYS: Record<string, string> = {
  * `true` when the failure carries no code, so anything unknown falls back to
  * the generic button error.
  */
-export function geolocationErrorMessage(error: unknown): string {
+export function geolocationErrorMessage(
+	error: unknown,
+	translateFn: (key: string) => string = translate,
+): string {
 	const key =
 		typeof error === "string" && Object.hasOwn(MESSAGE_KEYS, error)
 			? MESSAGE_KEYS[error]
 			: undefined;
 
-	return translate(key ?? "ui.user-geo-location-button.error");
+	return translateFn(key ?? "ui.user-geo-location-button.error");
 }

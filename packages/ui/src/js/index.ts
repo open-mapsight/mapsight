@@ -1,3 +1,8 @@
+import {
+	type MapsightRuntimeScope,
+	getActiveMapsightRuntimeScope,
+	runWithMapsightRuntime,
+} from "@mapsight/ui-headless/runtime/ssr-context";
 import {defaultHeadlessUiState} from "@mapsight/ui-headless/store/default-ui-state";
 import {createTrackingMiddleware} from "@mapsight/ui-headless/tracking";
 import {type Reducer, applyMiddleware, compose} from "@reduxjs/toolkit";
@@ -39,6 +44,32 @@ import type {
 	PluginPhase,
 } from "./types";
 
+export {
+	DEFAULT_LANGUAGE,
+	MapsightRuntimeContext,
+	MapsightRuntimeProvider,
+	createBaseDictionary,
+	createDefaultSiteConfig,
+	createMapsightRuntimeScope,
+	getActiveMapsightRuntimeScope,
+	getDefaultSiteConfig,
+	getMapsightRuntimeScopeResolver,
+	getSiteConfig,
+	runWithMapsightRuntime,
+	setMapsightRuntimeScopeResolver,
+	setSiteConfig,
+	useDocumentLanguage,
+	useMapsightRuntime,
+	useMapsightRuntimeScope,
+	useSiteConfig,
+	useTranslate,
+	type CreateMapsightRuntimeScopeOptions,
+	type MapsightRuntimeProviderProps,
+	type MapsightRuntimeScope,
+	type MapsightRuntimeScopeResolver,
+	type MapsightSiteConfig,
+} from "./runtime";
+
 /**
  * Default mapsight ui renderer (Does nothing but log a warning!).
  */
@@ -76,7 +107,15 @@ const defaultCreateOptions: CreateOptions = {
 };
 
 /**
- * Creates an mapsight ui instance
+ * Creates a mapsight ui instance.
+ *
+ * When `createOptions.runtimeScope` is provided, synchronous setup, plugin
+ * hooks, and renders run inside that scope and pass it into `AppContext` via
+ * `MapsightRuntimeProvider`. For concurrent SSR hosts whose async plugins
+ * (e.g. async `beforeRender` hooks) call imperative APIs (`registerTranslations`,
+ * `translate`, `siteConfig`, `addFilterFunction`) after an `await`, also
+ * install an `AsyncLocalStorage`-backed resolver via
+ * {@link setMapsightRuntimeScopeResolver} and wrap each request in `als.run`.
  *
  * @param container element the mapsight ui app should be rendered into
  * @param styleFunction the mapsight core vector style function (see @mapsight/core)
@@ -111,186 +150,223 @@ export function create(
 		appChannelListeners: [],
 	};
 
-	// transfer some create options to global site config to make them available even outside of the redux context
-	// TODO: Replace this mechanic with an explicit API, e.g. exposing the site config directly as `@mapsight/ui/site-config` or
-	//    make them local to the mapsight ui context to allow for several independent instances with different site configs
-	siteConfig.baseUrl = context.createOptions.baseUrl ?? siteConfig.baseUrl;
-	siteConfig.imagesUrl =
-		context.createOptions.imagesUrl || siteConfig.imagesUrl;
-	siteConfig.searchUrl =
-		context.createOptions.searchUrl || siteConfig.searchUrl;
-	siteConfig.searchQueryParameter =
-		context.createOptions.searchQueryParameter ||
-		siteConfig.searchQueryParameter;
+	const explicitRuntimeScope = context.createOptions.runtimeScope;
+	const withRuntime = <T>(
+		scope: MapsightRuntimeScope | undefined,
+		fn: () => T,
+	): T => (scope ? runWithMapsightRuntime(scope, fn) : fn());
+	const withExplicitRuntime = <T>(fn: () => T): T =>
+		withRuntime(explicitRuntimeScope, fn);
 
-	// initial state
-	context.initialState = merge({}, context.baseMapsightConfig, {
-		app: context.createOptions.uiState,
+	return withExplicitRuntime(() => {
+		// transfer some create options to active site config (scoped if inside a runtime scope, otherwise module default)
+		siteConfig.baseUrl =
+			context.createOptions.baseUrl ?? siteConfig.baseUrl;
+		siteConfig.imagesUrl =
+			context.createOptions.imagesUrl || siteConfig.imagesUrl;
+		siteConfig.searchUrl =
+			context.createOptions.searchUrl || siteConfig.searchUrl;
+		siteConfig.searchQueryParameter =
+			context.createOptions.searchQueryParameter ||
+			siteConfig.searchQueryParameter;
+
+		// initial state
+		context.initialState = merge({}, context.baseMapsightConfig, {
+			app: context.createOptions.uiState,
+		});
+		delete context.createOptions.uiState;
+
+		// override initial state by re-hydration
+		context.isStateReHydrated = false;
+		let resumeFeatureSourceIds: string[] = [];
+		if (context.createOptions.reHydratedState !== undefined) {
+			context.isStateReHydrated = true;
+			const sanitized = sanitizeRehydratedState(
+				context.createOptions.reHydratedState,
+			);
+			merge(context.initialState, sanitized.state);
+			if (sanitized.deletedPaths !== undefined) {
+				applySnapshotFeatureArrays(
+					context.initialState,
+					sanitized.state,
+				);
+				applySnapshotDeletions(
+					context.initialState,
+					sanitized.deletedPaths,
+				);
+			}
+			resumeFeatureSourceIds = sanitized.resumeFeatureSourceIds;
+		}
+
+		// setup controllers
+		context.controllers = Object.assign(
+			createDefaultControllers(context),
+			context.createOptions.controllers,
+		);
+
+		// store enhancer
+		const tracking = context.createOptions.tracking ?? matomoTracking;
+		const uiStoreEnhancer = tracking
+			? applyMiddleware(thunk, createTrackingMiddleware(tracking))
+			: applyMiddleware(thunk);
+		// @ts-expect-error TODO
+		context.storeEnhancer = context.createOptions.storeEnhancer
+			? compose(uiStoreEnhancer, context.createOptions.storeEnhancer)
+			: uiStoreEnhancer;
+
+		// plugin: afterInit
+		callAndForgetPlugins(context, "afterInit");
+
+		context.store = createMapsightStore<MapsightUiStore>(
+			context.controllers,
+			Object.fromEntries(
+				Object.entries(context.createOptions.reducers ?? {})
+					.map(([name, reducer]) =>
+						mapNonNullable(
+							reducer,
+							(reducer) => [name, reducer] as const,
+						),
+					)
+					.filter(isNonNullable),
+			) as Record<string, Reducer>,
+			context.initialState,
+			context.storeEnhancer,
+			{
+				...(context.createOptions.featureSourceCache
+					? {
+							extraArgument: {
+								featureSourceCache:
+									context.createOptions.featureSourceCache,
+								featureSourceRevision:
+									context.createOptions.featureSourceRevision,
+								featureSourceCacheTtl:
+									context.createOptions.featureSourceCacheTtl,
+							},
+						}
+					: {}),
+				future: {
+					v15_unsetRemovesKey:
+						context.createOptions.future?.v8_unsetRemovesKey ===
+						true,
+				},
+			},
+		);
+
+		// Redux updates replace this snapshot; never recapture it from a live store
+		// after browser plugins, resumed fetches, or host code have run.
+		context.serverState = context.isStateReHydrated
+			? context.store.getState()
+			: undefined;
+
+		let hasScheduledRender = false;
+		let renderVersion = 0;
+
+		// render
+		function internalRender(
+			overrideRuntimeScope?: MapsightRuntimeScope,
+		): unknown {
+			const activeRuntimeScope =
+				overrideRuntimeScope ??
+				explicitRuntimeScope ??
+				getActiveMapsightRuntimeScope();
+			return withRuntime(activeRuntimeScope, () => {
+				const hydrate =
+					!hasScheduledRender && context.isStateReHydrated;
+				assertNonNullable(context.store);
+				assertNonNullable(context.createOptions.renderer);
+
+				const version = ++renderVersion;
+				let deferred = false;
+				let committed = false;
+				let returned = false;
+				const finishCommit = () => {
+					if (committed || version !== renderVersion) return;
+					committed = true;
+					context.hasRendered = true;
+					withRuntime(activeRuntimeScope, () =>
+						callAndForgetPlugins(context, "afterRender"),
+					);
+				};
+				let signaled = false;
+				const onCommit = () => {
+					signaled = true;
+					// Synchronous renderers can commit before returning their renderRef.
+					if (returned) finishCommit();
+				};
+				const props: MapsightUiRendererProps = {
+					store: context.store,
+					components: context.createOptions.components || {},
+					appChannelListeners: context.appChannelListeners,
+					future: context.createOptions.future,
+					headings: context.createOptions.headings,
+					...(activeRuntimeScope
+						? {runtimeScope: activeRuntimeScope}
+						: {}),
+					...context.rendererProps,
+					serverState: context.serverState,
+					deferCommit: () => {
+						deferred = true;
+						return onCommit;
+					},
+				};
+				context.renderRef = context.createOptions.renderer(
+					context.container,
+					props,
+					hydrate,
+				);
+				hasScheduledRender = true;
+				returned = true;
+				if (!deferred || signaled) finishCommit();
+
+				return context.renderRef;
+			});
+		}
+
+		// Render without waiting for plugins (for e.g. waiting on external data)
+		context.render = function mapsightUiRender(rendererProps) {
+			const renderRuntimeScope =
+				explicitRuntimeScope ?? getActiveMapsightRuntimeScope();
+			return withRuntime(renderRuntimeScope, () => {
+				context.rendererProps = rendererProps;
+				context.canPluginsDelayRender = false;
+
+				callAndForgetPlugins(context, "beforeRender");
+
+				return internalRender(renderRuntimeScope);
+			});
+		};
+
+		// Render allowing plugins to delay render (for e.g. waiting on external data)
+		context.renderAsync = async function mapsightUiRenderAsync(
+			rendererProps,
+		) {
+			const renderRuntimeScope =
+				explicitRuntimeScope ?? getActiveMapsightRuntimeScope();
+			context.rendererProps = rendererProps;
+			context.canPluginsDelayRender = true;
+
+			await withRuntime(renderRuntimeScope, () =>
+				callAndAwaitPlugins(context, "beforeRender"),
+			);
+
+			return internalRender(renderRuntimeScope);
+		};
+
+		// plugin: afterCreate
+		callAndForgetPlugins(context, "afterCreate");
+
+		// SSR may dehydrate isLoading with no data (await timed out). Load those
+		// sources on the client after plugins have had a chance to start their own.
+		if (resumeFeatureSourceIds.length > 0 && context.store) {
+			for (const featureSourceId of resumeFeatureSourceIds) {
+				context.store.dispatch(
+					async(load(c.FEATURE_SOURCES, featureSourceId)),
+				);
+			}
+		}
+
+		return context;
 	});
-	delete context.createOptions.uiState;
-
-	// override initial state by re-hydration
-	context.isStateReHydrated = false;
-	let resumeFeatureSourceIds: string[] = [];
-	if (context.createOptions.reHydratedState !== undefined) {
-		context.isStateReHydrated = true;
-		const sanitized = sanitizeRehydratedState(
-			context.createOptions.reHydratedState,
-		);
-		merge(context.initialState, sanitized.state);
-		if (sanitized.deletedPaths !== undefined) {
-			applySnapshotFeatureArrays(context.initialState, sanitized.state);
-			applySnapshotDeletions(
-				context.initialState,
-				sanitized.deletedPaths,
-			);
-		}
-		resumeFeatureSourceIds = sanitized.resumeFeatureSourceIds;
-	}
-
-	// setup controllers
-	context.controllers = Object.assign(
-		createDefaultControllers(context),
-		context.createOptions.controllers,
-	);
-
-	// store enhancer
-	const tracking = context.createOptions.tracking ?? matomoTracking;
-	const uiStoreEnhancer = tracking
-		? applyMiddleware(thunk, createTrackingMiddleware(tracking))
-		: applyMiddleware(thunk);
-	// @ts-expect-error TODO
-	context.storeEnhancer = context.createOptions.storeEnhancer
-		? compose(uiStoreEnhancer, context.createOptions.storeEnhancer)
-		: uiStoreEnhancer;
-
-	// plugin: afterInit
-	callAndForgetPlugins(context, "afterInit");
-
-	context.store = createMapsightStore<MapsightUiStore>(
-		context.controllers,
-		Object.fromEntries(
-			Object.entries(context.createOptions.reducers ?? {})
-				.map(([name, reducer]) =>
-					mapNonNullable(
-						reducer,
-						(reducer) => [name, reducer] as const,
-					),
-				)
-				.filter(isNonNullable),
-		) as Record<string, Reducer>,
-		context.initialState,
-		context.storeEnhancer,
-		{
-			...(context.createOptions.featureSourceCache
-				? {
-						extraArgument: {
-							featureSourceCache:
-								context.createOptions.featureSourceCache,
-							featureSourceRevision:
-								context.createOptions.featureSourceRevision,
-							featureSourceCacheTtl:
-								context.createOptions.featureSourceCacheTtl,
-						},
-					}
-				: {}),
-			future: {
-				v15_unsetRemovesKey:
-					context.createOptions.future?.v8_unsetRemovesKey === true,
-			},
-		},
-	);
-
-	// Redux updates replace this snapshot; never recapture it from a live store
-	// after browser plugins, resumed fetches, or host code have run.
-	context.serverState = context.isStateReHydrated
-		? context.store.getState()
-		: undefined;
-
-	let hasScheduledRender = false;
-	let renderVersion = 0;
-
-	// render
-	function internalRender(): unknown {
-		const hydrate = !hasScheduledRender && context.isStateReHydrated;
-		assertNonNullable(context.store);
-		assertNonNullable(context.createOptions.renderer);
-
-		const version = ++renderVersion;
-		let deferred = false;
-		let committed = false;
-		let returned = false;
-		const finishCommit = () => {
-			if (committed || version !== renderVersion) return;
-			committed = true;
-			context.hasRendered = true;
-			callAndForgetPlugins(context, "afterRender");
-		};
-		let signaled = false;
-		const onCommit = () => {
-			signaled = true;
-			// Synchronous renderers can commit before returning their renderRef.
-			if (returned) finishCommit();
-		};
-		const props: MapsightUiRendererProps = {
-			store: context.store,
-			components: context.createOptions.components || {},
-			appChannelListeners: context.appChannelListeners,
-			future: context.createOptions.future,
-			headings: context.createOptions.headings,
-			...context.rendererProps,
-			serverState: context.serverState,
-			deferCommit: () => {
-				deferred = true;
-				return onCommit;
-			},
-		};
-		context.renderRef = context.createOptions.renderer(
-			context.container,
-			props,
-			hydrate,
-		);
-		hasScheduledRender = true;
-		returned = true;
-		if (!deferred || signaled) finishCommit();
-
-		return context.renderRef;
-	}
-
-	// Render without waiting for plugins (for e.g. waiting on external data)
-	context.render = function mapsightUiRender(rendererProps) {
-		context.rendererProps = rendererProps;
-		context.canPluginsDelayRender = false;
-
-		callAndForgetPlugins(context, "beforeRender");
-
-		return internalRender();
-	};
-
-	// Render allowing plugins to delay render (for e.g. waiting on external data)
-	context.renderAsync = async function mapsightUiRenderAsync(rendererProps) {
-		context.rendererProps = rendererProps;
-		context.canPluginsDelayRender = true;
-
-		await callAndAwaitPlugins(context, "beforeRender");
-
-		return internalRender();
-	};
-
-	// plugin: afterCreate
-	callAndForgetPlugins(context, "afterCreate");
-
-	// SSR may dehydrate isLoading with no data (await timed out). Load those
-	// sources on the client after plugins have had a chance to start their own.
-	if (resumeFeatureSourceIds.length > 0 && context.store) {
-		for (const featureSourceId of resumeFeatureSourceIds) {
-			context.store.dispatch(
-				async(load(c.FEATURE_SOURCES, featureSourceId)),
-			);
-		}
-	}
-
-	return context;
 }
 
 /**

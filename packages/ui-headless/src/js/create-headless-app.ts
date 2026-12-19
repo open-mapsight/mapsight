@@ -11,6 +11,7 @@ import {siteConfig} from "./config";
 import type {MapsightConfig} from "./config/schema";
 import {validateMapsightConfig} from "./config/schema/validate";
 import {createHeadlessControllers} from "./controllers/headless";
+import {runWithMapsightRuntime} from "./runtime/ssr-context";
 import {defaultHeadlessUiState} from "./store/default-ui-state";
 import uiReducers from "./store/reducers";
 import {createTrackingMiddleware} from "./tracking";
@@ -82,93 +83,105 @@ export function createHeadlessMapsightStore(
 	baseMapsightConfig: Partial<MapsightConfig> | Record<string, unknown> = {},
 	createOptions: HeadlessCreateOptions = {},
 ): HeadlessMapsightInstance {
-	if (createOptions.baseUrl !== undefined) {
-		siteConfig.baseUrl = createOptions.baseUrl;
-	}
-	if (createOptions.imagesUrl !== undefined) {
-		siteConfig.imagesUrl = createOptions.imagesUrl;
-	}
-	if (createOptions.searchUrl !== undefined) {
-		siteConfig.searchUrl = createOptions.searchUrl;
-	}
-	if (createOptions.searchQueryParameter !== undefined) {
-		siteConfig.searchQueryParameter = createOptions.searchQueryParameter;
-	}
-
-	const validatedConfig =
-		(createOptions.validateConfig ?? isDevelopment())
-			? validateMapsightConfig(baseMapsightConfig, {
-					context: "createHeadlessMapsightStore",
-				})
-			: baseMapsightConfig;
-
-	const initialState = merge({}, validatedConfig, {
-		app: merge({}, defaultHeadlessUiState, createOptions.uiState),
-	});
-
-	const context: HeadlessPluginContext = {
-		baseMapsightConfig: validatedConfig,
-		createOptions,
-		initialState,
-	};
-
-	const controllers = {
-		...createHeadlessControllers(),
-		...createOptions.controllers,
-	};
-	context.controllers = controllers;
-
-	const thunkEnhancer = (createOptions.tracking
-		? applyMiddleware(
-				thunk,
-				createTrackingMiddleware(createOptions.tracking),
-			)
-		: applyMiddleware(thunk)) as unknown as StoreEnhancer;
-	const storeEnhancer: StoreEnhancer = createOptions.storeEnhancer
-		? (compose(thunkEnhancer, createOptions.storeEnhancer) as StoreEnhancer)
-		: thunkEnhancer;
-	context.storeEnhancer = storeEnhancer;
-
-	const plugins = flattenPlugins(createOptions.plugins ?? []);
-	callAndForgetPlugins(plugins, "afterInit", context);
-
-	const mergedReducers: Record<string, Reducer> = {};
-	for (const [name, reducer] of Object.entries({
-		...uiReducers,
-		...createOptions.reducers,
-	})) {
-		if (reducer) {
-			mergedReducers[name] = reducer as Reducer;
+	const build = (): HeadlessMapsightInstance => {
+		if (createOptions.baseUrl !== undefined) {
+			siteConfig.baseUrl = createOptions.baseUrl;
 		}
-	}
+		if (createOptions.imagesUrl !== undefined) {
+			siteConfig.imagesUrl = createOptions.imagesUrl;
+		}
+		if (createOptions.searchUrl !== undefined) {
+			siteConfig.searchUrl = createOptions.searchUrl;
+		}
+		if (createOptions.searchQueryParameter !== undefined) {
+			siteConfig.searchQueryParameter =
+				createOptions.searchQueryParameter;
+		}
 
-	const extraArgument =
-		createOptions.featureSourceCache !== undefined ||
-		createOptions.featureSourceRevision !== undefined ||
-		createOptions.featureSourceCacheTtl !== undefined
-			? {
-					featureSourceCache: createOptions.featureSourceCache,
-					featureSourceRevision: createOptions.featureSourceRevision,
-					featureSourceCacheTtl: createOptions.featureSourceCacheTtl,
-				}
-			: undefined;
+		const validatedConfig =
+			(createOptions.validateConfig ?? isDevelopment())
+				? validateMapsightConfig(baseMapsightConfig, {
+						context: "createHeadlessMapsightStore",
+					})
+				: baseMapsightConfig;
 
-	const store = createMapsightStore<MapsightUiStore>(
-		controllers,
-		mergedReducers,
-		context.initialState,
-		storeEnhancer,
-		{
-			extraArgument,
-			future: createOptions.future?.v8_unsetRemovesKey
-				? {v15_unsetRemovesKey: true}
-				: undefined,
-		},
-	);
-	context.store = store;
+		const initialState = merge({}, validatedConfig, {
+			app: merge({}, defaultHeadlessUiState, createOptions.uiState),
+		});
 
-	callAndForgetPlugins(plugins, "afterCreate", context);
-	callAndForgetPlugins(plugins, "beforeRender", context);
+		const context: HeadlessPluginContext = {
+			baseMapsightConfig: validatedConfig,
+			createOptions,
+			initialState,
+		};
 
-	return {store, controllers, context};
+		const controllers = {
+			...createHeadlessControllers(),
+			...createOptions.controllers,
+		};
+		context.controllers = controllers;
+
+		const thunkEnhancer = (createOptions.tracking
+			? applyMiddleware(
+					thunk,
+					createTrackingMiddleware(createOptions.tracking),
+				)
+			: applyMiddleware(thunk)) as unknown as StoreEnhancer;
+		const storeEnhancer: StoreEnhancer = createOptions.storeEnhancer
+			? (compose(
+					thunkEnhancer,
+					createOptions.storeEnhancer,
+				) as StoreEnhancer)
+			: thunkEnhancer;
+		context.storeEnhancer = storeEnhancer;
+
+		const plugins = flattenPlugins(createOptions.plugins ?? []);
+		callAndForgetPlugins(plugins, "afterInit", context);
+
+		const mergedReducers: Record<string, Reducer> = {};
+		for (const [name, reducer] of Object.entries({
+			...uiReducers,
+			...createOptions.reducers,
+		})) {
+			if (reducer) {
+				mergedReducers[name] = reducer as Reducer;
+			}
+		}
+
+		const extraArgument =
+			createOptions.featureSourceCache !== undefined ||
+			createOptions.featureSourceRevision !== undefined ||
+			createOptions.featureSourceCacheTtl !== undefined
+				? {
+						featureSourceCache: createOptions.featureSourceCache,
+						featureSourceRevision:
+							createOptions.featureSourceRevision,
+						featureSourceCacheTtl:
+							createOptions.featureSourceCacheTtl,
+					}
+				: undefined;
+
+		const store = createMapsightStore<MapsightUiStore>(
+			controllers,
+			mergedReducers,
+			context.initialState,
+			storeEnhancer,
+			{
+				extraArgument,
+				future: createOptions.future?.v8_unsetRemovesKey
+					? {v15_unsetRemovesKey: true}
+					: undefined,
+			},
+		);
+		context.store = store;
+
+		callAndForgetPlugins(plugins, "afterCreate", context);
+		callAndForgetPlugins(plugins, "beforeRender", context);
+
+		return {store, controllers, context};
+	};
+
+	return createOptions.runtimeScope
+		? runWithMapsightRuntime(createOptions.runtimeScope, build)
+		: build();
 }

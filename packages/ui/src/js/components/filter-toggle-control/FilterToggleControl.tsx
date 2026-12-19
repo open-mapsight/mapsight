@@ -2,7 +2,8 @@ import type {KeyboardEvent, ReactNode, RefObject} from "react";
 import {memo, useCallback, useId, useRef, useState} from "react";
 import {mergeProps, usePress} from "react-aria";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {isNestedPlatformModalOpen} from "../../helpers/nested-platform-modal";
 import useFocusScopeTarget from "../../hooks/useFocusScopeTarget";
 import useOverlayDismiss, {
@@ -37,6 +38,7 @@ function FilterToggleControl({
 	title,
 	children,
 }: FilterToggleControlProps) {
+	const translate = useTranslate();
 	const [isOpen, setIsOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);

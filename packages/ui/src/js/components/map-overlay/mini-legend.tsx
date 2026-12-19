@@ -2,6 +2,8 @@ import type {ChangeEvent, ReactNode} from "react";
 import {memo, useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {visibleLayersWithMiniLegendsSelector} from "@mapsight/core/lib/map/selectors";
 import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
@@ -9,7 +11,6 @@ import type {State} from "@mapsight/core/types";
 import {MAP} from "../../config/constants/controllers";
 import escapeCssName from "../../helpers/escape-css-name";
 import getPath from "../../helpers/get-path";
-import {translate} from "../../helpers/i18n";
 import {setMiniLegendLayer, setOverlayModalVisible} from "../../store/actions";
 import {
 	isOverlayModalVisibleSelector,
@@ -23,6 +24,7 @@ const layersSelector = (state: State) =>
  * this is meant to be used as or included in any project side component in Components
  */
 const MiniLegend = memo(function MiniLegend() {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const layersWithMiniLegends = useSelector(layersSelector);
 	const currentKey = useSelector(miniLegendLayerIdSelector);

@@ -31,6 +31,20 @@ export {
 	type TimeFilterState,
 } from "./filters/time-filter";
 export * from "./helpers/i18n";
+export {
+	DEFAULT_LANGUAGE,
+	createBaseDictionary,
+	createDefaultSiteConfig,
+	createMapsightRuntimeScope,
+	getActiveMapsightRuntimeScope,
+	getDefaultSiteConfig,
+	getMapsightRuntimeScopeResolver,
+	runWithMapsightRuntime,
+	setMapsightRuntimeScopeResolver,
+	type CreateMapsightRuntimeScopeOptions,
+	type MapsightRuntimeScope,
+	type MapsightRuntimeScopeResolver,
+} from "./runtime/ssr-context";
 export * from "./helpers/geo";
 export * from "./helpers/geo-protocol";
 export * from "./helpers/coordinates";

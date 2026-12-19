@@ -1,6 +1,7 @@
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {isDevelopment} from "@mapsight/core/lib/helpers";
 
-import {translate} from "../../helpers/i18n";
 import type {ErrorBoundaryFallbackProps} from "./types";
 
 const MESSAGE_KEYS = {
@@ -14,6 +15,7 @@ function ErrorBoundaryFallback({
 	reset,
 	variant,
 }: ErrorBoundaryFallbackProps) {
+	const translate = useTranslate();
 	return (
 		<div
 			className={`ms3-error-boundary ms3-error-boundary--${variant}`}

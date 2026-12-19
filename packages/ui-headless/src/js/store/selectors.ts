@@ -19,6 +19,10 @@ import type {
 	FeatureSourcesState,
 } from "@mapsight/core/lib/feature-sources/types";
 import {
+	type FilterRegistry,
+	getActiveFilterRegistry,
+} from "@mapsight/core/lib/filter/selectors";
+import {
 	createListFeatureSelector,
 	featureSourceIdSelector,
 } from "@mapsight/core/lib/list/selectors";
@@ -620,12 +624,20 @@ export const createFeatureSourceSelector = (
 		FEATURE_SOURCES,
 	);
 
-	return createSelector(
+	const selectWithRegistry = createSelector(
 		listFeatureSourceIdSelector,
 		listFeatureSourceSelector,
+		(_state: State, registry: FilterRegistry) => registry,
+		(_state: State, _registry: FilterRegistry, registryVersion: number) =>
+			registryVersion,
 		(featureSourceId, featureSource) => ({
 			featureSourceId,
 			featureSource,
 		}),
 	);
+
+	return (state: RootStateSlice) => {
+		const registry = getActiveFilterRegistry();
+		return selectWithRegistry(state, registry, registry.getVersion());
+	};
 };
