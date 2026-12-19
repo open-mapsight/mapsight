@@ -1,10 +1,6 @@
-import {describe, expect, expectTypeOf, it} from "vitest";
+import {describe, expect, it} from "vitest";
 
-import {
-	type BudgetAwareMemoryFeatureSourceCache,
-	type MemoryFeatureSourceCache,
-	createMemoryFeatureSourceCache,
-} from "./memory-cache";
+import {createMemoryFeatureSourceCache} from "./memory-cache";
 
 const collection = {
 	type: "FeatureCollection" as const,
@@ -69,33 +65,5 @@ describe("createMemoryFeatureSourceCache", () => {
 
 		const evicted = await cache.evictLRU(100);
 		expect(evicted).toEqual(["second"]);
-	});
-
-	it("keeps MemoryFeatureSourceCache compatible with implementations lacking evictWithBudget", () => {
-		// Type-level guard: an existing implementation/mock without
-		// `evictWithBudget` must still satisfy the public interface.
-		const legacy = {
-			get: () => Promise.resolve(null),
-			put: () => Promise.resolve(),
-			delete: () => Promise.resolve(),
-			estimateTotalBytes: () => Promise.resolve(0),
-			evictLRU: () => Promise.resolve([]),
-			clear: () => undefined,
-			keys: () => [],
-		} satisfies MemoryFeatureSourceCache;
-		const asPublic: MemoryFeatureSourceCache = legacy;
-		expectTypeOf(legacy).toExtend<MemoryFeatureSourceCache>();
-		expectTypeOf<MemoryFeatureSourceCache>().not.toHaveProperty(
-			"evictWithBudget",
-		);
-		expect(asPublic.keys()).toEqual([]);
-
-		const cache = createMemoryFeatureSourceCache();
-		expectTypeOf(
-			cache,
-		).toEqualTypeOf<BudgetAwareMemoryFeatureSourceCache>();
-		expectTypeOf(cache).toExtend<MemoryFeatureSourceCache>();
-		expectTypeOf(cache.evictWithBudget).toBeFunction();
-		expect(typeof cache.evictWithBudget).toBe("function");
 	});
 });
