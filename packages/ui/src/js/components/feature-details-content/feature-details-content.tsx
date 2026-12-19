@@ -55,7 +55,7 @@ function FeatureDetailsContent({
 	const onShareButtonClick = useCallback((e: MouseEvent) => {
 		e.preventDefault();
 
-		if ((e.target as Element).getAttribute("href")) {
+		if ((e.currentTarget as Element).getAttribute("href")) {
 			setShowShareLinkDialog(true);
 		}
 	}, []);
@@ -68,7 +68,7 @@ function FeatureDetailsContent({
 				dispatch(setView(VIEW_MAP_ONLY));
 			}
 
-			const featureId = (e.target as Element).getAttribute(
+			const featureId = (e.currentTarget as Element).getAttribute(
 				"data-ms3-feature",
 			);
 			if (featureId) {

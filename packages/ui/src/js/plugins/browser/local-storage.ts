@@ -70,6 +70,7 @@ export default function createPlugin({
 		},
 		afterRender: function localStorageAfterRenderPlugin({store}) {
 			if (store && !isRestored) {
+				isRestored = true;
 				store.dispatch(
 					mergeAll(restoredState as Record<PathItem, unknown>),
 				);

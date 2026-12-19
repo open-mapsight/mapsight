@@ -37,7 +37,6 @@ const MiniLegend = memo(function MiniLegend() {
 
 	const onSelectChange = useCallback(
 		(e: ChangeEvent<HTMLSelectElement>) => {
-			console.log("MiniLegend onSelectChange", e);
 			dispatch(setMiniLegendLayer(e.target.value));
 		},
 		[dispatch],
@@ -56,8 +55,9 @@ const MiniLegend = memo(function MiniLegend() {
 
 	return (
 		<div className={`ms3-mini-legend ms3-mini-legend--${cssName}`}>
-			<div className="ms3-mini-legend__select" aria-hidden={true}>
+			<div className="ms3-mini-legend__select">
 				<select
+					aria-label={translate("ui.map-overlay.info.legend")}
 					value={currentKey ?? undefined}
 					onChange={onSelectChange}
 					disabled={keys.length === 1}
