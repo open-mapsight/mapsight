@@ -95,20 +95,21 @@ imagesUrl: "/mapsight-assets/img/",
 
 ## Configuration
 
-| Option                | Default                | Purpose                                                                                 |
-| --------------------- | ---------------------- | --------------------------------------------------------------------------------------- |
-| `assetsBase`          | —                      | Deploy URL prefix (`/mapsight-assets`)                                                  |
-| `runtimeEntry`        | —                      | Shared `browserEmbed` wrapper basename                                                  |
-| `appStylesheet`       | —                      | Stable CSS wrapper filename written after build                                         |
-| `embedTypeEntries`    | —                      | Preset wrapper names and Vite lib entry paths                                           |
-| `defaultEntryExports` | `[runtimeEntry]`       | Wrapper names that should re-export a default export from the hashed entry              |
-| `outDir`              | `dist/mapsight-assets` | Deploy tree relative to app root                                                        |
-| `snippetsDir`         | `dist/snippets`        | Paste-ready HTML + README (not uploaded)                                                |
-| `appStylesheetPrefix` | —                      | Prefer hashed CSS matching this prefix for the stable wrapper import                    |
-| `imgDir`              | `public/img`           | Source traffic-style icons copied to deploy `img/` (runtime `imagesUrl`; not UI chrome) |
-| `dataDir`             | `public/data`          | Source data copied to deploy `data/` when present                                       |
-| `snippetSources`      | —                      | HTML files with `<!-- mapsight:snippet:start/end -->` to extract at build               |
-| `writeHtaccess`       | `true`                 | Emit Apache rewrite + cache rules                                                       |
+| Option                | Default                      | Purpose                                                                                              |
+| --------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `assetsBase`          | —                            | Deploy URL prefix (`/mapsight-assets`)                                                               |
+| `runtimeEntry`        | —                            | Shared `browserEmbed` wrapper basename                                                               |
+| `runtimeEntryFile`    | `entries/${runtimeEntry}.ts` | Dev runtime module entry resolved for `${assetsBase}/assets/${runtimeEntry}.js`                      |
+| `appStylesheet`       | —                            | Stable CSS wrapper filename written after build                                                      |
+| `embedTypeEntries`    | —                            | Preset wrapper names and Vite lib entry paths                                                        |
+| `defaultEntryExports` | `[runtimeEntry]`             | Wrapper names that should re-export a default export from the hashed entry                           |
+| `outDir`              | `dist/mapsight-assets`       | Deploy tree relative to app root                                                                     |
+| `snippetsDir`         | `dist/snippets`              | Paste-ready HTML + README (not uploaded)                                                             |
+| `appStylesheetPrefix` | —                            | Prefer hashed CSS matching this prefix for the stable wrapper import                                 |
+| `imgDir`              | `public/img`                 | Source traffic-style icons copied to deploy `img/` when present (runtime `imagesUrl`; not UI chrome) |
+| `dataDir`             | `public/data`                | Source data copied to deploy `data/` when present                                                    |
+| `snippetSources`      | —                            | HTML files with `<!-- mapsight:snippet:start/end -->` to extract at build                            |
+| `writeHtaccess`       | `true`                       | Emit Apache rewrite + cache rules                                                                    |
 
 ## Monorepo development
 
