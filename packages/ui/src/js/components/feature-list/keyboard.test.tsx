@@ -51,7 +51,7 @@ function feature(id: string, properties = {}): MapsightUiFeature {
 		id,
 		geometry: {type: "Point", coordinates: [0, 0]},
 		properties: {id, name: id, ...properties},
-	} as MapsightUiFeature;
+	};
 }
 
 function makeStore(view: MapsightUiView = VIEW_DESKTOP) {

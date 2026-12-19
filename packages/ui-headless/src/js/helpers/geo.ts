@@ -27,8 +27,8 @@ export function lonLatFromGeometry(
 	const geometry = feature.geometry as
 		{type?: string; coordinates?: unknown} | undefined;
 	if (geometry?.type === "Point" && Array.isArray(geometry.coordinates)) {
-		const lon = geometry.coordinates[0];
-		const lat = geometry.coordinates[1];
+		const lon: unknown = geometry.coordinates[0];
+		const lat: unknown = geometry.coordinates[1];
 		if (typeof lon === "number" && typeof lat === "number") {
 			return {lon, lat};
 		}

@@ -414,13 +414,14 @@ export const FETCH_TEXT_STATUS_ERROR = "error";
 export const FETCH_TEXT_STATUS_SUCCESS = "success";
 
 export function fetchText(key: string, url: string): ThunkAction {
-	return function (dispatch, getState: () => RootStateSlice) {
+	return function (dispatch, getState) {
 		const selectState = () =>
-			((getState().app as FetchStateSlots)[key] as FetchTextState) || {};
+			((getState() as RootStateSlice).app as FetchStateSlots)[key] as
+				FetchTextState | undefined;
 
 		// do not fetch again if already running
 		const state = selectState();
-		if (state.url === url && state.status === FETCH_TEXT_STATUS_LOADING) {
+		if (state?.url === url && state.status === FETCH_TEXT_STATUS_LOADING) {
 			return;
 		}
 
@@ -438,7 +439,7 @@ export function fetchText(key: string, url: string): ThunkAction {
 			.then(
 				(data) => {
 					// discard response if url changed
-					if (selectState().url !== url) {
+					if (selectState()?.url !== url) {
 						return;
 					}
 
@@ -446,7 +447,7 @@ export function fetchText(key: string, url: string): ThunkAction {
 				},
 				(error: unknown) => {
 					// discard response if url changed
-					if (selectState().url !== url) {
+					if (selectState()?.url !== url) {
 						return;
 					}
 
@@ -597,8 +598,10 @@ export const selectSearchResult = (feature: MapsightUiFeature) => ({
 
 export const setFeatureDetailsUrl =
 	(detailsUrl: string): ThunkAction =>
-	(dispatch, getState: () => RootStateSlice) => {
-		const currentUrl = featureDetailsUrlSelector(getState());
+	(dispatch, getState) => {
+		const currentUrl = featureDetailsUrlSelector(
+			getState() as RootStateSlice,
+		);
 		if (currentUrl !== detailsUrl) {
 			if (detailsUrl) {
 				dispatch(fetchText(DETAILS_CONTENT_STATE_KEY, detailsUrl));
@@ -669,12 +672,12 @@ export function setSelectedRegionIdAndAnimateMap(
 		return setSelectedRegionId(regionId);
 	}
 
-	return (dispatch, getState: () => RootStateSlice) => {
+	return (dispatch, getState) => {
 		dispatch(setSelectedRegionId(regionId));
 
 		// TODO: use `selectedRegionSelector`, not sure if it's safe to rely on the state
 		// change here
-		const regions = regionsSelector(getState());
+		const regions = regionsSelector(getState() as RootStateSlice);
 
 		if (
 			regions &&

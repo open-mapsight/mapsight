@@ -10,6 +10,7 @@ import {animate, setLayerVisibility} from "@mapsight/core/lib/map/actions";
 import type {HeadlessMapController} from "@mapsight/core/lib/map/headless-controller";
 import type {MapState} from "@mapsight/core/lib/map/state";
 import {visibleLayersSelector} from "@mapsight/core/lib/map/state-selectors";
+import type {State} from "@mapsight/core/types";
 
 import {interactiveFeatures, metaData, osm} from "./config/map/layers";
 import {
@@ -37,8 +38,12 @@ import {
 	webMercatorToLonLat,
 } from "./index";
 import createFeatureSelectionDetailsUrlPlugin from "./plugins/common/feature-selection-details-url";
+import uiReducers from "./store/reducers";
 import {
+	type RootStateSlice,
+	createMainPanelContentTypeSelector,
 	featureDetailsUrlSelector,
+	searchResultSelectionFeaturesSelector,
 	selectedFeatureSelector,
 } from "./store/selectors";
 import type {MapsightUiFeature} from "./types";
@@ -57,7 +62,7 @@ function makeFeature(
 			id,
 			name: `Feature ${id}`,
 			...extra,
-		} as MapsightUiFeature["properties"],
+		},
 	};
 }
 
@@ -264,5 +269,79 @@ describe("@mapsight/ui-headless", () => {
 
 		walk(srcRoot);
 		expect(offenders).toEqual([]);
+	});
+
+	it("preserves public reducer, selector, and custom-reducer compatibility under strict TS", () => {
+		const titled = uiReducers.app(undefined, {
+			type: "SET_APP_TITLE",
+			value: "Title",
+		});
+		expect(titled.title).toBe("Title");
+		expect(
+			uiReducers.app(titled, {type: "CUSTOM_ACTION", payload: 123}),
+		).toBe(titled);
+
+		const {store} = createHeadlessMapsightStore(
+			{
+				...map(
+					{
+						base: osm(
+							"https://example.invalid/{z}/{x}/{y}.png",
+							true,
+						),
+					},
+					mapView(mapViewCenter(0, 0), mapViewExtent(0, 0, 1, 1), 10),
+				),
+				...features({}),
+			},
+			{
+				reducers: {
+					custom: (state, action) =>
+						typeof action.type === "string" ? (state ?? 0) : 0,
+				},
+			},
+		);
+		expect((store.getState() as State).custom).toBe(0);
+
+		const mainPanelSelector = createMainPanelContentTypeSelector({
+			showSelectionInfo: true,
+			showList: true,
+			collapsible: false,
+		});
+		const coreState: State = {
+			[FEATURE_SELECTIONS]: {[FEATURE_SELECTION_SELECT]: {features: []}},
+			[FEATURE_SOURCES]: {},
+		};
+		expect(mainPanelSelector(coreState)).toEqual({
+			feature: null,
+			contentType: "list",
+			collapsed: false,
+		});
+
+		const validFeature = makeFeature("ok", 10.5, 52.2);
+		const emptySlice = {app: {}} as RootStateSlice;
+		const partialSlice = {
+			app: {
+				searchResultSelectionFeatures: [
+					{},
+					{id: "x", geometry: {}, properties: {id: "x"}},
+				],
+			},
+		} as RootStateSlice;
+		const validSlice = {
+			app: {searchResultSelectionFeatures: [validFeature]},
+		} as RootStateSlice;
+
+		expect(searchResultSelectionFeaturesSelector(emptySlice)).toEqual([]);
+		expect(searchResultSelectionFeaturesSelector(partialSlice)).toEqual([]);
+		expect(searchResultSelectionFeaturesSelector(emptySlice)).toBe(
+			searchResultSelectionFeaturesSelector(partialSlice),
+		);
+		expect(searchResultSelectionFeaturesSelector(validSlice)).toEqual([
+			validFeature,
+		]);
+		expect(searchResultSelectionFeaturesSelector(validSlice)).toBe(
+			validSlice.app.searchResultSelectionFeatures,
+		);
 	});
 });

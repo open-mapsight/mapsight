@@ -24,7 +24,7 @@ function feature(id: string, name: string, group?: string): MapsightUiFeature {
 		id,
 		geometry: {type: "Point", coordinates: [0, 0]},
 		properties: {id, name, listName: name, ...(group ? {group} : {})},
-	} as MapsightUiFeature;
+	};
 }
 
 function groupedNames(result: {groups: {name: string}[] | null}) {
