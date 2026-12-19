@@ -76,12 +76,16 @@ shared build serves all placements.
 			simpleMap({
 				imagesUrl: "/mapsight-assets/img/",
 				featureSourceUrl: "/mapsight-assets/data/demo.geojson",
-				startCoordinates: [10.5, 52.2],
+				basemapUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 			}),
 		);
 	});
 </script>
 ```
+
+`simpleMap()` in [`starters/mapsight-host-starter`](../../starters/mapsight-host-starter/src/presets/simpleMap.ts)
+accepts optional `imagesUrl`, `featureSourceUrl`, and `basemapUrl` overrides (its demo view extent is defined inside the
+preset). Your own host presets can expose additional snippet options such as map center or zoom.
 
 ### 2. Stable wrapper filenames for CMS imports
 
