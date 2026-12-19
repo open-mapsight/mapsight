@@ -145,14 +145,7 @@ function twoByteLength(value: string): number {
  * (enter/exit frames) skips cycles while still counting shared, non-cyclic
  * references once per occurrence, matching their repeated JSON serialization.
  */
-function countTwoByteStringChars(root: unknown): number {
-	if (typeof root === "string") {
-		return twoByteLength(root);
-	}
-	if (typeof root !== "object" || root === null) {
-		return 0;
-	}
-
+function countTwoByteStringChars(root: object): number {
 	// `exit` frames pop an object off the ancestor chain once its children are done.
 	type Frame = {value: object; exit: boolean};
 	const ancestors = new Set<object>();
