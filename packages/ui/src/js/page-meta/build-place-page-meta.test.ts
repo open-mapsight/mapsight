@@ -18,7 +18,7 @@ function feature(
 			name: "Rathaus",
 			...overrides.properties,
 		},
-	} as MapsightUiFeature;
+	};
 }
 
 const location = {

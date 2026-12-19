@@ -88,7 +88,7 @@ function feature(
 			name: "Schlosspark",
 			...overrides.properties,
 		},
-	} as MapsightUiFeature;
+	};
 }
 
 const isolated: PlaceActionsConfig = {

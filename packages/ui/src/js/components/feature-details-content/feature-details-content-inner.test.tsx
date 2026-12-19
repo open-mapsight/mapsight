@@ -17,7 +17,7 @@ function museum(): MapsightUiFeature {
 			name: "Museum",
 			description: "<p>Beschreibung</p>",
 		},
-	} as MapsightUiFeature;
+	};
 }
 
 describe("FeatureDetailsContentInner place-actions slot", () => {
