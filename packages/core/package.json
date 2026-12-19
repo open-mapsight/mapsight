@@ -57,11 +57,6 @@
 			"import": "./dist/lib/*/lib/*.js",
 			"default": "./dist/lib/*/lib/*.js"
 		},
-		"./lib/feature-sources/cache/*": {
-			"types": "./dist/lib/feature-sources/cache/*.d.ts",
-			"import": "./dist/lib/feature-sources/cache/*.js",
-			"default": "./dist/lib/feature-sources/cache/*.js"
-		},
 		"./lib/*/schema": {
 			"types": "./dist/lib/*/schema.d.ts",
 			"import": "./dist/lib/*/schema.js",
