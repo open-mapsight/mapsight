@@ -52,7 +52,12 @@ export function createStorage(storageKey: string | null = null) {
 			);
 		}
 
-		setLocalStorageState(set<any>(getLocalStorageState(), path, value));
+		const currentState = getLocalStorageState();
+		setLocalStorageState(
+			currentState !== null && typeof currentState === "object"
+				? set(currentState, path, value)
+				: currentState,
+		);
 	}
 
 	/**
@@ -77,9 +82,7 @@ export function createStorage(storageKey: string | null = null) {
 			paths.forEach(function synchronizePathToLocalStorage(path) {
 				observeState(
 					store,
-					(state): unknown =>
-						// eslint-disable-next-line @typescript-eslint/no-unsafe-call
-						get(state, path),
+					(state): unknown => get(state, path),
 					(value) => updateLocalStorageState(path, value),
 				);
 			});

@@ -121,11 +121,11 @@ describe("rulesToTree and treeToProgram", () => {
 		const props = new Proxy(
 			{kind: "path"},
 			{
-				get(target, property, receiver) {
+				get(target, property, receiver): unknown {
 					if (property === "kind") {
 						reads += 1;
 					}
-					return Reflect.get(target, property, receiver);
+					return Reflect.get(target, property, receiver) as unknown;
 				},
 			},
 		);

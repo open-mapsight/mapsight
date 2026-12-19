@@ -1,4 +1,4 @@
-import type {AnyAction} from "@reduxjs/toolkit";
+import type {AnyAction, Store} from "@reduxjs/toolkit";
 import {configureStore} from "@reduxjs/toolkit";
 import {describe, expect, it, vi} from "vitest";
 
@@ -70,6 +70,21 @@ describe("observeStateOnce", () => {
 		);
 
 		store.dispatch({type: "increment"});
+		store.dispatch({type: "increment"});
+
+		expect(listener).toHaveBeenCalledOnce();
+		expect(listener).toHaveBeenCalledWith(1, 0, {count: 1});
+	});
+
+	it("accepts a Store<unknown> with an explicitly typed selector", () => {
+		const store: Store<unknown> = configureStore({reducer});
+		const listener = vi.fn();
+		observeStateOnce(
+			store,
+			(state: {count: number}) => state.count,
+			listener,
+		);
+
 		store.dispatch({type: "increment"});
 
 		expect(listener).toHaveBeenCalledOnce();
