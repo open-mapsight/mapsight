@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Generic Mapsight SSR sidecar — Node 24.
  *
@@ -5,8 +6,8 @@
  *   MAPSIGHT_SSR_HOST (default 0.0.0.0)
  *   MAPSIGHT_SSR_PORT (default 4123)
  *   MAPSIGHT_SSR_MODULE — ESM module exporting render(body)
- *     (sync string, Promise<string>, or { html, state }; this server always awaits)
- *     and optionally renderEnvelope(body) → { html, pageMeta },
+ *     (sync string, Promise<string>, or { html, state? }; this server always awaits)
+ *     and optionally renderEnvelope(body) → { html, pageMeta, state? },
  *     renderOgImage(body) → PNG bytes | null, and purge(urls?)
  *   MAPSIGHT_SSR_AWAIT_TIMEOUT_MS — read by the product module (not this server);
  *     keep the host HTTP timeout above that budget
@@ -19,6 +20,7 @@
  *   POST /v1/og      → image/png of the request's place, 404 without a card
  *   POST /purge      → JSON string[] of deleted cache keys
  */
+import fs from "node:fs";
 import http from "node:http";
 import type {IncomingMessage, ServerResponse} from "node:http";
 import path from "node:path";
@@ -42,6 +44,8 @@ export type SsrSidecarOptions = {
 	host?: string;
 	port?: number;
 	modulePath?: string;
+	handleSignals?: boolean;
+	shutdownTimeoutMs?: number;
 };
 
 export type SsrSidecarListen = {
@@ -49,6 +53,14 @@ export type SsrSidecarListen = {
 	host: string;
 	port: number;
 	modulePath: string;
+	close: (timeoutMs?: number) => Promise<void>;
+};
+
+export type ShutdownSignalOptions = {
+	timeoutMs?: number;
+	signals?: readonly NodeJS.Signals[];
+	onError?: (error: unknown) => void;
+	onExit?: (code: number) => void;
 };
 
 type RenderFn = (
@@ -64,6 +76,36 @@ type RenderOgImageFn = (
 ) => Uint8Array | null | Promise<Uint8Array | null>;
 
 const maxBodyBytes = 256 * 1024;
+const defaultPort = 4123;
+const maxPort = 65535;
+const defaultShutdownTimeoutMs = 10_000;
+
+export function parseSsrPort(value: number | string | undefined): number {
+	if (value === undefined) {
+		return defaultPort;
+	}
+	if (typeof value === "number") {
+		if (!Number.isInteger(value) || value < 0 || value > maxPort) {
+			throw new Error(
+				`Invalid MAPSIGHT_SSR_PORT "${String(value)}": expected an integer between 0 and ${maxPort}`,
+			);
+		}
+		return value;
+	}
+	const trimmed = value.trim();
+	if (!/^\d+$/.test(trimmed)) {
+		throw new Error(
+			`Invalid MAPSIGHT_SSR_PORT "${value}": expected an integer between 0 and ${maxPort}`,
+		);
+	}
+	const parsed = Number(trimmed);
+	if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > maxPort) {
+		throw new Error(
+			`Invalid MAPSIGHT_SSR_PORT "${value}": expected an integer between 0 and ${maxPort}`,
+		);
+	}
+	return parsed;
+}
 
 export function defaultRenderModulePath(): string {
 	return fileURLToPath(new URL("./render.js", import.meta.url));
@@ -73,8 +115,18 @@ export async function startSsrSidecar(
 	options: SsrSidecarOptions = {},
 ): Promise<SsrSidecarListen> {
 	const host = options.host ?? process.env.MAPSIGHT_SSR_HOST ?? "0.0.0.0";
-	const port =
-		options.port ?? Number(process.env.MAPSIGHT_SSR_PORT ?? "4123");
+	const port = parseSsrPort(options.port ?? process.env.MAPSIGHT_SSR_PORT);
+	const shutdownTimeoutMs =
+		options.shutdownTimeoutMs ?? defaultShutdownTimeoutMs;
+	if (
+		typeof shutdownTimeoutMs !== "number" ||
+		!Number.isFinite(shutdownTimeoutMs) ||
+		shutdownTimeoutMs < 0
+	) {
+		throw new Error(
+			`Invalid shutdownTimeoutMs "${String(shutdownTimeoutMs)}": expected a non-negative finite number`,
+		);
+	}
 	const modulePath =
 		options.modulePath ??
 		process.env.MAPSIGHT_SSR_MODULE ??
@@ -125,14 +177,39 @@ export async function startSsrSidecar(
 	async function loadEnvelope(body: SsrRequestBody): Promise<SsrEnvelope> {
 		if (renderEnvelope !== undefined) {
 			const envelope = await renderEnvelope(body);
-			return {
+			if (!isJsonObject(envelope)) {
+				throw Object.assign(
+					new Error("renderEnvelope() must return an object"),
+					{statusCode: 500, ssrCode: "RENDER_FAILED" as const},
+				);
+			}
+			const result: SsrEnvelope = {
 				html: envelope.html,
 				pageMeta: envelope.pageMeta ?? null,
 			};
+			if ("state" in envelope && envelope.state !== undefined) {
+				result.state = envelope.state;
+			}
+			return result;
 		}
-		const result = await render(body);
-		const html = typeof result === "string" ? result : result.html;
-		return {html, pageMeta: null};
+		const rendered = await render(body);
+		if (typeof rendered === "string") {
+			return {html: rendered, pageMeta: null};
+		}
+		if (rendered !== null && typeof rendered === "object") {
+			const result: SsrEnvelope = {
+				html: rendered.html,
+				pageMeta: null,
+			};
+			if ("state" in rendered && rendered.state !== undefined) {
+				result.state = rendered.state;
+			}
+			return result;
+		}
+		throw Object.assign(new Error("render() returned empty"), {
+			statusCode: 500,
+			ssrCode: "RENDER_FAILED" as const,
+		});
 	}
 
 	async function handlePurge(
@@ -143,10 +220,11 @@ export async function startSsrSidecar(
 			const raw = await readBody(req, maxBodyBytes);
 			const urls = parsePurgeUrls(raw);
 			const deleted = await runPurge(purge, urls);
+			const serialized = JSON.stringify(deleted);
 			res.writeHead(200, {
 				"Content-Type": "application/json; charset=utf-8",
 			});
-			res.end(JSON.stringify(deleted));
+			res.end(serialized);
 		} catch (error) {
 			const {status, code, message} = classifyError(error);
 			writeV1Error(res, status, code, message);
@@ -188,18 +266,20 @@ export async function startSsrSidecar(
 			}
 			const body = parsed as SsrRequestBody;
 			const bodyRequestId = readRequestToken(body.requestId, "requestId");
+			if (bodyRequestId !== undefined) {
+				requestId = bodyRequestId;
+			} else if (requestId !== undefined) {
+				body.requestId = requestId;
+			}
 			const bodyAssetVersion = readRequestToken(
 				body.assetVersion,
 				"assetVersion",
 			);
-			if (requestId && bodyRequestId === undefined) {
-				body.requestId = requestId;
-			}
 			if (assetVersion && bodyAssetVersion === undefined) {
 				body.assetVersion = assetVersion;
 			}
 			const envelope = await loadEnvelope(body);
-			const {html, state} = normalizeRenderResult(envelope.html, body);
+			const {html, state} = normalizeRenderResult(envelope, body);
 			const payload: SsrV1Success = {
 				v: 1,
 				html,
@@ -208,17 +288,18 @@ export async function startSsrSidecar(
 				meta: {
 					preset: body.preset,
 					renderMs: Math.round(performance.now() - started),
-					requestId: body.requestId ?? requestId,
+					requestId,
 					assetVersion: body.assetVersion ?? assetVersion,
 				},
 			};
+			const serialized = JSON.stringify(payload);
 			res.writeHead(200, {
 				"Content-Type": "application/json; charset=utf-8",
 				...(payload.meta.requestId
 					? {"X-Request-Id": payload.meta.requestId}
 					: {}),
 			});
-			res.end(JSON.stringify(payload));
+			res.end(serialized);
 		} catch (error) {
 			const {status, code, message} = classifyError(error);
 			writeV1Error(res, status, code, message, requestId);
@@ -259,17 +340,18 @@ export async function startSsrSidecar(
 			}
 			const body = parsed as SsrRequestBody;
 			const bodyRequestId = readRequestToken(body.requestId, "requestId");
+			if (bodyRequestId !== undefined) {
+				requestId = bodyRequestId;
+			} else if (requestId !== undefined) {
+				body.requestId = requestId;
+			}
 			const bodyAssetVersion = readRequestToken(
 				body.assetVersion,
 				"assetVersion",
 			);
-			if (requestId && bodyRequestId === undefined) {
-				body.requestId = requestId;
-			}
 			if (assetVersion && bodyAssetVersion === undefined) {
 				body.assetVersion = assetVersion;
 			}
-			const responseRequestId = body.requestId ?? requestId;
 			const png =
 				renderOgImage === undefined ? null : await renderOgImage(body);
 			if (png === null || png.byteLength === 0) {
@@ -280,16 +362,14 @@ export async function startSsrSidecar(
 					renderOgImage === undefined
 						? "module has no renderOgImage()"
 						: "no og image for this request",
-					responseRequestId,
+					requestId,
 				);
 				return;
 			}
 			res.writeHead(200, {
 				"Content-Type": "image/png",
 				"Content-Length": png.byteLength,
-				...(responseRequestId
-					? {"X-Request-Id": responseRequestId}
-					: {}),
+				...(requestId ? {"X-Request-Id": requestId} : {}),
 			});
 			res.end(Buffer.from(png.buffer, png.byteOffset, png.byteLength));
 		} catch (error) {
@@ -298,7 +378,14 @@ export async function startSsrSidecar(
 		}
 	}
 
+	const activeResponses = new Set<ServerResponse>();
 	const server = http.createServer((req, res) => {
+		activeResponses.add(res);
+		const untrack = () => {
+			activeResponses.delete(res);
+		};
+		res.once("finish", untrack);
+		res.once("close", untrack);
 		void handleRequest(req, res);
 	});
 
@@ -339,6 +426,22 @@ export async function startSsrSidecar(
 		throw new Error("ssr sidecar failed to bind a TCP port");
 	}
 
+	const close = createGracefulClose(
+		server,
+		activeResponses,
+		shutdownTimeoutMs,
+	);
+	const startedListen: SsrSidecarListen = {
+		server,
+		host,
+		port: address.port,
+		modulePath,
+		close,
+	};
+	if (options.handleSignals) {
+		installShutdownHandlers(startedListen, {timeoutMs: shutdownTimeoutMs});
+	}
+
 	console.log(
 		`mapsight ssr listening on http://${host}:${address.port} module=${modulePath}` +
 			(proxyUrl === undefined ? "" : ` proxy=${proxyUrl}`) +
@@ -347,7 +450,141 @@ export async function startSsrSidecar(
 				: ` httpOrigins=${httpOrigins.join(",")}`),
 	);
 
-	return {server, host, port: address.port, modulePath};
+	return startedListen;
+}
+
+function createGracefulClose(
+	server: http.Server,
+	activeResponses: ReadonlySet<ServerResponse>,
+	defaultTimeoutMs: number,
+): (timeoutMs?: number) => Promise<void> {
+	let closingPromise: Promise<void> | undefined;
+
+	return (timeoutMs: number = defaultTimeoutMs): Promise<void> => {
+		if (closingPromise !== undefined) {
+			return closingPromise;
+		}
+		if (!server.listening) {
+			closingPromise = Promise.resolve();
+			return closingPromise;
+		}
+		closingPromise = new Promise<void>((resolve, reject) => {
+			let settled = false;
+			const timer = setTimeout(() => {
+				server.closeAllConnections();
+			}, timeoutMs);
+			timer.unref();
+
+			for (const res of activeResponses) {
+				if (!res.headersSent) {
+					res.setHeader("Connection", "close");
+				}
+				res.once("finish", () => {
+					server.closeIdleConnections();
+				});
+			}
+
+			server.close((error) => {
+				clearTimeout(timer);
+				if (settled) {
+					return;
+				}
+				settled = true;
+				if (
+					error &&
+					(error as NodeJS.ErrnoException).code !==
+						"ERR_SERVER_NOT_RUNNING"
+				) {
+					reject(error);
+					return;
+				}
+				resolve();
+			});
+			server.closeIdleConnections();
+		});
+		return closingPromise;
+	};
+}
+
+export function installShutdownHandlers(
+	listenResult: Pick<SsrSidecarListen, "server" | "close">,
+	options: ShutdownSignalOptions = {},
+): () => void {
+	const signals = options.signals ?? (["SIGTERM", "SIGINT"] as const);
+	const timeoutMs = options.timeoutMs ?? defaultShutdownTimeoutMs;
+	let shuttingDown = false;
+	let exited = false;
+
+	const cleanup = (): void => {
+		for (const signal of signals) {
+			process.removeListener(signal, onSignal);
+		}
+		listenResult.server.removeListener("close", onServerClose);
+	};
+
+	const onServerClose = (): void => {
+		if (!shuttingDown) {
+			cleanup();
+		}
+	};
+
+	const finishExit = (code: number): void => {
+		if (exited) {
+			return;
+		}
+		exited = true;
+		options.onExit?.(code);
+	};
+
+	const onSignal = (signal: NodeJS.Signals): void => {
+		if (shuttingDown) {
+			// Ignore duplicate shutdown signals while draining active connections.
+			return;
+		}
+		shuttingDown = true;
+		console.log(`mapsight ssr received ${signal}, shutting down`);
+
+		let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+		if (options.onExit !== undefined) {
+			// Small margin past timeoutMs lets closeAllConnections() finish server.close()
+			// while still guaranteeing a hard exit if close() never settles.
+			deadlineTimer = setTimeout(() => {
+				console.error(
+					`mapsight ssr shutdown exceeded ${timeoutMs}ms, forcing exit`,
+				);
+				cleanup();
+				finishExit(1);
+			}, timeoutMs + 50);
+			deadlineTimer.unref();
+		}
+
+		let exitCode = 0;
+		void listenResult
+			.close(timeoutMs)
+			.catch((error: unknown) => {
+				exitCode = 1;
+				if (options.onError) {
+					options.onError(error);
+					return;
+				}
+				console.error("mapsight ssr shutdown error:", error);
+				process.exitCode = 1;
+			})
+			.finally(() => {
+				if (deadlineTimer !== undefined) {
+					clearTimeout(deadlineTimer);
+				}
+				cleanup();
+				finishExit(exitCode);
+			});
+	};
+
+	for (const signal of signals) {
+		process.on(signal, onSignal);
+	}
+	listenResult.server.once("close", onServerClose);
+
+	return cleanup;
 }
 
 function writeV1Error(
@@ -358,15 +595,20 @@ function writeV1Error(
 	requestId?: string,
 ): void {
 	const payload: SsrV1Error = {v: 1, error: {code, message}};
+	const serialized = JSON.stringify(payload);
 	if (code !== "NOT_FOUND") {
 		console.error("ssr v1:", code, message);
+	}
+	if (res.headersSent || res.writableEnded) {
+		res.end();
+		return;
 	}
 	res.writeHead(status, {
 		"Content-Type": "application/json; charset=utf-8",
 		...(requestId ? {"X-Request-Id": requestId} : {}),
 		...(status === 413 ? {Connection: "close"} : {}),
 	});
-	res.end(JSON.stringify(payload));
+	res.end(serialized);
 }
 
 const requestTokenPattern = /^[\x21-\x7e]{1,128}$/;
@@ -467,14 +709,36 @@ function listen(
 	});
 }
 
-function isExecutedAsCli(): boolean {
-	const entry = process.argv[1];
-	if (entry === undefined) {
+function resolveRealPath(filePath: string): string {
+	try {
+		return fs.realpathSync(filePath);
+	} catch {
+		return path.resolve(filePath);
+	}
+}
+
+export function isExecutedAsCli(
+	argvEntry: string | undefined = process.argv[1],
+	moduleUrl: string = import.meta.url,
+): boolean {
+	if (argvEntry === undefined || argvEntry === "") {
 		return false;
 	}
-	return import.meta.url === pathToFileURL(path.resolve(entry)).href;
+	let modulePath: string;
+	try {
+		modulePath = fileURLToPath(moduleUrl);
+	} catch {
+		return false;
+	}
+	return resolveRealPath(argvEntry) === resolveRealPath(modulePath);
 }
 
 if (isExecutedAsCli()) {
-	await startSsrSidecar();
+	const listenResult = await startSsrSidecar();
+	installShutdownHandlers(listenResult, {
+		onExit: (code) => {
+			// eslint-disable-next-line n/no-process-exit -- CLI hard exit after graceful shutdown or deadline
+			process.exit(code);
+		},
+	});
 }
