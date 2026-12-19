@@ -9,7 +9,6 @@ const mergeReducer: Reducer = <
 ): T => {
 	const result: T = (Array.isArray(state) ? [] : {}) as T;
 
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-call
 	merge(result, state, action.value);
 
 	return result;
