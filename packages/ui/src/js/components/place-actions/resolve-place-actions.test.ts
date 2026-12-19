@@ -22,7 +22,7 @@ function feature(
 			name: "Schlosspark",
 			...overrides.properties,
 		},
-	} as MapsightUiFeature;
+	};
 }
 
 const location: NonNullable<PlaceActionsConfig["location"]> = {

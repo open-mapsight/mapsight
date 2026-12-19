@@ -56,7 +56,7 @@ function museumFeature(): MapsightUiFeature {
 			listInformation:
 				'<section class="bs-content-element"><img class="bs-contact__picture__image" src="about:blank" alt="probe" /></section>',
 		},
-	} as MapsightUiFeature;
+	};
 }
 
 function emptySelections() {

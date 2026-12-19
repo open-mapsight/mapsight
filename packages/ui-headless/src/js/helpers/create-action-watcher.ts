@@ -1,6 +1,6 @@
 // FIXME: use es once default export is fixed in @mapsight/lib-redux
 import type {AnyAction, StoreEnhancer} from "@reduxjs/toolkit";
-import {applyMiddleware} from "@reduxjs/toolkit";
+import {applyMiddleware, isAction} from "@reduxjs/toolkit";
 
 import flattenActions from "@mapsight/lib-redux/flatten-actions";
 
@@ -18,10 +18,10 @@ export default function createActionWatcher(): Result {
 	};
 
 	context.enhancer = applyMiddleware(
-		(_store) => (nextMiddleware) => (action: AnyAction) => {
+		(_store) => (nextMiddleware) => (action: unknown) => {
 			const result = nextMiddleware(action);
 
-			if (isNonNullable(context.handler)) {
+			if (isNonNullable(context.handler) && isAction(action)) {
 				const {handler} = context;
 				flattenActions(action).map((singleAction) =>
 					handler(singleAction),

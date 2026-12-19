@@ -33,8 +33,11 @@ export interface FeatureWithWhen {
  * Features are expected to have a when object property with
  * start and end datetimes.
  */
-const timeFilter: FilterFunction = (features, filterState: TimeFilterState) => {
-	const filterOptions = filterState.options;
+const timeFilter: FilterFunction = (features, filterState) => {
+	const filterOptions =
+		typeof filterState === "object" && filterState !== null
+			? (filterState as TimeFilterState).options
+			: undefined;
 	if (!filterOptions) {
 		return features;
 	}
