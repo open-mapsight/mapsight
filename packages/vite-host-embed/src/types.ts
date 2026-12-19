@@ -8,6 +8,8 @@ export type HostEmbedConfig = {
 	assetsBase: string;
 	/** Stable shared runtime wrapper basename (without `.js`). */
 	runtimeEntry: string;
+	/** Dev runtime entry module for `${assetsBase}/assets/${runtimeEntry}.js`. Default: `entries/${runtimeEntry}.ts`. */
+	runtimeEntryFile?: string;
 	/** Stable app stylesheet wrapper filename written after the embed build. */
 	appStylesheet: string;
 	/** Public wrapper name → Vite lib entry module path. */
@@ -22,7 +24,7 @@ export type HostEmbedConfig = {
 	appStylesheetPrefix?: string;
 	/** Dev CSS entry for `${assetsBase}/assets/${appStylesheet}`. Default: `entries/mapsight.entry.css`. */
 	appStylesheetEntry?: string;
-	/** Relative path from app root for icon copies. Default: `public/img`. */
+	/** Relative path from app root for icon copies. Default: `public/img`. Skipped when missing. */
 	imgDir?: string;
 	/** Relative path from app root for data copies. Default: `public/data`. Skipped when missing. */
 	dataDir?: string;

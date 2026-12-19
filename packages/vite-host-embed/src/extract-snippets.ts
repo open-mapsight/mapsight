@@ -126,10 +126,12 @@ export function renderSnippetDocument(
 	description: string,
 	bodyMarkup: string,
 ): string {
+	const assetsBase = config.assetsBase.replace(/\/+$/, "");
+
 	return `<!--
 ${description}
 
-Deploy prefix example: ${config.assetsBase}/
+Deploy prefix example: ${assetsBase}/
 Replace container id, URLs, and coordinates per placement.
 -->
 ${bodyMarkup}

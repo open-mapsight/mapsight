@@ -6,13 +6,16 @@ import {describe, expect, it} from "vitest";
 
 import {
 	type HostEmbedConfig,
+	buildCacheControlBlock,
 	buildHtaccess,
 	buildSnippetsFromHtml,
 	extractSnippetRegion,
 	finalizeAppStylesheet,
 	finalizeEntryModules,
 	renderScriptSafeCmsHintsInHtml,
+	renderSnippetDocument,
 	renderSnippetsReadme,
+	rewriteAbsoluteAssetPaths,
 	rewriteCssUrlPaths,
 	stripCmsHintsForDevHtml,
 } from "../src";
@@ -29,11 +32,176 @@ const baseConfig: HostEmbedConfig = {
 };
 
 describe("rewriteCssUrlPaths", () => {
-	it("rewrites absolute /img/ URLs to the deploy prefix", () => {
+	it("rewrites unquoted absolute /img/ URLs to the deploy prefix", () => {
 		const css = ".icon { background: url(/img/mapsight-icons/info.svg); }";
 		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(
 			".icon { background: url(/mapsight-assets/img/mapsight-icons/info.svg); }",
 		);
+	});
+
+	it("rewrites double-quoted and single-quoted /img/ URLs", () => {
+		const css = [
+			'.a { background: url("/img/icons/a.svg"); }',
+			".b { background: url('/img/icons/b.svg'); }",
+		].join("\n");
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(
+			[
+				'.a { background: url("/mapsight-assets/img/icons/a.svg"); }',
+				".b { background: url('/mapsight-assets/img/icons/b.svg'); }",
+			].join("\n"),
+		);
+	});
+
+	it("preserves whitespace, case, and query/hash suffixes inside url()", () => {
+		const css = [
+			'.a { background: url( "/img/sprite.svg?v=2#pin" ); }',
+			".b { background: url( '/img/icon.png#top' ); }",
+			".c { background: URL( /img/bg.webp?w=100 ); }",
+		].join("\n");
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(
+			[
+				'.a { background: url( "/mapsight-assets/img/sprite.svg?v=2#pin" ); }',
+				".b { background: url( '/mapsight-assets/img/icon.png#top' ); }",
+				".c { background: URL( /mapsight-assets/img/bg.webp?w=100 ); }",
+			].join("\n"),
+		);
+	});
+
+	it("does not rewrite data, http(s), protocol-relative, relative, or already-prefixed URLs", () => {
+		const css = [
+			'.prefixed { background: url("/mapsight-assets/img/info.svg"); }',
+			".prefixed-unquoted { background: url(/mapsight-assets/img/info.svg); }",
+			'.data { background: url("data:image/svg+xml,<svg>/img/a.svg</svg>"); }',
+			".https { background: url(https://cdn.example.com/img/a.svg); }",
+			'.http { background: url("http://cdn.example.com/img/a.svg"); }',
+			".proto { background: url(//cdn.example.com/img/a.svg); }",
+			".rel1 { background: url(./img/a.svg); }",
+			".rel2 { background: url(../img/a.svg); }",
+			".other { background: url(/img-extra/a.svg); }",
+		].join("\n");
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(css);
+	});
+
+	it("is idempotent and normalizes trailing slashes in assetBasePath", () => {
+		const css = '.a { background: url("/img/a.svg"), url(/img/b.svg); }';
+		const once = rewriteCssUrlPaths(css, "/mapsight-assets/");
+		const twice = rewriteCssUrlPaths(once, "/mapsight-assets/");
+
+		expect(once).toBe(
+			'.a { background: url("/mapsight-assets/img/a.svg"), url(/mapsight-assets/img/b.svg); }',
+		);
+		expect(twice).toBe(once);
+		expect(rewriteCssUrlPaths(css, "/")).toBe(css);
+		expect(rewriteCssUrlPaths(css, "")).toBe(css);
+	});
+
+	it("ignores CSS comments, standalone strings, embedded url() in data URLs, mismatched quotes, and uppercase /IMG/", () => {
+		const css = [
+			'/* background: url(/img/comment.png); url("/img/comment2.png") */',
+			'.str1 { content: "url(/img/a.png)"; }',
+			".str2 { content: 'escaped \\' url(/img/a.png)'; }",
+			".svg { background: url(\"data:image/svg+xml,<svg style='background:url(/img/a.png)'></svg>\"); }",
+			".mismatch { background: url(\"/img/a.png'); }",
+			'.upper { background: url("/IMG/logo.svg"); }',
+			".ident { background: my-url(/img/a.png); }",
+		].join("\n");
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(css);
+	});
+
+	it("recovers after an unclosed/mismatched quote at newline and rewrites subsequent valid url() tokens", () => {
+		const css = [
+			".bad { background: url(\"/img/a.png'); }",
+			'.good { background: url("/img/b.png"); }',
+		].join("\n");
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(
+			[
+				".bad { background: url(\"/img/a.png'); }",
+				'.good { background: url("/mapsight-assets/img/b.png"); }',
+			].join("\n"),
+		);
+	});
+
+	it("handles escaped quotes in selectors, CRLF line continuations, comments inside quoted url(), and SVG data URLs with parens", () => {
+		const css = [
+			'.foo\\"bar{background:url(/img/icon.svg)}',
+			".bar\\'baz{background:url('/img/icon2.svg')}",
+			'.crlf { content: "line1\\\r\nurl(/img/ignored.svg)"; } .after-crlf { background: url(/img/real.svg); }',
+			'.trailing-comment { background: url("/img/icon.svg"/*comment*/); }',
+			'a{background:url(/*),url(/img/a.svg)}b{content:/**/"x"}',
+			'.svg-comment { background: url("data:image/svg+xml,<svg>foo() url(/img/nope.svg)</svg>"/*comment*/); }',
+			'.svg-modifier { background: url("data:image/svg+xml,<svg>foo() url(/img/nope.svg)</svg>" cross-origin); }',
+			'.after-svg { background: url("/img/after.svg"); }',
+		].join("\n");
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(
+			[
+				'.foo\\"bar{background:url(/mapsight-assets/img/icon.svg)}',
+				".bar\\'baz{background:url('/mapsight-assets/img/icon2.svg')}",
+				'.crlf { content: "line1\\\r\nurl(/img/ignored.svg)"; } .after-crlf { background: url(/mapsight-assets/img/real.svg); }',
+				'.trailing-comment { background: url("/mapsight-assets/img/icon.svg"/*comment*/); }',
+				'a{background:url(/*),url(/mapsight-assets/img/a.svg)}b{content:/**/"x"}',
+				'.svg-comment { background: url("data:image/svg+xml,<svg>foo() url(/img/nope.svg)</svg>"/*comment*/); }',
+				'.svg-modifier { background: url("data:image/svg+xml,<svg>foo() url(/img/nope.svg)</svg>" cross-origin); }',
+				'.after-svg { background: url("/mapsight-assets/img/after.svg"); }',
+			].join("\n"),
+		);
+	});
+
+	it("does not double-prefix when assetBasePath itself starts with /img", () => {
+		const css =
+			'.a { background: url("/img/cdn/img/logo.svg"); } .b { background: url("/img/logo.svg"); }';
+
+		const once = rewriteCssUrlPaths(css, "/img/cdn");
+		expect(once).toBe(
+			'.a { background: url("/img/cdn/img/logo.svg"); } .b { background: url("/img/cdn/img/logo.svg"); }',
+		);
+		expect(rewriteCssUrlPaths(once, "/img/cdn")).toBe(once);
+	});
+});
+
+describe("rewriteAbsoluteAssetPaths", () => {
+	it("recursively rewrites only CSS files in nested directories", async () => {
+		const root = await fs.mkdtemp(
+			path.join(os.tmpdir(), "mapsight-host-css-"),
+		);
+
+		try {
+			await fs.mkdir(path.join(root, "nested"), {recursive: true});
+			await fs.writeFile(
+				path.join(root, "app.css"),
+				'.a{background:url("/img/a.svg")}',
+				"utf8",
+			);
+			await fs.writeFile(
+				path.join(root, "nested", "theme.css"),
+				".b{background:url('/img/b.svg')}",
+				"utf8",
+			);
+			await fs.writeFile(
+				path.join(root, "app.js"),
+				'const u = "url(/img/c.svg)";',
+				"utf8",
+			);
+
+			await rewriteAbsoluteAssetPaths(root, "/mapsight-assets");
+
+			await expect(
+				fs.readFile(path.join(root, "app.css"), "utf8"),
+			).resolves.toBe('.a{background:url("/mapsight-assets/img/a.svg")}');
+			await expect(
+				fs.readFile(path.join(root, "nested", "theme.css"), "utf8"),
+			).resolves.toBe(".b{background:url('/mapsight-assets/img/b.svg')}");
+			await expect(
+				fs.readFile(path.join(root, "app.js"), "utf8"),
+			).resolves.toBe('const u = "url(/img/c.svg)";');
+		} finally {
+			await fs.rm(root, {recursive: true, force: true});
+		}
 	});
 });
 
@@ -45,6 +213,84 @@ describe("buildHtaccess", () => {
 		expect(htaccess).not.toContain("RewriteRule ^snippets/");
 		expect(htaccess).toContain('<FilesMatch "^(simpleMap|embed)\\.js$">');
 		expect(htaccess).toContain('<FilesMatch "^mapsight\\.css$">');
+	});
+
+	it("emits a valid single-entry regex when embedTypeEntries is empty", () => {
+		const htaccess = buildHtaccess({
+			...baseConfig,
+			embedTypeEntries: {},
+		});
+
+		expect(htaccess).toContain('<FilesMatch "^embed\\.js$">');
+		expect(htaccess).not.toContain("(|");
+		expect(htaccess).not.toContain("|)");
+	});
+
+	it("handles multiple entries, filters empty keys, and deduplicates runtimeEntry", () => {
+		const block = buildCacheControlBlock({
+			runtimeEntry: "embed",
+			appStylesheet: "mapsight.css",
+			embedTypeEntries: {
+				"": "entries/empty.ts",
+				"   ": "entries/spaces.ts",
+				simpleMap: "entries/simpleMap.ts",
+				detailMap: "entries/detailMap.ts",
+				embed: "entries/embed.ts",
+			},
+		});
+
+		expect(block).toContain(
+			'<FilesMatch "^(simpleMap|detailMap|embed)\\.js$">',
+		);
+	});
+
+	it("escapes regex metacharacters in entry names and stylesheet filenames", () => {
+		const block = buildCacheControlBlock({
+			runtimeEntry: "embed.v2",
+			appStylesheet: "mapsight.min+v1.css",
+			embedTypeEntries: {
+				"map.v1+test(a)[b]": "entries/map.ts",
+			},
+		});
+
+		const jsPatternMatch = /<FilesMatch "(\^[^"]+\\\.js\$)">/.exec(block);
+		const cssPatternMatch = /<FilesMatch "(\^[^"]+\\\.css\$)">/.exec(block);
+
+		expect(jsPatternMatch?.[1]).toBe(
+			"^(map\\.v1\\+test\\(a\\)\\[b\\]|embed\\.v2)\\.js$",
+		);
+		expect(cssPatternMatch?.[1]).toBe("^mapsight\\.min\\+v1\\.css$");
+
+		const jsRegex = new RegExp(jsPatternMatch![1]!);
+		expect(jsRegex.test("map.v1+test(a)[b].js")).toBe(true);
+		expect(jsRegex.test("embed.v2.js")).toBe(true);
+		expect(jsRegex.test("embedXv2.js")).toBe(false);
+		expect(jsRegex.test(".js")).toBe(false);
+
+		const cssRegex = new RegExp(cssPatternMatch![1]!);
+		expect(cssRegex.test("mapsight.min+v1.css")).toBe(true);
+		expect(cssRegex.test("mapsightXmin+v1.css")).toBe(false);
+	});
+
+	it("omits JS FilesMatch block when both embedTypeEntries and runtimeEntry are empty", () => {
+		const block = buildCacheControlBlock({
+			runtimeEntry: "",
+			appStylesheet: "mapsight.css",
+			embedTypeEntries: {},
+		});
+
+		expect(block).not.toContain('\\.js$">');
+		expect(block).toContain('<FilesMatch "^mapsight\\.css$">');
+	});
+
+	it("normalizes trailing slash in assetsBase", () => {
+		const htaccess = buildHtaccess({
+			...baseConfig,
+			assetsBase: "/mapsight-assets/",
+		});
+
+		expect(htaccess).toContain("RewriteBase /mapsight-assets/");
+		expect(htaccess).not.toContain("/mapsight-assets//");
 	});
 });
 
@@ -173,6 +419,47 @@ describe("finalizeEntryModules", () => {
 			await fs.rm(assetsDir, {recursive: true, force: true});
 		}
 	});
+
+	it("preserves default export when runtimeEntry or defaultEntryExports contain surrounding whitespace", async () => {
+		const assetsDir = await fs.mkdtemp(
+			path.join(os.tmpdir(), "mapsight-host-embed-"),
+		);
+
+		try {
+			await fs.writeFile(
+				path.join(assetsDir, "embed.js"),
+				"export default function browserEmbed() {}\n",
+				"utf8",
+			);
+			await fs.writeFile(
+				path.join(assetsDir, "simpleMap.js"),
+				"export function simpleMap() {}\n",
+				"utf8",
+			);
+
+			await finalizeEntryModules(assetsDir, {
+				...baseConfig,
+				runtimeEntry: " embed ",
+				embedTypeEntries: {
+					" simpleMap ": "entries/simpleMap.ts",
+				},
+			});
+
+			const entries = await fs.readdir(assetsDir);
+			const hashedEmbed = entries.find((name) =>
+				/^embed-[a-zA-Z0-9_-]{8}\.js$/.test(name),
+			);
+
+			expect(hashedEmbed).toBeDefined();
+			await expect(
+				fs.readFile(path.join(assetsDir, "embed.js"), "utf8"),
+			).resolves.toBe(
+				`export * from "./${hashedEmbed}";\nexport {default} from "./${hashedEmbed}";\n`,
+			);
+		} finally {
+			await fs.rm(assetsDir, {recursive: true, force: true});
+		}
+	});
 });
 
 describe("renderSnippetsReadme", () => {
@@ -262,6 +549,22 @@ simpleMap({
 	imagesUrl: "/mapsight-assets/img/",
 });
 </script>`);
+	});
+});
+
+describe("renderSnippetDocument", () => {
+	it("normalizes trailing slashes in assetsBase so deployment instructions never emit //", () => {
+		const doc = renderSnippetDocument(
+			{
+				...baseConfig,
+				assetsBase: "/mapsight-assets/",
+			},
+			"Demo snippet",
+			'<div id="demo"></div>',
+		);
+
+		expect(doc).toContain("Deploy prefix example: /mapsight-assets/");
+		expect(doc).not.toContain("/mapsight-assets//");
 	});
 });
 
