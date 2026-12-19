@@ -3,7 +3,9 @@
 	"description": "Vite plugin for Mapsight host embed static asset builds",
 	"version": "1.1.9",
 	"type": "module",
-	"dependencies": {},
+	"dependencies": {
+		"lightningcss": "^1.33.0"
+	},
 	"devDependencies": {
 		"@types/node": "catalog:",
 		"@typescript/native": "catalog:",

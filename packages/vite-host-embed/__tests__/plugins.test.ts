@@ -269,7 +269,7 @@ describe("mapsightHostEmbedPlugin", () => {
 				"utf8",
 			),
 		).resolves.toBe(
-			'.a{background:url("/mapsight-assets/img/pin.svg")}.b{background:url(/mapsight-assets/img/arrow.svg)}',
+			".a{background:url(/mapsight-assets/img/pin.svg)}.b{background:url(/mapsight-assets/img/arrow.svg)}",
 		);
 
 		// JS entry wrappers finalized
