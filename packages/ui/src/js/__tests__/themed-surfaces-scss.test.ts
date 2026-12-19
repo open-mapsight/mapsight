@@ -85,7 +85,7 @@ function literalDeclarations(css: string) {
 const readme = readFileSync(path.join(packageRoot, "README.md"), "utf8");
 const darkHostCss = readme.match(
 	/```css\n(@media \(prefers-color-scheme: dark\)[\s\S]*?)```/,
-)![1];
+)![1]!;
 
 describe("themed surfaces SCSS", () => {
 	const legacy = compile();
@@ -214,7 +214,7 @@ describe("themed surfaces SCSS", () => {
 				],
 				[".ms3-link-share__button", "background"],
 				[".ms3-query-input-with-label__input", "background"],
-			]) {
+			] as const) {
 				expect(
 					luminance(colour(selector, property)),
 					selector,
@@ -233,7 +233,7 @@ describe("themed surfaces SCSS", () => {
 				[
 					"attribution",
 					colour(".ms3-attribution", "color"),
-					over(attribution[0], attribution.at(-1)!),
+					over(attribution[0]!, attribution.at(-1)!),
 				],
 				[
 					"list search input",

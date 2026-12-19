@@ -100,7 +100,7 @@ it("shares its existing view read without changing context on unrelated updates"
 		</Provider>,
 	);
 	expect(contexts).toHaveLength(1);
-	expect(contexts[0].view).toBe(VIEW_DESKTOP);
+	expect(contexts[0]!.view).toBe(VIEW_DESKTOP);
 	act(() => {
 		store.dispatch({type: "unrelated"});
 	});
@@ -109,7 +109,7 @@ it("shares its existing view read without changing context on unrelated updates"
 		store.dispatch({type: "mobile"});
 	});
 	expect(contexts).toHaveLength(2);
-	expect(contexts[1].view).toBe(VIEW_MOBILE);
+	expect(contexts[1]!.view).toBe(VIEW_MOBILE);
 });
 
 it.each([

@@ -42,7 +42,7 @@ function createStore(view: View) {
 				if (action.type === SET_VIEW) {
 					return {
 						...state,
-						view: (action as {value: View}).value,
+						view: (action as unknown as {value: View}).value,
 					};
 				}
 				return state;

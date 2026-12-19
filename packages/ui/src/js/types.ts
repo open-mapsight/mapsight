@@ -5,7 +5,8 @@ import type {
 	FullUiState,
 	FutureFlags,
 	MapsightConfig,
-	MapsightCoreReducer,
+	MapsightCoreAction,
+	MapsightCoreState,
 	MapsightUiAppReducer,
 	MapsightUiReHydrationState,
 	MapsightUiStore,
@@ -197,6 +198,13 @@ export type MapsightUiAsyncRenderFunction<R> = (
 
 export type AppChannelListenerDefinition = [string, EventListener];
 
+type BivariantCoreReducer = {
+	bivarianceHack(
+		state: MapsightCoreState | undefined,
+		action: MapsightCoreAction,
+	): MapsightCoreState;
+}["bivarianceHack"];
+
 export type CreateOptions = {
 	/** Validate Mapsight config ingress in development (default: true in dev). */
 	validateConfig?: boolean;
@@ -211,7 +219,7 @@ export type CreateOptions = {
 	// store
 	storeEnhancer?: StoreEnhancer;
 	reducers?: {
-		[x: string]: undefined | MapsightCoreReducer;
+		[x: string]: undefined | BivariantCoreReducer;
 		app?: MapsightUiAppReducer;
 	};
 	uiState?: UiState;

@@ -28,7 +28,7 @@ import ShareFeatureLinkModal from "./share-feature-link-modal";
 
 export type FeatureDetailsContentProps = {
 	feature: MapsightUiFeature;
-	html?: string;
+	html?: string | null;
 	hasError: boolean;
 	isEmbeddedMap?: boolean;
 	actions?: ReactNode;

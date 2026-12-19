@@ -32,12 +32,12 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-const feature: MapsightUiFeature = {
+const feature = {
 	type: "Feature",
 	id: "item-1",
 	geometry: {type: "Point", coordinates: [0, 0]},
-	properties: {name: "Example"},
-};
+	properties: {id: "item-1", name: "Example"},
+} as MapsightUiFeature;
 
 const contextValue: FeatureListContextValue = {
 	state: {} as FeatureListContextValue["state"],
@@ -177,8 +177,8 @@ it("removes one nested callback and view evaluation per row on unrelated updates
 		mounted.unmount();
 		expect(tracking.active).toBe(0);
 	}
-	expect(measurements[0].active - measurements[1].active).toBe(3);
-	expect(measurements[0].callbacks - measurements[1].callbacks).toBe(3);
+	expect(measurements[0]!.active - measurements[1]!.active).toBe(3);
+	expect(measurements[0]!.callbacks - measurements[1]!.callbacks).toBe(3);
 });
 
 it("switches between shared and legacy contexts without stale views or subscriptions", () => {

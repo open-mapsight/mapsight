@@ -25,7 +25,7 @@ describe("browserEmbed hydration contract", () => {
 		const renderer = stubRenderer();
 
 		const render = browserEmbed(container, {
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: minimalConfig,
 			createOptions: {
 				renderer,
@@ -50,7 +50,7 @@ describe("browserEmbed hydration contract", () => {
 		const renderer = stubRenderer();
 
 		browserEmbed(container, {
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: minimalConfig,
 			createOptions: {
 				renderer,
@@ -70,7 +70,7 @@ describe("browserEmbed hydration contract", () => {
 			map: {layers: {...minimalConfig.map.layers, overlay}},
 		};
 		const options = {
-			styleFunction: vi.fn(),
+			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig,
 			createOptions: {
 				plugins: [],
@@ -127,7 +127,7 @@ describe("browserEmbed hydration contract", () => {
 
 		expect(() =>
 			browserEmbed(container, {
-				styleFunction: vi.fn(),
+				styleFunction: vi.fn(() => undefined),
 				baseMapsightConfig: invalid,
 				createOptions: {
 					renderer,
@@ -150,7 +150,7 @@ describe("browserEmbed hydration contract", () => {
 
 		expect(() =>
 			browserEmbed(container, {
-				styleFunction: vi.fn(),
+				styleFunction: vi.fn(() => undefined),
 				baseMapsightConfig: minimalConfig,
 				createOptions: {
 					renderer,
@@ -171,7 +171,7 @@ describe("browserEmbed hydration contract", () => {
 
 		expect(() =>
 			browserEmbed(container, {
-				styleFunction: vi.fn(),
+				styleFunction: vi.fn(() => undefined),
 				baseMapsightConfig: minimalConfig,
 				createOptions: {
 					renderer,
@@ -200,11 +200,16 @@ describe("create config contract", () => {
 		const container = document.createElement("div");
 		const renderer = stubRenderer();
 
-		const ctx = create(container, vi.fn(), minimalConfig, {
-			renderer,
-			plugins: [],
-			validateConfig: true,
-		});
+		const ctx = create(
+			container,
+			vi.fn(() => undefined),
+			minimalConfig,
+			{
+				renderer,
+				plugins: [],
+				validateConfig: true,
+			},
+		);
 
 		expect(ctx.render).toEqual(expect.any(Function));
 		ctx.render?.({});
@@ -220,11 +225,16 @@ describe("create config contract", () => {
 		const container = document.createElement("div");
 		const invalid = {map: {layers: {x: {options: {}}}}};
 
-		const ctx = create(container, vi.fn(), invalid as never, {
-			renderer: stubRenderer(),
-			plugins: [],
-			validateConfig: true,
-		});
+		const ctx = create(
+			container,
+			vi.fn(() => undefined),
+			invalid as never,
+			{
+				renderer: stubRenderer(),
+				plugins: [],
+				validateConfig: true,
+			},
+		);
 
 		expect(warn).toHaveBeenCalledWith(
 			"[mapsight] Config validation failed:",
@@ -237,14 +247,19 @@ describe("create config contract", () => {
 		const container = document.createElement("div");
 		const renderer = stubRenderer();
 
-		const ctx = create(container, vi.fn(), minimalConfig, {
-			renderer,
-			plugins: [],
-			validateConfig: false,
-			reHydratedState: {
-				app: {listQuery: "hydrated-query"},
+		const ctx = create(
+			container,
+			vi.fn(() => undefined),
+			minimalConfig,
+			{
+				renderer,
+				plugins: [],
+				validateConfig: false,
+				reHydratedState: {
+					app: {listQuery: "hydrated-query"},
+				},
 			},
-		});
+		);
 
 		expect(ctx.isStateReHydrated).toBe(true);
 		ctx.render?.({});
@@ -264,7 +279,7 @@ describe("create config contract", () => {
 
 		const ctx = create(
 			document.createElement("div"),
-			vi.fn(),
+			vi.fn(() => undefined),
 			{
 				...minimalConfig,
 				featureSources: {

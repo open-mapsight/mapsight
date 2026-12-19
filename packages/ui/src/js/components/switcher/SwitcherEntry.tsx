@@ -32,7 +32,7 @@ const mapStatusLabel = (status: string) =>
 	translate("ui.switcher.entry.label" + status);
 
 const determineDisplayStatus = (
-	status?: FeatureSourceStatus,
+	status?: FeatureSourceStatus | null,
 	active: boolean = false,
 ): SwitcherEntryStatus => {
 	if (!status || status === STATUS_OK) {
@@ -54,7 +54,7 @@ export type SwitcherEntryProps = {
 	active?: boolean;
 	activeCheckbox?: boolean;
 	activeText?: boolean;
-	status?: FeatureSourceStatus;
+	status?: FeatureSourceStatus | null;
 	locked?: boolean;
 	/**
 	 * Exclusive choice (e.g. split-switcher base layers): exactly one stays

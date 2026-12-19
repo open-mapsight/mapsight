@@ -4,6 +4,7 @@ import type {FeatureSelectionsState} from "@mapsight/core/lib/feature-selections
 import {LOAD_FEATURE_SOURCE_SUCCESS} from "@mapsight/core/lib/feature-sources/actions";
 import {findFeatureInFeatureSourcesById} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
+import type {State} from "@mapsight/core/types";
 
 import {DETAILS_CONTENT_STATE_KEY} from "../../config/constants/app";
 import {
@@ -162,8 +163,9 @@ function getSelectedFeatureId(
 	featureSelectionsControllerName: string,
 ) {
 	const fromStore = (
-		context.store?.getState()?.[featureSelectionsControllerName] as
-			FeatureSelectionsState | undefined
+		(context.store?.getState() as State | undefined)?.[
+			featureSelectionsControllerName
+		] as FeatureSelectionsState | undefined
 	)?.[featureSelection]?.features?.[0];
 	if (fromStore) {
 		return fromStore;

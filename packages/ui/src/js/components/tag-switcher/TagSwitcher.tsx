@@ -3,6 +3,7 @@ import {memo, useMemo} from "react";
 
 import {getDocumentLanguage} from "../../helpers/i18n";
 import GroupedSwitcher from "../switcher/GroupedSwitcher";
+import type {SwitcherHeaderProps} from "../switcher/SwitcherHeader";
 import createTagSwitcherEntry from "./createTagSwitcherEntry";
 import createTagSwitcherHeader from "./createTagSwitcherHeader";
 
@@ -11,7 +12,7 @@ export type TagSwitcherProps = {
 		string,
 		{tags: Record<string, number>; count: number}
 	>;
-	featureSourceId: string;
+	featureSourceId?: string;
 	toggleableGroups?: boolean;
 	sortTags?: boolean;
 	headlineAs?: ElementType;
@@ -24,12 +25,21 @@ function TagSwitcher({
 	sortTags = true,
 	headlineAs,
 }: TagSwitcherProps) {
-	function renderEntry(id, group) {
+	function renderEntry(id: string, group: string | null) {
+		if (!featureSourceId || group === null) {
+			return null;
+		}
 		const E = createTagSwitcherEntry(featureSourceId, group, id);
 		return <E key={id} count={groupedTagData?.[group]?.tags[id]} />;
 	}
 
-	function renderHeader(group, props) {
+	function renderHeader(
+		group: string,
+		props: Omit<SwitcherHeaderProps, "label">,
+	) {
+		if (!featureSourceId) {
+			return null;
+		}
 		const H = createTagSwitcherHeader(featureSourceId, group);
 		return (
 			<H
@@ -44,19 +54,18 @@ function TagSwitcher({
 
 	const groupedIds = useMemo(() => {
 		// Object.fromEntries needs babel runtime core3
-		const groupedIdsTmp = {};
+		const groupedIdsTmp: Record<string, string[]> = {};
 		if (!groupedTagData) {
 			return groupedIdsTmp;
 		}
 		Object.keys(groupedTagData).forEach((group) => {
-			groupedIdsTmp[group] = Object.keys(
-				groupedTagData[group]?.tags ?? {},
-			);
+			const groupTags = Object.keys(groupedTagData[group]?.tags ?? {});
 			if (sortTags) {
-				groupedIdsTmp[group].sort((a, b) =>
+				groupTags.sort((a, b) =>
 					a.localeCompare(b, locale, {numeric: true}),
 				);
 			}
+			groupedIdsTmp[group] = groupTags;
 		});
 		return groupedIdsTmp;
 	}, [groupedTagData, sortTags, locale]);

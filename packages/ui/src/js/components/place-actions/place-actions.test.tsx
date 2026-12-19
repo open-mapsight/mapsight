@@ -74,7 +74,7 @@ function polyfillDialog(): void {
 }
 
 function feature(
-	overrides: Partial<MapsightUiFeature> & {
+	overrides: Partial<Omit<MapsightUiFeature, "properties">> & {
 		properties?: Record<string, unknown>;
 	} = {},
 ): MapsightUiFeature {

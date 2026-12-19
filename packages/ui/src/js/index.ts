@@ -1,6 +1,6 @@
 import {defaultHeadlessUiState} from "@mapsight/ui-headless/store/default-ui-state";
 import {createTrackingMiddleware} from "@mapsight/ui-headless/tracking";
-import {applyMiddleware, compose} from "@reduxjs/toolkit";
+import {type Reducer, applyMiddleware, compose} from "@reduxjs/toolkit";
 import merge from "lodash/merge";
 import {thunk} from "redux-thunk";
 
@@ -178,7 +178,7 @@ export function create(
 					),
 				)
 				.filter(isNonNullable),
-		),
+		) as Record<string, Reducer>,
 		context.initialState,
 		context.storeEnhancer,
 		{

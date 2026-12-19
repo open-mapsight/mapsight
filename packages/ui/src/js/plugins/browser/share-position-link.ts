@@ -31,7 +31,11 @@ import {
 	MAP,
 } from "../../config/constants/controllers";
 import {translate} from "../../helpers/i18n";
-import type {PluginInstance} from "../../types";
+import type {
+	MapsightUiFeature,
+	MapsightUiFeatureId,
+	PluginInstance,
+} from "../../types";
 import {
 	installKeyboardDrawing,
 	keyboardDrawingDefinition,
@@ -45,13 +49,20 @@ import {
 	setMarkedPoint,
 } from "./marked-point";
 
-export const createActivateAction = (mapController, name) =>
+export const createActivateAction = (mapController: string, name: string) =>
 	activateInteraction(mapController, `${name}_drawInteraction`);
-export const createDeactivateAction = (mapController, name) =>
+export const createDeactivateAction = (mapController: string, name: string) =>
 	deactivateInteraction(mapController, `${name}_drawInteraction`);
 
-function geoJsonPointToMapViewCoordinates(pointGeometry): [number, number] {
-	return proj4(DEFAULT_PROJECTION, "EPSG:3857", pointGeometry.coordinates);
+function geoJsonPointToMapViewCoordinates(
+	pointGeometry: MarkerPoint,
+): [number, number] {
+	const [x, y] = proj4(
+		DEFAULT_PROJECTION,
+		"EPSG:3857",
+		pointGeometry.coordinates,
+	);
+	return [x, y];
 }
 
 export function parseLinkMarkerHash(
@@ -156,6 +167,20 @@ function setupDrawInteraction({
 	zIndex,
 	interactionType,
 	keyboardDrawing,
+}: {
+	store: EnhancedStore;
+	name: string;
+	featureSourcesControllerName: string;
+	featureSelectionsControllerName: string;
+	mapControllerName: string;
+	drawStyle: string;
+	markerFeatureId: MapsightUiFeatureId;
+	markerName: string;
+	markerStyle: string;
+	markerLayerGroup: string | null;
+	zIndex?: number;
+	interactionType: string;
+	keyboardDrawing: boolean;
 }) {
 	const fSId = markedPointSourceId(name);
 	const interactionId = `${name}_drawInteraction`;
@@ -294,11 +319,11 @@ export type MarkerFeatureFactory = (
 /**
  * @type {MarkerFeatureFactory}
  */
-function defaultCreateMarkerFeature(
+const defaultCreateMarkerFeature: MarkerFeatureFactory = (
 	point,
 	{id = "link-marker", name = "Marker", iconId = "marker"},
-) {
-	return /** @type {import('../../types').MapsightUiFeature} */ {
+) =>
+	({
 		type: "Feature",
 		geometry: point,
 		id: id,
@@ -308,8 +333,7 @@ function defaultCreateMarkerFeature(
 			mapsightIconId: iconId,
 			mapsightMarkedPoint: true,
 		},
-	};
-}
+	}) as unknown as MapsightUiFeature;
 
 /**
  * @param {object} options options
@@ -327,7 +351,24 @@ function defaultCreateMarkerFeature(
  * @param {string|null} options.markerLayerGroup marker layer group
  * @param {MarkerFeatureFactory} options.createMarkerFeature factory for marker feature
  */
-function setupMarker(options) {
+function setupMarker(options: {
+	store: EnhancedStore;
+	name: string;
+	linkParameter: string;
+	mapControllerName: string;
+	featureSourcesControllerName: string;
+	featureSelectionsControllerName: string;
+	centerOnMarker: boolean;
+	markerZoom: number | null;
+	markerFeatureId: MapsightUiFeatureId;
+	markerName: string;
+	markerIconId: string;
+	createMarkerFeature: MarkerFeatureFactory;
+	markerStyle: string;
+	markerLayerGroup: string | null;
+	zIndex?: number;
+	viewFromAddress: boolean;
+}) {
 	const {
 		store,
 		name,
@@ -357,7 +398,7 @@ function setupMarker(options) {
 		return;
 	}
 
-	const point = {
+	const point: MarkerPoint = {
 		type: "Point",
 		coordinates: [parsed.lon, parsed.lat],
 	};
@@ -397,7 +438,7 @@ function setupMarker(options) {
 			),
 		);
 
-		if (Number.isInteger(markerZoom)) {
+		if (markerZoom !== null && Number.isInteger(markerZoom)) {
 			store.dispatch(
 				set([mapControllerName, "view", "zoom"], markerZoom),
 			);
@@ -545,7 +586,7 @@ export default function createShareLinkPlugin(
 		featureSelectionsControllerName = FEATURE_SELECTIONS,
 		displayStyle = DEFAULT_DISPLAY_STYLE,
 		drawStyle = DEFAULT_DRAW_STYLE,
-		drawInteraction = DrawInteraction,
+		drawInteraction = DrawInteraction as Definition,
 		linkParameter = "lm",
 		showMarker = true,
 		centerOnMarker = true,
