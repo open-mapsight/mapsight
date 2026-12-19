@@ -14,7 +14,6 @@ import {
 import type {FeatureSelectionsState} from "@/lib/feature-selections/selectors";
 import {getOlFeatureId} from "@/lib/helpers/ol";
 import {typeSafeObjectKeys} from "@/lib/helpers/types";
-import type {MapController} from "@/lib/map/controller";
 import type {MapState} from "@/lib/map/types";
 import type {Action} from "@/types";
 
@@ -32,7 +31,7 @@ import {warmUpHitDetection} from "./warmUpHitDetection";
 export {FeatureInteractionNames, type FeatureInteractionName};
 
 type MapEventEmitter = Pick<
-	MapController,
+	WithMap,
 	"getMap" | "getStore" | "getState" | "dispatch" | "getName"
 >;
 
@@ -249,7 +248,7 @@ function handleEvent(
 	mapController: MapEventEmitter,
 	featureSelectionsControllerName: string,
 	interactionName: FeatureInteractionName,
-	options: FeatureInteractionOptions = {},
+	options: AnyFeatureInteractionOptions = {},
 	cache: FeatureInteractionEventCache | null = null,
 	event: MapBrowserEvent,
 ): HandleEventResult {
@@ -269,13 +268,18 @@ function handleEvent(
 		return {cache, pendingDispatch: null};
 	}
 
+	let effectiveOptions: FeatureInteractionOptions = options;
 	if (event.originalEvent) {
-		const originalEvent = event.originalEvent;
-		const appliedOptions = overrideOptionsForEvent(options, originalEvent);
+		const appliedOptions = overrideOptionsForEvent(
+			options,
+			event.originalEvent,
+		);
 
 		if (appliedOptions === false) {
 			return {cache, pendingDispatch: null};
 		}
+
+		effectiveOptions = appliedOptions;
 	}
 
 	const selectionsState = mapController.getStore()?.getState()[
@@ -284,8 +288,6 @@ function handleEvent(
 	const state = mapController.getState();
 
 	const newSelections: Record<string, string> = {};
-
-	let newCursor: string | null = null;
 
 	let hasNew = false;
 	map.forEachFeatureAtPixel(
@@ -324,9 +326,15 @@ function handleEvent(
 				typeof layer === "object" &&
 				"getType" in layer &&
 				typeof layer.getType === "function" &&
-				layer.getType() === "VECTOR_TILE"
+				(layer.getType as () => unknown)() === "VECTOR_TILE"
 			) {
-				featureId = feature.getProperties().id;
+				const rawId: unknown = feature.getProperties().id;
+				featureId =
+					typeof rawId === "string"
+						? rawId
+						: typeof rawId === "number"
+							? String(rawId)
+							: undefined;
 			} else {
 				featureId = getOlFeatureId(feature as Feature);
 			}
@@ -338,28 +346,34 @@ function handleEvent(
 			hasNew = true;
 			newSelections[selectionId] = featureId;
 		},
-		{hitTolerance: options.hitTolerance},
+		{hitTolerance: effectiveOptions.hitTolerance},
 	);
 
 	const actions: Array<Action> = [];
+	const isExclusive = effectiveOptions.selectExclusively !== false;
+	const exclusivelyReplacedSelectionIds = new Set<string>();
 
-	let hasAdded = false; // Keeping an eye on added selections to check later if we need to dispatch a cursor action
 	if (hasNew) {
-		const selectAction =
-			options.selectExclusively === false ? select : selectExclusively;
+		const selectAction = isExclusive ? selectExclusively : select;
 		forEach(newSelections, (f, s) => {
-			// Determine if the feature selection is new by comparing with previous selection in cache and state
-			// Only one of those must miss the feature selection to fulfill this condition!
-			const shouldBeAdded =
-				// using cache should be faster than searching through the state so we try that first:
-				!cache ||
-				cache.selections[s] !== f ||
-				// but to be sure we need to check state as well as the selections might have changed from outside this handler
-				!selectionsState[s]?.features ||
-				!selectionsState[s]?.features.includes(f);
+			const currentFeatures = selectionsState[s]?.features;
+			const isAlreadySelected = currentFeatures?.includes(f) ?? false;
+
+			// For exclusive selections, re-apply when the cached or stored selection
+			// differs or still contains additional features (e.g. after multi-select).
+			// For additive selections, check Redux membership directly so already-
+			// selected features are never duplicated.
+			const shouldBeAdded = isExclusive
+				? !cache ||
+					cache.selections[s] !== f ||
+					!isAlreadySelected ||
+					(currentFeatures?.length ?? 0) > 1
+				: !isAlreadySelected;
 
 			if (shouldBeAdded) {
-				hasAdded = true;
+				if (isExclusive) {
+					exclusivelyReplacedSelectionIds.add(s);
+				}
 				actions.push(
 					quietIfHighlight(
 						selectAction(featureSelectionsControllerName, s, f),
@@ -370,10 +384,12 @@ function handleEvent(
 		});
 	}
 
-	// hasAdded bedeutet bei selectExclusively, dass bereits alle anderen entfernt werden (wegen ACTION_SET)
-	// → dass hier nur Aufrufen wenn (das letzte) Feature entfernt wird
-	if (cache && options.selectExclusively !== false && !hasAdded) {
+	// Only deselect cached entries for selections not already replaced in full by selectExclusively.
+	if (cache && isExclusive) {
 		forEach(cache.selections, (f, s) => {
+			if (exclusivelyReplacedSelectionIds.has(s)) {
+				return;
+			}
 			// Determine if the cached feature selection is invalid by comparing with new selection
 			const shouldBeRemoved = newSelections[s] !== f;
 			if (shouldBeRemoved) {
@@ -387,12 +403,13 @@ function handleEvent(
 		});
 	}
 
-	// auch hier: kein remove wenn selectExclusivly schon alles unnötige entfernt hat
-	if (
-		options.deselectUncontrolled &&
-		(options.selectExclusively === false || !hasAdded)
-	) {
-		options.deselectUncontrolled.forEach((s) => {
+	// Skip only selections that selectExclusively already replaced in full;
+	// unrelated selection IDs in deselectUncontrolled must still be cleared.
+	if (effectiveOptions.deselectUncontrolled) {
+		effectiveOptions.deselectUncontrolled.forEach((s) => {
+			if (exclusivelyReplacedSelectionIds.has(s)) {
+				return;
+			}
 			const featureIds =
 				(selectionsState[s] && selectionsState[s]?.features) || [];
 			featureIds
@@ -412,25 +429,26 @@ function handleEvent(
 		});
 	}
 
-	if (!actions.length) {
+	const newCursor: string | null =
+		hasNew && effectiveOptions.cursor ? effectiveOptions.cursor : null;
+	const previousCursor = cache?.cursor ?? null;
+	const cursorAction: Action | null =
+		newCursor !== previousCursor
+			? quiet(setMapCursor(mapController.getName(), newCursor))
+			: null;
+
+	if (!actions.length && !cursorAction) {
 		return {cache, pendingDispatch: null};
 	}
 
-	let cursorAction: Action | null = null;
-	if (options.cursor) {
-		if (hasAdded) {
-			newCursor = options.cursor;
-		}
-
-		if (!cache || newCursor !== cache.cursor) {
-			cursorAction = quiet(
-				setMapCursor(mapController.getName(), newCursor),
-			);
-		}
-	}
-
 	return {
-		cache: {selections: newSelections, cursor: newCursor},
+		cache: {
+			selections:
+				actions.length > 0
+					? newSelections
+					: (cache?.selections ?? newSelections),
+			cursor: newCursor,
+		},
 		pendingDispatch: {actions, cursorAction},
 	};
 }
@@ -445,7 +463,7 @@ function dispatchInteractionActions(
 
 	if (pendingDispatch.actions.length === 1) {
 		mapController.dispatch(ensureNonNullable(pendingDispatch.actions[0]));
-	} else {
+	} else if (pendingDispatch.actions.length > 1) {
 		mapController.dispatch(batchActions(pendingDispatch.actions));
 	}
 }
@@ -473,7 +491,7 @@ function dispatchInteractionActions(
 function createHandler(
 	mapController: MapEventEmitter,
 	featureSelectionsControllerName: string,
-	options: FeatureInteraction,
+	options: FeatureInteraction | undefined,
 ) {
 	if (!options) {
 		return null;
@@ -532,14 +550,15 @@ export default class WithFeatureInteractions extends WithMap {
 			touch: null,
 		};
 
-		this.getAndObserveUncontrolled(
+		this.getAndObserveUncontrolled<{
+			featureInteractions: Partial<FeatureInteractions> | undefined;
+			featureSelectionsControllerName: string | undefined;
+		}>(
 			(state) => ({
-				featureInteractions: state.featureInteractions as Record<
-					FeatureInteractionName,
-					FeatureInteraction
-				>,
+				featureInteractions: state.featureInteractions as
+					Partial<FeatureInteractions> | undefined,
 				featureSelectionsControllerName:
-					state.featureSelectionsControllerName as string,
+					state.featureSelectionsControllerName as string | undefined,
 			}),
 			(state) => {
 				const {
@@ -581,6 +600,7 @@ export default class WithFeatureInteractions extends WithMap {
 
 			// pointerType may not be available in older browsers so we assume mouse if pointerType is not available
 			if (
+				!e.originalEvent ||
 				!("pointerType" in e.originalEvent) ||
 				e.originalEvent.pointerType === "mouse"
 			) {
@@ -591,6 +611,7 @@ export default class WithFeatureInteractions extends WithMap {
 		map.on("click", function onClick(e) {
 			if (
 				handlers.touch &&
+				e.originalEvent &&
 				"pointerType" in e.originalEvent &&
 				e.originalEvent.pointerType === "touch"
 			) {

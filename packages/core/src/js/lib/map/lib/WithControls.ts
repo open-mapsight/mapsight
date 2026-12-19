@@ -1,15 +1,12 @@
 import type Control from "ol/control/Control";
 
-import forEach from "lodash/forEach";
-
 import type {MapController} from "@/lib/map/controller";
-import {di, updateProxyObject} from "@/ol-proxy";
+import {type Description, di, updateProxyObject} from "@/ol-proxy";
 
 import WithMap from "./WithMap";
 import proxyPassOpenLayersEventsToMapController from "./proxyPassOpenLayersEventsToMapController";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type ControlDefinition = any; // TODO: Implement types for definitions in redux and ol-proxy
+type ControlDefinition = Description;
 
 export default class WithControls extends WithMap {
 	override init() {
@@ -23,15 +20,29 @@ export default class WithControls extends WithMap {
 
 		const controls: Record<string, Control> = {};
 
-		this.getAndObserveUncontrolled(
-			(state) => state.controls as Record<string, ControlDefinition>,
-			(newDefinitions = {}, oldDefinitions = {}) => {
-				forEach(newDefinitions, (newDefinition, id) =>
+		this.getAndObserveUncontrolled<
+			Record<string, ControlDefinition | undefined> | undefined
+		>(
+			(state) =>
+				state.controls as
+					Record<string, ControlDefinition | undefined> | undefined,
+			(newDefinitions, oldDefinitions) => {
+				const nextDefinitions = newDefinitions ?? {};
+				const previousDefinitions = oldDefinitions ?? {};
+				const ids = new Set([
+					...Object.keys(controls),
+					...Object.keys(previousDefinitions),
+					...Object.keys(nextDefinitions),
+				]);
+
+				for (const id of ids) {
+					const newDefinition = nextDefinitions[id];
+					const oldDefinition = previousDefinitions[id];
 					updateProxyObject({
 						di: di,
 						oldObject: controls[id],
-						oldDefinition: oldDefinitions && oldDefinitions[id],
-						newDefinition: newDefinition,
+						oldDefinition,
+						newDefinition,
 						remover: () => {
 							const control = controls[id];
 							if (control !== undefined) {
@@ -42,16 +53,20 @@ export default class WithControls extends WithMap {
 						adder: (object) => {
 							controls[id] = object;
 							map.addControl(object);
-							proxyPassOpenLayersEventsToMapController(
-								this as unknown as MapController,
-								object,
-								newDefinition.type,
-								id,
-							);
+							const type =
+								newDefinition?.type ?? oldDefinition?.type;
+							if (type) {
+								proxyPassOpenLayersEventsToMapController(
+									this as unknown as MapController,
+									object,
+									type,
+									id,
+								);
+							}
 						},
 						parentObject: this,
-					}),
-				);
+					});
+				}
 			},
 		);
 	}
