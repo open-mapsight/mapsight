@@ -24,6 +24,7 @@ export default connect(
 	null,
 	({options, ...stateProps}, {dispatch}, ownProps) => ({
 		...stateProps,
+		show: options?.show,
 		dispatch: dispatch,
 		changeView: (currentView: View, nextView: View) => {
 			dispatch(setView(nextView));

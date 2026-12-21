@@ -35,6 +35,76 @@ host embed), [
 `starters/mapsight-next-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-next-starter) (
 Next.js host).
 
+## Custom React controls
+
+Place controls inside the same `Instance` as the map. `MapFrame` provides the map
+target, keyboard access and credits for visible layers. Give the frame a height.
+Its children can use absolute positioning for overlays. Use `createMapPlugins()`
+for a map whose host owns the page title, URL, storage and scrolling.
+
+```tsx
+import {useState} from "react";
+
+import Instance from "@mapsight/ui/components/instance";
+import MapFrame from "@mapsight/ui/components/map-frame";
+import useMapActions from "@mapsight/ui/hooks/useMapActions";
+import createMapPlugins from "@mapsight/ui/plugins/map-defaults";
+
+import {config, layers, styleFunction} from "./map-config";
+
+function OpacityControl() {
+	const {setLayerOption} = useMapActions<keyof typeof layers>();
+	return (
+		<input
+			aria-label="Canal opacity"
+			type="range"
+			min={0}
+			max={1}
+			step={0.05}
+			defaultValue={1}
+			onChange={(event) =>
+				setLayerOption("canal", "opacity", event.target.valueAsNumber)
+			}
+			style={{position: "absolute", top: 12, left: 12}}
+		/>
+	);
+}
+
+export default function CanalMap() {
+	const [options] = useState(() => ({
+		lang: "en",
+		plugins: createMapPlugins(),
+	}));
+	return (
+		<Instance
+			baseMapsightConfig={config}
+			createOptions={options}
+			styleFunction={styleFunction}
+		>
+			<MapFrame mapTitle="Canal plan" style={{height: 400}}>
+				<OpacityControl />
+			</MapFrame>
+		</Instance>
+	);
+}
+```
+
+Here `layers` is the object passed to the `map(layers, view)` config builder.
+The generic checks layer names against its keys. The option name determines
+the value type. The callbacks target the default map unless you pass a custom
+controller name to the hook.
+
+Import each hook as the default export of `@mapsight/ui/hooks/<name>`.
+
+| Hook                                                    | Use it to                                                                                                                                                                     |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMapActions()`                                       | Animate a view, fit a layer, rotate the map, or update a layer’s style, opacity, visibility, stacking order or WebGL options.                                                 |
+| `useMapSelector(viewExtentSelector)`                    | Read a map selector without indexing the Redux store. The value is undefined until the map state exists.                                                                      |
+| `useFeatureSelection()`                                 | Read `selectedId`, call `select(id)` to replace the selection, or `clear()` to remove it.                                                                                     |
+| `useFeatureSourceActions<{reserved: boolean}>("desks")` | Call `updateFeatureProperty("A1", "reserved", true)`, update several features with `updateFeatures`, or replace the collection with `setData`. Edits stay in the local store. |
+| `useMapInteraction("MouseWheelZoom")`                   | Bind `[active, setActive]` to a checkbox for a configured interaction.                                                                                                        |
+| `useMapController()`                                    | Access the map controller for imperative operations. Plugins can import `{getMapController}` from the same module and pass their store.                                       |
+
 ## Package layout
 
 | Import                                              | Role                                                                           |
@@ -98,6 +168,15 @@ as assets (Vite/Webpack `~` alias — see starters and [
 @use "@mapsight/ui/src/scss/default";
 @use "@mapsight/ui/src/scss/themes/2022-03" as theme;
 ```
+
+### Light and dark themes
+
+Load the optional palette after the default styles with
+`@use "@mapsight/ui/src/scss/themes/day-night";`. Set `data-ms-theme="light"`
+or `data-ms-theme="dark"` on a parent of the interface. With the default
+root token scope, two maps can use different themes on the same page. Changing
+the attribute preserves the current view and selection. Basemap tiles and
+feature colors keep their own styles.
 
 ### CSS design tokens (`--ms3-*`)
 

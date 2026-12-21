@@ -9,6 +9,7 @@ import {pairedView} from "../../helpers/view-pairing";
 import {viewSelector} from "../../store/selectors";
 
 export type ViewToggleButtonProps = {
+	show?: boolean;
 	isMapOutOfViewport?: boolean;
 	changeView: (currentView: View, nextView: View) => void;
 	additionalClasses?: string;
@@ -18,6 +19,7 @@ export type ViewToggleButtonProps = {
 };
 
 function ViewToggleButton({
+	show = true,
 	isMapOutOfViewport = false,
 	changeView,
 
@@ -38,6 +40,8 @@ function ViewToggleButton({
 		},
 		[changeView, view, otherView],
 	);
+
+	if (!show) return null;
 
 	let className = `${baseClass} ${viewModifierClassPrefix}${view} ${additionalClasses}`;
 	if (isMapOutOfViewport) {
