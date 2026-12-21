@@ -11,6 +11,9 @@ import {expect, it, vi} from "vitest";
 
 import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
+import {animate} from "@mapsight/core/lib/map/actions";
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {viewZoomSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {Feature} from "@mapsight/core/types";
 
 import type {StyleDeclarations} from "./styles";
@@ -76,7 +79,10 @@ const fakes = vi.hoisted(() => {
 			return 22;
 		}
 		setMaxBounds() {}
-		easeTo() {}
+		eased: unknown[] = [];
+		easeTo(options: unknown) {
+			this.eased.push(options);
+		}
 		jumpTo() {}
 		resize() {}
 		getCenter() {
@@ -194,5 +200,25 @@ it("places edit taps on clustered layers instead of expanding clusters", () => {
 		geometry: {type: "Point", coordinates: [3, 4]},
 	});
 	editor.dispose();
+	gl.remove();
+});
+
+it("advances consecutive animated zoom dispatches before moveend", () => {
+	const {store} = createHeadlessMapsightStore({
+		...map({}, {center: [0, 0], zoom: 5, minZoom: 2, maxZoom: 12}),
+	});
+	const gl = createMapLibreMap(store, {} as MapOptions);
+	const fake = fakes.maps.at(-1)!;
+	const zoom = () => viewZoomSelector(store.getState().map as MapState) ?? 0;
+
+	expect(zoom()).toBe(5);
+	store.dispatch(animate("map", {zoom: zoom() + 1, duration: 200}));
+	store.dispatch(animate("map", {zoom: zoom() + 1, duration: 200}));
+
+	expect(fake.eased).toEqual([
+		{zoom: 5, duration: 200},
+		{zoom: 6, duration: 200},
+	]);
+	expect(zoom()).toBe(7);
 	gl.remove();
 });

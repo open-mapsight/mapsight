@@ -18,6 +18,7 @@ import {
 	fromCamera,
 	toCamera,
 	toConstraints,
+	viewFromCamera,
 } from "./camera";
 import {type EditorLayerOptions, editingScene, editorHit} from "./editing";
 import {
@@ -81,12 +82,18 @@ export function bindMapLibre(
 	let hovered: string | undefined;
 	let pressed: {layerId: string; id: string; touch: boolean} | undefined;
 	let size: Position | undefined;
-	function move(camera: Camera) {
+	let ready = false;
+	function move(camera: Camera, syncView = true) {
 		pending = undefined;
-		if (!disposed)
-			target.move(
-				options.reducedMotion ? {...camera, duration: 0} : camera,
+		if (disposed) return;
+		if (syncView && ready) {
+			const next = viewFromCamera(
+				camera,
+				toConstraints(viewStateSelector(state()) ?? {}),
 			);
+			if (Object.keys(next).length) binding.reportView(next);
+		}
+		target.move(options.reducedMotion ? {...camera, duration: 0} : camera);
 	}
 	function fit(request: Fit, layer?: RenderLayer) {
 		if (!size || !size[0] || !size[1]) {
@@ -139,7 +146,8 @@ export function bindMapLibre(
 				)
 					target.constrain(toConstraints(view));
 				const camera = toCamera(view, old);
-				if (Object.keys(camera).length) move({...camera, duration: 0});
+				if (Object.keys(camera).length)
+					move({...camera, duration: 0}, false);
 			},
 			command(command) {
 				if (command.type === "resize") target.resize();
@@ -155,6 +163,7 @@ export function bindMapLibre(
 		},
 		name,
 	);
+	ready = true;
 
 	const stopEditing = editor?.subscribe(() => {
 		if (!disposed) target.render(editingScene(scene, options));

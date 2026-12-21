@@ -73,6 +73,29 @@ export function fromCamera({
 	};
 }
 
+/** Convert a partial camera move into Redux view fields, clamped to zoom limits. */
+export function viewFromCamera(
+	camera: Camera,
+	limits: Constraints = {},
+): MapViewState {
+	const view: MapViewState = {};
+	if (camera.center) {
+		const [lon, lat] = camera.center;
+		if (Number.isFinite(lon) && Number.isFinite(lat))
+			view.center = lonLatToWebMercator(lon, lat);
+	}
+	if (isFiniteNumber(camera.zoom)) {
+		const min = limits.minZoom ?? MAPLIBRE_MIN_ZOOM;
+		const max = limits.maxZoom ?? MAPLIBRE_MAX_ZOOM;
+		const zoom = Math.max(min, Math.min(max, camera.zoom));
+		view.zoom = Math.round(zoom + 1);
+		view.resolution = world / (512 * 2 ** zoom);
+	}
+	if (isFiniteNumber(camera.bearing))
+		view.rotation = (-camera.bearing * Math.PI) / 180;
+	return view;
+}
+
 export function toConstraints(view: MapViewState): Constraints {
 	const minZoom = isPositive(view.maxResolution)
 		? zoomFromResolution(view.maxResolution)
