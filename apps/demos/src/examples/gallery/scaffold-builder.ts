@@ -166,7 +166,10 @@ export function buildScaffoldFiles(
 	meta: ExampleMeta,
 	rawSource: string,
 ): ScaffoldFile[] {
-	const demoPath = meta.sourcePath.replace("../", "/examples/");
+	if (!meta.sourcePath.startsWith("../")) {
+		throw new Error(`Unexpected example path: ${meta.sourcePath}`);
+	}
+	const demoPath = "/examples/" + meta.sourcePath.slice(3);
 	const sensors = meta.track === "t06";
 	const files = new Map<string, string>();
 
@@ -288,8 +291,12 @@ export function buildScaffoldFiles(
 	);
 
 	if (sensors) {
-		for (const [key, content] of Object.entries(mockFiles))
-			files.set(key.replace("../../../", ""), content);
+		for (const [key, content] of Object.entries(mockFiles)) {
+			if (!key.startsWith("../../../")) {
+				throw new Error(`Unexpected mock file path: ${key}`);
+			}
+			files.set(key.slice(9), content);
+		}
 
 		// Share the sensor data between Vite and the static service worker
 		// without bringing in the demos app's unrelated station fixtures.
