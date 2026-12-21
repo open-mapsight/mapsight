@@ -24,6 +24,8 @@ import {
 	setLayerVisibility,
 	updateMapSize,
 } from "@mapsight/core/lib/map/actions";
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {viewStateSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {Feature} from "@mapsight/core/types";
 
 import {
@@ -452,6 +454,65 @@ describe("MapLibre binding", () => {
 			selectExclusively("featureSelections", "select", park.id),
 		);
 		expect(move.mock.lastCall?.[0].center?.[1]).toBeCloseTo(2);
+		binding.dispose();
+	});
+
+	it("keeps animated zoom and fit targets in sync with Redux before moveend", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{places: interactiveFeatures("places", true)},
+				{center: [0, 0], zoom: 8, minZoom: 4, maxZoom: 11},
+			),
+		});
+		const move = vi.fn<MapLibreTarget["move"]>();
+		const binding = bindMapLibre(store, {
+			render: vi.fn(),
+			move,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+		});
+		const currentZoom = () =>
+			viewStateSelector(store.getState().map as MapState)?.zoom ?? 0;
+
+		// Rapid zoom-in steps advance even before moveend reports back.
+		store.dispatch(
+			animate("map", {zoom: currentZoom() + 1, duration: 200}),
+		);
+		store.dispatch(
+			animate("map", {zoom: currentZoom() + 1, duration: 200}),
+		);
+		expect(move.mock.calls.slice(-2).map((call) => call[0].zoom)).toEqual([
+			8, 9,
+		]);
+		expect(currentZoom()).toBe(10);
+
+		// Clamping prevents Redux view.zoom from overshooting maxZoom.
+		store.dispatch(animate("map", {zoom: 15, duration: 200}));
+		expect(currentZoom()).toBe(11);
+
+		// A fit animation also updates Redux view so a mid-fit step uses the target zoom.
+		binding.reportSize([400, 300]);
+		store.dispatch(
+			fitMapViewToLayerFeature("map", "places", park.id, {
+				maxZoom: 7,
+				duration: 400,
+			}),
+		);
+		expect(currentZoom()).toBe(7);
+		store.dispatch(
+			animate("map", {zoom: currentZoom() - 1, duration: 200}),
+		);
+		expect(move.mock.lastCall?.[0].zoom).toBe(5);
+		expect(currentZoom()).toBe(6);
+
+		// A later camera report (e.g. interrupted animation) reconciles to actual camera.
+		binding.reportCamera({center: [0, 0], zoom: 4.5, bearing: 0});
+		expect(currentZoom()).toBe(6);
+		expect(
+			viewStateSelector(store.getState().map as MapState)?.resolution,
+		).toBeCloseTo((2 * Math.PI * 6378137) / (512 * 2 ** 4.5));
+
 		binding.dispose();
 	});
 });
