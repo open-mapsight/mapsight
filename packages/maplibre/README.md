@@ -48,6 +48,14 @@ const gl = createMapLibreMap(store, {container: "map"});
 
 Pass a style URL or object as `style` in the second argument. A visible `MapboxVectorLayer` with `options.styleUrl` takes over the whole base style. The highest such layer wins. Switching it off restores the fallback. See [GL JS installation](https://maplibre.org/maplibre-gl-js/docs/#installation) for other bundlers. Use the returned map for controls, custom images and other GL JS APIs. Register style-specific images again on `style.load`.
 
+### Standalone `@mapsight/ui` overlays
+
+Hosts rendering React overlays on top of `createMapLibreMap` can mount standalone overlay components (`ZoomButtons`, `UserGeoLocationButton`, `Logo`, `Attribution`) inside a React Redux `<Provider store={store}>`:
+
+- Import components from their subpaths (for example `@mapsight/ui/components/map-overlay/zoom-buttons`) rather than the `@mapsight/ui` package root, which loads OpenLayers controllers.
+- When rendering `<Attribution />`, pass `attributionControl: false` in `createMapLibreMap`'s `mapOptions` so MapLibre GL JS's built-in attribution control does not duplicate it. Credits embedded in `mapOptions.style` or a `MapboxVectorLayer` style JSON are not automatically copied into Mapsight layer `metaData`; mirror them on a visible layer's `metaData` or pass them as `<Attribution>` children.
+- Provide `<FutureFlagsContext.Provider value={{v8_attributionText: true}}>` (or `<AppContext future={{v8_attributionText: true}}>`) so plain `metaData.attribution` strings are escaped as text, matching `@mapsight/maplibre`'s raster source handling.
+
 ## Shared vector styles
 
 Compile a trusted Mapsight stylesheet at build time with [@mapsight/vector-style-compiler](https://github.com/open-mapsight/mapsight/tree/main/packages/vector-style-compiler). The default output still targets OpenLayers. Use the same input with the declarations option for both MapLibre targets.
