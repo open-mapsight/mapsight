@@ -1,3 +1,5 @@
+import {execFileSync} from "node:child_process";
+
 import type {ComponentProps} from "react";
 import {Provider} from "react-redux";
 
@@ -466,5 +468,34 @@ describe("UserGeoLocationButton", () => {
 			latitude: 0,
 			longitude: 34,
 		});
+	});
+
+	it("clamps polar latitudes to finite Web Mercator coordinates", () => {
+		const {button, dispatch} = renderButton();
+		fireEvent.click(button);
+		resolvePosition(0, 90, 0);
+		const animateCall = dispatch.mock.calls.find(
+			([action]) => (action as {type?: string})?.type === ANIMATE,
+		);
+		const center = (
+			animateCall?.[0] as {options?: {center?: [number, number]}}
+		)?.options?.center;
+		expect(center).toHaveLength(2);
+		expect(center?.[0]).toBe(0);
+		expect(Number.isFinite(center?.[1])).toBe(true);
+		expect(center?.[1]).toBeGreaterThan(20_000_000);
+	});
+
+	it("bundles without proj4 or OpenLayers runtime imports", () => {
+		const imports = execFileSync(
+			process.execPath,
+			[
+				"../../__tests__/helpers/openLayersImports.ts",
+				"--forbid=proj4",
+				"./user-geo-location-button.tsx",
+			],
+			{cwd: import.meta.dirname, encoding: "utf8"},
+		);
+		expect(imports).toBe("");
 	});
 });

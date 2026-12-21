@@ -10,8 +10,8 @@ import {
 } from "react";
 import {useSelector, useStore} from "react-redux";
 
+import {lonLatToWebMercator} from "@mapsight/ui-headless/helpers/geo";
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
-import proj4 from "proj4";
 
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
 import {animate} from "@mapsight/core/lib/map/actions";
@@ -129,10 +129,10 @@ const UserGeoLocationButton = memo(function UserGeoLocationButton({
 			} else {
 				store.dispatch(
 					animate(c.MAP, {
-						center: proj4("WGS84", "EPSG:3857", [
+						center: lonLatToWebMercator(
 							result.longitude,
 							result.latitude,
-						]),
+						),
 						duration: 500,
 					}),
 				);
