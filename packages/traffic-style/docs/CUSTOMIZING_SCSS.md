@@ -200,6 +200,24 @@ routed to the sheet via `auto-icon` mixins.
 | `$MAPSIGHT_TRAFFIC_STYLE__FEATURE_CAPTION_DEFAULT_COLOR`  | `#0c6490`                  | Caption fill when `markerCaptionColor` is omitted       |
 | `$MAPSIGHT_TRAFFIC_STYLE__FEATURE_CAPTION_DEFAULT_HALO`   | `#fff`                     | Caption outline when `markerCaptionHalo` is omitted     |
 
+## GeoJSON Simplestyle lines and polygons
+
+Use `simplestyle.paint` inside a vector style to read `stroke`, `stroke-width`,
+`stroke-opacity`, `fill` and `fill-opacity` directly from feature properties.
+Set defaults before the mixin. Features that omit a property keep the default.
+Numeric zero is valid for widths and opacities. Keep labels and point markers
+in your own style rules.
+
+```scss
+@use "@mapsight/traffic-style/src/scss/mixins/simplestyle";
+
+#districts {
+	stroke-width: 2;
+	stroke-color: #14532d;
+	@include simplestyle.paint;
+}
+```
+
 ## Polygon hover and selection emphasis
 
 The default state rules color hovered and selected features cyan. A style that
@@ -212,15 +230,10 @@ features:
 
 ```scss
 @use "@mapsight/traffic-style/src/scss/mixins/polygon-interaction";
+@use "@mapsight/traffic-style/src/scss/mixins/simplestyle";
 
 #features {
-	[stroke] {
-		stroke-color: attr(stroke);
-	}
-
-	[fill] {
-		fill-color: attr(fill);
-	}
+	@include simplestyle.paint;
 
 	// After the color rules, so the emphasis applies to the resolved paint.
 	@include polygon-interaction.polygonInteractionEmphasis;
