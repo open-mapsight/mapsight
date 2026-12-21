@@ -4,11 +4,11 @@ import {useDispatch, useSelector} from "react-redux";
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 import {createSelector} from "@reduxjs/toolkit";
 
+import type {MapState} from "@mapsight/core/lib/map/state";
 import {
 	reduceLayersToLegends,
 	visibleLayersWithLegendsSelector,
-} from "@mapsight/core/lib/map/selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
+} from "@mapsight/core/lib/map/state-selectors";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../../config/constants/controllers";
