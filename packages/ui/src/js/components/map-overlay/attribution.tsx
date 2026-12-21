@@ -1,8 +1,8 @@
 import type {PropsWithChildren} from "react";
 import {useSelector} from "react-redux";
 
-import {visibleLayerAttributionPartsSelector} from "@mapsight/core/lib/map/selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {visibleLayerAttributionPartsSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../../config/constants/controllers";
