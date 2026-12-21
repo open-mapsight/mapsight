@@ -4,8 +4,8 @@ import {memo, useCallback} from "react";
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import type {ActionPath} from "@mapsight/core/lib/base/actions";
-import {layerIdsIntegratedSwitcherSelector} from "@mapsight/core/lib/map/selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {layerIdsIntegratedSwitcherSelector} from "@mapsight/core/lib/map/state-selectors";
 
 import GroupedLayerSwitcher from "./GroupedLayerSwitcher";
 import LayerSwitcher from "./LayerSwitcher";
