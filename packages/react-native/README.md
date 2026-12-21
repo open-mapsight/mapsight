@@ -8,6 +8,28 @@ Use React Native 0.88.2, React 19.3 and React Redux 9.3.1 with `@mapsight/react-
 
 For a list alone, import `MapsightFeatureList` from `@mapsight/react-native/list`. That entry point works without the native map peer. The package root and `@mapsight/react-native/map` require it.
 
+### Metro and Babel 7
+
+With the React Native 0.88.2 preset, Metro can stop at an `export * as` declaration in Zod or a static class block in MapLibre's style specification. If you see either error, install the missing transforms in the app.
+
+```sh
+npm install --save-dev @babel/plugin-transform-class-static-block@7 @babel/plugin-transform-export-namespace-from@7
+```
+
+Keep your existing preset and plugins. For an app using the stock preset, the resulting `babel.config.js` can look like this.
+
+```js
+module.exports = {
+	presets: ["module:@react-native/babel-preset"],
+	plugins: [
+		"@babel/plugin-transform-class-static-block",
+		"@babel/plugin-transform-export-namespace-from",
+	],
+};
+```
+
+Restart Metro with `--reset-cache` after changing the configuration.
+
 ## Map and list
 
 Create the store once per app instance. This example starts with a blank style and one point, without requesting tiles.
