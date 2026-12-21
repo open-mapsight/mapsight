@@ -55,6 +55,15 @@ Peer dependency: `react`, `react-dom`. Optional peer for Query helpers: `@tansta
 Loading/error presentation architecture:
 [docs/ASYNC_STATUS.md](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/ASYNC_STATUS.md).
 
+## Location button
+
+Import `UserGeoLocationButton` as the default export of `@mapsight/ui/components/map-overlay/user-geo-location-button`.
+By default, the button centers the map once its request succeeds. Pass `positionOptions` to configure the browser's
+`getCurrentPosition` call (for example, `positionOptions={{timeout: 5000}}`). Supply `onLocate` to handle
+`{longitude, latitude}` in WGS84 degrees instead of centering. Only successful button requests call `onLocate`.
+If the browser has not responded after 10 seconds, the button accepts a retry. A retry supersedes the earlier
+request. Without a retry, a slow result still counts.
+
 ## Heading hierarchy
 
 For headings that fit the host page, set `future.v8_automaticHeadings: true` and `headings.baseLevel` on create

@@ -255,6 +255,14 @@
 			}
 		}
 
+		&--geo-location[aria-busy="true"] {
+			cursor: progress;
+
+			&::before {
+				opacity: 0.6;
+			}
+		}
+
 		&--geo-location--error {
 			&::before {
 				@if icon.$themed {
