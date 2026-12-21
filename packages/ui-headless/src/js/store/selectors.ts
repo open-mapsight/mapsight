@@ -161,7 +161,7 @@ const placesWithGeoLocationSelector: Selector<
 		placesSelector,
 	],
 	(userGeolocation, places) =>
-		userGeolocation.longitude && userGeolocation.latitude
+		userGeolocation.longitude != null && userGeolocation.latitude != null
 			? {
 					...places,
 					geolocation: {
