@@ -331,6 +331,85 @@ describe("MapLibre binding", () => {
 		store.dispatch(animate("map", {zoom: 3}));
 		expect(move).toHaveBeenCalledTimes(3);
 	});
+	it("waits for room on both axes before fitting padded bounds once", () => {
+		const {store, binding, move} = setup();
+		move.mockClear();
+		binding.reportSize([0, 0]);
+		store.dispatch(
+			animate("map", {
+				bounds: [0, 0, 0, 0],
+				padding: [20, 10, 40, 30],
+				maxZoom: 12,
+				duration: 0,
+			}),
+		);
+		binding.reportSize([40, 200]);
+		binding.reportSize([400, 50]);
+		expect(move).not.toHaveBeenCalled();
+		binding.reportSize([400, 200]);
+		binding.reportSize([500, 300]);
+		expect(move).toHaveBeenCalledOnce();
+		expect(move.mock.lastCall?.[0]).toMatchObject({zoom: 11, duration: 0});
+		binding.dispose();
+	});
+
+	it("preserves a one-time source fit across small initial layouts", () => {
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map(
+				{
+					sites: interactiveFeatures("places", true, {}, "features", {
+						fitAllFeaturesInView: "once",
+						fitFeaturesInViewOptions: {
+							skipIfInView: false,
+							maxZoom: 14,
+						},
+					}),
+				},
+				{center: [0, 0], zoom: 8},
+			),
+		});
+		const move = vi.fn<MapLibreTarget["move"]>();
+		const binding = bindMapLibre(store, {
+			render: vi.fn(),
+			move,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+		});
+		move.mockClear();
+		binding.reportSize([32, 32]);
+		binding.reportSize([640, 480]);
+		binding.reportSize([320, 480]);
+		expect(move).toHaveBeenCalledOnce();
+		expect(move.mock.lastCall?.[0].zoom).toBe(13);
+		binding.dispose();
+	});
+
+	it("lets a camera command supersede a fit waiting for padding", () => {
+		const {store, binding, move} = setup();
+		binding.reportSize([300, 40]);
+		move.mockClear();
+		store.dispatch(
+			animate("map", {bounds: [0, 0, 0, 0], padding: [20, 0, 20, 0]}),
+		);
+		store.dispatch(animate("map", {zoom: 5}));
+		binding.reportSize([300, 200]);
+		expect(move).toHaveBeenCalledOnce();
+		expect(move.mock.lastCall?.[0].zoom).toBe(4);
+		binding.dispose();
+	});
+
+	it("drops a selection cleared between undersized layouts", () => {
+		const {store, binding, move} = setup();
+		move.mockClear();
+		binding.press("places", park.id);
+		binding.reportSize([300, 40]);
+		store.dispatch(selectExclusively("featureSelections", "select", []));
+		binding.reportSize([300, 200]);
+		expect(move).not.toHaveBeenCalled();
+		binding.dispose();
+	});
+
 	it("allows host styles and reports unsupported projections", () => {
 		const unsupported = vi.fn();
 		const scene = createSceneBuilder({

@@ -21,6 +21,7 @@ import {
 	viewFromCamera,
 } from "./camera";
 import {type EditorLayerOptions, editingScene, editorHit} from "./editing";
+import {fitViewport} from "./fit-viewport";
 import {
 	type LayerGroup,
 	type LayerOptions,
@@ -96,16 +97,25 @@ export function bindMapLibre(
 		target.move(options.reducedMotion ? {...camera, duration: 0} : camera);
 	}
 	function fit(request: Fit, layer?: RenderLayer) {
-		if (!size || !size[0] || !size[1]) {
+		// During expansion the map can have a size but no room inside the padding.
+		if (
+			!size ||
+			!size[0] ||
+			!size[1] ||
+			!fitViewport(size, request.options.padding)
+		) {
 			pending = {fit: request, layer};
 			return;
 		}
 		pending = undefined;
+		applyFit(request, size);
+	}
+	function applyFit(request: Fit, viewportSize: Position) {
 		const camera = fitCamera(
 			request.bounds,
 			request.options,
 			viewStateSelector(state()) ?? {},
-			size,
+			viewportSize,
 		);
 		if (camera) move(camera);
 	}
@@ -204,20 +214,21 @@ export function bindMapLibre(
 				pending = undefined;
 				const layer = deferred.layer && previous.get(deferred.layer.id);
 				if (layer && editing(layer)) return;
-				if (layer === deferred.layer) fit(deferred.fit);
+				if (layer === deferred.layer) fit(deferred.fit, layer);
 				else if (layer) {
 					// Recheck a selection or source that changed before first layout.
 					const current = createFeatureNavigation(
 						options.fitSelection,
 					).changed(layer);
-					if (current?.type === "fit") fit(current);
+					if (current?.type === "fit") fit(current, layer);
 				}
 			} else if (resized) {
 				for (const layer of previous.values()) {
 					if (editing(layer)) continue;
 					const request = navigation.resized(layer);
 					if (request) {
-						fit(request, layer);
+						// Resize fits are recalculated on the next resize.
+						applyFit(request, next);
 						break;
 					}
 				}

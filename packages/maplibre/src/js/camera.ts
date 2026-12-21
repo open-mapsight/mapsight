@@ -10,6 +10,8 @@ import {
 import type {MapFitOptions} from "@mapsight/core/lib/map/headless-controller";
 import type {MapViewState} from "@mapsight/core/lib/map/state";
 
+import {fitViewport} from "./fit-viewport";
+
 export type Position = [number, number];
 export type Bounds = [number, number, number, number];
 export interface Camera {
@@ -141,10 +143,9 @@ export function fitCamera(
 		y1 > y2
 	)
 		return;
-	const [top = 0, right = 0, bottom = 0, left = 0] = options.padding ?? [];
-	const width = size[0] - left - right;
-	const height = size[1] - top - bottom;
-	if (width <= 0 || height <= 0) return;
+	const viewport = fitViewport(size, options.padding);
+	if (!viewport) return;
+	const {width, height, top, right, bottom, left} = viewport;
 	const angle = view.rotation ?? 0;
 	const c = Math.cos(angle),
 		s = Math.sin(angle);

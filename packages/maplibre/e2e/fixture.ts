@@ -146,6 +146,10 @@ const fixture = {
 				features: [{...point, id: "tree:B"}],
 			}),
 		),
+	resize: (height: number) => {
+		gl.getContainer().style.height = height + "px";
+		gl.resize();
+	},
 	move: () => store.dispatch(animate("map", {zoom: 10, duration: 0})),
 	constrain: (minZoom: number, maxZoom: number) => {
 		store.dispatch(
