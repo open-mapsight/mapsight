@@ -68,6 +68,25 @@ test("connects a plain browser list and a real map in both directions", async ({
 	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
 });
 
+test("fits a list selection when the map expands past its padding", async ({
+	page,
+}) => {
+	await page.goto("/e2e/");
+	await page.waitForFunction(() => Boolean(window.fixture));
+	await page.evaluate(() => window.fixture.resize(48));
+	await page.getByRole("button", {name: "Park"}).click();
+	expect(await page.evaluate(() => window.fixture.zoom())).toBeCloseTo(6);
+	await page.evaluate(() => window.fixture.resize(480));
+	await expect
+		.poll(() => page.evaluate(() => window.fixture.zoom()))
+		.toBeCloseTo(16);
+	await expect
+		.poll(() => page.evaluate(() => window.fixture.hits()))
+		.toEqual(["park"]);
+	await page.evaluate(() => window.fixture.destroy());
+	expect(await page.evaluate(() => window.fixture.errors)).toEqual([]);
+});
+
 test("uses a compiled stylesheet for actual hit geometry, including selection and zoom", async ({
 	page,
 }) => {
