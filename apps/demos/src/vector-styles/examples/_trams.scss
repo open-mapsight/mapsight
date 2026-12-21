@@ -1,0 +1,33 @@
+// prettier-ignore
+#trams {
+	stroke-color: #fff;
+	stroke-width: 14;
+	zIndex: 1;
+
+	.route {
+		stroke-color: attr(color);
+		stroke-width: 8;
+		zIndex: 2;
+	}
+
+	[state="select"] {
+		zIndex: 3;
+
+		.route {
+			zIndex: 4;
+		}
+	}
+
+	.terminus {
+		geometry: firstVertex;
+		image-type: circle;
+		circle-radius: 15;
+		circle-fill-color: attr(color);
+		circle-stroke-color: #fff;
+		circle-stroke-width: 2;
+		text-text: attr(name);
+		text-font: bold 13px sans-serif;
+		text-fill-color: #fff;
+		zIndex: 5;
+	}
+}

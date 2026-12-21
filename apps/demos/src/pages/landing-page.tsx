@@ -2,6 +2,12 @@ import {Link} from "react-router-dom";
 
 const sections = [
 	{
+		to: "/examples",
+		title: "Mapsight examples",
+		description:
+			"Browse map controls, feature lists and custom React interfaces. Try each example and download its code.",
+	},
+	{
 		to: "/ui/combined-list",
 		title: "Demos",
 		description:

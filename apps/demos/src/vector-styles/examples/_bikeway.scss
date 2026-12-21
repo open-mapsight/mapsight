@@ -1,0 +1,38 @@
+#bikeway [geometry|type="LineString"] {
+	stroke-color: #064e3b;
+	stroke-width: 9;
+	zIndex: 1;
+
+	.lane {
+		stroke-color: #10b981;
+		stroke-width: 5;
+		zIndex: 2;
+	}
+
+	[state="select"] .lane {
+		stroke-color: #fbbf24;
+	}
+
+	.arrows {
+		geometry: intermediateSegmentEnds;
+		image-type: regularShape;
+		regularShape-points: 3;
+		regularShape-radius: 8;
+		regularShape-angle: 1.5708;
+		regularShape-rotateWithView: true;
+		regularShape-fill-color: #fff;
+		regularShape-stroke-color: #064e3b;
+		regularShape-stroke-width: 2;
+		zIndex: 3;
+	}
+
+	.start {
+		geometry: firstVertex;
+		image-type: circle;
+		circle-radius: 6;
+		circle-fill-color: #fff;
+		circle-stroke-color: #064e3b;
+		circle-stroke-width: 3;
+		zIndex: 4;
+	}
+}
