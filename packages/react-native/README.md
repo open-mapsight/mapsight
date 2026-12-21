@@ -8,28 +8,6 @@ Use React Native 0.88.2, React 19.3 and React Redux 9.3.1 with `@mapsight/react-
 
 For a list alone, import `MapsightFeatureList` from `@mapsight/react-native/list`. That entry point works without the native map peer. The package root and `@mapsight/react-native/map` require it.
 
-### Metro and Babel 7
-
-With the React Native 0.88.2 preset, Metro can stop at an `export * as` declaration in Zod or a static class block in MapLibre's style specification. If you see either error, install the missing transforms in the app.
-
-```sh
-npm install --save-dev @babel/plugin-transform-class-static-block@7 @babel/plugin-transform-export-namespace-from@7
-```
-
-Keep your existing preset and plugins. For an app using the stock preset, the resulting `babel.config.js` can look like this.
-
-```js
-module.exports = {
-	presets: ["module:@react-native/babel-preset"],
-	plugins: [
-		"@babel/plugin-transform-class-static-block",
-		"@babel/plugin-transform-export-namespace-from",
-	],
-};
-```
-
-Restart Metro with `--reset-cache` after changing the configuration.
-
 ## Map and list
 
 Create the store once per app instance. This example starts with a blank style and one point, without requesting tiles.
@@ -107,3 +85,7 @@ Import `createFeatureEditor` from `@mapsight/ui-headless/runtime`. Tap a line or
 - To style the built-in row, pass `rowStyles` with `container` and `label` styles or a function of the row, such as `rowStyles={({selected}) => ({label: selected ? styles.active : styles.label})}`. This replaces the default spacing and typography. Pass `rowStyles={{}}` for an unstyled row. A custom `renderItem` owns its own presentation.
 - The default row uses `listName`, `name` or the feature ID. It exposes selected and disabled states to accessibility services. A custom `renderItem` receives `{item, index, selected, disabled, onPress}`. Forward the press handler and accessibility states to the row.
 - `onSelect` receives the feature after a row press or `null` on deselection. `renderEmpty` receives the source state (`missing`, `idle`, `loading`, `ok` or `error`).
+
+## Testing the packaged example
+
+From a [repository checkout](https://github.com/open-mapsight/mapsight) with workspace dependencies installed, run `pnpm test:react-native:metro`. This builds the local packages, installs their tarballs with npm in a temporary app and bundles the map and list example above for Android and iOS. The check requires registry access on a cold cache. It tests JavaScript packaging only and does not require the native SDKs.
