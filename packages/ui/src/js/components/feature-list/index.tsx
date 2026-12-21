@@ -262,7 +262,11 @@ function FeatureListInner(
 	if (filterControl) {
 		filterBox = <FeatureFilter />;
 	} else if (sortControl || !cyclingControl) {
-		filterBox = <div className="ms3-list__filter-box">&nbsp;</div>;
+		filterBox = (
+			<div className="ms3-list__filter-box" aria-hidden="true">
+				&nbsp;
+			</div>
+		);
 	}
 
 	const Wrapper = T as ElementType;
