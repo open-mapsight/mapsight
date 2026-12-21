@@ -239,12 +239,18 @@ importers:
       breakpoint-sass:
         specifier: ^3.0.0
         version: 3.0.0(sass@1.109.0)
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       lodash:
         specifier: 'catalog:'
         version: 4.18.1
       ol:
         specifier: 'catalog:'
         version: 10.11.0
+      prismjs:
+        specifier: ^1.30.0
+        version: 1.30.0
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -282,6 +288,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
+      '@types/prismjs':
+        specifier: ^1.26.6
+        version: 1.26.6
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
@@ -2657,6 +2666,9 @@ packages:
 
   '@types/pidusage@2.0.5':
     resolution: {integrity: sha512-MIiyZI4/MK9UGUXWt0jJcCZhVw7YdhBuTOuqP/BjuLDLZ2PmmViMIQgZiWxtaMicQfAz/kMrZ5T7PKxFSkTeUA==}
+
+  '@types/prismjs@1.26.6':
+    resolution: {integrity: sha512-vqlvI7qlMvcCBbVe0AKAb4f97//Hy0EBTaiW8AalRnG/xAN5zOiWWyrNqNXeq8+KAuvRewjCVY1+IPxk4RdNYw==}
 
   '@types/rbush@4.0.0':
     resolution: {integrity: sha512-+N+2H39P8X+Hy1I5mC6awlTX54k3FhiUmvt7HWzGJZvF+syUAAxP/stwppS8JE84YHqFgRMv6fCy31202CMFxQ==}
@@ -5183,6 +5195,10 @@ packages:
     resolution: {integrity: sha512-Pdlw/oPxN+aXdmM9R00JVC9WVFoCLTKJvDVLgmJ+qAffBMxsV85l/Lu7sNx4zSzPyoL2euImuEwHhOXdEgNFZQ==}
     engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
 
+  prismjs@1.30.0:
+    resolution: {integrity: sha512-DEvV2ZF2r2/63V+tK8hQvrR2ZGn10srHbXviTlcv7Kpzw8jWiNTqbVgjO3IY8RxrrOUF8VPMQQFysYYYv0YZxw==}
+    engines: {node: '>=6'}
+
   proj4@2.23.0:
     resolution: {integrity: sha512-vb1Z/dOztEyXg5JC2LgKc2ye+md4qUdwH/RLS0EUUMKzoIsAC2PT1IGKPIDv9qg51p7uONn93qTh9gtfh+GmOQ==}
     peerDependencies:
@@ -7608,6 +7624,8 @@ snapshots:
   '@types/parse-json@4.0.2': {}
 
   '@types/pidusage@2.0.5': {}
+
+  '@types/prismjs@1.26.6': {}
 
   '@types/rbush@4.0.0': {}
 
@@ -10284,6 +10302,8 @@ snapshots:
       '@jest/schemas': 29.6.3
       ansi-styles: 5.2.0
       react-is: 18.3.1
+
+  prismjs@1.30.0: {}
 
   proj4@2.23.0:
     dependencies:

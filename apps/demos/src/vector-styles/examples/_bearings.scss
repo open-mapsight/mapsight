@@ -1,0 +1,25 @@
+@use "sass:math";
+
+// prettier-ignore
+#bearings {
+	image-type: circle;
+	circle-radius: 20;
+	circle-fill-color: attr(color);
+	circle-stroke-color: #fff;
+	circle-stroke-width: 3;
+
+	text-text: "↑";
+	text-font: bold 30px sans-serif;
+	text-fill-color: #fff;
+	text-rotation: calc(attr(heading) * math.$pi / 180);
+	text-rotateWithView: true;
+
+	.reading {
+		text-text: "attr(heading)°";
+		text-font: bold 15px sans-serif;
+		text-offsetY: 34;
+		text-fill-color: attr(color);
+		text-stroke-color: #fff;
+		text-stroke-width: 4;
+	}
+}
