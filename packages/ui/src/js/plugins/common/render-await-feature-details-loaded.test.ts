@@ -1,5 +1,5 @@
 import {legacy_createStore as createStore} from "@reduxjs/toolkit";
-import {describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
 	LOAD_FEATURE_SOURCE_ERROR,
@@ -11,6 +11,7 @@ import {
 	FEATURE_SELECTIONS,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
+import nodeEmbed from "../../embed/node";
 import {
 	FETCH_TEXT_REQUEST,
 	FETCH_TEXT_STATUS_LOADING,
@@ -19,6 +20,7 @@ import {
 } from "../../store/actions";
 import type {MapsightUiContext} from "../../types";
 import createFeatureDetailsLoadedPlugin from "./render-await-feature-details-loaded";
+import createAwaitListPlugin from "./render-await-list-feature-sources-loaded";
 
 type TestState = Record<string, unknown>;
 
@@ -183,5 +185,107 @@ describe("render-await-feature-details-loaded", () => {
 		expect(() =>
 			store.dispatch({type: LOAD_FEATURE_SOURCE_SUCCESS, id: "pois"}),
 		).not.toThrow();
+	});
+});
+
+describe("deep-linked feature details during SSR", () => {
+	const detailsUrl = "https://example.org/poi.html";
+	const sourceUrl = "https://example.org/pois.geojson";
+
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => {
+		vi.clearAllTimers();
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	function stubFetch() {
+		const fetch = vi.fn((url: string) =>
+			Promise.resolve({
+				ok: true,
+				status: 200,
+				headers: {get: () => null},
+				json: () =>
+					Promise.resolve({
+						type: "FeatureCollection",
+						features: [
+							{
+								id: "poi",
+								type: "Feature",
+								properties: {name: "Museum", detailsUrl},
+								geometry: {
+									type: "Point",
+									coordinates: [10, 52],
+								},
+							},
+						],
+					}),
+				text: () =>
+					Promise.resolve(
+						String(url) === detailsUrl ? "<p>Open daily</p>" : "",
+					),
+			}),
+		);
+		vi.stubGlobal("fetch", fetch);
+		return fetch;
+	}
+
+	function embedFor(selectedId: string, order: "listFirst" | "detailsFirst") {
+		const list = ["awaitList", createAwaitListPlugin()] as const;
+		const details = [
+			"awaitDetails",
+			createFeatureDetailsLoadedPlugin(),
+		] as const;
+		return nodeEmbed({
+			styleFunction: vi.fn(() => undefined),
+			baseMapsightConfig: {
+				map: {layers: {}},
+				list: {featureSource: "pois"},
+				featureSources: {pois: {type: "xhr-json", url: sourceUrl}},
+				featureSelections: {select: {features: [selectedId]}},
+			},
+			createOptions: {
+				validateConfig: false,
+				uiState: {map: {show: false}, list: {show: false}},
+				renderer: () => "<p>ready</p>",
+				plugins:
+					order === "listFirst"
+						? [[...list], [...details]]
+						: [[...details], [...list]],
+			},
+		});
+	}
+
+	async function render(embed: ReturnType<typeof embedFor>) {
+		let detailsAtRender: unknown;
+		let rendered = false;
+		void embed.renderAsync().then(() => {
+			rendered = true;
+			const state = embed.store?.getState() as
+				{app?: Record<string, unknown>} | undefined;
+			detailsAtRender = state?.app?.[DETAILS_CONTENT_STATE_KEY];
+		});
+		await vi.advanceTimersByTimeAsync(100);
+		expect(rendered).toBe(true);
+		return detailsAtRender;
+	}
+
+	it.each(["listFirst", "detailsFirst"] as const)(
+		"waits for the details although the source load is still queued (%s)",
+		async (order) => {
+			stubFetch();
+			const details = await render(embedFor("poi", order));
+			expect(details).toMatchObject({
+				url: detailsUrl,
+				status: FETCH_TEXT_STATUS_SUCCESS,
+				data: "<p>Open daily</p>",
+			});
+		},
+	);
+
+	it("does not hang when the loaded source lacks the selected feature", async () => {
+		const fetch = stubFetch();
+		await render(embedFor("missing-id", "listFirst"));
+		expect(fetch).toHaveBeenCalledOnce();
 	});
 });

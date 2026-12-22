@@ -121,6 +121,15 @@ describe("rewriteCssUrlPaths", () => {
 		);
 	});
 
+	it("keeps minified CSS minified when a trailing comment or newline follows", () => {
+		const css =
+			".a{color:red}.b{background:url(/img/b.svg)}\n/*$vite$:1*/\n";
+
+		expect(rewriteCssUrlPaths(css, "/mapsight-assets")).toBe(
+			".a{color:red}.b{background:url(/mapsight-assets/img/b.svg)}",
+		);
+	});
+
 	it("does not double-prefix when assetBasePath itself starts with /img", () => {
 		const css =
 			'.a{background:url("/img/cdn/img/logo.svg")}.b{background:url("/img/logo.svg")}';

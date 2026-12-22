@@ -13,6 +13,18 @@ function trimTrailingSlashes(value: string): string {
 	return end === value.length ? value : value.slice(0, end);
 }
 
+/**
+ * Minifiers put all rules on one line. Vite and source maps add a comment on a
+ * line of its own, so a line break alone does not mean the file is readable.
+ */
+function isMinified(css: string): boolean {
+	const ruleLines = css.split("\n").filter((line) => {
+		const text = line.trim();
+		return text && !(text.startsWith("/*") && text.endsWith("*/"));
+	});
+	return ruleLines.length <= 1;
+}
+
 export function rewriteCssUrlPaths(css: string, assetBasePath: string): string {
 	const normalizedBase = trimTrailingSlashes(assetBasePath);
 	if (!normalizedBase || !css.includes("/img/")) {
@@ -25,7 +37,7 @@ export function rewriteCssUrlPaths(css: string, assetBasePath: string): string {
 	const result = transform({
 		filename: "embed.css",
 		code: Buffer.from(css),
-		minify: !css.includes("\n"),
+		minify: isMinified(css),
 		errorRecovery: true,
 		visitor: {
 			Url(url) {

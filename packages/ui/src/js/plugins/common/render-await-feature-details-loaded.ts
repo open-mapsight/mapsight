@@ -1,5 +1,6 @@
 import {compose} from "@reduxjs/toolkit";
 
+import {async} from "@mapsight/core/lib/base/actions";
 import type {FeatureSelectionsState} from "@mapsight/core/lib/feature-selections/selectors";
 import {
 	LOAD_FEATURE_SOURCE_ERROR,
@@ -35,6 +36,9 @@ import type {
 const defaultFeatureSelection = "select";
 const defaultFeatureSelectionsController = FEATURE_SELECTIONS;
 const defaultFeaturePropertyDetailsUrl = "detailsUrl";
+
+/** Queued behind the loads other plugins request, see `beforeRender`. */
+const QUEUED_LOADS_STARTED = "MAPSIGHT_UI_QUEUED_LOADS_STARTED";
 
 /**
  * This plugin will delay the render until the details of the feature has been loaded
@@ -91,6 +95,7 @@ export default function createFeatureDetailsLoadedPlugin(
 
 			return new Promise<void>(function (resolve) {
 				let settled = false;
+				let queuedLoadsStarted = false;
 				const finish = () => {
 					if (settled) return;
 					settled = true;
@@ -123,7 +128,7 @@ export default function createFeatureDetailsLoadedPlugin(
 						? findFeatureInFeatureSourcesById(sources, featureId)
 						: undefined;
 					if (!feature) {
-						if (!hasLoadingSource(sources)) {
+						if (queuedLoadsStarted && !hasLoadingSource(sources)) {
 							finish();
 						}
 						return;
@@ -175,6 +180,10 @@ export default function createFeatureDetailsLoadedPlugin(
 
 				if (!settled) {
 					actionWatcherSources.handler = (action) => {
+						if (action.type === QUEUED_LOADS_STARTED) {
+							queuedLoadsStarted = true;
+							checkSources();
+						}
 						// wait for feature sources to settle
 						if (
 							action.type === LOAD_FEATURE_SOURCE_SUCCESS ||
@@ -183,6 +192,15 @@ export default function createFeatureDetailsLoadedPlugin(
 							checkSources();
 						}
 					};
+
+					// Other plugins queue their loads with `async()` in this same
+					// phase, so `isLoading` is not set yet. Let them all run, then
+					// queue behind them before concluding that nothing is loading.
+					void Promise.resolve().then(() => {
+						if (!settled) {
+							store.dispatch(async({type: QUEUED_LOADS_STARTED}));
+						}
+					});
 				}
 			});
 		},
