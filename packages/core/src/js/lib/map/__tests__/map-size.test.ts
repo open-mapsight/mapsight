@@ -56,14 +56,14 @@ describe("map size", () => {
 		const rendered = vi.fn();
 		map.on("postrender", rendered);
 
-		const release = mapController.holdSize([500, 400]);
+		const release = mapController.holdSize([500, 400], "right");
 		for (const width of [380, 340, 320, 300]) {
 			resizeContainer(width, 400);
 		}
 		expect(map.getSize()).toEqual([500, 400]);
 		expect(layers.style.width).toBe("500px");
-		expect(layers.style.left).toBe("50%");
-		expect(layers.style.marginLeft).toBe("-250px");
+		expect(layers.style.left).toBe("100%");
+		expect(layers.style.marginLeft).toBe("-500px");
 		expect(rendered).toHaveBeenCalledOnce();
 
 		release();
@@ -77,24 +77,30 @@ describe("map size", () => {
 		expect(map.getSize()).toEqual([350, 400]);
 	});
 
-	it("keeps the relative position of the anchor and restores the view", () => {
-		const {map, mapController, resizeContainer, view} = setup();
-		const center = view.getCenter()!;
-		const place = map.getCoordinateFromPixel([100, 40]);
+	it.each([
+		["right", [300, 400], [0, 40]],
+		["left", [300, 400], [100, 40]],
+		["top", [400, 300], [100, 40]],
+		["bottom", [400, 300], [100, -60]],
+	] as const)(
+		"keeps the map in place at the %s edge",
+		(anchor, [width, height], pixel) => {
+			const {map, mapController, resizeContainer, view} = setup();
+			const center = view.getCenter()!;
+			const place = map.getCoordinateFromPixel([100, 40]);
 
-		const open = mapController.holdSize([400, 400], place);
-		expect(view.getCenter()).toEqual(center);
-		resizeContainer(400, 200);
-		open();
-		expect(roundedPixel(map, place)).toEqual([100, 20]);
+			const open = mapController.holdSize([400, 400], anchor);
+			resizeContainer(width, height);
+			open();
+			expect(roundedPixel(map, place)).toEqual(pixel);
 
-		const close = mapController.holdSize([400, 400], place);
-		resizeContainer(400, 400);
-		close();
-		expect(roundedPixel(map, place)).toEqual([100, 40]);
-		expect(view.getCenter()![0]).toBeCloseTo(center[0]!);
-		expect(view.getCenter()![1]).toBeCloseTo(center[1]!);
-	});
+			const close = mapController.holdSize([400, 400], anchor);
+			resizeContainer(400, 400);
+			close();
+			expect(view.getCenter()![0]).toBeCloseTo(center[0]!);
+			expect(view.getCenter()![1]).toBeCloseTo(center[1]!);
+		},
+	);
 
 	it("follows the rotation of the view", () => {
 		const {map, mapController, resizeContainer, view} = setup();
@@ -102,29 +108,30 @@ describe("map size", () => {
 		map.renderSync();
 		const place = map.getCoordinateFromPixel([100, 40]);
 
-		const release = mapController.holdSize([400, 400], place);
+		const release = mapController.holdSize([400, 400], "top");
 		resizeContainer(400, 200);
 		release();
-		expect(roundedPixel(map, place)).toEqual([100, 20]);
+		expect(roundedPixel(map, place)).toEqual([100, 40]);
 	});
 
-	it("keeps the centre with an anchor outside the map", () => {
-		const {map, mapController, resizeContainer, view} = setup();
-		const place = map.getCoordinateFromPixel([100, -300]);
-		const center = view.getCenter();
+	it("starts a requested animation after the hold", () => {
+		const {map, mapController, view} = setup();
+		const release = mapController.holdSize([400, 400], "top");
+		mapController.animate({center: [1000, 2000], duration: 900});
+		map.renderSync();
+		expect(view.getAnimating()).toBe(false);
 
-		const release = mapController.holdSize([400, 400], place);
-		resizeContainer(400, 200);
+		// The size stays the same: the release requests the frame.
 		release();
-		expect(view.getCenter()).toEqual(center);
+		map.renderSync();
+		expect(view.getAnimating()).toBe(true);
 	});
 
 	it("follows the container while the view is animating", () => {
 		const {map, mapController, resizeContainer, view} = setup();
-		mapController.holdSize([500, 400]);
 		view.animate({rotation: 1, duration: 1000});
 
-		const release = mapController.holdSize([500, 400], [0, 0]);
+		const release = mapController.holdSize([500, 400], "right");
 		expect(map.getSize()).toEqual([400, 400]);
 		resizeContainer(300, 400);
 		expect(map.getSize()).toEqual([300, 400]);
@@ -132,10 +139,19 @@ describe("map size", () => {
 		expect(view.getAnimating()).toBe(true);
 	});
 
+	it("ends an earlier hold when the view is animating", () => {
+		const {map, mapController, view} = setup();
+		mapController.holdSize([500, 400], "right");
+		view.animate({rotation: 1, duration: 1000});
+
+		mapController.holdSize([500, 400], "right");
+		expect(map.getSize()).toEqual([400, 400]);
+	});
+
 	it("lets a later hold replace the current one", () => {
 		const {map, mapController, resizeContainer} = setup();
-		const first = mapController.holdSize([400, 400]);
-		const second = mapController.holdSize([500, 400]);
+		const first = mapController.holdSize([400, 400], "right");
+		const second = mapController.holdSize([500, 400], "right");
 		resizeContainer(300, 400);
 
 		first();
@@ -148,7 +164,7 @@ describe("map size", () => {
 		const {map, mapController} = setup();
 		mapController.unmount();
 		const size = map.getSize();
-		mapController.holdSize([500, 400])();
+		mapController.holdSize([500, 400], "right")();
 		expect(map.getSize()).toEqual(size);
 	});
 });

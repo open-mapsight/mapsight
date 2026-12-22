@@ -33,7 +33,7 @@ function useMapsightPanel(
 
 	useHoldMapSizeDuringTransition(
 		containerRef,
-		panelPosition === "left" ? "x" : "y",
+		panelPosition === "left" ? "left" : "bottom",
 	);
 	useUpdateMapSizeOnTransitionEnd(
 		containerRef.current ?? undefined,

@@ -56,17 +56,6 @@ describe("map motion preferences", () => {
 		expect(view.getAnimating()).toBe(true);
 	});
 
-	it("starts a requested animation early, but only once", () => {
-		const {mapController, map} = runtime();
-		mapController.animate({center: [1000, 2000], duration: 900});
-		mapController.startPendingAnimation();
-		expect(map.getView().getAnimating()).toBe(true);
-
-		map.getView().cancelAnimations();
-		map.dispatchEvent("postrender");
-		expect(map.getView().getAnimating()).toBe(false);
-	});
-
 	it("settles an in-flight transition at its destination and releases listeners", () => {
 		const {mapController, map, media, remove} = runtime();
 		mapController.animate({

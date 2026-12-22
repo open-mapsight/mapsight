@@ -1,12 +1,21 @@
-import type {Coordinate} from "ol/coordinate";
 import {rotate} from "ol/coordinate";
 import type {Size} from "ol/size";
 
 import {async, controlled, quiet, set} from "../../base/actions";
+import type {ViewportAnchor} from "../state";
 import WithMap from "./WithMap";
 
+/** Relative position of the anchored edge, from the top left. */
+const ANCHORS: Record<ViewportAnchor, [number, number]> = {
+	left: [0, 0.5],
+	right: [1, 0.5],
+	top: [0.5, 0],
+	bottom: [0.5, 1],
+};
+
 export default class WithSize extends WithMap {
-	private _releaseSize: (() => void) | undefined;
+	/** Set while the size is held. */
+	_releaseSize: (() => void) | undefined;
 
 	override init() {
 		const map = this.getMap();
@@ -45,17 +54,17 @@ export default class WithSize extends WithMap {
 	 * frame. Pass the largest size of the container during the animation, so that
 	 * no blank area shows.
 	 *
-	 * `anchor` is a coordinate that keeps its relative position in the visible
-	 * part of the map, and so stays visible. Without one, or outside the map, the
-	 * centre of the map takes its place.
+	 * `anchor` is the edge of the container that stays in place. The map then
+	 * stays in place too, instead of keeping its centre.
 	 *
 	 * While the view is animating, the map is redrawn in every frame anyway. It
-	 * then follows its container as usual.
+	 * then follows its container as usual. An animation requested during the hold
+	 * starts after it.
 	 *
 	 * Call the returned function when the animation ends: the map then takes the
 	 * size of its container again. A later hold replaces the current one.
 	 */
-	holdSize(size: Size, anchor?: Coordinate): () => void {
+	holdSize(size: Size, anchor: ViewportAnchor): () => void {
 		const map = this.getMap();
 		const target = map?.getTargetElement();
 		const oldSize = map?.getSize();
@@ -72,14 +81,7 @@ export default class WithSize extends WithMap {
 			return () => {};
 		}
 
-		const pixel = anchor && map.getPixelFromCoordinate(anchor);
-		const [x, y] =
-			pixel &&
-			// Rounding may put a coordinate on the edge slightly outside.
-			[0, 1].every((i) => pixel[i]! > -1 && pixel[i]! < oldSize[i]! + 1)
-				? [pixel[0]! / oldSize[0]!, pixel[1]! / oldSize[1]!]
-				: [0.5, 0.5];
-
+		const [x, y] = ANCHORS[anchor];
 		// OpenLayers keeps the centre on a resize. Keep the anchor instead.
 		const resizeAroundAnchor = (from: Size, to: Size) => {
 			const resolution = view.getResolution() ?? 0;
@@ -121,6 +123,10 @@ export default class WithSize extends WithMap {
 			});
 			delete (map as Partial<typeof map>).updateSize;
 			map.updateSize();
+			if (map.getSize()?.join() === size.join()) {
+				// Nothing to redraw, but an animation may be waiting for a frame.
+				map.render();
+			}
 		};
 		this._releaseSize = release;
 		return release;

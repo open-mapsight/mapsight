@@ -206,7 +206,7 @@ export default function FeatureSelectionSheet({
 		clearSelectionsOnDismiss: false,
 	});
 
-	useHoldMapSizeDuringTransition(sheetRef, "y", !!feature);
+	useHoldMapSizeDuringTransition(sheetRef, "bottom", !!feature);
 
 	const dismissSelection = useCallback(() => {
 		if (featureId === undefined) {

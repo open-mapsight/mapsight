@@ -17,7 +17,7 @@ import centerViewOnFeature from "@mapsight/lib-ol/view/centerOnFeature";
 import centerViewOnFeatures from "@mapsight/lib-ol/view/centerOnFeatures";
 
 import {ANIMATE} from "../actions";
-import WithMap from "./WithMap";
+import WithSize from "./WithSize";
 import runWithMotionPreference from "./runWithMotionPreference";
 
 type AnimationFunction = (reducedMotion: boolean) => void;
@@ -32,7 +32,7 @@ function motionOptions<T extends {duration?: number}>(
 		: options;
 }
 
-export default class WithAnimations extends WithMap {
+export default class WithAnimations extends WithSize {
 	_pendingAnimation: (() => void) | null = null;
 
 	_enqueueAnimation(animationFunction: AnimationFunction) {
@@ -52,7 +52,15 @@ export default class WithAnimations extends WithMap {
 			return;
 		}
 
-		map.on("postrender", () => this.startPendingAnimation());
+		const postRenderAnimationHandler = () => {
+			// Wait while the size of the map is held for another animation.
+			if (this._pendingAnimation && map.getSize() && !this._releaseSize) {
+				this._pendingAnimation();
+				this._pendingAnimation = null;
+			}
+		};
+
+		map.on("postrender", postRenderAnimationHandler);
 
 		this.registerReducer((state, action) => {
 			if (action.type === ANIMATE) {
@@ -75,14 +83,6 @@ export default class WithAnimations extends WithMap {
 
 			return state;
 		});
-	}
-
-	/** Start a requested animation now instead of after the next frame. */
-	startPendingAnimation() {
-		if (this._pendingAnimation && this.getMap()?.getSize()) {
-			this._pendingAnimation();
-			this._pendingAnimation = null;
-		}
 	}
 
 	fit(bounds: SimpleGeometry | Extent, options?: FitOptions) {
