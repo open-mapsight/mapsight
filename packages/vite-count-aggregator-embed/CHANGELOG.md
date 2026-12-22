@@ -1,5 +1,19 @@
 # @mapsight/vite-count-aggregator-embed
 
+## 0.2.8
+
+### Patch Changes
+
+- 7a7705c: Fix edge cases in the Vite host embed and count-aggregator embed plugins:
+
+    - Emit valid Apache `<FilesMatch>` regexes when `embedTypeEntries` is empty (no leading `|` empty branch) and escape regex metacharacters in entry and stylesheet names.
+    - Rewrite quoted (`url("/img/...")`, `url('/img/...')`) and whitespace-padded CSS `url()` paths without double-prefixing already-rewritten, `data:`, or `http(s):` URLs.
+    - Skip copying missing `public/img` (and missing `assets/` during count-aggregator finalization) cleanly instead of crashing with `ENOENT`.
+    - Derive the dev runtime entry alias from `runtimeEntryFile`, `embedTypeEntries[runtimeEntry]`, or `entries/<runtimeEntry>.ts` in that precedence order (custom `runtimeEntry` names previously fell back to `entries/embed.ts` in dev mode; `runtimeEntry: "embed"` keeps `entries/embed.ts` by default) and preserve query strings on dev path rewrites.
+
+- Updated dependencies [`7a7705c`, `e1bc736`, `e2d565d`]:
+    - `@mapsight/vite-host-embed@1.1.9 → 1.1.10` (patch)
+
 ## 0.2.7
 
 ### Patch Changes

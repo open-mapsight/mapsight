@@ -1,5 +1,16 @@
 # @mapsight/vector-editor
 
+## 1.2.14
+
+### Patch Changes
+
+- 3c156d6: Fix `react-tooltip` v6 anchor attributes in `Button`, stop unconditional 1-second Redux dispatches and guard cross-origin `window.opener.document` access in `pois-adapter` and `vis-adapter`, fix invalid GeoJSON `properties: []` in `adapter-utils`, improve `Modal` accessibility, fix `useLocalStorage` dynamic key changes and storage error guards, and add a baseline unit test suite.
+- Updated dependencies [`2ce68fe`, `3d34589`, `3cf3338`, `b29563b`, `333c2c8`, `57f74cd`, `c0fcb30`, `06f3249`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+
 ## 1.2.13
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @mapsight/core
 
+## 14.10.0
+
+### Minor Changes
+
+- 2ce68fe: Decouple module-level SSR state for concurrent rendering across `@mapsight/core`, `@mapsight/ui-headless`, and `@mapsight/ui`. Adds isolated `FilterRegistry` scoping (`createFilterRegistry`, `runWithFilterRegistry`, `setFilterRegistryScopeResolver`) in `@mapsight/core` and per-request `MapsightRuntimeScope` isolation (`createMapsightRuntimeScope`, `runWithMapsightRuntime`, `setMapsightRuntimeScopeResolver`, `getSiteConfig`, `setSiteConfig`, `MapsightRuntimeProvider`, `useMapsightRuntime`, `useDocumentLanguage`, `useTranslate`, `useSiteConfig`) in `@mapsight/ui-headless` and `@mapsight/ui`, keeping existing APIs backwards compatible and browser/React-Native safe with zero `node:*` runtime imports. Concurrent SSR hosts invoking imperative APIs (`registerTranslations`, `translate`, `siteConfig`, `addFilterFunction`) across `await` boundaries (such as async plugin hooks) should install an `AsyncLocalStorage`-backed resolver via `setMapsightRuntimeScopeResolver` in addition to passing `runtimeScope`.
+- 333c2c8: Add a store-backed feature editor with drawing, vertex editing, translation, deletion, transient previews and history. MapLibre GL JS supports mouse drags and keyboard controls. Both MapLibre targets support tapping to place geometry. Core now ignores empty history commands, clears redo after a new edit and supports replacing a collection in a single local edit.
+- 333c2c8: Bind custom maps with typed camera commands, filtered feature layers, selection events and view feedback. Both map controllers now resolve dependent layers in one pass and switch exclusive base layers. Headless views respect zoom, resolution and extent limits. Feature fits support all GeoJSON geometries, and disabling list sorting preserves filtering.
+- 57f74cd: `getGeolocation(options, onResult)` accepts an optional callback for each request. Only the latest request updates shared state, but each callback receives its own WGS84 `{longitude, latitude}` or `{error}`. The `GeolocationResult` type is exported from `@mapsight/core/lib/user-geolocation/actions`. Synchronous browser failures now report `ERROR_UNKNOWN`.
+
+### Patch Changes
+
+- 3d34589: Fix feature-interaction event option overrides (such as Shift+click multi-select), remove deleted OpenLayers interactions and controls from the map, clear all features in `ModifyInteraction` and `TranslateInteraction` `removeAllFeatures()`, and fix `createStorage` local-storage initialization, SSR safety, and corrupt-JSON handling.
+- 333c2c8: Expose a React-free runtime and memoized feature lists. Share filtering, pagination and selection actions with React Native. Support centering and keeping features visible on resize in both MapLibre adapters.
+- 57f74cd: Keep device locations on the equator or prime meridian when creating map features and computing places for list sorting.
+- 06f3249: Store OpenLayers layer tags in a module-private `WeakMap` instead of mutating `__nnms3__*` properties on layer instances, replace remaining `@ts-ignore`/`@ts-expect-error` suppressions in core map interactions and vector source helpers with explicit types, and tighten `@mapsight/lib-redux` typing (`observeStateOnce`, `local-storage`, `combineSubPathReducers`, `cloneAction`, `enableAsyncDispatch`) for strict ESLint compliance.
+- Updated dependencies [`3d34589`, `3cf3338`, `b29563b`, `333c2c8`, `06f3249`]:
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+
 ## 14.9.0
 
 ### Minor Changes

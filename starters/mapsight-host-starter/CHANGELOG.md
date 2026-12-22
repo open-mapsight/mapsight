@@ -1,5 +1,22 @@
 # mapsight-host-starter
 
+## 0.1.13
+
+### Patch Changes
+
+- 3817457: Fix `timeFilter` empty-range handling, query-string encoding, `TimeFilter` UI bugs, and `mapsight-host-starter` preset/mount issues:
+
+    - `@mapsight/ui-headless`: prevent `timeFilter` from throwing `unreachable()` when `allowEmpty: true` and neither `fromDate` nor `toDate` is set (falling back to the current timestamp lower bound) and compare ISO 8601 timestamps numerically via `Date.parse()`; encode values with `encodeURIComponent()` and preserve `#hash` fragments in `query-string` helpers; add the `"to"` translation entry (`"bis"` / `"to"`).
+    - `@mapsight/ui`: fix `TimeFilter` Redux selectors to read `options.fromDate`/`options.toDate` (with legacy flat fallback), sync mounted `flatpickr` selections and `minDate`/`maxDate` constraints on mount and external Redux updates, destroy `flatpickr` instances on unmount, parse/format dates consistently in UTC with zero-padded days, generate unique input IDs with `useId()`, and provide an accessible label for the end-date input.
+    - `mapsight-host-starter`: bind the demo interactive features layer to the `"demo"` feature source so map markers render, and mount immediately when `document.readyState !== "loading"` in the module snippet.
+
+- 5000d15: Fix the Vite vendor chunk regex (`/node_modules\/(react|redux|reselect)/`) so React, Redux, and Reselect are grouped into the dedicated `react-redux` chunk as intended. Also tighten Turborepo build input exclusions across emitting packages to omit test/fixture files and include `packages/ui-headless/*` in starter CI path classification.
+- Updated dependencies [`2ce68fe`, `3cf3338`, `e1bc736`, `b29563b`, `3817457`, `fa66ef5`, `44114bf`, `7a7705c`, `57f74cd`, `aa08cc1`, `333c2c8`, `c0fcb30`, `f7d2165`, `3aacf89`, `1dda914`, `abb6c68`, `6cd3ca8`, `cb008ef`, `7ec2352`, `e2d565d`]:
+    - `@mapsight/ui@7.19.0 → 7.20.0` (minor)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+    - `@mapsight/vite-host-embed@1.1.9 → 1.1.10` (patch)
+
 ## 0.1.12
 
 ### Patch Changes
