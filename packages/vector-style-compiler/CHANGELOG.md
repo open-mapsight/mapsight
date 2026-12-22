@@ -1,5 +1,24 @@
 # @mapsight/vector-style-compiler
 
+## 13.4.0
+
+### Minor Changes
+
+- 333c2c8: Compile Mapsight vector styles into standalone declarations and render them on MapLibre GL JS and MapLibre Native. The new `vectorStyle` option supports feature attributes, zoom, interaction states, grouped symbols, sprite resolution and labels.
+
+### Patch Changes
+
+- b29563b: Fix style runtime and compiler bugs:
+
+    - `@mapsight/traffic-style`: stop triggering infinite map re-renders when runtime icons resolve to `null`/`undefined`, deduplicate concurrent in-flight lookups per `(cache, cacheKey)`, catch rejected `cache.get()` calls cleanly, and clean up pending feature registrations on failure.
+    - `@mapsight/lib-ol`: preserve valid falsy feature properties (`0`, `false`, `""`, `null`) in `createPropsFilter`, include `"regularShape"` in `IMAGE_TYPES` to avoid constructing duplicate `RegularShape` instances, and coerce numeric/array CSS style values cleanly while guarding `NaN`.
+    - `@mapsight/vector-style-compiler`: preserve `.group` selectors following pseudo-states in `mapSelector`, insert special `$` sequences literally in `Replacer`, and fix `regularShape-*` casing in the README example.
+
+- 44114bf: Harden URL scheme validation (`detailsUrl`, `permanentLink`, `OutboundLink`), close CodeQL prototype-pollution alert in `deepExtend`, guard SSR `window` access in `piwik`, and fix `reduceSetGroupVisible` (`[]` → `{}`) and `mapAndListVisible` selector bugs.
+- Updated dependencies [`2ce68fe`, `3d34589`, `3cf3338`, `b29563b`, `333c2c8`, `57f74cd`, `06f3249`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+
 ## 13.3.5
 
 ### Patch Changes

@@ -1,0 +1,18 @@
+# @mapsight/maplibre
+
+## 0.1.0
+
+### Minor Changes
+
+- 333c2c8: Add a store-backed feature editor with drawing, vertex editing, translation, deletion, transient previews and history. MapLibre GL JS supports mouse drags and keyboard controls. Both MapLibre targets support tapping to place geometry. Core now ignores empty history commands, clears redo after a new edit and supports replacing a collection in a single local edit.
+- 333c2c8: Add shared MapLibre layer and camera support and an optional GL JS renderer. Use shared headless navigation defaults for camera commands, feature fits and the show-on-map action. Preserve the concrete WMS projection type so a layer with a string projection can be passed directly to the headless map builder.
+- 333c2c8: Compile Mapsight vector styles into standalone declarations and render them on MapLibre GL JS and MapLibre Native. The new `vectorStyle` option supports feature attributes, zoom, interaction states, grouped symbols, sprite resolution and labels.
+
+### Patch Changes
+
+- 333c2c8: Expose a React-free runtime and memoized feature lists. Share filtering, pagination and selection actions with React Native. Support centering and keeping features visible on resize in both MapLibre adapters.
+- dafb930: Sync programmatic animated camera targets into Redux view state before `moveend` so rapid consecutive zoom steps and mid-fit zoom adjustments advance from the pending target instead of stale pre-animation zoom.
+- 9ad9522: Keep pending bounds and feature fits when padding fills a small MapLibre viewport. Apply the fit once the map has room, unless a newer camera command has replaced it.
+- Updated dependencies [`2ce68fe`, `3d34589`, `3cf3338`, `3817457`, `fa66ef5`, `44114bf`, `333c2c8`, `57f74cd`, `06f3249`, `67ca1c4`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/ui-headless@0.1.0 → 0.2.0` (minor)
