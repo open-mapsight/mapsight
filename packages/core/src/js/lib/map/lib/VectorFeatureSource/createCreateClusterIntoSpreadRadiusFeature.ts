@@ -57,6 +57,7 @@ export default function createCreateClusterIntoSpreadRadiusFeature(
 				const lineFeature = new Feature({
 					id: "cluster-spread-line||" + id,
 					spreadFeatureLine: true,
+					spreadFeatureId: id,
 					geometry: new LineString([basePoint, spreadPoint]),
 					selectable: false,
 				});
@@ -66,6 +67,7 @@ export default function createCreateClusterIntoSpreadRadiusFeature(
 				const dotFeature = new Feature({
 					id: "cluster-spread-dot||" + id,
 					spreadFeatureDot: true,
+					spreadFeatureId: id,
 					geometry: new Point(basePoint),
 					selectable: false,
 				});

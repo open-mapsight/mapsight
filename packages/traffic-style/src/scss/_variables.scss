@@ -9,6 +9,11 @@ $MAPSIGHT_TRAFFIC_STYLE__TEXT_FILL_COLOR: #0c6490 !default;
 $MAPSIGHT_TRAFFIC_STYLE__TEXT_STROKE_COLOR: #fff !default;
 $MAPSIGHT_TRAFFIC_STYLE__TEXT_STROKE_WIDTH: 3 !default;
 
+/// Area below the features of an opened cluster. The fill shows on light maps,
+/// the outline on dark ones.
+$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR: rgba(47, 143, 255, 0.25) !default;
+$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR: rgba(255, 255, 255, 0.9) !default;
+
 $MAPSIGHT_TRAFFIC_STYLE__BASE_Z_INDEX: 100 !default;
 $MAPSIGHT_TRAFFIC_STYLE__IMG_BASE_SCALE: 0.5 !default;
 
