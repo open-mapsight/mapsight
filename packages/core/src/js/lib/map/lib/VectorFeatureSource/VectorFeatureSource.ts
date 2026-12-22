@@ -329,6 +329,7 @@ export default class VectorFeatureSource extends VectorSource {
 		this._unsubscribeCorePropertyKeys?.();
 		this._unsubscribeCorePropertyKeys = null;
 		this._mapAnimator?.dispose();
+		this._featureClusterManager?.expansion.clear();
 		this._featureSelectionStates.dispose();
 		this._featureSourceConnector.dispose();
 		this._removeFeaturesFromOverlay();

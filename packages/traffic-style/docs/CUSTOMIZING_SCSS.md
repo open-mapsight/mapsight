@@ -128,7 +128,7 @@ Configure once; use the same namespace in files that load after the first
 | `src/scss/traffic`                       | Traffic sign styling (first set)                                       |
 | `src/scss/traffic2`                      | Traffic sign styling (second set)                                      |
 | `src/scss/features/base`                 | Icon zoom bands, labels, selection chrome                              |
-| `src/scss/features/cluster`              | Cluster count labels and highlight                                     |
+| `src/scss/features/cluster`              | Cluster count labels, highlight and area of an opened cluster          |
 | `src/scss/features/spread`               | Spread / collision offset rules                                        |
 | `src/scss/_draw`                         | Draw / measure tool styling                                            |
 | `base.scss` / `full.scss` (package root) | `icons-2x` + `base` / `full` with package defaults                     |
@@ -183,6 +183,8 @@ routed to the sheet via `auto-icon` mixins.
 | `$MAPSIGHT_TRAFFIC_STYLE__BASE_Z_INDEX`                   | `100`                      | Default `zIndex` on `*` selector in `_global`           |
 | `$MAPSIGHT_TRAFFIC_STYLE__FILL_COLOR`                     | `rgba(255, 0, 0, 0.46)`    | Default fill                                            |
 | `$MAPSIGHT_TRAFFIC_STYLE__STROKE_COLOR`                   | `rgba(224, 109, 208, 0.9)` | Default stroke                                          |
+| `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR`   | `rgba(47, 143, 255, 0.25)` | Area of an opened cluster (`showExpansion`)             |
+| `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR` | `rgba(255, 255, 255, 0.9)` | Outline of that area                                    |
 | `$MAPSIGHT_TRAFFIC_STYLE__TEXT_FONT`                      | `bold`                     | Default label font                                      |
 | `$MAPSIGHT_TRAFFIC_STYLE__TEXT_FILL_COLOR`                | `#0c6490`                  | Default label fill                                      |
 | `$MAPSIGHT_TRAFFIC_STYLE__TEXT_STROKE_COLOR`              | `#fff`                     | Default label stroke                                    |
