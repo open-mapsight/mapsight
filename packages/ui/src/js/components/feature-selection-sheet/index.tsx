@@ -16,6 +16,7 @@ import {removeFrom} from "@mapsight/core/lib/base/actions";
 import {FEATURE_SELECTIONS} from "../../config/constants/controllers";
 import {FEATURE_SELECTION_SELECT} from "../../config/feature/selections";
 import getFeatureProperty from "../../helpers/get-feature-property";
+import useHoldMapSizeDuringTransition from "../../hooks/useHoldMapSizeDuringTransition";
 import useHydrated from "../../hooks/useHydrated";
 import useMapViewportSync from "../../hooks/useMapViewportSync";
 import {
@@ -204,6 +205,8 @@ export default function FeatureSelectionSheet({
 		syncKey: featureId,
 		clearSelectionsOnDismiss: false,
 	});
+
+	useHoldMapSizeDuringTransition(sheetRef, "y", !!feature);
 
 	const dismissSelection = useCallback(() => {
 		if (featureId === undefined) {

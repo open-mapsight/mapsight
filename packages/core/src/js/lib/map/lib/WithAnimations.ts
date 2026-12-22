@@ -52,14 +52,7 @@ export default class WithAnimations extends WithMap {
 			return;
 		}
 
-		const postRenderAnimationHandler = () => {
-			if (this._pendingAnimation && map.getSize()) {
-				this._pendingAnimation();
-				this._pendingAnimation = null;
-			}
-		};
-
-		map.on("postrender", postRenderAnimationHandler);
+		map.on("postrender", () => this.startPendingAnimation());
 
 		this.registerReducer((state, action) => {
 			if (action.type === ANIMATE) {
@@ -82,6 +75,14 @@ export default class WithAnimations extends WithMap {
 
 			return state;
 		});
+	}
+
+	/** Start a requested animation now instead of after the next frame. */
+	startPendingAnimation() {
+		if (this._pendingAnimation && this.getMap()?.getSize()) {
+			this._pendingAnimation();
+			this._pendingAnimation = null;
+		}
 	}
 
 	fit(bounds: SimpleGeometry | Extent, options?: FitOptions) {

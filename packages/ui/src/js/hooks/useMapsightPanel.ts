@@ -6,10 +6,11 @@ import {setViewportAnchor} from "@mapsight/core/lib/map/actions";
 
 import {MAP} from "../config/constants/controllers";
 import type {MainPanelPosition} from "../types";
+import useHoldMapSizeDuringTransition from "./useHoldMapSizeDuringTransition";
 import useUpdateMapSizeOnTransitionEnd from "./useUpdateMapSizeOnTransitionEnd";
 
 function useMapsightPanel(
-	containerRef: RefObject<Element | null>,
+	containerRef: RefObject<HTMLElement | null>,
 	panelPosition: MainPanelPosition,
 	collapsed: boolean,
 ) {
@@ -30,6 +31,10 @@ function useMapsightPanel(
 		previousCollapsedRef.current = collapsed;
 	}, [collapsed, dispatch, panelPosition]);
 
+	useHoldMapSizeDuringTransition(
+		containerRef,
+		panelPosition === "left" ? "x" : "y",
+	);
 	useUpdateMapSizeOnTransitionEnd(
 		containerRef.current ?? undefined,
 		dispatch,
