@@ -1,6 +1,5 @@
 import merge from "lodash/merge";
 
-import type {PathItem} from "@mapsight/core/lib/base/actions";
 import {mergeAll} from "@mapsight/core/lib/base/actions";
 import type {State} from "@mapsight/core/types";
 
@@ -71,9 +70,7 @@ export default function createPlugin({
 		afterRender: function localStorageAfterRenderPlugin({store}) {
 			if (store && !isRestored) {
 				isRestored = true;
-				store.dispatch(
-					mergeAll(restoredState as Record<PathItem, unknown>),
-				);
+				store.dispatch(mergeAll(restoredState));
 			}
 		},
 	};
