@@ -21,6 +21,10 @@ function MapsightUi({
 	baseMapsightConfig: Partial<State>;
 	createOptions: CreateOptions;
 }>) {
+	// Every render must start a new render cycle (`context.render`), so that
+	// `beforeRender` and `afterRender` plugins also run when only children change.
+	"use no memo";
+
 	const context = useMemo(
 		() =>
 			create(null, styleFunction, baseMapsightConfig, {
