@@ -43,6 +43,18 @@ export default class WithAnimations extends WithSize {
 		map?.render(); // trigger render to ensure the animation is fulfilled timely
 	}
 
+	override _runPendingAnimation() {
+		// Wait while the size of the map is held, unless the view may move.
+		if (
+			this._pendingAnimation &&
+			this.getMap()?.getSize() &&
+			(!this._releaseSize || this._restorePadding)
+		) {
+			this._pendingAnimation();
+			this._pendingAnimation = null;
+		}
+	}
+
 	override init() {
 		const map = this.getMap();
 		if (!map) {
@@ -52,15 +64,7 @@ export default class WithAnimations extends WithSize {
 			return;
 		}
 
-		const postRenderAnimationHandler = () => {
-			// Wait while the size of the map is held for another animation.
-			if (this._pendingAnimation && map.getSize() && !this._releaseSize) {
-				this._pendingAnimation();
-				this._pendingAnimation = null;
-			}
-		};
-
-		map.on("postrender", postRenderAnimationHandler);
+		map.on("postrender", () => this._runPendingAnimation());
 
 		this.registerReducer((state, action) => {
 			if (action.type === ANIMATE) {

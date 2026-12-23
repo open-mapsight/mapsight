@@ -2,6 +2,7 @@ import {
 	type ReactElement,
 	type RefObject,
 	useCallback,
+	useDeferredValue,
 	useEffect,
 	useMemo,
 	useRef,
@@ -96,7 +97,11 @@ export default function FeatureSelectionSheet({
 }: FeatureSelectionSheetProps = {}): ReactElement | null {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const feature = useSelector(selectedFeatureSelector);
+	const selectedFeature = useSelector(selectedFeatureSelector);
+	// Render the opening sheet deferred, so that the map first highlights the
+	// selected place and the sheet then moves without waiting for it.
+	const isOpen = useDeferredValue(selectedFeature !== null);
+	const feature = isOpen ? selectedFeature : null;
 	const {bottomSheetSnaps} = useSelector(
 		featureSelectionInfoUiOptionsSelector,
 	);
@@ -206,7 +211,10 @@ export default function FeatureSelectionSheet({
 		clearSelectionsOnDismiss: false,
 	});
 
-	useHoldMapSizeDuringTransition(sheetRef, "bottom", !!feature);
+	useHoldMapSizeDuringTransition(sheetRef, "bottom", {
+		opening: !isOpen && selectedFeature !== null,
+		mounted: feature !== null,
+	});
 
 	const dismissSelection = useCallback(() => {
 		if (featureId === undefined) {

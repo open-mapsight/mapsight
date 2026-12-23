@@ -13,6 +13,8 @@ function useMapsightPanel(
 	containerRef: RefObject<HTMLElement | null>,
 	panelPosition: MainPanelPosition,
 	collapsed: boolean,
+	/** Whether the panel is about to open. */
+	opening = false,
 ) {
 	const previousPositionRef = useRef<MainPanelPosition | null>(null);
 	const previousCollapsedRef = useRef<boolean>(false);
@@ -34,6 +36,7 @@ function useMapsightPanel(
 	useHoldMapSizeDuringTransition(
 		containerRef,
 		panelPosition === "left" ? "left" : "bottom",
+		{opening},
 	);
 	useUpdateMapSizeOnTransitionEnd(
 		containerRef.current ?? undefined,
