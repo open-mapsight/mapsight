@@ -1,10 +1,10 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
 	"extends": "../../configs/tsconfig-base.json",
-	"include": ["src/js/**/*"],
+	"include": ["src/js/**/*", "e2e/**/*"],
 	"compilerOptions": {
 		"noEmit": true,
-		"rootDir": "src/js",
+		"rootDir": ".",
 		"paths": {
 			"@/*": ["./src/js/*"]
 		},
