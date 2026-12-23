@@ -165,6 +165,17 @@ html {
 	}
 }
 
+// The demos scroll inside `<main>`, above a footer that is always visible.
+.ms3-viewport-button-end {
+	position: sticky;
+	bottom: 0;
+	z-index: var(--ms3-z-index-viewport-button);
+
+	.ms3-viewport-button {
+		position: absolute;
+	}
+}
+
 .ms3-measure-distance {
 	border-top: 1px solid #ccc;
 	padding: 10px 6px 10px 6px;
