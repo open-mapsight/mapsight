@@ -16,6 +16,10 @@ const ANCHORS: Record<ViewportAnchor, [number, number]> = {
 export default class WithSize extends WithMap {
 	/** Set while the size is held. */
 	_releaseSize: (() => void) | undefined;
+	/** Set while the size is held and the view may move. */
+	_restorePadding: (() => void) | undefined;
+	/** See WithAnimations. */
+	_runPendingAnimation?(): void;
 
 	override init() {
 		const map = this.getMap();
@@ -58,13 +62,21 @@ export default class WithSize extends WithMap {
 	 * stays in place too, instead of keeping its centre.
 	 *
 	 * While the view is animating, the map is redrawn in every frame anyway. It
-	 * then follows its container as usual. An animation requested during the hold
-	 * starts after it.
+	 * then follows its container as usual. An animation of the view requested
+	 * during the hold starts after it.
+	 *
+	 * To let the view move along instead, pass the space that the container loses
+	 * in the end as `padding`. Requested animations then start at once and aim at
+	 * the space that remains. The hold lasts at least until they end.
 	 *
 	 * Call the returned function when the animation ends: the map then takes the
 	 * size of its container again. A later hold replaces the current one.
 	 */
-	holdSize(size: Size, anchor: ViewportAnchor): () => void {
+	holdSize(
+		size: Size,
+		anchor: ViewportAnchor,
+		padding?: [top: number, right: number, bottom: number, left: number],
+	): () => void {
 		const map = this.getMap();
 		const target = map?.getTargetElement();
 		const oldSize = map?.getSize();
@@ -81,6 +93,7 @@ export default class WithSize extends WithMap {
 			return () => {};
 		}
 
+		this._restorePadding?.();
 		const [x, y] = ANCHORS[anchor];
 		// OpenLayers keeps the centre on a resize. Keep the anchor instead.
 		const resizeAroundAnchor = (from: Size, to: Size) => {
@@ -106,12 +119,28 @@ export default class WithSize extends WithMap {
 		});
 		view.setViewportSize(size);
 		map.setSize(size);
+		if (padding) {
+			const oldPadding = view.padding;
+			// Changes the centre of the view, but not what the map shows.
+			view.padding = padding.map(
+				(value, i) => value + (oldPadding?.[i] ?? 0),
+			);
+			this._restorePadding = () => {
+				this._restorePadding = undefined;
+				view.padding = oldPadding;
+			};
+		}
 
 		const release = () => {
 			if (this._releaseSize !== release) {
 				return;
 			}
+			if (padding && view.getAnimating()) {
+				map.once("postrender", release);
+				return;
+			}
 			this._releaseSize = undefined;
+			this._restorePadding?.();
 			resizeAroundAnchor(size, [target.offsetWidth, target.offsetHeight]);
 			Object.assign(layers.style, {
 				left: "",
@@ -129,6 +158,10 @@ export default class WithSize extends WithMap {
 			}
 		};
 		this._releaseSize = release;
+		if (padding) {
+			// After this frame: the container's animation has just started.
+			setTimeout(() => this._runPendingAnimation?.());
+		}
 		return release;
 	}
 }

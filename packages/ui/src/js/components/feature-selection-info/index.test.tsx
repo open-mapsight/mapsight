@@ -4,6 +4,7 @@ import {Provider, useSelector} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -106,6 +107,12 @@ function setup({
 	return {origin, store, ...result};
 }
 
+async function nextFrames(count = 3) {
+	for (let i = 0; i < count; i++) {
+		await new Promise(requestAnimationFrame);
+	}
+}
+
 afterEach(() => {
 	cleanup();
 	setDocumentLanguage("de");
@@ -125,13 +132,63 @@ describe("selection details focus", () => {
 		).toBe(title.id);
 		expect(document.querySelectorAll(`[id="${title.id}"]`)).toHaveLength(1);
 	});
-	it("focuses a named region with a sticky header and keeps heading ids unique", () => {
-		setup({stickyHeader: true});
+	it("focuses a named region with a sticky header and keeps heading ids unique", async () => {
+		const {origin} = setup({stickyHeader: true});
 		const region = screen.getByRole("region", {name: "Place"});
-		expect(document.activeElement).toBe(region);
+		// Not before the first paint: focusing would delay the opening animation.
+		expect(document.activeElement).toBe(origin);
+		await waitFor(() => expect(document.activeElement).toBe(region));
 		const id = region.getAttribute("aria-labelledby");
 		expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
 		expect(screen.getByRole("heading", {name: "Place"}).id).toBe(id);
+	});
+
+	it("keeps focus on a control inside that was focused before the first paint", async () => {
+		setup();
+		const close = screen.getByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		close.focus();
+		await nextFrames();
+		expect(document.activeElement).toBe(close);
+	});
+
+	it("leaves focus alone when it closes before the first paint", async () => {
+		const {origin, store} = setup();
+		act(() => {
+			store.dispatch({type: "REMOVE"});
+		});
+		await nextFrames();
+		expect(document.activeElement).toBe(origin);
+	});
+
+	it("moves focus at once when other details replace the focused ones", async () => {
+		const store = configureStore({
+			reducer: () => ({app: {featureSelectionInfo: {}}}),
+		});
+		const view = (name: string) => (
+			<Provider store={store}>
+				<FeatureSelectionInfo
+					feature={{
+						...feature,
+						id: name,
+						properties: {id: name, name},
+					}}
+					enableKeyboardControl
+				/>
+			</Provider>
+		);
+		const {rerender} = render(view("First"));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("region", {name: "First"}),
+			),
+		);
+		rerender(view("Second"));
+		const second = screen.getByRole("region", {name: "Second"});
+		expect(document.activeElement).toBe(second);
+		await nextFrames();
+		expect(document.activeElement).toBe(second);
 	});
 
 	it("composes details in a named sheet without duplicate landmarks or banners", () => {
@@ -221,6 +278,11 @@ describe("selection details focus", () => {
 
 	it("falls back to the map when the list is inert", async () => {
 		setup();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("region", {name: "Place"}),
+			),
+		);
 		const list = document.querySelector<HTMLElement>(".ms3-list")!;
 		list.inert = true;
 		list.setAttribute("inert", "");
