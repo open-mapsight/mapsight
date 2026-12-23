@@ -14,8 +14,7 @@
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"react-modal": "^3.16.3",
-		"react-router-dom": "^7.18.7",
-		"zod": "^4.6.7"
+		"react-router-dom": "^7.18.7"
 	},
 	"devDependencies": {
 		"@mapsight/vector-style-compiler": "^13.4.1",
