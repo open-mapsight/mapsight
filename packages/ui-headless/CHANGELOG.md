@@ -1,5 +1,11 @@
 # @mapsight/ui-headless
 
+## 0.3.0
+
+### Minor Changes
+
+- 7774065: Show the tag filter as chips with `tagSwitcher.display: "chips"`. Each chip shows how many features are left if its tag is chosen too, and `tagIcons` adds an icon per tag. For custom controls, `useMatchingTagCounts` and `countMatchingFeaturesPerTag` return the numbers. Tags that lead to no feature are missing from the result. `MapsightIcon` draws a plain pictogram in the text colour with `inheritColor`.
+
 ## 0.2.0
 
 ### Minor Changes
