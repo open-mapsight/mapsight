@@ -1,4 +1,5 @@
 @use "../mixins/button";
+@use "../mixins/feature-count";
 @use "../mixins/focus-ring";
 @use "../mixins/icon";
 @use "../variables";
@@ -34,18 +35,9 @@
 		border-top: 1px solid var(--ms3-border-color);
 
 		.ms3-tag-switcher &__count {
-			@if variables.$ms3-option-showFeatureCountsInTagSwitcherGroups != always {
-				display: none;
-			} @else {
-				display: inline-block;
-			}
-
-			@if variables.$ms3-option-showFeatureCountsInTagSwitcherGroups == moreThanOne
-			{
-				&:not([data-ms3-count=""]):not([data-ms3-count="1"]) {
-					display: inline-block;
-				}
-			}
+			@include feature-count.show-feature-count(
+				variables.$ms3-option-showFeatureCountsInTagSwitcherEntries
+			);
 		}
 
 		&--split {
