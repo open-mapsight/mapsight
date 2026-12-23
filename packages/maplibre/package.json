@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/maplibre",
 	"description": "Shared Mapsight layers and camera with a MapLibre GL JS browser renderer",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"type": "module",
 	"dependencies": {
 		"@maplibre/maplibre-gl-style-spec": "26.4.4",
