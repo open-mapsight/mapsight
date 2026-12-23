@@ -48,19 +48,6 @@ export default function createDefaultPlugins(
 		...createMapPlugins(options),
 		["appTitle", createAppTitlePlugin(options.appTitle)],
 		[
-			"featurePreselectDeepLink",
-			createFeatureDeepLinkPlugin({
-				getParameter: "preselect",
-				featureSelection: FEATURE_SELECTION_PRESELECT,
-				clearMissingParameters: ["feature"],
-				...(options.featurePreselectDeepLink || {}),
-			}),
-		],
-		[
-			"featureDeepLink",
-			createFeatureDeepLinkPlugin(options.featureDeepLink),
-		],
-		[
 			"featureSelectionDetailsUrl",
 			createFeatureSelectionDetailsUrlPlugin(
 				options.featureSelectionDetailsUrl,
@@ -94,5 +81,20 @@ export default function createDefaultPlugins(
 			createUserGeolocationPlugin(options.userGeolocation),
 		],
 		["views", createViewsPlugin(options.views)],
+		// After "views": a linked feature switches the mobile list to the map, so
+		// the view has to match the viewport first.
+		[
+			"featurePreselectDeepLink",
+			createFeatureDeepLinkPlugin({
+				getParameter: "preselect",
+				featureSelection: FEATURE_SELECTION_PRESELECT,
+				clearMissingParameters: ["feature"],
+				...(options.featurePreselectDeepLink || {}),
+			}),
+		],
+		[
+			"featureDeepLink",
+			createFeatureDeepLinkPlugin(options.featureDeepLink),
+		],
 	];
 }
