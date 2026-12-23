@@ -6,8 +6,8 @@
 	"type": "module",
 	"dependencies": {
 		"@mapsight/lib-ol": "^4.4.5",
-		"@mapsight/traffic-style": "^5.10.0",
-		"@mapsight/ui": "^7.20.1",
+		"@mapsight/traffic-style": "^5.10.1",
+		"@mapsight/ui": "^7.20.2",
 		"@mapsight/vite-host-embed": "^1.1.11",
 		"breakpoint-sass": "^3.0.0",
 		"hint.css": "^3.0.0",

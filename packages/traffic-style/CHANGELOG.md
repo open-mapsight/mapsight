@@ -1,5 +1,11 @@
 # @mapsight/traffic-style
 
+## 5.10.1
+
+### Patch Changes
+
+- 99ba63d: Add food and drink pictograms to the optional Font Awesome pack
+
 ## 5.10.0
 
 ### Minor Changes

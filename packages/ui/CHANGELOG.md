@@ -1,5 +1,13 @@
 # @mapsight/ui
 
+## 7.20.2
+
+### Patch Changes
+
+- 99ba63d: Move focus into `PopoverDialog` and `usePopoverDialog` panels when they open, so Tab and Escape work right away
+- Updated dependencies [`99ba63d`]:
+    - `@mapsight/traffic-style@5.10.0 → 5.10.1` (patch)
+
 ## 7.20.1
 
 ### Patch Changes
