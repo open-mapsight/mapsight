@@ -370,6 +370,11 @@ export function resetListPage() {
 
 export const LIST_PAGE_NEXT = "LIST_PAGE_NEXT";
 
+/**
+ * Adds one to the stored page, also on the last page. If your control stays
+ * enabled there, use `setListPage(page + 1)` with the `page` of the list state,
+ * which is always a page that exists.
+ */
 export function nextListPage() {
 	return {type: LIST_PAGE_NEXT};
 }

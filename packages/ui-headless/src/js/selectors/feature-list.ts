@@ -112,14 +112,10 @@ export function getFeatureListPage(
 	}
 	if (sort) rows = sortFeaturesByDistance(rows, places, sorting);
 	const paginate = paginationControl && itemsPerPage > 0;
-	// Keep the selection visible when it was chosen on a later page.
-	const current =
-		paginate && selectedOnly
-			? Math.min(
-					page,
-					Math.max(0, Math.ceil(rows.length / itemsPerPage) - 1),
-				)
-			: page;
+	// Filtering, showing selected rows only or new data can leave fewer pages.
+	const current = paginate
+		? Math.max(0, Math.min(page, Math.ceil(rows.length / itemsPerPage) - 1))
+		: page;
 	return {
 		features,
 		featureCount: rows.length,
