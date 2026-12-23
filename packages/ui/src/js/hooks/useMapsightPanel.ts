@@ -39,7 +39,7 @@ function useMapsightPanel(
 		{opening},
 	);
 	useUpdateMapSizeOnTransitionEnd(
-		containerRef.current ?? undefined,
+		containerRef,
 		dispatch,
 		previousPositionRef,
 	);

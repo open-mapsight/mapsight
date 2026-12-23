@@ -7,6 +7,8 @@ export default function useHandleEscapeKeyDown(
 	ref: RefObject<HTMLElement | null>,
 	onEscape: () => void,
 ): void {
+	// Runs after every render: the ref may point to another element by then, and
+	// refs cannot be effect dependencies.
 	useEffect(() => {
 		const elem = ref.current;
 		if (elem === null) {
@@ -23,5 +25,5 @@ export default function useHandleEscapeKeyDown(
 		return () => {
 			elem.removeEventListener("keydown", handleEsc);
 		};
-	}, [ref.current, onEscape]);
+	});
 }
