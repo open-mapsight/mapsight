@@ -1,3 +1,5 @@
+@use "breakpoint-sass/stylesheets/breakpoint";
+@use "../variables";
 
 /*
 	Also see _marginal.scss!
@@ -11,10 +13,15 @@
 
 .ms3-additional-container {
 	display: flex;
-	flex-direction: row;
+	flex-direction: column;
+
+	@include breakpoint.breakpoint(variables.$ms3-breakpoint-desktop) {
+		flex-direction: row;
+	}
 
 	&__content {
 		flex-grow: 1;
+		min-width: 0;
 	}
 
 	.ms3-wrapper--mapOnly &,

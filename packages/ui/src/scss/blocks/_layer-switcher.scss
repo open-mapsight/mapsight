@@ -159,6 +159,14 @@
 	&__button {
 		display: block;
 		width: 100%;
+
+		// Long titles wrap beside the status icon (18px + 7px), not below it.
+		// Entries with a preview image have more in the same line.
+		.ms3-layer-switcher__status:first-child
+			+ .ms3-layer-switcher__entry__label {
+			display: inline-block;
+			max-width: calc(100% - 25px);
+		}
 	}
 
 	&__button,

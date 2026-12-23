@@ -133,17 +133,27 @@ html {
 }
 
 .ms3-list-header {
+	gap: 8px;
 	padding: 10px 0;
 
+	.ms3-list__filter-box {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
 	.ms3-filter-toggle-control {
-		position: absolute;
-		top: 0;
-		right: 0;
-		text-align: right;
+		position: relative;
+		align-self: flex-end;
+		margin-top: 0;
 	}
 }
 
 .ms3-filter-toggle-control__panel {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	width: max-content;
+	max-width: calc(100vw - 32px);
 	box-shadow: -1px 3px 10px -6px black;
 }
 

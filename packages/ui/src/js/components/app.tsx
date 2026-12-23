@@ -105,6 +105,17 @@ function App() {
 	const mapOverlayEnd = useContextComponentWithFallback("MapOverlayEnd");
 	const mapOverlayModal = useContextComponentWithFallback("MapOverlayModal");
 
+	// Phones stack these columns: a filter below a long list is hard to find.
+	const timeFilter = (
+		<VisibilityWrapper visibleSelector={timeFilterVisible}>
+			<Marginal position="right">
+				<ErrorBoundary variant="region">
+					<TimeFilter />
+				</ErrorBoundary>
+			</Marginal>
+		</VisibilityWrapper>
+	);
+
 	return (
 		<AppWrapper>
 			<MainContainer>
@@ -239,19 +250,15 @@ function App() {
 							</Marginal>
 						</VisibilityWrapper>
 
+						{isMobile && timeFilter}
+
 						<AdditionalContent>
 							<VisibilityWrapper visibleSelector={listVisible}>
 								<FeatureList enableKeyboardControl={true} />
 							</VisibilityWrapper>
 						</AdditionalContent>
 
-						<VisibilityWrapper visibleSelector={timeFilterVisible}>
-							<Marginal position="right">
-								<ErrorBoundary variant="region">
-									<TimeFilter />
-								</ErrorBoundary>
-							</Marginal>
-						</VisibilityWrapper>
+						{!isMobile && timeFilter}
 					</AdditionalContainer>
 				)}
 
