@@ -5,7 +5,7 @@
 		"@changesets/cli": "^3.1.0",
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "catalog:",
-		"@trivago/prettier-plugin-sort-imports": "^6.0.3",
+		"@trivago/prettier-plugin-sort-imports": "^7.0.0",
 		"@types/geojson": "^7946.0.16",
 		"@types/node": "catalog:",
 		"@typescript/native": "catalog:",
