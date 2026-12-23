@@ -35,7 +35,7 @@ export default function MapWrapper(props: MapWrapperProps) {
 		useSelector(viewSelector) ?? "desktop",
 		useStore(),
 	);
-	useUpdateMapSizeOnTransitionEnd(mapWrapperRef.current, dispatch);
+	useUpdateMapSizeOnTransitionEnd(mapWrapperRef, dispatch);
 	useUpdateMapSizeOnRender(dispatch);
 
 	useAppChannelEventListener(

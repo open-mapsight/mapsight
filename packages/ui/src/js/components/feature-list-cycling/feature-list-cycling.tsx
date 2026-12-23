@@ -82,12 +82,12 @@ function FeatureListCycling({
 	}, [filteredFeatures, selectedFeatureId, onFeatureSelection, selectedIdx]);
 
 	const containerRef = useRef<HTMLDivElement>(null);
-	const container = containerRef.current;
-	const scroller = container?.querySelector<HTMLElement>(
-		".ms3-list-cycling-box__dots-scroller",
-	);
 
 	const updateScroll = useCallback(() => {
+		const container = containerRef.current;
+		const scroller = container?.querySelector<HTMLElement>(
+			".ms3-list-cycling-box__dots-scroller",
+		);
 		if (container && scroller) {
 			const scrollerWidth = scroller.offsetWidth;
 
@@ -128,7 +128,7 @@ function FeatureListCycling({
 				);
 			}
 		}
-	}, [container, scroller]);
+	}, []);
 
 	useEffect(() => {
 		const debouncedUpdateScroll = debounce(updateScroll, 500);

@@ -7,7 +7,8 @@ import type {MainPanelPosition} from "../types";
 import useUpdateMapSizeCallback from "./useUpdateMapSizeCallback";
 
 export default function useUpdateMapSizeOnTransitionEnd(
-	target: undefined | Element,
+	/** The element, or a ref to an element that stays mounted. */
+	target: undefined | Element | RefObject<Element | null | undefined>,
 	// TODO: use hook
 	dispatch: Dispatch,
 	// TODO: why is this a ref?
@@ -21,20 +22,21 @@ export default function useUpdateMapSizeOnTransitionEnd(
 	);
 
 	useEffect(() => {
-		if (target === undefined) {
+		const element = target && "current" in target ? target.current : target;
+		if (!element) {
 			return;
 		}
 
 		const handleTransitionEnd = (e: Event) => {
-			if (e.target === target) {
+			if (e.target === element) {
 				console.log("UPDATE MAP SIZE ON TRANSITION END");
 				updateMapSize();
 			}
 		};
 
-		target.addEventListener("transitionend", handleTransitionEnd);
+		element.addEventListener("transitionend", handleTransitionEnd);
 		return () => {
-			target.removeEventListener("transitionend", handleTransitionEnd);
+			element.removeEventListener("transitionend", handleTransitionEnd);
 		};
 	}, [target, updateMapSize]);
 }

@@ -159,10 +159,7 @@ function FeatureListItemLegacyHtmlRow({
 				(isHighlighted ? " ms3-list__item--highlight" : "") +
 				(showDetails ? " ms3-list__item--has-details" : "") +
 				(showFeatureListInfo ? " ms3-list__item--has-info" : "") +
-				(interactive ? " ms3-list__item--selectable" : "") +
-				(ref.current?.className.includes("focus-visible")
-					? " focus-visible"
-					: "")
+				(interactive ? " ms3-list__item--selectable" : "")
 			}
 		>
 			<div
@@ -240,9 +237,6 @@ function FeatureListItemStandard({
 			(showFeatureListInfo ? " ms3-list__item--has-info" : "") +
 			(selectOnClick === true || deselectOnClick
 				? " ms3-list__item--selectable"
-				: "") +
-			(ref.current?.className.includes("focus-visible")
-				? " focus-visible"
 				: ""),
 	};
 
