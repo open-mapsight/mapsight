@@ -16,6 +16,7 @@ const Wrapper = forwardRef<HTMLDivElement, Props>(function Wrapper(
 	useFocusScopeTarget({
 		scopeRef: ref,
 		initialFocusRef: enableKeyboardControl ? ref : undefined,
+		focusAfterPaint: true,
 		fallbackFocus,
 	});
 	return (

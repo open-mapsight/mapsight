@@ -1,7 +1,31 @@
 import type {RefObject} from "react";
-import {useLayoutEffect} from "react";
+import {useCallback, useLayoutEffect} from "react";
 
 import useMapController from "./useMapController";
+
+type Options = {
+	/** Whether the panel is about to open: hold the map from then on. */
+	opening?: boolean;
+	/** For a panel that only exists while open: whether it does. */
+	mounted?: boolean;
+};
+
+function getTransitions(panel: HTMLElement | null) {
+	return (panel?.getAnimations?.() ?? []).filter(
+		(animation) => "transitionProperty" in animation,
+	);
+}
+
+/** Height that the panel transitions to, as far as the transition tells. */
+function getFinalHeight(panel: HTMLElement) {
+	for (const {effect} of getTransitions(panel)) {
+		const keyframe = (effect as KeyframeEffect).getKeyframes().at(-1);
+		const height = String(keyframe?.height ?? keyframe?.maxHeight);
+		if (height.endsWith("px")) {
+			return Number.parseFloat(height);
+		}
+	}
+}
 
 /**
  * Draw the map once instead of in every frame while a panel opens or closes
@@ -9,45 +33,75 @@ import useMapController from "./useMapController";
  * CSS transition ends.
  *
  * The panel covers and uncovers the map, which stays in place meanwhile. If the
- * selected place is covered afterwards, the map moves it into view then.
+ * selected place would be covered, the map moves it into view: after a panel on
+ * the left has opened, or along with a panel at the bottom, where little of the
+ * map remains.
  *
  * @param panelRef element whose CSS transition takes space from the map
  * @param side side of the map on which the panel opens
- * @param mounted for a panel that only exists while open: whether it does
  */
 export default function useHoldMapSizeDuringTransition(
 	panelRef: RefObject<HTMLElement | null>,
 	side: "left" | "bottom",
-	mounted?: boolean,
+	{opening, mounted}: Options = {},
 ) {
 	const controller = useMapController();
 
+	const getSizeWithoutPanel = useCallback((): [number, number] => {
+		const target = controller?.getMap()?.getTargetElement();
+		const {offsetWidth: width = 0, offsetHeight: height = 0} = target ?? {};
+		const panel = panelRef.current;
+		return side === "left"
+			? [width + (panel?.offsetWidth ?? 0), height]
+			: [width, height + (panel?.offsetHeight ?? 0)];
+	}, [controller, panelRef, side]);
+	const hold = useCallback(
+		(padding?: [number, number, number, number]) =>
+			controller?.holdSize(
+				getSizeWithoutPanel(),
+				side === "left" ? "right" : "top",
+				padding,
+			) ?? (() => {}),
+		[controller, getSizeWithoutPanel, side],
+	);
+	/** Release in the next frame, or after the transition that runs by then. */
+	const releaseAfterTransition = useCallback(
+		(release: () => void) =>
+			requestAnimationFrame(() => {
+				const transitions = getTransitions(panelRef.current);
+				if (transitions.length) {
+					void Promise.allSettled(
+						transitions.map(({finished}) => finished),
+					).then(release);
+				} else {
+					release();
+				}
+			}),
+		[panelRef],
+	);
+
+	useLayoutEffect(() => {
+		if (opening) {
+			const release = hold();
+			return () => {
+				releaseAfterTransition(release);
+			};
+		}
+	}, [hold, opening, releaseAfterTransition]);
+
 	useLayoutEffect(() => {
 		const panel = panelRef.current;
-		if (mounted === false || !panel || !controller) {
+		if (mounted === false || !panel) {
 			return;
 		}
 
-		const getSizeWithoutPanel = (): [number, number] => {
-			const target = controller.getMap()?.getTargetElement();
-			const {offsetWidth: width = 0, offsetHeight: height = 0} =
-				target ?? {};
-			return side === "left"
-				? [width + panel.offsetWidth, height]
-				: [width, height + panel.offsetHeight];
-		};
-
 		let release = () => {};
-		const hold = () => {
-			release = controller.holdSize(
-				getSizeWithoutPanel(),
-				side === "left" ? "right" : "top",
-			);
-		};
 		const handleRun = (event: TransitionEvent) => {
-			if (event.target === panel) {
-				hold();
+			if (event.target !== panel) {
+				return;
 			}
+			const covered = side === "bottom" && getFinalHeight(panel);
+			release = hold(covered ? [0, 0, covered, 0] : undefined);
 		};
 		const handleEnd = (event: TransitionEvent) => {
 			if (event.target === panel) {
@@ -60,12 +114,8 @@ export default function useHoldMapSizeDuringTransition(
 
 		let frame = 0;
 		if (mounted) {
-			hold();
-			frame = requestAnimationFrame(() => {
-				if (!panel.getAnimations?.().length) {
-					release();
-				}
-			});
+			release = hold();
+			frame = releaseAfterTransition(release);
 		}
 
 		return () => {
@@ -80,11 +130,17 @@ export default function useHoldMapSizeDuringTransition(
 				const size = getSizeWithoutPanel();
 				queueMicrotask(() => {
 					if (getSizeWithoutPanel().join() === size.join()) {
-						hold();
-						release();
+						hold()();
 					}
 				});
 			}
 		};
-	}, [controller, mounted, panelRef, side]);
+	}, [
+		getSizeWithoutPanel,
+		hold,
+		mounted,
+		panelRef,
+		releaseAfterTransition,
+		side,
+	]);
 }

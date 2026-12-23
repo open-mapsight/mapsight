@@ -42,10 +42,9 @@ export interface MapController
 		WithCursor,
 		WithControls,
 		WithMounting,
-		WithAnimations,
+		WithAnimations, // extends WithSize
 		WithLayers,
 		WithLayerOverlays,
-		WithSize,
 		WithInteractions,
 		WithFeatureInteractions,
 		WithAnchoredViewport {}

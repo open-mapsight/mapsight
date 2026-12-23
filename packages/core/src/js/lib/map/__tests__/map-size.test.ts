@@ -1,3 +1,6 @@
+import Feature from "ol/Feature";
+import {Point} from "ol/geom";
+
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {createHighlightTestMap} from "@/test/create-highlight-test-map";
@@ -27,6 +30,13 @@ function setup() {
 	};
 	map.renderSync();
 	return {map, mapController, resizeContainer, view: map.getView()};
+}
+
+/** The view moves in one animation frame, the map draws in the next. */
+async function nextFrame() {
+	for (let i = 0; i < 3; i++) {
+		await new Promise(requestAnimationFrame);
+	}
 }
 
 function roundedPixel(
@@ -125,6 +135,59 @@ describe("map size", () => {
 		release();
 		map.renderSync();
 		expect(view.getAnimating()).toBe(true);
+	});
+
+	it("moves the view during the hold when the lost space is known", async () => {
+		vi.useFakeTimers({toFake: ["Date"]});
+		cleanup.push(() => vi.useRealTimers());
+		const {map, mapController, resizeContainer, view} = setup();
+		const place = map.getCoordinateFromPixel([200, 380]);
+		// In view, but not in the space that remains.
+		mapController.fitMapViewToFeatures([new Feature(new Point(place))], {
+			duration: 500,
+			padding: [0, 0, 0, 0],
+			keepZoom: true,
+			skipIfInView: true,
+		});
+
+		const release = mapController.holdSize(
+			[400, 400],
+			"top",
+			[0, 0, 300, 0],
+		);
+		expect(roundedPixel(map, place)).toEqual([200, 380]);
+		await nextFrame();
+		expect(view.getAnimating()).toBe(true);
+		resizeContainer(400, 100);
+
+		vi.advanceTimersByTime(200);
+		await nextFrame();
+		release();
+		expect(view.getAnimating()).toBe(true);
+		expect(map.getSize()).toEqual([400, 400]);
+
+		vi.advanceTimersByTime(400);
+		await nextFrame();
+		expect(view.getAnimating()).toBe(false);
+		expect(map.getSize()).toEqual([400, 100]);
+		expect(view.padding).toBeUndefined();
+		// In the middle of the space that remains.
+		expect(roundedPixel(map, place)).toEqual([200, 50]);
+	});
+
+	it("restores the padding of the view when a later hold takes over", () => {
+		const {map, mapController, resizeContainer, view} = setup();
+		view.padding = [10, 0, 0, 0];
+		map.renderSync();
+		const place = map.getCoordinateFromPixel([100, 40]);
+
+		mapController.holdSize([400, 400], "top", [0, 0, 300, 0]);
+		expect(view.padding).toEqual([10, 0, 300, 0]);
+		const release = mapController.holdSize([400, 400], "top");
+		expect(view.padding).toEqual([10, 0, 0, 0]);
+		resizeContainer(400, 300);
+		release();
+		expect(roundedPixel(map, place)).toEqual([100, 40]);
 	});
 
 	it("follows the container while the view is animating", () => {
