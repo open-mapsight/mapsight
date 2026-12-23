@@ -1,5 +1,5 @@
 import type {ElementType, FormEvent, MouseEvent} from "react";
-import {memo, useCallback, useEffect, useId, useRef} from "react";
+import {memo, useCallback, useContext, useEffect, useId, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
@@ -14,6 +14,7 @@ import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 
 import {TIME_FILTER} from "../config/constants/controllers";
 import {Heading, useHeadingElement} from "../headings";
+import {MatomoEnabledContext} from "../helpers/matomo-context";
 // TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
 import {trackEvent} from "../helpers/piwik";
 
@@ -199,6 +200,7 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 		}
 	}, [fromDate, toDate]);
 
+	const isMatomoEnabled = useContext(MatomoEnabledContext);
 	const onSubmit = useCallback(
 		(e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
@@ -214,9 +216,11 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 				}),
 			);
 
-			trackEvent("Mapsight", "Filtered");
+			if (isMatomoEnabled) {
+				trackEvent("Mapsight", "Filtered");
+			}
 		},
-		[dispatch],
+		[dispatch, isMatomoEnabled],
 	);
 
 	const onReset = useCallback(
@@ -234,9 +238,11 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 				}),
 			);
 
-			trackEvent("Mapsight", "FilterCleared");
+			if (isMatomoEnabled) {
+				trackEvent("Mapsight", "FilterCleared");
+			}
 		},
-		[dispatch],
+		[dispatch, isMatomoEnabled],
 	);
 
 	return (

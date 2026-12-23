@@ -164,6 +164,8 @@ export type InternalMapsightUiRendererProps = {
 	future?: FutureFlags;
 	headings?: HeadingOptions;
 	runtimeScope?: MapsightRuntimeScope;
+	/** False if the instance was created with `tracking: false`. */
+	isMatomoEnabled?: boolean;
 };
 
 export type ExternalMapsightUiRendererProps = {
@@ -268,7 +270,9 @@ export type CreateOptions = {
 	/**
 	 * Receives tracking events such as searches (see `MapsightTrackingEvent`).
 	 * Defaults to sending them to Matomo (`window._paq`). Pass your own handler
-	 * to use another tool, or `false` to track nothing.
+	 * to use another tool, or `false` to track nothing. Feature selections,
+	 * fullscreen and the time filter are not part of `MapsightTrackingEvent`
+	 * yet. They always go to Matomo, unless this is `false`.
 	 */
 	tracking?: MapsightTrackingHandler | false;
 	/**
