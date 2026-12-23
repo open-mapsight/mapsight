@@ -83,7 +83,7 @@ function FeatureListItemHead({
 		return (
 			<FeatureSelectButton
 				tabIndex={0}
-				data-ms3-list-nav=""
+				data-ms3-list-nav={feature.id ?? ""}
 				className={`${className} [ ms3-list__button ms3-list__button--selectable ]`}
 				{...attributes}
 				featureId={feature.id}
@@ -104,7 +104,7 @@ function FeatureListItemHead({
 		return (
 			<a
 				tabIndex={0}
-				data-ms3-list-nav=""
+				data-ms3-list-nav={feature.id ?? ""}
 				href={permanentLink}
 				className={`${className} [ ms3-list__link ]`}
 				{...attributes}
@@ -120,7 +120,7 @@ function FeatureListItemHead({
 			<button
 				type="button"
 				tabIndex={0}
-				data-ms3-list-nav=""
+				data-ms3-list-nav={feature.id ?? ""}
 				aria-pressed={isHighlighted}
 				onFocus={!isSelected ? onFeatureHighlight : undefined}
 				onBlur={onFeatureUnHighlight}

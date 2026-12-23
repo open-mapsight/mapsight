@@ -164,7 +164,7 @@ function FeatureListItemLegacyHtmlRow({
 		>
 			<div
 				className="ms3-list__item__head ms3-list__button"
-				data-ms3-list-nav={interactive ? "" : undefined}
+				data-ms3-list-nav={interactive ? (feature.id ?? "") : undefined}
 				tabIndex={interactive ? 0 : undefined}
 				role={interactive ? "button" : undefined}
 				aria-pressed={interactive ? isSelected : undefined}

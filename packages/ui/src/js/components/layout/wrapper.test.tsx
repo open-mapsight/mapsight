@@ -1,7 +1,7 @@
 import type {ReactNode} from "react";
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {OverlayProvider} from "react-aria";
-import {Provider} from "react-redux";
+import {Provider, useSelector} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {
@@ -301,6 +301,200 @@ describe("AppWrapper overlay chrome", () => {
 		expect(store.getState().app.view).toBe(VIEW_DESKTOP);
 		expect(opener.hasAttribute("inert")).toBe(false);
 		expect(document.activeElement).toBe(opener);
+	});
+
+	describe("with a list that the overlay view unmounts", () => {
+		function Details() {
+			const ref = useRef<HTMLDivElement>(null);
+			useEffect(() => ref.current?.focus(), []);
+			return <div ref={ref} tabIndex={-1} data-testid="details" />;
+		}
+
+		function List({rows}: {rows: string[]}) {
+			const view = useSelector(
+				(state: {app: AppSlice}) => state.app.view,
+			);
+			return view === VIEW_MAP_ONLY ? (
+				<Details />
+			) : (
+				rows.map((id, index) => (
+					<button
+						key={id}
+						type="button"
+						data-ms3-list-nav={id}
+						tabIndex={index === 0 ? 0 : -1}
+					>
+						{id}
+					</button>
+				))
+			);
+		}
+
+		const openAndClose = (
+			store: ReturnType<typeof createStore>,
+			whileOpen = () => {},
+		) => {
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MAP_ONLY});
+			});
+			expect(document.activeElement).toBe(screen.getByTestId("details"));
+			whileOpen();
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MOBILE});
+			});
+		};
+
+		it("returns focus to the row that opened the details", () => {
+			const {store} = renderWrapper(
+				VIEW_MOBILE,
+				<List rows={["a", "b", "c"]} />,
+			);
+			const row = screen.getByRole("button", {name: "b"});
+			row.focus();
+
+			openAndClose(store);
+
+			expect(row.isConnected).toBe(false);
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "b"}),
+			);
+		});
+
+		it("returns to a clicked row in browsers that do not focus it", () => {
+			const {store} = renderWrapper(
+				VIEW_MOBILE,
+				<List rows={["a", "b", "c"]} />,
+			);
+			screen.getByRole("button", {name: "a"}).focus();
+			fireEvent.click(screen.getByRole("button", {name: "c"}));
+
+			openAndClose(store);
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "c"}),
+			);
+		});
+
+		it("falls back to the first row if the opener is gone", () => {
+			const {store, rerender} = renderWrapper(
+				VIEW_MOBILE,
+				<List rows={["a", "b"]} />,
+			);
+			screen.getByRole("button", {name: "b"}).focus();
+
+			openAndClose(store, () =>
+				rerender(
+					<Provider store={store}>
+						<AppWrapper>
+							<List rows={["a"]} />
+						</AppWrapper>
+					</Provider>,
+				),
+			);
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "a"}),
+			);
+		});
+
+		it("treats a custom row with an empty data-ms3-list-nav as a list row", () => {
+			function CustomList() {
+				const view = useSelector(
+					(state: {app: AppSlice}) => state.app.view,
+				);
+				return view === VIEW_MAP_ONLY ? (
+					<div tabIndex={-1} data-testid="details" />
+				) : (
+					<>
+						<button type="button" data-ms3-list-nav="" tabIndex={0}>
+							first
+						</button>
+						<button
+							type="button"
+							data-ms3-list-nav=""
+							tabIndex={-1}
+						>
+							second
+						</button>
+					</>
+				);
+			}
+			const {store} = renderWrapper(VIEW_MOBILE, <CustomList />);
+			screen.getByRole("button", {name: "second"}).focus();
+
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MAP_ONLY});
+			});
+			expect(document.activeElement).toBe(screen.getByRole("dialog"));
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MOBILE});
+			});
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "first"}),
+			);
+		});
+
+		it("falls back to the first focusable row when none has tabIndex 0", () => {
+			function RovingList({rows}: {rows: string[]}) {
+				const view = useSelector(
+					(state: {app: AppSlice}) => state.app.view,
+				);
+				return view === VIEW_MAP_ONLY ? (
+					<Details />
+				) : (
+					rows.map((id) => (
+						<button
+							key={id}
+							type="button"
+							data-ms3-list-nav={id}
+							tabIndex={-1}
+						>
+							{id}
+						</button>
+					))
+				);
+			}
+			const {store, rerender} = renderWrapper(
+				VIEW_MOBILE,
+				<RovingList rows={["a", "b"]} />,
+			);
+			screen.getByRole("button", {name: "b"}).focus();
+
+			openAndClose(store, () =>
+				rerender(
+					<Provider store={store}>
+						<AppWrapper>
+							<RovingList rows={["a"]} />
+						</AppWrapper>
+					</Provider>,
+				),
+			);
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "a"}),
+			);
+		});
+	});
+
+	it("takes focus from a control that the overlay view hides", () => {
+		const {store} = renderWrapper(VIEW_MOBILE);
+		const toggle = screen.getByTestId("inside");
+		let isHidden = false;
+		toggle.checkVisibility = () => !isHidden;
+		toggle.focus();
+
+		isHidden = true;
+		act(() => {
+			store.dispatch({type: SET_VIEW, value: VIEW_MAP_ONLY});
+		});
+		expect(document.activeElement).toBe(screen.getByRole("dialog"));
+
+		isHidden = false;
+		act(() => {
+			store.dispatch({type: SET_VIEW, value: VIEW_MOBILE});
+		});
+		expect(document.activeElement).toBe(toggle);
 	});
 
 	it("pauses focus containment while a nested platform modal is open", () => {
