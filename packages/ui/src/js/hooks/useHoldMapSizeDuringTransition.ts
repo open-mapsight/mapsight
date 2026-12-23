@@ -1,6 +1,7 @@
 import type {RefObject} from "react";
 import {useCallback, useLayoutEffect} from "react";
 
+import slidePanel, {getTransitions} from "../helpers/slide-panel";
 import useMapController from "./useMapController";
 
 type Options = {
@@ -9,12 +10,6 @@ type Options = {
 	/** For a panel that only exists while open: whether it does. */
 	mounted?: boolean;
 };
-
-function getTransitions(panel: HTMLElement | null) {
-	return (panel?.getAnimations?.() ?? []).filter(
-		(animation) => "transitionProperty" in animation,
-	);
-}
 
 /** Height that the panel transitions to, as far as the transition tells. */
 function getFinalHeight(panel: HTMLElement) {
@@ -32,7 +27,7 @@ function getFinalHeight(panel: HTMLElement) {
  * beside it: the map keeps the size it has without the panel until the panel's
  * CSS transition ends.
  *
- * The panel covers and uncovers the map, which stays in place meanwhile. If the
+ * The panel slides over the map, which stays in place meanwhile. If the
  * selected place would be covered, the map moves it into view: after a panel on
  * the left has opened, or along with a panel at the bottom, where little of the
  * map remains.
@@ -96,15 +91,26 @@ export default function useHoldMapSizeDuringTransition(
 		}
 
 		let release = () => {};
+		let stopSlide = () => {};
 		const handleRun = (event: TransitionEvent) => {
 			if (event.target !== panel) {
 				return;
 			}
+			stopSlide();
 			const covered = side === "bottom" && getFinalHeight(panel);
 			release = hold(covered ? [0, 0, covered, 0] : undefined);
+			stopSlide = slidePanel(
+				panel,
+				side,
+				controller
+					?.getMap()
+					?.getTargetElement()
+					?.closest(".ms3-map-wrapper"),
+			);
 		};
 		const handleEnd = (event: TransitionEvent) => {
 			if (event.target === panel) {
+				stopSlide();
 				release();
 			}
 		};
@@ -123,6 +129,7 @@ export default function useHoldMapSizeDuringTransition(
 			panel.removeEventListener("transitionend", handleEnd);
 			panel.removeEventListener("transitioncancel", handleEnd);
 			cancelAnimationFrame(frame);
+			stopSlide();
 			release();
 			if (mounted) {
 				// The panel disappears at once. Unless the layout changes along
@@ -136,6 +143,7 @@ export default function useHoldMapSizeDuringTransition(
 			}
 		};
 	}, [
+		controller,
 		getSizeWithoutPanel,
 		hold,
 		mounted,
