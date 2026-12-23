@@ -14,7 +14,7 @@
 		"@mapsight/ui": "workspace:^",
 		"@tanstack/react-query": "^5.108.7",
 		"breakpoint-sass": "^3.0.0",
-		"fflate": "^0.8.3",
+		"fflate": "^0.8.4",
 		"lodash": "catalog:",
 		"ol": "catalog:",
 		"prismjs": "^1.30.0",
