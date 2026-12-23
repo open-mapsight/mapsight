@@ -1,5 +1,13 @@
 # @mapsight/count-aggregator-api
 
+## 1.5.4
+
+### Patch Changes
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+
 ## 1.5.3
 
 ### Patch Changes

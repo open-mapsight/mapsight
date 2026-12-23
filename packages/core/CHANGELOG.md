@@ -1,5 +1,35 @@
 # @mapsight/core
 
+## 14.11.0
+
+### Minor Changes
+
+- 957b8ee: Add the opt-in `showExpansion` option to `clusterFeaturesOptions`. A selected cluster is replaced with its features at once, so that the zoom pulls them apart. The area they cover appears below them and fades out shortly after the zoom. With `prefers-reduced-motion`, and while the map has visible keyboard focus, the area stays until the user zooms or selects something else.
+
+    `features/cluster` styles the area. Set `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR` and `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR` to change its colors. Vector styles that do not use `@mapsight/traffic-style` need a rule for `[clusterExpansionArea]`.
+
+- ace76c6: Open and close the details panel without flicker or judder of the map.
+
+    - Draw a map resize in the same frame. The map no longer shows a blank strip or an off-centre canvas for one frame while its container changes size.
+    - Draw the map once instead of in every frame while the docked panel or the details bottom sheet animates. `MapController.holdSize()` keeps the map at a fixed size for the duration of such an animation.
+    - Keep the map in place while the panel covers or uncovers it, instead of moving both at once. A fit or centring that the selection requests starts after a panel on the left has opened, and along with a panel at the bottom. As before, a fit skips places that are already in view.
+
+### Patch Changes
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- 26ff2c3: React to a selection at once and open the details panel more smoothly on slow devices.
+
+    - Highlight the selected place first, then render and open the docked panel or the details bottom sheet. The map no longer has to redraw while the panel starts to move.
+    - Move the focus into the details after their first paint, about two frames later than before. Details that replace others still take the focus at once.
+    - `MapController.holdSize()` accepts the space that the map will lose as `padding`. Fits then start during the hold and aim at the space that remains.
+    - `skipIfInView` takes the padding of the view into account, like the fit itself does.
+
+- Updated dependencies [`26ff2c3`]:
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
 ## 14.10.0
 
 ### Minor Changes

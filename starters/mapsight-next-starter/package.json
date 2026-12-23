@@ -1,12 +1,12 @@
 {
 	"name": "mapsight-next-starter",
 	"description": "Minimal Next.js App Router host template — copy into your app repo",
-	"version": "0.1.12",
+	"version": "0.1.13",
 	"private": true,
 	"dependencies": {
-		"@mapsight/lib-ol": "^4.4.4",
-		"@mapsight/traffic-style": "^5.9.0",
-		"@mapsight/ui": "^7.20.0",
+		"@mapsight/lib-ol": "^4.4.5",
+		"@mapsight/traffic-style": "^5.10.0",
+		"@mapsight/ui": "^7.20.1",
 		"breakpoint-sass": "^3.0.0",
 		"hint.css": "^3.0.0",
 		"next": "^16.5.2",
@@ -17,7 +17,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@mapsight/vector-style-compiler": "^13.4.0",
+		"@mapsight/vector-style-compiler": "^13.4.1",
 		"@tailwindcss/postcss": "^4.3.5",
 		"@types/node": "^24.19.5",
 		"@types/react": "^19.3.4",
