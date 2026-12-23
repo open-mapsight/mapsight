@@ -52,8 +52,7 @@ overrides into `variables`:
 ```scss
 @use "@mapsight/traffic-style/src/scss/icons-2x" with (
 	$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH:
-		"/img/mapsight-traffic-style-icon-sprite-2x.png?v=2026-01-01",
-	$MAPSIGHT_TRAFFIC_STYLE__FEATURES_BASE_ZOOM_DEFAULT: 14
+		"/img/mapsight-traffic-style-icon-sprite-2x.png?v=2026-01-01"
 );
 
 @use "@mapsight/traffic-style/src/scss/full";
@@ -66,8 +65,8 @@ overrides into `variables`:
 
 Use `icons-1x` when serving the 1× sprite sheet.
 
-The shim only forwards `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH` and
-`$MAPSIGHT_TRAFFIC_STYLE__ICONS`. For other variables (zoom thresholds, runtime
+The shim only forwards `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`,
+`$MAPSIGHT_TRAFFIC_STYLE__ICONS` and `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PADDING`. For other variables (zoom thresholds, runtime
 toggle, colors), use the manual pattern below so every override lands in the
 single first `@use` of `variables`.
 
@@ -160,7 +159,8 @@ these zoom thresholds. The compact `mapsightIconId` string does not carry varian
 | Variable                                  | Default                      | Effect                                 |
 | ----------------------------------------- | ---------------------------- | -------------------------------------- |
 | `$MAPSIGHT_TRAFFIC_STYLE__IMAGE_PATH`     | `"img/"`                     | Base URL/path prefix for assets        |
-| `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`    | `$IMAGE_PATH + "sprite.png"` | Full URL to sprite PNG                 |
+| `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`    | `$IMAGE_PATH + "sprite.png"` | Sprite PNG. Only its file name is used |
+| `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_FILE`    | file name of `SPRITE_PATH`   | Sprite PNG, relative to `imagesUrl`    |
 | `$MAPSIGHT_TRAFFIC_STYLE__ICONS`          | minimal `"ort"` tile         | Map of icon id → sprite coordinates    |
 | `$MAPSIGHT_TRAFFIC_STYLE__IMG_BASE_SCALE` | `0.5`                        | OpenLayers icon scale for sprite icons |
 
