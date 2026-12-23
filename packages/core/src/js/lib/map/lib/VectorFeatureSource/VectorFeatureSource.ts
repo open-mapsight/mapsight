@@ -579,7 +579,7 @@ export default class VectorFeatureSource extends VectorSource {
 		}
 	}
 
-	setClusterFeaturesOptions(options: ClusterOptions) {
+	setClusterFeaturesOptions(options: Partial<ClusterOptions>) {
 		if (this._featureClusterManager) {
 			this._featureClusterManager.setOptions(options);
 		}
