@@ -1,5 +1,18 @@
 # @mapsight/vector-editor
 
+## 1.2.15
+
+### Patch Changes
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `11b91f6`, `26ff2c3`, `ace76c6`]:
+    - `@mapsight/core@14.10.0 → 14.11.0` (minor)
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
 ## 1.2.14
 
 ### Patch Changes

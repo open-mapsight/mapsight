@@ -1,5 +1,23 @@
 # @mapsight/traffic-style
 
+## 5.10.0
+
+### Minor Changes
+
+- 957b8ee: Add the opt-in `showExpansion` option to `clusterFeaturesOptions`. A selected cluster is replaced with its features at once, so that the zoom pulls them apart. The area they cover appears below them and fades out shortly after the zoom. With `prefers-reduced-motion`, and while the map has visible keyboard focus, the area stays until the user zooms or selects something else.
+
+    `features/cluster` styles the area. Set `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR` and `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR` to change its colors. Vector styles that do not use `@mapsight/traffic-style` need a rule for `[clusterExpansionArea]`.
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `chokidar` `^6.0.0` → `^6.0.1` (patch)
+    - `lru-cache` `^11.5.4` → `^11.6.0` (minor)
+
+- Updated dependencies [`26ff2c3`]:
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
 ## 5.9.0
 
 ### Minor Changes

@@ -1,5 +1,25 @@
 # @mapsight/demos
 
+## 0.3.1
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `fflate` `^0.8.3` → `^0.8.4` (patch)
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `11b91f6`, `26ff2c3`, `684df07`, `ace76c6`]:
+    - `@mapsight/core@14.10.0 → 14.11.0` (minor)
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/ui@7.20.0 → 7.20.1` (patch)
+    - `@mapsight/count-aggregator-api@1.5.3 → 1.5.4` (patch)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
 ## 0.3.0
 
 ### Minor Changes
