@@ -29,6 +29,7 @@ import {fileURLToPath, pathToFileURL} from "node:url";
 import {
 	installEnvHttpProxyDispatcher,
 	installHttpsOriginRewrite,
+	redactProxyUrl,
 } from "./proxy.ts";
 import {type PurgeFn, parsePurgeUrls, runPurge} from "./purge.ts";
 import type {SsrEnvelope, SsrRequestBody} from "./render.ts";
@@ -227,7 +228,7 @@ export async function startSsrSidecar(
 			res.end(serialized);
 		} catch (error) {
 			const {status, code, message} = classifyError(error);
-			writeV1Error(res, status, code, message);
+			writeV1Error(res, status, code, message, undefined, error);
 		}
 	}
 
@@ -302,7 +303,7 @@ export async function startSsrSidecar(
 			res.end(serialized);
 		} catch (error) {
 			const {status, code, message} = classifyError(error);
-			writeV1Error(res, status, code, message, requestId);
+			writeV1Error(res, status, code, message, requestId, error);
 		}
 	}
 
@@ -374,7 +375,7 @@ export async function startSsrSidecar(
 			res.end(Buffer.from(png.buffer, png.byteOffset, png.byteLength));
 		} catch (error) {
 			const {status, code, message} = classifyError(error);
-			writeV1Error(res, status, code, message, requestId);
+			writeV1Error(res, status, code, message, requestId, error);
 		}
 	}
 
@@ -444,7 +445,9 @@ export async function startSsrSidecar(
 
 	console.log(
 		`mapsight ssr listening on http://${host}:${address.port} module=${modulePath}` +
-			(proxyUrl === undefined ? "" : ` proxy=${proxyUrl}`) +
+			(proxyUrl === undefined
+				? ""
+				: ` proxy=${redactProxyUrl(proxyUrl)}`) +
 			(httpOrigins.length === 0
 				? ""
 				: ` httpOrigins=${httpOrigins.join(",")}`),
@@ -593,11 +596,17 @@ function writeV1Error(
 	code: SsrV1ErrorCode,
 	message: string,
 	requestId?: string,
+	cause?: unknown,
 ): void {
 	const payload: SsrV1Error = {v: 1, error: {code, message}};
 	const serialized = JSON.stringify(payload);
 	if (code !== "NOT_FOUND") {
-		console.error("ssr v1:", code, message);
+		const details = [
+			...(requestId ? [`requestId=${requestId}`] : []),
+			// The client only learns that rendering failed.
+			...(status === 500 && cause !== undefined ? [cause] : []),
+		];
+		console.error("ssr v1:", code, message, ...details);
 	}
 	if (res.headersSent || res.writableEnded) {
 		res.end();

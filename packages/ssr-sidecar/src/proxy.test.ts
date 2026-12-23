@@ -5,6 +5,7 @@ import {
 	installEnvHttpProxyDispatcher,
 	installHttpsOriginRewrite,
 	proxyUrlFromEnv,
+	redactProxyUrl,
 	rewriteHttpsToHttpOrigin,
 	uninstallHttpsOriginRewrite,
 } from "./proxy.ts";
@@ -22,6 +23,22 @@ describe("proxyUrlFromEnv", () => {
 		).toBe("http://legacy.example:8080/");
 		expect(proxyUrlFromEnv({HTTP_PROXY: "  "})).toBeUndefined();
 		expect(proxyUrlFromEnv({})).toBeUndefined();
+	});
+});
+
+describe("redactProxyUrl", () => {
+	it.each([
+		["http://proxy.example:8080/", "http://proxy.example:8080"],
+		["http://user:secret@proxy.example:8080", "http://proxy.example:8080"],
+		[
+			"socks5://user:secret@proxy.example:1080",
+			"socks5://proxy.example:1080",
+		],
+		["http://proxy.example/?token=secret", "http://proxy.example"],
+		["user:secret@proxy.example:8080", "(set)"],
+		["//user:secret@proxy.example", "(set)"],
+	])("keeps credentials in %s out of logs", (proxyUrl, expected) => {
+		expect(redactProxyUrl(proxyUrl)).toBe(expected);
 	});
 });
 
