@@ -70,6 +70,9 @@ export function mapView(
  * Map slice of a Mapsight config: layers, view and projections. Renderer
  * settings such as pointer interactions are left out; `@mapsight/ui`'s `map()`
  * adds the OpenLayers ones.
+ *
+ * `projections` takes `[code, definition]` entries with a proj4 string, for
+ * example `["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]`.
  */
 export function map(
 	layers: Record<string, LayerState>,

@@ -2,7 +2,6 @@ import {useState} from "react";
 import {useSelector} from "react-redux";
 
 import {transform} from "ol/proj";
-import {register} from "ol/proj/proj4";
 
 import App from "@mapsight/ui/components/app";
 import Instance from "@mapsight/ui/components/instance";
@@ -10,18 +9,14 @@ import PointInputControls from "@mapsight/ui/components/point-input";
 import {map} from "@mapsight/ui/config";
 import {formatCoordinateSpellings} from "@mapsight/ui/helpers/coordinates";
 
-import {ProjectionsController} from "@mapsight/core/lib/projections/controller";
-
 import {baseOsmLayer, bsView, fc, pt} from "../../shared/geo.ts";
 import {examplesStyle} from "../../shared/styles.ts";
 import {editorOptions, sketch, sourceId} from "./editor.ts";
 
 const projection = "EPSG:25832";
-const proj4 = ProjectionsController.getProj4();
-proj4.defs(projection, "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs");
-register(proj4);
-
-const config = map({osm: baseOsmLayer()}, bsView(15));
+const config = map({osm: baseOsmLayer()}, bsView(15), [
+	[projection, "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"],
+]);
 const createOptions = () => ({
 	...editorOptions({
 		projection,

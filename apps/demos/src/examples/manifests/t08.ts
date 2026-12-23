@@ -29,13 +29,13 @@ export const t08Examples: readonly ExampleInfo[] = [
 		featureFocus: "Compare UTM and geographic coordinates",
 		packages,
 		apis: [
-			"ProjectionsController",
+			"projections",
 			"PointInputControls",
 			"formatCoordinateSpellings",
 		],
 		tags: ["utm", "epsg:25832", "projection", "survey", "EditorMixin"],
 		scaffoldNotes: [
-			"Register EPSG:25832 before creating the map. The initial data and the editor share that projection.",
+			"Define EPSG:25832 in the projections of the config. The initial data and the editor share that projection.",
 			"Keep the named CRS with projected data and convert to WGS84 for the geographic readout.",
 		],
 	},
