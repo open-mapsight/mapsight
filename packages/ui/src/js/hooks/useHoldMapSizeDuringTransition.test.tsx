@@ -9,7 +9,9 @@ const release = vi.fn();
 const target = document.createElement("div");
 const controller = {
 	getMap: () => ({getTargetElement: () => target}),
-	holdSize: vi.fn((_size: number[], _anchor: string) => release),
+	holdSize: vi.fn(
+		(_size: number[], _anchor: string, _padding?: number[]) => release,
+	),
 };
 
 vi.mock("./useMapController", () => ({default: () => controller}));
@@ -26,9 +28,17 @@ function setSize(element: HTMLElement, width: number, height: number) {
 }
 setSize(target, 700, 500);
 
-function Panel({side, open}: {side: "left" | "bottom"; open?: boolean}) {
+function Panel({
+	side,
+	open,
+	opening,
+}: {
+	side: "left" | "bottom";
+	open?: boolean;
+	opening?: boolean;
+}) {
 	const ref = useRef<HTMLDivElement | null>(null);
-	useHoldMapSizeDuringTransition(ref, side, open);
+	useHoldMapSizeDuringTransition(ref, side, {opening, mounted: open});
 	return open === false ? null : (
 		<div
 			data-testid="panel"
@@ -61,11 +71,11 @@ afterEach(() => {
 
 describe("useHoldMapSizeDuringTransition", () => {
 	it.each([
-		["left", [1000, 500], "right"],
-		["bottom", [700, 700], "top"],
+		["left", [1000, 500], "right", undefined],
+		["bottom", [700, 700], "top", undefined],
 	] as const)(
 		"holds the size without a panel on the %s while it transitions",
-		(side, size, anchor) => {
+		(side, size, anchor, padding) => {
 			render(<Panel side={side} />);
 			expect(controller.holdSize).not.toHaveBeenCalled();
 
@@ -73,11 +83,40 @@ describe("useHoldMapSizeDuringTransition", () => {
 			expect(controller.holdSize).toHaveBeenCalledExactlyOnceWith(
 				size,
 				anchor,
+				padding,
 			);
 			expect(release).not.toHaveBeenCalled();
 
 			transition("end", screen.getByTestId("panel"));
 			expect(release).toHaveBeenCalledOnce();
+		},
+	);
+
+	it.each([
+		["left", {width: "320px"}, "right", undefined],
+		["bottom", {height: "320px"}, "top", [0, 0, 320, 0]],
+		["bottom", {maxHeight: "240px"}, "top", [0, 0, 240, 0]],
+		["bottom", {maxHeight: "0px"}, "top", undefined],
+		["bottom", {maxHeight: "50%"}, "top", undefined],
+	] as const)(
+		"on the %s, tells for %o how much of the map will be covered",
+		(side, keyframe, anchor, padding) => {
+			render(<Panel side={side} />);
+			const panel = screen.getByTestId("panel");
+			panel.getAnimations = () =>
+				[
+					{
+						transitionProperty: "any",
+						effect: {getKeyframes: () => [{}, keyframe]},
+					},
+				] as unknown as Animation[];
+
+			transition("run", panel);
+			expect(controller.holdSize).toHaveBeenCalledExactlyOnceWith(
+				expect.anything(),
+				anchor,
+				padding,
+			);
 		},
 	);
 
@@ -98,9 +137,49 @@ describe("useHoldMapSizeDuringTransition", () => {
 		expect(controller.holdSize).toHaveBeenCalledExactlyOnceWith(
 			[700, 700],
 			"top",
+			undefined,
 		);
 		expect(release).not.toHaveBeenCalled();
 
+		vi.runAllTimers();
+		expect(release).toHaveBeenCalledOnce();
+	});
+
+	it("holds an opening panel until its transition takes over", () => {
+		const {rerender} = render(<Panel side="left" />);
+		rerender(<Panel side="left" opening />);
+		expect(controller.holdSize).toHaveBeenCalledExactlyOnceWith(
+			[1000, 500],
+			"right",
+			undefined,
+		);
+		vi.runAllTimers();
+		expect(release).not.toHaveBeenCalled();
+
+		const panel = screen.getByTestId("panel");
+		const transitions = [
+			{transitionProperty: "width", finished: new Promise(() => {})},
+		];
+		panel.getAnimations = () => transitions as unknown as Animation[];
+		rerender(<Panel side="left" />);
+		vi.runAllTimers();
+		expect(release).not.toHaveBeenCalled();
+
+		transition("run", panel);
+		expect(controller.holdSize).toHaveBeenCalledTimes(2);
+		transition("end", panel);
+		expect(release).toHaveBeenCalledOnce();
+	});
+
+	it("releases an opening panel that does not transition", () => {
+		const {rerender} = render(<Panel side="bottom" opening open={false} />);
+		expect(controller.holdSize).toHaveBeenCalledExactlyOnceWith(
+			[700, 500],
+			"top",
+			undefined,
+		);
+		rerender(<Panel side="bottom" open={false} />);
+		expect(release).not.toHaveBeenCalled();
 		vi.runAllTimers();
 		expect(release).toHaveBeenCalledOnce();
 	});
@@ -113,8 +192,9 @@ describe("useHoldMapSizeDuringTransition", () => {
 		rerender(<Panel side="bottom" open={false} />);
 		await Promise.resolve();
 		expect(controller.holdSize).toHaveBeenCalledExactlyOnceWith(
-			[700, 700],
+			[700, 500],
 			"top",
+			undefined,
 		);
 		expect(release).toHaveBeenCalled();
 	});

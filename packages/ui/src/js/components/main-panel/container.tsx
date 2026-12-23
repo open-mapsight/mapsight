@@ -1,8 +1,10 @@
 import type {PropsWithChildren} from "react";
 import {useContext, useRef} from "react";
+import {useSelector} from "react-redux";
 
 import {ComponentsContext} from "../../helpers/components";
 import useMapsightPanel from "../../hooks/useMapsightPanel";
+import {selectedFeatureSelector} from "../../store/selectors";
 import type {MainPanelPosition} from "../../types";
 import {useMainPanelContext} from "./context";
 
@@ -20,12 +22,18 @@ export type MainPanelContainerProps = PropsWithChildren<{
  *   major of `@mapsight/ui`.
  */
 function MainPanelContainer({children}: PropsWithChildren) {
-	const {panelPosition, collapsed} = useMainPanelContext();
+	const {panelPosition, collapsed, showSelectionInfo} = useMainPanelContext();
+	const isSelected = useSelector(selectedFeatureSelector) !== null;
 	const comps = useContext(ComponentsContext);
 	const HostMainPanelContainer = comps.MainPanelContainer;
 
 	const containerRef = useRef<HTMLDivElement>(null);
-	useMapsightPanel(containerRef, panelPosition, collapsed);
+	useMapsightPanel(
+		containerRef,
+		panelPosition,
+		collapsed,
+		collapsed && showSelectionInfo && isSelected,
+	);
 
 	const orientationClassName =
 		panelPosition === "below"
