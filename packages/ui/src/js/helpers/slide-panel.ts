@@ -102,7 +102,7 @@ export default function slidePanel(
 		Array.from(elements, (element) =>
 			element.animate(
 				sizes.map((size) => ({translate: translate(by(size))})),
-				timing as KeyframeAnimationOptions,
+				timing,
 			),
 		);
 	const slides = [
