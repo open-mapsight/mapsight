@@ -97,11 +97,16 @@ function TagSwitcher({
 	tagIcons,
 	...props
 }: TagSwitcherProps) {
-	return display === "chips" ? (
-		<TagChips {...props} tagIcons={tagIcons} />
-	) : (
-		<TagList {...props} sortTags={sortTags} />
-	);
+	if (display === "chips") {
+		return props.featureSourceId ? (
+			<TagChips
+				{...props}
+				featureSourceId={props.featureSourceId}
+				tagIcons={tagIcons}
+			/>
+		) : null;
+	}
+	return <TagList {...props} sortTags={sortTags} />;
 }
 
 export default memo(TagSwitcher);

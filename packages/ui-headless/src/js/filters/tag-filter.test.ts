@@ -1,5 +1,7 @@
 import {describe, expect, it} from "vitest";
 
+import {getGroupedTagsWithCountFromFeatures} from "@mapsight/core/lib/feature-sources/selectors";
+
 import type {MapsightUiFeature} from "../types";
 import {
 	countMatchingFeaturesPerTag,
@@ -47,18 +49,24 @@ function filtered(visibleTags: Choice, visibleTagGroups = {}) {
 
 describe("countMatchingFeaturesPerTag", () => {
 	it("counts all features per tag without a choice", () => {
-		expect(countMatchingFeaturesPerTag(places)).toEqual({
-			Kind: {Library: 2, Museum: 2, Archive: 1},
-			Extras: {"Wi-Fi": 2, "Step-free": 2},
-		});
+		expect(countMatchingFeaturesPerTag(places)).toEqual(
+			getGroupedTagsWithCountFromFeatures(places),
+		);
 	});
 
 	it("keeps the counts of alternatives in the group of a chosen tag", () => {
 		const counts = countMatchingFeaturesPerTag(places, {
 			Kind: {Library: true},
 		});
-		expect(counts.Kind).toEqual({Library: 2, Museum: 2, Archive: 1});
-		expect(counts.Extras).toEqual({"Wi-Fi": 2, "Step-free": 1});
+		expect(counts.Kind?.tags).toEqual({Library: 2, Museum: 2, Archive: 1});
+		expect(counts.Extras?.tags).toEqual({"Wi-Fi": 2, "Step-free": 1});
+	});
+
+	it("leaves out tags that lead to no feature", () => {
+		const counts = countMatchingFeaturesPerTag(places, {
+			Extras: {"Wi-Fi": true},
+		});
+		expect(counts.Kind?.tags).toEqual({Library: 2});
 	});
 
 	it.each<[string, Choice, Record<string, boolean>]>([
@@ -80,8 +88,10 @@ describe("countMatchingFeaturesPerTag", () => {
 				visibleTags,
 				visibleTagGroups,
 			);
-			for (const [group, tags] of Object.entries(counts)) {
-				for (const [tag, count] of Object.entries(tags)) {
+			for (const [group, {tags}] of Object.entries(
+				getGroupedTagsWithCountFromFeatures(places),
+			)) {
+				for (const tag of Object.keys(tags)) {
 					const next = filtered(
 						{
 							...visibleTags,
@@ -93,7 +103,10 @@ describe("countMatchingFeaturesPerTag", () => {
 							tag,
 						),
 					);
-					expect(count, `${group}: ${tag}`).toBe(next.length);
+					expect(
+						counts[group]?.tags[tag] ?? 0,
+						`${group}: ${tag}`,
+					).toBe(next.length);
 				}
 			}
 		},

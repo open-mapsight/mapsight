@@ -1,13 +1,10 @@
 import {useMemo} from "react";
 import {useSelector} from "react-redux";
 
-import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
-
 import {FEATURE_SOURCES, TAG_FILTER} from "../config/constants/controllers";
-import {
-	type TagFilterState,
-	countMatchingFeaturesPerTag,
-} from "../filters/tag-filter";
+import {countMatchingFeaturesPerTag} from "../filters/tag-filter";
+import type {RootStateSlice} from "../store/selectors";
+import type {MapsightUiFeature} from "../types";
 
 /**
  * For each tag of a feature source, the number of features left if that tag is
@@ -15,33 +12,21 @@ import {
  * the list's search or other filters of the source.
  */
 export default function useMatchingTagCounts(
-	featureSourceId: string | undefined,
+	featureSourceId = "",
 	controllerName: string = FEATURE_SOURCES,
-): Record<string, Record<string, number>> {
-	const features = useSelector((state: Record<string, unknown>) =>
-		featureSourceId === undefined
-			? undefined
-			: (state[controllerName] as FeatureSourcesState | undefined)?.[
-					featureSourceId
-				]?.data?.features,
+) {
+	const features = useSelector(
+		(state: Record<string, RootStateSlice[typeof FEATURE_SOURCES]>) =>
+			state[controllerName]?.[featureSourceId]?.data?.features,
 	);
-	const visibleTags = useSelector((state: Record<string, unknown>) =>
-		featureSourceId === undefined
-			? undefined
-			: (state[TAG_FILTER] as TagFilterState | undefined)?.visibleTags?.[
-					featureSourceId
-				],
-	);
-	const visibleTagGroups = useSelector((state: Record<string, unknown>) =>
-		featureSourceId === undefined
-			? undefined
-			: (state[TAG_FILTER] as TagFilterState | undefined)
-					?.visibleTagGroups?.[featureSourceId],
-	);
+	const tagFilter = useSelector((state: RootStateSlice) => state[TAG_FILTER]);
+	const visibleTags = tagFilter?.visibleTags?.[featureSourceId];
+	const visibleTagGroups = tagFilter?.visibleTagGroups?.[featureSourceId];
+
 	return useMemo(
 		() =>
 			countMatchingFeaturesPerTag(
-				features ?? [],
+				(features ?? []) as MapsightUiFeature[],
 				visibleTags,
 				visibleTagGroups,
 			),

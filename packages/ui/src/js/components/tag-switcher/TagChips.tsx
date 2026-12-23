@@ -1,4 +1,3 @@
-import type {ElementType} from "react";
 import {memo, useMemo, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
@@ -8,11 +7,11 @@ import {
 } from "@mapsight/ui-headless/runtime/react";
 
 import {TAG_FILTER} from "../../config/constants/controllers";
-import {HeadingContent, useHeadingElement} from "../../headings";
 import useMatchingTagCounts from "../../hooks/useMatchingTagCounts";
 import {setTagGroupVisible, setTagVisible} from "../../store/actions";
 import {
 	type RootStateSlice,
+	createTagGroupVisibleSelector,
 	tagSwitcherFeatureSourcesControllerNameSelector,
 } from "../../store/selectors";
 import MapsightIcon from "../mapsight-icon/mapsight-icon";
@@ -23,75 +22,72 @@ import type {TagSwitcherProps} from "./TagSwitcher";
 const COLLAPSED_CHIPS = 8;
 const COLLAPSE_FROM = COLLAPSED_CHIPS + 3;
 
-const NONE: Record<string, never> = {};
+type TagCounts = Record<string, number>;
 
-type TagChipGroupProps = {
-	featureSourceId: string;
+type TagChipsProps = Omit<
+	TagSwitcherProps,
+	"display" | "featureSourceId" | "sortTags"
+> & {featureSourceId: string};
+
+type TagChipGroupProps = Omit<TagChipsProps, "groupedTagData"> & {
 	group: string;
-	/** All features per tag. Sets the order, which stays the same while choosing. */
-	tags: Record<string, number>;
 	count: number;
+	/** All features per tag. Sets the order, which stays the same while choosing. */
+	tags: TagCounts;
 	/** Features per tag under the current choice. */
-	matching: Record<string, number>;
-	toggleable: boolean;
-	tagIcons: Record<string, string | undefined>;
-	headlineAs?: ElementType;
+	matching?: TagCounts;
 };
 
 function TagChipGroup({
 	featureSourceId,
 	group,
-	tags,
 	count,
+	tags,
 	matching,
-	toggleable,
+	toggleableGroups,
 	tagIcons,
 	headlineAs,
 }: TagChipGroupProps) {
 	const dispatch = useDispatch();
 	const translate = useTranslate();
 	const locale = useDocumentLanguage();
-	const Headline = useHeadingElement("switcher", "h3", headlineAs);
 	const [expanded, setExpanded] = useState(false);
 	const visibleTags = useSelector(
 		(state: RootStateSlice) =>
 			state[TAG_FILTER]?.visibleTags?.[featureSourceId]?.[group],
 	);
 	const groupVisible = useSelector(
-		(state: RootStateSlice) =>
-			state[TAG_FILTER]?.visibleTagGroups?.[featureSourceId]?.[group] ===
-			true,
+		createTagGroupVisibleSelector(featureSourceId, group),
 	);
-
 	const sortedTags = useMemo(
 		() =>
 			Object.keys(tags).sort(
 				(a, b) =>
-					(tags[b] ?? 0) - (tags[a] ?? 0) ||
+					tags[b]! - tags[a]! ||
 					a.localeCompare(b, locale, {numeric: true}),
 			),
 		[tags, locale],
 	);
 	const collapsible = sortedTags.length >= COLLAPSE_FROM;
 	// Chosen tags stay in sight, so that they can be removed.
-	const shownTags =
-		collapsible && !expanded
-			? sortedTags.filter(
-					(tag, index) =>
-						index < COLLAPSED_CHIPS || visibleTags?.[tag],
-				)
-			: sortedTags;
+	const shownTags = sortedTags.filter(
+		(tag, index) =>
+			!collapsible ||
+			expanded ||
+			index < COLLAPSED_CHIPS ||
+			visibleTags?.[tag],
+	);
 
 	return (
 		<div className="ms3-tag-chips__group">
 			<SwitcherHeader
-				as={Headline}
+				as={headlineAs}
 				className="ms3-tag-chips__header"
 				label={group}
 				count={count}
-				active={!toggleable || groupVisible}
+				active={!toggleableGroups || groupVisible}
 				toggleActive={
-					toggleable
+					toggleableGroups
 						? () =>
 								dispatch(
 									setTagGroupVisible(
@@ -103,101 +99,83 @@ function TagChipGroup({
 						: undefined
 				}
 			/>
-			<HeadingContent headingAs={Headline}>
-				<ul className="ms3-tag-chips__list" aria-label={group}>
-					{shownTags.map((tag) => {
-						const visible = visibleTags?.[tag] === true;
-						const matchingCount = matching[tag] ?? 0;
-						const disabled = matchingCount === 0 && !visible;
-						return (
-							<li key={tag}>
-								<button
-									type="button"
-									className="ms3-tag-chip"
-									aria-pressed={visible}
-									// Not `disabled`, which would drop the focus.
-									aria-disabled={disabled || undefined}
-									onClick={() => {
-										if (!disabled) {
-											dispatch(
-												setTagVisible(
-													featureSourceId,
-													group,
-													tag,
-													!visible,
-												),
-											);
-										}
-									}}
-								>
-									<MapsightIcon
-										id={tagIcons[tag]}
-										className="ms3-tag-chip__icon"
-										height={20}
-										inheritColor
-									/>
-									<span>
-										{tag}{" "}
-										<span className="ms3-tag-chip__count">
-											{matchingCount}
-										</span>
-									</span>
-								</button>
-							</li>
+			<ul className="ms3-tag-chips__list" aria-label={group}>
+				{shownTags.map((tag) => {
+					const visible = visibleTags?.[tag] === true;
+					const matchingCount = matching?.[tag] ?? 0;
+					const disabled = matchingCount === 0 && !visible;
+					const toggle = () =>
+						dispatch(
+							setTagVisible(
+								featureSourceId,
+								group,
+								tag,
+								!visible,
+							),
 						);
-					})}
-					{collapsible ? (
-						<li>
+					return (
+						<li key={tag}>
 							<button
 								type="button"
-								className="ms3-tag-chip ms3-tag-chip--more"
-								aria-expanded={expanded}
-								onClick={() => setExpanded(!expanded)}
+								className="ms3-tag-chip"
+								aria-pressed={visible}
+								// Not `disabled`, which would drop the focus.
+								aria-disabled={disabled || undefined}
+								onClick={disabled ? undefined : toggle}
 							>
-								{expanded
-									? translate("ui.tag-switcher.less")
-									: `${translate("ui.tag-switcher.more")} (${sortedTags.length - shownTags.length})`}
+								<MapsightIcon
+									id={tagIcons?.[tag]}
+									className="ms3-tag-chip__icon"
+									height={20}
+									inheritColor
+								/>
+								<span>
+									{tag}{" "}
+									<span className="ms3-tag-chip__count">
+										{matchingCount}
+									</span>
+								</span>
 							</button>
 						</li>
-					) : null}
-				</ul>
-			</HeadingContent>
+					);
+				})}
+				{collapsible ? (
+					<li>
+						<button
+							type="button"
+							className="ms3-tag-chip ms3-tag-chip--more"
+							aria-expanded={expanded}
+							onClick={() => setExpanded(!expanded)}
+						>
+							{expanded
+								? translate("ui.tag-switcher.less")
+								: `${translate("ui.tag-switcher.more")} (${sortedTags.length - shownTags.length})`}
+						</button>
+					</li>
+				) : null}
+			</ul>
 		</div>
 	);
 }
 
 /** Tag filter as chips with the number of features each tag still leads to. */
-function TagChips({
-	groupedTagData = NONE,
-	featureSourceId,
-	toggleableGroups = false,
-	tagIcons = NONE,
-	headlineAs,
-}: Omit<TagSwitcherProps, "display" | "sortTags">) {
-	const controllerName = useSelector(
-		tagSwitcherFeatureSourcesControllerNameSelector,
+function TagChips({groupedTagData = {}, ...props}: TagChipsProps) {
+	const matching = useMatchingTagCounts(
+		props.featureSourceId,
+		useSelector(tagSwitcherFeatureSourcesControllerNameSelector),
 	);
-	const matching = useMatchingTagCounts(featureSourceId, controllerName);
 
 	return (
 		<div className="ms3-tag-switcher ms3-tag-chips">
-			{featureSourceId
-				? Object.entries(groupedTagData).map(
-						([group, {tags, count}]) => (
-							<TagChipGroup
-								key={group}
-								featureSourceId={featureSourceId}
-								group={group}
-								tags={tags}
-								count={count}
-								matching={matching[group] ?? NONE}
-								toggleable={toggleableGroups}
-								tagIcons={tagIcons}
-								headlineAs={headlineAs}
-							/>
-						),
-					)
-				: null}
+			{Object.entries(groupedTagData).map(([group, data]) => (
+				<TagChipGroup
+					{...props}
+					{...data}
+					key={group}
+					group={group}
+					matching={matching[group]?.tags}
+				/>
+			))}
 		</div>
 	);
 }

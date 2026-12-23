@@ -155,7 +155,8 @@ tagSwitcher: {
 - `tagIcons` is optional. An id without colours is drawn in the text colour. An id with colours, such as
   `museum/#be123c`, looks like on the map. Import the pictogram pack that an id belongs to.
 
-For your own controls, `useMatchingTagCounts` from `@mapsight/ui/hooks/useMatchingTagCounts` returns the same numbers.
+For your own controls, `useMatchingTagCounts` from `@mapsight/ui/hooks/useMatchingTagCounts` returns the same numbers as
+`{[group]: {count, tags: {[tag]: number}}}`. Tags without features are missing.
 `<MapsightIcon id="museum" inheritColor />` draws a pictogram in the text colour.
 
 ## Heading hierarchy
