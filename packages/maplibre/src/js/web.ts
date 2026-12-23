@@ -240,11 +240,26 @@ export function createMapLibreMap(
 		const container = map.getContainer();
 		binding.reportSize([container.clientWidth, container.clientHeight]);
 	}
+	// Browsers also send mouse events after a tap, without a pointer type.
+	let isTouch = false;
+	function trackPointer(event: PointerEvent) {
+		isTouch = event.pointerType === "touch";
+	}
+	const canvas = map.getCanvas();
+	canvas.addEventListener("pointerdown", trackPointer, true);
+	canvas.addEventListener("pointermove", trackPointer, true);
 	function clearHover() {
 		map.getCanvas().style.cursor = "";
 		binding.hover();
 	}
 	const {editor} = options;
+	function press(layerId: string, id: string) {
+		return (
+			(isTouch && binding.press(layerId, id)) ||
+			// Layers without a touch setting use the mouse one.
+			binding.press(layerId, id, false)
+		);
+	}
 	function hit(event: MapMouseEvent, hover: boolean, begin = false) {
 		if (!ready) return;
 		const editing = editor?.getSnapshot().active;
@@ -318,7 +333,7 @@ export function createMapLibreMap(
 			if (
 				hover
 					? binding.hover(group.layerId, id)
-					: binding.press(group.layerId, id, false)
+					: press(group.layerId, id)
 			) {
 				if (hover) map.getCanvas().style.cursor = "pointer";
 				return;
@@ -395,7 +410,7 @@ export function createMapLibreMap(
 		if (pressed) {
 			if (event.point.dist(pressed.point) >= 3)
 				editor?.move(event.lngLat.toArray());
-		} else hit(event, true);
+		} else if (!isTouch) hit(event, true);
 	});
 	map.on("mouseout", () => {
 		abortDrag();
@@ -405,7 +420,9 @@ export function createMapLibreMap(
 	map.on("resize", size);
 	map.on("remove", () => {
 		disposed = true;
-		map.getCanvas().removeEventListener("keydown", key, true);
+		canvas.removeEventListener("keydown", key, true);
+		canvas.removeEventListener("pointerdown", trackPointer, true);
+		canvas.removeEventListener("pointermove", trackPointer, true);
 		binding.dispose();
 		abortDrag();
 	});

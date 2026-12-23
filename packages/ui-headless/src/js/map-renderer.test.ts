@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {set} from "@mapsight/core/lib/base/actions";
 import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
+import type {FeatureSelectionsState} from "@mapsight/core/lib/feature-selections/selectors";
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
 import {
 	animate,
@@ -12,7 +13,7 @@ import {
 	setViewCenter,
 	updateMapSize,
 } from "@mapsight/core/lib/map/actions";
-import type {Feature} from "@mapsight/core/types";
+import type {Feature, State} from "@mapsight/core/types";
 
 import {interactiveFeatures, osm} from "./config/map/layers";
 import {
@@ -193,6 +194,34 @@ describe("bindMapRenderer", () => {
 		expect(binding.interact("markers", "mousedown", "a")).toBe(false);
 		binding.dispose();
 	});
+	it("takes its hover back when the layer or the map goes away", () => {
+		const highlighted = (store: ReturnType<typeof setup>["store"]) =>
+			(
+				(store.getState() as State)
+					.featureSelections as FeatureSelectionsState
+			).highlight?.features ?? [];
+
+		const hidden = setup();
+		hidden.binding.interact("markers", "mouseover", "a");
+		expect(highlighted(hidden.store)).toEqual(["a"]);
+		hidden.store.dispatch(setLayerVisibility("map", "markers", false));
+		expect(highlighted(hidden.store)).toEqual([]);
+
+		const removed = setup();
+		removed.binding.interact("markers", "mouseover", "a");
+		removed.binding.dispose();
+		expect(highlighted(removed.store)).toEqual([]);
+
+		// A list highlighted another feature in the meantime.
+		const changed = setup();
+		changed.binding.interact("markers", "mouseover", "a");
+		changed.store.dispatch(
+			selectExclusively("featureSelections", "highlight", "b"),
+		);
+		changed.binding.dispose();
+		expect(highlighted(changed.store)).toEqual(["b"]);
+	});
+
 	it("applies zoom, resolution and extent limits with implicit visibility", () => {
 		const {store, binding} = setup();
 		store.dispatch(

@@ -118,6 +118,25 @@ export function bindMapRenderer(
 	let disposed = false;
 	let readers = new Map<string, ReturnType<typeof layerReader>>();
 	let layers: readonly RenderLayer[] | undefined;
+	let hover:
+		| {
+				layerId: string;
+				controller: string;
+				selection: string;
+				featureId: string;
+		  }
+		| undefined;
+	/** The pointer cannot leave a layer that is gone, so take its hover back. */
+	function clearHover() {
+		if (!hover) return;
+		const {controller, selection, featureId} = hover;
+		hover = undefined;
+		const selections = store.getState()[controller] as
+			FeatureSelectionsState | undefined;
+		const ids = selections?.[selection]?.features;
+		if (ids?.length === 1 && ids[0] === featureId)
+			store.dispatch(quiet(selectExclusively(controller, selection, [])));
+	}
 	function render() {
 		if (disposed) return;
 		const state = store.getState();
@@ -146,6 +165,7 @@ export function bindMapRenderer(
 			layers = next;
 			renderer.render(next);
 		}
+		if (hover && !nextReaders.has(hover.layerId)) clearHover();
 		for (const [controller, id] of requests) {
 			if (!disposed) store.dispatch(load(controller, id));
 		}
@@ -189,6 +209,7 @@ export function bindMapRenderer(
 		stopLayers();
 		stopView();
 		stopCommands();
+		clearHover();
 		readers.clear();
 		layers = undefined;
 	}
@@ -238,6 +259,11 @@ export function bindMapRenderer(
 			)
 				return false;
 			const controller = reader.selectionController;
+			if (interaction === "mouseover")
+				hover =
+					featureId === undefined
+						? undefined
+						: {layerId, controller, selection, featureId};
 			const selections = store.getState()[controller] as
 				FeatureSelectionsState | undefined;
 			const ids = selections?.[selection]?.features ?? [];

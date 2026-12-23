@@ -293,6 +293,49 @@ describe("MapLibre binding", () => {
 		]);
 		binding.dispose();
 	});
+	it("colors mouse and touch selections that have different names", () => {
+		const layer = interactiveFeatures("places", true);
+		layer.options!.selections = {
+			mousedown: "select",
+			touch: "preselect",
+			mouseover: "highlight",
+		};
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: [park]})}),
+			...map({places: layer}, {zoom: 5}),
+		});
+		const render = vi.fn<MapLibreTarget["render"]>();
+		const binding = bindMapLibre(store, {
+			render,
+			constrain: vi.fn(),
+			resize: vi.fn(),
+			move: vi.fn(),
+		});
+		const colorOf = (touch: boolean) => {
+			binding.release();
+			binding.press("places", park.id, touch);
+			const circle = render.mock.lastCall![0].groups[0]!.layers.find(
+				({type}) => type === "circle",
+			);
+			const [, isActive, active, isHighlighted, highlight, normal] = (
+				circle!.paint as {"circle-color": unknown[]}
+			)["circle-color"] as [
+				"case",
+				[string, unknown, [string, string[]]],
+				string,
+				[string, unknown, [string, string[]]],
+				string,
+				string,
+			];
+			if (isActive[2][1].includes(park.id)) return active;
+			return isHighlighted[2][1].includes(park.id) ? highlight : normal;
+		};
+
+		expect(colorOf(false)).toBe("#db3e28");
+		expect(colorOf(true)).toBe("#e59213");
+		binding.dispose();
+	});
+
 	it("releases the map's own selection on an empty press but keeps list selections", () => {
 		const {store, binding} = setup();
 		const selected = () =>

@@ -14,8 +14,9 @@ import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types
 import {animate} from "@mapsight/core/lib/map/actions";
 import type {MapState} from "@mapsight/core/lib/map/state";
 import {viewZoomSelector} from "@mapsight/core/lib/map/state-selectors";
-import type {Feature} from "@mapsight/core/types";
+import type {Feature, State} from "@mapsight/core/types";
 
+import {featureIdProperty} from "./feature-data";
 import type {StyleDeclarations} from "./styles";
 import {createMapLibreMap} from "./web";
 
@@ -99,10 +100,20 @@ const fakes = vi.hoisted(() => {
 		}
 		canvas = {
 			style: {},
-			addEventListener() {},
+			listeners: new Map<string, Listener[]>(),
+			addEventListener(type: string, listener: Listener) {
+				this.listeners.set(type, [
+					...(this.listeners.get(type) ?? []),
+					listener,
+				]);
+			},
 			removeEventListener() {},
 			focus() {},
 		};
+		pointer(type: string, pointerType: string) {
+			for (const listener of this.canvas.listeners.get(type) ?? [])
+				listener({pointerType});
+		}
 		getCanvas() {
 			return this.canvas;
 		}
@@ -221,4 +232,70 @@ it("advances consecutive animated zoom dispatches before moveend", () => {
 	]);
 	expect(zoom()).toBe(7);
 	gl.remove();
+});
+
+it.each([
+	{
+		name: "the default setting",
+		selections: undefined,
+		tap: {select: ["a"], highlight: []},
+		click: {select: ["a"], highlight: ["a"]},
+	},
+	{
+		name: "different settings for mouse and touch",
+		selections: {mousedown: "select", touch: "highlight"},
+		tap: {select: [], highlight: ["a"]},
+		click: {select: ["a"], highlight: []},
+	},
+	{
+		name: "a touch setting only",
+		selections: {touch: "select"},
+		tap: {select: ["a"], highlight: []},
+		click: {select: [], highlight: []},
+	},
+	{
+		name: "a mouse setting only",
+		selections: {mousedown: "select"},
+		tap: {select: ["a"], highlight: []},
+		click: {select: ["a"], highlight: []},
+	},
+])("tells taps from clicks with $name", ({selections, tap, click}) => {
+	for (const pointerType of ["touch", "mouse"]) {
+		const layer = interactiveFeatures("places", true);
+		if (selections) layer.options!.selections = selections;
+		const {store} = createHeadlessMapsightStore({
+			...features({places: plain({features: places})}),
+			...map({sites: layer}, {zoom: 5}),
+		});
+		const gl = createMapLibreMap(store, {} as MapOptions);
+		const fake = fakes.maps.at(-1)!;
+		fake.fire("style.load");
+		fake.hits = [
+			{
+				source: [...fake.sources][0],
+				properties: {[featureIdProperty]: "a"},
+				geometry: {type: "Point", coordinates: [0, 0]},
+			},
+		];
+		const event = {
+			point: {x: 10, y: 10},
+			lngLat: {toArray: () => [0, 0]},
+			originalEvent: {detail: 1},
+		};
+		// Browsers send mousemove and click after the pointer events of a tap.
+		if (pointerType === "mouse") fake.pointer("pointermove", pointerType);
+		fake.pointer("pointerdown", pointerType);
+		fake.fire("mousemove", event);
+		fake.fire("click", event);
+
+		const state = (store.getState() as State).featureSelections as Record<
+			string,
+			{features?: string[]} | undefined
+		>;
+		expect({
+			select: state.select?.features ?? [],
+			highlight: state.highlight?.features ?? [],
+		}).toEqual(pointerType === "touch" ? tap : click);
+		gl.remove();
+	}
 });
