@@ -198,8 +198,12 @@ guard refuses) does not.
 | `{type: "vector", style, key?, features?}` | Vector layer. Default `key` is `"vector"`. Use `setVectorFeatures(features, key)` to replace features. |
 | `{type: "layer", layer}`                   | Pass a constructed OpenLayers layer.                                                                   |
 
-View `center` is lon/lat (`EPSG:4326`) unless `projection: "EPSG:3857"`. The map
-view is always Web Mercator internally.
+View `center` is lon/lat (`EPSG:4326`). To pass it in other coordinates, set
+`projection` to any projection that OpenLayers knows, such as `EPSG:3857` or
+`EPSG:32632`. Define others, such as `EPSG:25832`, with `proj4` and pass it to
+`register()` from `ol/proj/proj4`. The map view is always Web Mercator internally.
+
+`render()` rejects if a style function throws.
 
 Pass `userAgent` to override the default
 `MapsightOlBitmap/1.0 (+https://github.com/open-mapsight/mapsight)`.

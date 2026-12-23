@@ -10,8 +10,8 @@ export type LonLat = [number, number];
 export type ViewSpec = {
 	center: LonLat;
 	/**
-	 * CRS of `center`. Lon/lat when omitted or `EPSG:4326`.
-	 * Use `EPSG:3857` for Web Mercator metres.
+	 * Projection of `center`: any projection that OpenLayers knows, such as
+	 * `EPSG:3857`. Lon/lat (`EPSG:4326`) when omitted.
 	 */
 	projection?: string;
 	resolution?: number;

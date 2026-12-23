@@ -6,7 +6,7 @@ import GeoJSON from "ol/format/GeoJSON.js";
 import {WORKER_OFFSCREEN_CANVAS} from "ol/has.js";
 import TileLayer from "ol/layer/Tile.js";
 import VectorLayer from "ol/layer/Vector.js";
-import {fromLonLat} from "ol/proj.js";
+import {get as getProjection, transform} from "ol/proj.js";
 import CompositeMapRenderer from "ol/renderer/Composite.js";
 import VectorSource from "ol/source/Vector.js";
 import XYZ from "ol/source/XYZ.js";
@@ -42,12 +42,21 @@ function assertSize(width: number, height: number): void {
 
 function resolveCenter(
 	center: [number, number],
-	projection: string | undefined,
+	projection = "EPSG:4326",
 ): [number, number] {
-	if (projection === "EPSG:3857") {
-		return center;
+	const known = getProjection(projection.replace(/^epsg:/iu, "EPSG:"));
+	if (!known) {
+		throw new Error(
+			`@mapsight/ol-bitmap: unknown view.projection "${projection}". Define it with proj4 and pass proj4 to register() from "ol/proj/proj4".`,
+		);
 	}
-	return fromLonLat(center, VIEW_PROJECTION) as [number, number];
+	const [x, y] = transform(center, known, VIEW_PROJECTION);
+	if (!Number.isFinite(x) || !Number.isFinite(y)) {
+		throw new Error(
+			`@mapsight/ol-bitmap: view.center [${center.join(", ")}] is not a valid ${projection} coordinate`,
+		);
+	}
+	return [x!, y!];
 }
 
 function applyView(
@@ -341,6 +350,22 @@ function createMapBitmapRendererSync(
 				rawDispatchRenderEvent(type, frameState);
 			};
 		}
+	}
+
+	// OpenLayers draws in an animation frame. An error there, such as one from a
+	// style function, would end the Node process, so make `render()` reject.
+	const drawingRenderer = map.getRenderer();
+	if (drawingRenderer) {
+		const drawFrame = drawingRenderer.renderFrame.bind(drawingRenderer);
+		drawingRenderer.renderFrame = (frameState) => {
+			try {
+				drawFrame(frameState);
+			} catch (error) {
+				activeTileAbort?.abort(
+					error instanceof Error ? error : new Error(String(error)),
+				);
+			}
+		};
 	}
 
 	let disposed = false;
