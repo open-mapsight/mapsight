@@ -4,7 +4,7 @@
 	"version": "0.1.0",
 	"type": "module",
 	"dependencies": {
-		"@maplibre/maplibre-gl-style-spec": "26.4.4",
+		"@maplibre/maplibre-gl-style-spec": "27.4.0",
 		"@mapsight/core": "workspace:^",
 		"@mapsight/ui-headless": "workspace:^",
 		"@types/geojson": "^7946.0.16"
