@@ -125,24 +125,19 @@ export default function sortFeaturesByDistance(
 	}
 
 	const placeCoords: LonLatCoordinate = [placePointer.x, placePointer.y];
-	const anchorCache = new Map<
-		MapsightUiFeature["id"],
-		number[] | null | undefined
-	>();
-	const getAnchor = (feature: MapsightUiFeature) => {
-		let anchor = anchorCache.get(feature.id);
-		if (anchor === undefined) {
-			anchor = featureAnchorSelector(feature);
-			anchorCache.set(feature.id, anchor);
+	// The origin is fixed for this sort. Reuse the distance, including Infinity.
+	const distances = new Map<MapsightUiFeature["id"], number>();
+	const distance = (feature: MapsightUiFeature) => {
+		let value = distances.get(feature.id);
+		if (value === undefined) {
+			value = getSortDistance(
+				placeCoords,
+				featureAnchorSelector(feature),
+			);
+			distances.set(feature.id, value);
 		}
-		return anchor ?? null;
+		return value;
 	};
 
-	return features
-		.slice()
-		.sort(
-			(a, b) =>
-				getSortDistance(placeCoords, getAnchor(a)) -
-				getSortDistance(placeCoords, getAnchor(b)),
-		);
+	return features.slice().sort((a, b) => distance(a) - distance(b));
 }
