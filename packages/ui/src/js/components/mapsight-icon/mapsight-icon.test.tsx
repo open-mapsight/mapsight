@@ -60,6 +60,23 @@ describe("MapsightIcon", () => {
 		}
 	});
 
+	it("draws a plain pictogram in the text colour only on request", () => {
+		const {container, rerender} = render(
+			<MapsightIcon id="museum" height={20} inheritColor />,
+		);
+		const svg = container.querySelector("svg");
+		expect(svg?.innerHTML).toContain("currentColor");
+		expect(svg?.getAttribute("height")).toBe("20");
+		expect(svg?.getAttribute("aria-hidden")).toBe("true");
+
+		rerender(<MapsightIcon id="museum/#be123c" inheritColor />);
+		expect(container.querySelector("svg")).toBeNull();
+		expect(container.querySelector("img")).toBeTruthy();
+
+		rerender(<MapsightIcon id="museum" />);
+		expect(container.querySelector("svg")).toBeNull();
+	});
+
 	it("renders nothing without an id", () => {
 		const {container} = render(<MapsightIcon id={undefined} />);
 		expect(container.querySelector("img")).toBeNull();

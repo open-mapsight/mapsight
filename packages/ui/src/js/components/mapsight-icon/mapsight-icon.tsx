@@ -2,7 +2,7 @@ import {memo} from "react";
 
 import {parseMapsightIcon, uiIconSrc} from "@mapsight/traffic-style/icon";
 import {hasIcon, isComposableIcon} from "@mapsight/traffic-style/icon-meta";
-import {hasPictogram} from "@mapsight/traffic-style/pictograms";
+import {getPictogram, hasPictogram} from "@mapsight/traffic-style/pictograms";
 import {useSiteConfig} from "@mapsight/ui-headless/runtime/react";
 
 export type MapsightIconProps = {
@@ -11,6 +11,11 @@ export type MapsightIconProps = {
 	/** With one dimension omitted, composed icons preserve their aspect ratio. */
 	width?: number;
 	height?: number;
+	/**
+	 * Draw a plain pictogram id, for example `museum`, in the text colour
+	 * instead of on a badge. Ids with colours and other icons stay the same.
+	 */
+	inheritColor?: boolean;
 };
 
 function SpriteMapsightIcon({
@@ -82,9 +87,32 @@ function ComposableMapsightIcon({
 	);
 }
 
-function MapsightIcon({id, className, width, height}: MapsightIconProps) {
+function MapsightIcon({
+	id,
+	className,
+	width,
+	height,
+	inheritColor = false,
+}: MapsightIconProps) {
 	if (!id) {
 		return null;
+	}
+
+	const pictogram =
+		inheritColor && hasPictogram(id) ? getPictogram(id) : undefined;
+	if (pictogram?.markup) {
+		return (
+			<svg
+				className={className}
+				viewBox={pictogram.viewBox}
+				width={width ?? height ?? 40}
+				height={height ?? width ?? 40}
+				aria-hidden="true"
+				focusable="false"
+				// Registered by code, never taken from feature data.
+				dangerouslySetInnerHTML={{__html: pictogram.markup}}
+			/>
+		);
 	}
 
 	if (

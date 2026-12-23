@@ -1,5 +1,6 @@
 import {z} from "zod";
 
+import {getGroupedTagsWithCountFromFeatures} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
 
 import getPath from "../helpers/get-path";
@@ -145,4 +146,39 @@ function isFeatureMatchingFilter(
 	return visibleTags[andJunction === true ? "every" : "some"](
 		(tag: string) => tags.indexOf(tag) > -1,
 	);
+}
+
+/**
+ * Counts like `getGroupedTagsWithCountFromFeatures`, but only the features the
+ * filter leaves if a tag is chosen in addition to the current choice. Tags
+ * without such features are missing.
+ */
+export function countMatchingFeaturesPerTag(
+	features: Array<MapsightUiFeature>,
+	visibleTags?: VisibleTags | null,
+	visibleTagGroups?: Record<string, boolean> | null,
+) {
+	const filters = transformTagMapsToArrays(visibleTags, visibleTagGroups);
+	const countMatching = (nextGroup?: string) =>
+		getGroupedTagsWithCountFromFeatures(
+			features.filter((feature) =>
+				filters.every(
+					({group, tags}) =>
+						// A further alternative adds features to the choice.
+						(group === nextGroup &&
+							!feature.properties?.tagGroups?.[group]
+								?.andJunction) ||
+						isFeatureMatchingFilter(feature, group, tags),
+				),
+			),
+		);
+
+	const result = countMatching();
+	for (const {group} of filters) {
+		const counts = countMatching(group)[group];
+		if (counts) {
+			result[group] = counts;
+		}
+	}
+	return result;
 }
