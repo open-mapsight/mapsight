@@ -3,9 +3,11 @@ import {useRef} from "react";
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import slidePanel from "../helpers/slide-panel";
 import useHoldMapSizeDuringTransition from "./useHoldMapSizeDuringTransition";
 
 const release = vi.fn();
+const stopSlide = vi.fn();
 const target = document.createElement("div");
 const controller = {
 	getMap: () => ({getTargetElement: () => target}),
@@ -15,6 +17,10 @@ const controller = {
 };
 
 vi.mock("./useMapController", () => ({default: () => controller}));
+vi.mock("../helpers/slide-panel", async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	default: vi.fn(() => stopSlide),
+}));
 
 function setSize(element: HTMLElement, width: number, height: number) {
 	Object.defineProperty(element, "offsetWidth", {
@@ -130,6 +136,28 @@ describe("useHoldMapSizeDuringTransition", () => {
 		expect(release).not.toHaveBeenCalled();
 		transition("cancel", screen.getByTestId("panel"));
 		expect(release).toHaveBeenCalledOnce();
+	});
+
+	it("slides the panel while the map is held", () => {
+		const {unmount} = render(<Panel side="left" />);
+		const panel = screen.getByTestId("panel");
+		transition("run", panel);
+		expect(slidePanel).toHaveBeenCalledExactlyOnceWith(panel, "left", null);
+		// Afterwards, since the slide changes the size of the map's container.
+		expect(vi.mocked(slidePanel)).toHaveBeenCalledAfter(
+			controller.holdSize,
+		);
+		expect(stopSlide).not.toHaveBeenCalled();
+
+		// Before the map takes its size from the container again.
+		transition("cancel", panel);
+		expect(stopSlide).toHaveBeenCalledOnce();
+		expect(stopSlide).toHaveBeenCalledBefore(release);
+
+		transition("run", panel);
+		vi.clearAllMocks();
+		unmount();
+		expect(stopSlide).toHaveBeenCalledBefore(release);
 	});
 
 	it("holds from mounting on and releases when no transition follows", () => {
