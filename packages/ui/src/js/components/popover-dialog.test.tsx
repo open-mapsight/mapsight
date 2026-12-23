@@ -103,6 +103,35 @@ describe("PopoverDialog with react-aria", () => {
 		).toBeTruthy();
 	});
 
+	it.each([true, false])(
+		"moves focus into the panel when it opens, portal=%s",
+		(portal) => {
+			render(<Example portal={portal} />);
+			open();
+			expect(document.activeElement).toBe(screen.getByRole("dialog"));
+		},
+	);
+
+	it("leaves focus on a field that focuses itself", () => {
+		function AutoFocusExample() {
+			const triggerRef = useRef<HTMLButtonElement>(null);
+			return (
+				<PopoverDialog
+					title="Options"
+					triggerRef={triggerRef}
+					isOpen
+					onClose={() => {}}
+				>
+					<input autoFocus aria-label="Name" />
+				</PopoverDialog>
+			);
+		}
+		render(<AutoFocusExample />);
+		expect(document.activeElement).toBe(
+			screen.getByRole("textbox", {name: "Name"}),
+		);
+	});
+
 	it("contains focus and restores it to the trigger after Escape", async () => {
 		render(<Example />);
 		const trigger = open();
