@@ -134,6 +134,30 @@ By default, the button centers the map once its request succeeds. Pass `position
 If the browser has not responded after 10 seconds, the button accepts a retry. A retry supersedes the earlier
 request. Without a retry, a slow result still counts.
 
+## Tag filter
+
+`uiState.tagSwitcher` filters a feature source by the `tagGroups` of its features. It shows one row per tag. Set
+`display: "chips"` to show chips instead:
+
+```ts
+tagSwitcher: {
+	show: true,
+	featureSourceId: "places",
+	display: "chips",
+	tagIcons: {Museum: "museum", "Step-free": "fa-wheelchair"},
+},
+```
+
+- Each chip shows how many features are left if its tag is chosen too. Chips without features cannot be chosen. The
+  numbers follow the tag filter, not the list's search or other filters.
+- Chips are sorted by the number of features in the source, so `sortTags` has no effect. A group with more than ten
+  tags starts with the first eight and a button for the rest.
+- `tagIcons` is optional. An id without colours is drawn in the text colour. An id with colours, such as
+  `museum/#be123c`, looks like on the map. Import the pictogram pack that an id belongs to.
+
+For your own controls, `useMatchingTagCounts` from `@mapsight/ui/hooks/useMatchingTagCounts` returns the same numbers.
+`<MapsightIcon id="museum" inheritColor />` draws a pictogram in the text colour.
+
 ## Heading hierarchy
 
 For headings that fit the host page, set `future.v8_automaticHeadings: true` and `headings.baseLevel` on create

@@ -5,6 +5,7 @@ import {useDocumentLanguage} from "@mapsight/ui-headless/runtime/react";
 
 import GroupedSwitcher from "../switcher/GroupedSwitcher";
 import type {SwitcherHeaderProps} from "../switcher/SwitcherHeader";
+import TagChips from "./TagChips";
 import createTagSwitcherEntry from "./createTagSwitcherEntry";
 import createTagSwitcherHeader from "./createTagSwitcherHeader";
 
@@ -15,17 +16,25 @@ export type TagSwitcherProps = {
 	>;
 	featureSourceId?: string;
 	toggleableGroups?: boolean;
+	/** Sort tags by name. Chips are always sorted by count. */
 	sortTags?: boolean;
+	/**
+	 * `"list"` (default) shows one row per tag, `"chips"` shows chips with the
+	 * number of features each tag still leads to.
+	 */
+	display?: "list" | "chips";
+	/** Icon id per tag, shown on its chip. */
+	tagIcons?: Record<string, string | undefined>;
 	headlineAs?: ElementType;
 };
 
-function TagSwitcher({
+function TagList({
 	groupedTagData,
 	featureSourceId,
 	toggleableGroups = false,
 	sortTags = true,
 	headlineAs,
-}: TagSwitcherProps) {
+}: Omit<TagSwitcherProps, "display" | "tagIcons">) {
 	function renderEntry(id: string, group: string | null) {
 		if (!featureSourceId || group === null) {
 			return null;
@@ -79,6 +88,19 @@ function TagSwitcher({
 			renderEntry={renderEntry}
 			renderHeader={renderHeader}
 		/>
+	);
+}
+
+function TagSwitcher({
+	display = "list",
+	sortTags,
+	tagIcons,
+	...props
+}: TagSwitcherProps) {
+	return display === "chips" ? (
+		<TagChips {...props} tagIcons={tagIcons} />
+	) : (
+		<TagList {...props} sortTags={sortTags} />
 	);
 }
 

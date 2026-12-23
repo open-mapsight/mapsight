@@ -304,6 +304,10 @@ export const tagSwitcherToggleableGroups = (state: RootStateSlice) =>
 	state.app.tagSwitcher?.toggleableGroups;
 export const tagSwitcherSortTags = (state: RootStateSlice) =>
 	state.app.tagSwitcher?.sortTags;
+export const tagSwitcherDisplaySelector = (state: RootStateSlice) =>
+	state.app.tagSwitcher?.display;
+export const tagSwitcherTagIconsSelector = (state: RootStateSlice) =>
+	state.app.tagSwitcher?.tagIcons;
 export const tagSwitcherFeatureSourceIdSelector = (state: RootStateSlice) =>
 	state.app.tagSwitcher?.featureSourceId;
 export const tagSwitcherFeatureSourcesControllerNameSelector = (

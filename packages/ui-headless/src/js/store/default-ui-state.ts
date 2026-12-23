@@ -38,6 +38,7 @@ export const defaultHeadlessUiState: UiState = {
 		featureSourcesControllerName: c.FEATURE_SOURCES,
 		toggleableGroups: false, // make group names (headers) buttons that toggle on/off groups
 		sortTags: false, // sort tags with locale sort, but not the tagGroups. to sort tagGroups add all tagGroups to first feature entry (but with empty tags if the entry doesn't have tags for a tagGroup)
+		display: "list", // "list" shows one row per tag, "chips" shows chips with counts, most frequent first
 	},
 	viewToggle: {
 		show: true,

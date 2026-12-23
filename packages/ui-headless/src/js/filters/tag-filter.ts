@@ -3,7 +3,7 @@ import {z} from "zod";
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
 
 import getPath from "../helpers/get-path";
-import type {MapsightUiFeature} from "../types";
+import type {MapsightUiFeature, MapsightUiFeatureProperties} from "../types";
 
 export const tagFilterConfigSchema = z.looseObject({
 	featureSourceId: z.string().optional(),
@@ -22,6 +22,10 @@ export type TagFilterState = z.infer<typeof tagFilterConfigSchema>;
 
 /** Tag group → tag → visible, for one feature source. */
 type VisibleTags = Record<string, Record<string, boolean>>;
+
+type TaggedFeature = {
+	properties?: Pick<MapsightUiFeatureProperties, "tagGroups"> | null;
+};
 
 type CacheEntry = {
 	features: Array<MapsightUiFeature>;
@@ -128,7 +132,7 @@ function getVisibleTagsForGroup(visibleTags: VisibleTags, tagGroup: string) {
 }
 
 function isFeatureMatchingFilter(
-	feature: MapsightUiFeature,
+	feature: TaggedFeature,
 	group: string,
 	visibleTags: true | Array<string>,
 ): boolean {
@@ -145,4 +149,49 @@ function isFeatureMatchingFilter(
 	return visibleTags[andJunction === true ? "every" : "some"](
 		(tag: string) => tags.indexOf(tag) > -1,
 	);
+}
+
+/**
+ * Counts per tag how many features the filter leaves if that tag is chosen in
+ * addition to the current choice. Tags that lead to no feature have the count 0.
+ *
+ * Another tag of a group whose tags are alternatives adds features, so the
+ * choice in the tag's own group only counts for features with `andJunction`.
+ */
+export function countMatchingFeaturesPerTag(
+	features: ReadonlyArray<TaggedFeature>,
+	visibleTags?: VisibleTags | null,
+	visibleTagGroups?: Record<string, boolean> | null,
+): Record<string, Record<string, number>> {
+	const filters = transformTagMapsToArrays(visibleTags, visibleTagGroups);
+	// Without prototypes: group and tag names come from the data.
+	const result = Object.create(null) as Record<
+		string,
+		Record<string, number>
+	>;
+
+	for (const feature of features) {
+		const failing = filters.filter(
+			({group, tags}) => !isFeatureMatchingFilter(feature, group, tags),
+		);
+
+		for (const [group, data] of Object.entries(
+			feature.properties?.tagGroups ?? {},
+		)) {
+			const matches =
+				failing.length === 0 ||
+				(failing.length === 1 &&
+					failing[0]?.group === group &&
+					data?.andJunction !== true);
+			const counts = (result[group] ??= Object.create(null) as Record<
+				string,
+				number
+			>);
+			for (const tag of data?.tags ?? []) {
+				counts[tag] = (counts[tag] ?? 0) + (matches ? 1 : 0);
+			}
+		}
+	}
+
+	return result;
 }

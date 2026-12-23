@@ -88,6 +88,8 @@ const de: Record<string, string> = {
 	"ui.feature-list.distance.fromGeolocation":
 		"Entfernung zum eigenen Standort",
 	"ui.feature-list.tag-switcher.announcements": "Nach Tags filtern …",
+	"ui.tag-switcher.more": "Mehr",
+	"ui.tag-switcher.less": "Weniger",
 
 	"ui.feature-list.options.trigger": "Liste filtern und sortieren",
 	"ui.feature-list.options.title": "Liste filtern und sortieren",

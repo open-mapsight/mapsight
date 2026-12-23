@@ -213,6 +213,13 @@ export type FullUiState = {
 		featureSourcesControllerName: string;
 		sortTags: boolean;
 		toggleableGroups: boolean;
+		/**
+		 * `"list"` (default) shows one row per tag. `"chips"` shows chips with
+		 * the number of features each tag still leads to, most frequent first.
+		 */
+		display?: "list" | "chips";
+		/** Icon id per tag, shown on its chip. */
+		tagIcons?: Record<string, string | undefined>;
 	};
 	map: {
 		show: boolean;

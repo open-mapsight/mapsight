@@ -86,6 +86,8 @@ const en: Record<string, string> = {
 	"ui.feature-list.sorting.announcements": "sort announcements …",
 	"ui.feature-list.distance.fromGeolocation": "Distance from your location",
 	"ui.feature-list.tag-switcher.announcements": "filter by tags …",
+	"ui.tag-switcher.more": "More",
+	"ui.tag-switcher.less": "Less",
 
 	"ui.feature-list.options.trigger": "Filter and sort list",
 	"ui.feature-list.options.title": "Filter and sort list",
