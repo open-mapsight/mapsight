@@ -12,21 +12,21 @@ allowBuilds:
   sharp: true
 catalog:
   "@reduxjs/toolkit": "^2.16.0"
-  "@playwright/test": "^1.65.2"
+  "@playwright/test": "^1.66.0"
   "@types/jsdom": "^30.0.0"
   "@napi-rs/canvas": "^1.0.8"
-  "canvas": "^3.2.4"
+  "canvas": "^3.2.5"
   "@types/lodash": "^4.17.28"
-  "@types/node": "^24.19.4"
-  "@types/react": "^19.3.3"
+  "@types/node": "^24.19.5"
+  "@types/react": "^19.3.4"
   "@types/react-dom": "~19.3.0"
   "@types/react-redux": "^7.1.35"
   "@typescript/native": "npm:typescript@^7.0.2"
-  "jsdom": "^31.0.1"
+  "jsdom": "^31.3.0"
   "lodash": "^4.18.1"
   "ol": "^10.11.0"
-  "pidusage": "^4.1.0"
-  "playwright": "^1.65.2"
+  "pidusage": "^4.1.1"
+  "playwright": "^1.66.0"
   "proj4": "^2.23.0"
   "react": "^19.3.1"
   "react-dom": "^19.3.1"
@@ -46,9 +46,12 @@ overrides:
   axios@<1.18.0: ^1.18.0
   cross-spawn@<6.0.8: ^6.0.8
   cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  css-select@<7.0.0: ^7.0.0
+  css-what@<8.1.0: ^8.1.0
   brace-expansion@<1.1.21: ^1.1.21
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
   brace-expansion@>=5.0.0 <5.0.12: ^5.0.12
+  domutils@<4.1.0: ^4.1.0
   fast-uri@>=3.0.0 <3.1.9: ^3.1.9
   follow-redirects@<1.16.1: ^1.16.1
   launch-editor@<2.14.2: ^2.14.2
@@ -58,7 +61,7 @@ overrides:
   handlebars@<4.7.10: ^4.7.10
   js-yaml@>=4.0.0 <4.3.2: ^4.3.2
   postcss@<8.5.10: ^8.5.10
-  postcss-selector-parser@<7.1.6: ^7.1.6
+  postcss-selector-parser@<7.1.8: ^7.1.8
   read-yaml-file@<2.1.0: ^2.1.0
   shell-quote@<1.11.0: ^1.11.0
   source-map-js@<1.2.2: ^1.2.2

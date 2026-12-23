@@ -10,7 +10,8 @@ export function getMapController(
 	store: Pick<EnhancedStore, "getController"> | undefined,
 	controllerName: string = MAP,
 ): MapController | undefined {
-	const controller = store?.getController(controllerName);
+	// A plain Redux store (a panel rendered without a map) has no controllers.
+	const controller = store?.getController?.(controllerName);
 	return controller instanceof MapController ? controller : undefined;
 }
 

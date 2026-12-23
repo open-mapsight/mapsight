@@ -11,8 +11,8 @@
 	},
 	"dependencies": {
 		"@mapsight/lib-ol": "workspace:^",
-		"chokidar": "^6.0.0",
-		"lru-cache": "^11.5.4",
+		"chokidar": "^6.0.1",
+		"lru-cache": "^11.6.0",
 		"ol": "catalog:",
 		"sharp": "^0.35.6",
 		"svgo": "^4.1.0",
