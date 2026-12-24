@@ -3,6 +3,7 @@ import type OlMap from "ol/Map";
 import Point from "ol/geom/Point";
 import LayerGroup from "ol/layer/Group";
 import VectorLayer from "ol/layer/Vector";
+import {get as getProjection} from "ol/proj";
 import VectorSource from "ol/source/Vector";
 
 import {describe, expect, it, vi} from "vitest";
@@ -12,11 +13,14 @@ import {select, selectExclusively} from "@/lib/feature-selections/actions";
 import {removeFeatureSource, setData} from "@/lib/feature-sources/actions";
 import {removeLayer} from "@/lib/map/actions";
 import VectorFeatureSource from "@/lib/map/lib/VectorFeatureSource/VectorFeatureSource";
+import type VectorTileSource from "@/lib/map/lib/VectorTileSource";
 import {getIdForLayer} from "@/lib/map/lib/tagLayer";
 import type {LayerState} from "@/lib/map/types";
 import {di} from "@/ol-proxy";
 import LazyMapboxVectorLayer from "@/ol-proxy/definitions/layer/LazyMapboxVectorLayer";
 import MapboxVectorLayer from "@/ol-proxy/definitions/layer/MapboxVectorLayer";
+import VectorTileLayerDefinition from "@/ol-proxy/definitions/layer/VectorTileLayer";
+import VectorTileSourceDefinition from "@/ol-proxy/definitions/source/VectorTileSource";
 import {createHighlightTestMap} from "@/test/create-highlight-test-map";
 
 function collection(...ids: string[]) {
@@ -82,6 +86,45 @@ function setup(animation?: Record<string, unknown>) {
 }
 
 describe("tearing down the source of a removed layer", () => {
+	it("stops the refreshing of vector tiles", () => {
+		vi.useFakeTimers();
+		try {
+			di.injectDefinitions([
+				VectorTileLayerDefinition,
+				VectorTileSourceDefinition,
+			]);
+			const {store, map} = createHighlightTestMap();
+			store.dispatch(
+				set(["map", "layers", "tiles"], {
+					type: "VectorTileLayer",
+					options: {
+						visible: false,
+						source: {
+							type: "VectorTileSource",
+							options: {
+								url: "https://tiles.example/{z}/{x}/{y}.pbf",
+								timer: 1000,
+								doRefresh: true,
+							},
+						},
+					},
+				}),
+			);
+			const source = findOlLayer(
+				map,
+				"tiles",
+			).getSource() as unknown as VectorTileSource;
+			source.getTile(0, 0, 0, 1, getProjection("EPSG:3857")!);
+			const refresh = vi.spyOn(source, "refresh");
+
+			store.dispatch(removeLayer("map", "tiles"));
+			vi.advanceTimersByTime(10_000);
+			expect(refresh).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("stops fitting the map to new data of the still existing feature source", () => {
 		const {store, fit} = setup();
 

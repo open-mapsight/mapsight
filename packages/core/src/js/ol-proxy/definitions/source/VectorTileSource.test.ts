@@ -1,52 +1,65 @@
 import type Tile from "ol/Tile";
 import TileState from "ol/TileState";
 import type VectorRenderTile from "ol/VectorRenderTile";
+import VectorTileLayer from "ol/layer/VectorTile";
 import {get as getProjection} from "ol/proj";
 
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type VectorTileSource from "@/lib/map/lib/VectorTileSource";
 import type {OptionValue, Options} from "@/lib/map/types";
-import {updateProxyObject} from "@/ol-proxy";
-import DependencyManager from "@/ol-proxy/DependencyManager";
+import {di, updateProxyObject} from "@/ol-proxy";
 
+import VectorTileLayerDefinition from "../layer/VectorTileLayer";
 import VectorTileSourceDefinition from "./VectorTileSource";
 
 const FRAME_MS = 10;
 
 /**
- * A source that is configured the way a layer does it, on a map that draws it
- * again whenever it has changed, like the OpenLayers renderer.
+ * A layer that is configured the way a map does it, and draws its source again
+ * whenever it has changed, like the OpenLayers renderer.
  */
 function createMap() {
-	const di = new DependencyManager();
-	di.injectDefinitions([VectorTileSourceDefinition]);
+	di.injectDefinitions([
+		VectorTileLayerDefinition,
+		VectorTileSourceDefinition,
+	]);
+	const layer = new VectorTileLayer();
+	const getSource = () => layer.getSource() as VectorTileSource | null;
 
-	let source: VectorTileSource | undefined;
 	let options: Options | undefined;
+	let drawnSource: VectorTileSource | null = null;
 	let drawnRevision: number | undefined;
 	let drawnTiles: VectorRenderTile[] = [];
 	const map = {
+		layer,
+		getSource,
 		isVisible: true,
 		isTileMissing: (_x: number) => false,
+		/** Time until a tile arrives. */
+		latencyMs: 0,
 		/** Seconds since the start at which tiles were requested. */
 		requests: [] as number[],
-		configure(next: Options) {
+		configure(sourceOptions: Options) {
 			const newOptions: Options = {
-				url: "https://tiles.example/{z}/{x}/{y}.pbf",
-				tileLoadFunction: loadTile as unknown as OptionValue,
-				...next,
+				source: {
+					type: "VectorTileSource",
+					options: {
+						url: "https://tiles.example/{z}/{x}/{y}.pbf",
+						tileLoadFunction: loadTile as unknown as OptionValue,
+						...sourceOptions,
+					},
+				},
 			};
-			updateProxyObject<VectorTileSource>({
+			updateProxyObject({
 				di,
-				oldObject: source,
-				oldDefinition: options && {type: "VectorTileSource", options},
-				newDefinition: {type: "VectorTileSource", options: newOptions},
-				adder: (created) => (source = created),
+				oldObject: layer,
+				oldDefinition: options && {type: "VectorTileLayer", options},
+				newDefinition: {type: "VectorTileLayer", options: newOptions},
 			});
 			options = newOptions;
 		},
-		refresh: () => source!.refresh(),
+		refresh: () => getSource()!.refresh(),
 	};
 	const startedAt = Date.now();
 
@@ -55,30 +68,43 @@ function createMap() {
 		if (map.requests.at(-1) !== second) {
 			map.requests.push(second);
 		}
-		tile.setState(
-			map.isTileMissing(tile.getTileCoord()[1]!)
-				? TileState.ERROR
-				: TileState.LOADED,
-		);
+		const state = map.isTileMissing(tile.getTileCoord()[1]!)
+			? TileState.ERROR
+			: TileState.LOADED;
+		if (map.latencyMs) {
+			setTimeout(() => tile.setState(state), map.latencyMs);
+		} else {
+			tile.setState(state);
+		}
 	}
 
 	setInterval(() => {
+		const source = getSource();
 		if (
 			!source ||
 			!map.isVisible ||
-			source.getRevision() === drawnRevision
+			(source === drawnSource && source.getRevision() === drawnRevision)
 		) {
 			return;
 		}
-		drawnRevision = source.getRevision();
 		drawnTiles.forEach((tile) => tile.release());
+		drawnSource = source;
+		drawnRevision = source.getRevision();
 		drawnTiles = [0, 1].map((x) =>
-			source!.getTile(1, x, 0, 1, getProjection("EPSG:3857")!),
+			source.getTile(1, x, 0, 1, getProjection("EPSG:3857")!),
 		);
 		drawnTiles.forEach((tile) => tile.load());
 	}, FRAME_MS);
 
 	return map;
+}
+
+/** Timers without the frames of the test map. */
+const countTimers = () => vi.getTimerCount() - 1;
+
+function setOnline(isOnline: boolean) {
+	// eslint-disable-next-line n/no-unsupported-features/node-builtins -- the navigator of jsdom
+	vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(isOnline);
 }
 
 const wait = (seconds: number) =>
@@ -115,14 +141,14 @@ describe("refreshing vector tiles", () => {
 		expect(map.requests).toEqual([0]);
 	});
 
-	it("follows later changes without a new source", async () => {
+	it("follows later changes", async () => {
 		const map = createMap();
 		map.configure({timer: 1000, doRefresh: true});
 		await wait(1);
 		map.configure({timer: 1000, doRefresh: false});
 		map.requests = [];
 		await wait(5);
-		// Any change of the configuration draws the source again, once.
+		// The change itself loads the tiles once more.
 		expect(map.requests).toHaveLength(1);
 
 		map.configure({timer: 2000, doRefresh: true});
@@ -138,8 +164,7 @@ describe("refreshing vector tiles", () => {
 		map.isVisible = false;
 		await wait(60);
 		expect(map.requests).toEqual([0]);
-		// Only the frames of the test map are left.
-		expect(vi.getTimerCount()).toBe(1);
+		expect(countTimers()).toBe(0);
 
 		map.isVisible = true;
 		await wait(0.1);
@@ -173,13 +198,10 @@ describe("refreshing vector tiles", () => {
 		const map = createMap();
 		map.configure({timer: 1000, doRefresh: true});
 		await wait(0.5);
-		const onLine = vi
-			// eslint-disable-next-line n/no-unsupported-features/node-builtins -- the navigator of jsdom
-			.spyOn(window.navigator, "onLine", "get")
-			.mockReturnValue(false);
+		setOnline(false);
 		await wait(5);
 		expect(map.requests).toEqual([0]);
-		onLine.mockReturnValue(true);
+		setOnline(true);
 		await wait(1);
 		expect(map.requests).toHaveLength(2);
 	});
@@ -191,5 +213,83 @@ describe("refreshing vector tiles", () => {
 		map.refresh();
 		await wait(1);
 		expect(map.requests).toEqual([0, 0.6, 1.6]);
+	});
+
+	it.each([
+		{removed: "timer", options: {doRefresh: true}},
+		{removed: "doRefresh", options: {timer: 1000}},
+		{removed: "both options", options: {}},
+	])(
+		"stops when the configuration has no $removed any more",
+		async ({options}) => {
+			const map = createMap();
+			map.configure({timer: 1000, doRefresh: true});
+			await wait(1);
+			map.configure(options);
+			await wait(0.5);
+			map.requests = [];
+			await wait(5);
+			expect(map.requests).toEqual([]);
+			expect(countTimers()).toBe(0);
+		},
+	);
+
+	describe.each([{isOnline: true}, {isOnline: false}])(
+		"without a layer (online: $isOnline)",
+		({isOnline}) => {
+			it.each<{
+				name: string;
+				end: (map: ReturnType<typeof createMap>) => void;
+			}>([
+				{name: "removed", end: ({layer}) => layer.dispose()},
+				{name: "replaced", end: ({layer}) => layer.setSource(null)},
+				{
+					name: "disposed",
+					end: ({getSource}) => getSource()!.dispose(),
+				},
+			])("has no timer once it is $name", async ({end}) => {
+				const map = createMap();
+				map.configure({timer: 1000, doRefresh: true});
+				await wait(0.5);
+				setOnline(isOnline);
+				// Offline, the refresh that was due is put off again and again.
+				await wait(1);
+				const refresh = vi.spyOn(map.getSource()!, "refresh");
+				expect(countTimers()).toBe(1);
+
+				end(map);
+				await vi.advanceTimersByTimeAsync(0);
+				expect(countTimers()).toBe(0);
+				await wait(60);
+				expect(refresh).not.toHaveBeenCalled();
+			});
+		},
+	);
+
+	it("goes on while another layer shares the source", async () => {
+		const map = createMap();
+		map.configure({timer: 1000, doRefresh: true});
+		await wait(0.5);
+		const otherLayer = new VectorTileLayer({source: map.getSource()!});
+
+		otherLayer.dispose();
+		await wait(1);
+		expect(map.requests).toHaveLength(2);
+	});
+
+	it("ignores late tiles of an earlier round", async () => {
+		const map = createMap();
+		map.latencyMs = 1500;
+		map.configure({timer: 1000, doRefresh: true});
+		await wait(1.1);
+		// The tiles of the second round are on their way, and will be missing.
+		expect(map.requests).toEqual([0, 1]);
+		map.latencyMs = 100;
+		map.isTileMissing = () => true;
+		map.refresh();
+		// Tiles of the first two rounds arrive during the wait for the next one,
+		// which is that of a first failure.
+		await wait(2.5);
+		expect(map.requests).toEqual([0, 1, 1.2, 3.3]);
 	});
 });

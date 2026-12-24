@@ -1,3 +1,4 @@
+import type Tile from "ol/Tile";
 import type RenderFeature from "ol/render/Feature";
 import OlVectorTileSource, {type Options} from "ol/source/VectorTile";
 
@@ -5,6 +6,12 @@ import {
 	getRetryDelay,
 	isDeviceOffline,
 } from "@/lib/feature-sources/retry-delay";
+
+export type VectorTileSourceOptions = Options<RenderFeature> & {
+	/** Interval in milliseconds. */
+	timer?: number;
+	doRefresh?: boolean;
+};
 
 /**
  * @classdesc
@@ -14,12 +21,15 @@ import {
  * The interval starts when the map asks for tiles. A map that does not draw the
  * source, because the page or the layer is hidden or the map is gone, asks for
  * nothing. So at most one refresh is left, which waits until it is drawn again.
+ * A source without a layer has no timer.
  */
 export default class VectorTileSource extends OlVectorTileSource {
-	private _timer = 0;
-	private _doRefresh = false;
+	private _timer: number;
+	private _doRefresh: boolean;
 	/** When the map asked for the first tile since the last refresh. */
 	private _requestedAt: number | null = null;
+	/** Tiles requested since the last refresh. Older ones can still arrive. */
+	private _tiles = new WeakSet<Tile>();
 	private _hasLoadedTile = false;
 	/** When to refresh after no tile could be loaded since the last refresh. */
 	private _retryAt: number | null = null;
@@ -27,10 +37,17 @@ export default class VectorTileSource extends OlVectorTileSource {
 	private _failures = 0;
 	private _refreshTimeout?: ReturnType<typeof setTimeout>;
 
-	constructor(options: Options<RenderFeature>) {
+	constructor({
+		timer = 0,
+		doRefresh = false,
+		...options
+	}: VectorTileSourceOptions) {
 		super(options);
-		this.on("tileloadend", () => this._handleTileLoaded());
-		this.on("tileloaderror", () => this._handleTileFailed());
+		this._timer = timer;
+		this._doRefresh = doRefresh;
+		this.on("tileloadstart", ({tile}) => this._tiles.add(tile));
+		this.on("tileloadend", ({tile}) => this._handleTileLoaded(tile));
+		this.on("tileloaderror", ({tile}) => this._handleTileFailed(tile));
 	}
 
 	override getTile(
@@ -58,9 +75,35 @@ export default class VectorTileSource extends OlVectorTileSource {
 		this._requestedAt = null;
 		this._retryAt = null;
 		this._hasLoadedTile = false;
+		this._tiles = new WeakSet();
 		this._updateRefreshing();
 		this.clear();
 		this.changed();
+	}
+
+	// Each layer that uses the source listens to its changes, also if several
+	// layers share it. Without a layer, nobody sees the tiles.
+	override addEventListener(
+		...args: Parameters<
+			typeof OlVectorTileSource.prototype.addEventListener
+		>
+	) {
+		super.addEventListener(...args);
+		this._updateRefreshing();
+	}
+
+	override removeEventListener(
+		...args: Parameters<
+			typeof OlVectorTileSource.prototype.removeEventListener
+		>
+	) {
+		super.removeEventListener(...args);
+		this._updateRefreshing();
+	}
+
+	override disposeInternal() {
+		super.disposeInternal();
+		this._updateRefreshing();
 	}
 
 	/** Starts the timer of the next refresh again, or stops it. */
@@ -70,7 +113,8 @@ export default class VectorTileSource extends OlVectorTileSource {
 			typeof window !== "undefined" &&
 			this._doRefresh &&
 			this._timer > 0 &&
-			this._requestedAt !== null
+			this._requestedAt !== null &&
+			this.hasListener("change")
 		) {
 			const dueAt = this._retryAt ?? this._requestedAt + this._timer;
 			this._refreshTimeout = setTimeout(
@@ -90,7 +134,10 @@ export default class VectorTileSource extends OlVectorTileSource {
 		this.refresh();
 	}
 
-	private _handleTileLoaded() {
+	private _handleTileLoaded(tile: Tile) {
+		if (!this._tiles.has(tile)) {
+			return;
+		}
 		this._hasLoadedTile = true;
 		this._failures = 0;
 		if (this._retryAt !== null) {
@@ -100,8 +147,9 @@ export default class VectorTileSource extends OlVectorTileSource {
 	}
 
 	/** Single missing tiles are normal. It counts if there are only failures. */
-	private _handleTileFailed() {
+	private _handleTileFailed(tile: Tile) {
 		if (
+			!this._tiles.has(tile) ||
 			this._hasLoadedTile ||
 			this._retryAt !== null ||
 			isDeviceOffline()

@@ -9,11 +9,7 @@ type Ctor = typeof VectorTileSource;
 export default {
 	type: "VectorTileSource",
 	Constructor: VectorTileSource,
-	optionMap: {
-		...base.optionMap,
-		timer: "setTimer",
-		doRefresh: "setDoRefresh",
-	},
+	optionMap: {...base.optionMap},
 	initialOptionMap: {
 		...base.initialOptionMap,
 		format: createDependencyMapper(di, "format"),
@@ -26,5 +22,7 @@ export default {
 		tileGrid: "tileGrid",
 		wrapX: "wrapX",
 		transition: "transition",
+		timer: "timer",
+		doRefresh: "doRefresh",
 	},
 } satisfies Definition<Ctor>;
