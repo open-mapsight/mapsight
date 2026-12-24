@@ -38,6 +38,19 @@ describe("isExemptFromInert", () => {
 		expect(isExemptFromInert(document.createElement("script"))).toBe(true);
 		expect(isExemptFromInert(host)).toBe(false);
 	});
+
+	it("exempts an element that only wraps marked portals", () => {
+		const wrapper = document.createElement("div");
+		const marked = document.createElement("div");
+		marked.setAttribute("data-ms3-portal", "");
+		wrapper.append(marked);
+
+		expect(isExemptFromInert(wrapper)).toBe(true);
+
+		// The page of the host, which also has a portal inside.
+		wrapper.append(document.createElement("nav"));
+		expect(isExemptFromInert(wrapper)).toBe(false);
+	});
 });
 
 describe("collectInertTargets / applyInert", () => {

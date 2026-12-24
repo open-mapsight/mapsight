@@ -491,6 +491,8 @@ function MapPointContextMenu({
 	);
 	const fromTargets = fromHereTargets(point.lon, point.lat, toTargets);
 
+	// The popovers are children of the `body`. `data-ms3-portal` tells the full map
+	// view, which keeps the focus inside, that the focus may go there.
 	return (
 		<OverlayProvider>
 			<OverlayContainer data-ms3-portal="">
@@ -518,6 +520,7 @@ function MapPointContextMenu({
 						placement="bottom start"
 						offset={12}
 						className="ms3-map-point-menu__popover"
+						data-ms3-portal=""
 						shouldCloseOnInteractOutside={() => {
 							if (lastPointerButtonRef.current !== 2) {
 								return true;
@@ -552,7 +555,10 @@ function MapPointContextMenu({
 									>
 										{translate("ui.map-point.from-here")}
 									</MenuItem>
-									<Popover className="ms3-map-point-menu__popover">
+									<Popover
+										className="ms3-map-point-menu__popover"
+										data-ms3-portal=""
+									>
 										<Menu
 											aria-label={translate(
 												"ui.map-point.from-here",
@@ -583,7 +589,10 @@ function MapPointContextMenu({
 									>
 										{translate("ui.map-point.to-here")}
 									</MenuItem>
-									<Popover className="ms3-map-point-menu__popover">
+									<Popover
+										className="ms3-map-point-menu__popover"
+										data-ms3-portal=""
+									>
 										<Menu
 											aria-label={translate(
 												"ui.map-point.to-here",

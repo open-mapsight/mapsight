@@ -50,6 +50,17 @@ export function isExemptFromInert(element: Element): boolean {
 		return true;
 	}
 
+	// Popovers of react-aria-components sit in an element of their own, which
+	// cannot be marked.
+	if (
+		element.childElementCount > 0 &&
+		Array.from(element.children).every((child) =>
+			child.hasAttribute("data-ms3-portal"),
+		)
+	) {
+		return true;
+	}
+
 	if (element.hasAttribute("aria-live")) {
 		return true;
 	}
