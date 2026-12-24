@@ -223,6 +223,39 @@ body {
 	}
 }
 
+.live-data-demo {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem 2rem;
+	max-width: 880px;
+	margin: 0 auto 1rem;
+}
+
+.live-data-demo > div {
+	flex: 1 1 20rem;
+}
+
+.live-data-demo p {
+	margin: 0.25rem 0 0.75rem;
+}
+
+.live-data-demo__log {
+	flex: 0 1 18rem;
+	height: fit-content;
+	font-variant-numeric: tabular-nums;
+}
+
+.live-data-demo__log caption {
+	font-weight: 600;
+	text-align: left;
+}
+
+.live-data-demo__log :is(th, td) {
+	padding: 0 1rem 0 0;
+	text-align: left;
+	font-weight: normal;
+}
+
 .surfaces-demo h1 {
 	margin: 0 0 0.5rem;
 	font-size: 1.5rem;
