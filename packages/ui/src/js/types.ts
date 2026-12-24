@@ -15,6 +15,7 @@ import type {
 	SiteConfig,
 	UiState,
 } from "@mapsight/ui-headless";
+import type {SourceStatusHandler} from "@mapsight/ui-headless/source-status";
 import type {MapsightTrackingHandler} from "@mapsight/ui-headless/tracking";
 import type {Store, StoreEnhancer} from "@reduxjs/toolkit";
 
@@ -275,6 +276,8 @@ export type CreateOptions = {
 	 * yet. They always go to Matomo, unless this is `false`.
 	 */
 	tracking?: MapsightTrackingHandler | false;
+	/** Optional load failure and recovery notifications, independent of search analytics. */
+	onSourceStatus?: SourceStatusHandler;
 	/**
 	 * Optional per-request / per-instance runtime scope isolating i18n,
 	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
