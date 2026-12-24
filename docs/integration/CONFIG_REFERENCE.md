@@ -184,6 +184,9 @@ createOptions: {
 `v8_ariaControlTooltip` switches leftover hint.css control tooltips (RegionSelector) to the ARIA `Tooltip`.
 Omitted or `false` keeps `ms3-hint--*` classes.
 
+`v8_stackedFilters` places filters above the list in the mobile view. The visual and keyboard order match.
+Omitting the flag keeps the 7.x side-by-side layout. Rebuild the UI styles when opting in.
+
 `v8_listSearchButton` expands list text search from a labeled button. Omitted or `false` keeps the visible
 label + input so 7.x host CSS does not break. This will be the only list-search chrome in v8.
 
