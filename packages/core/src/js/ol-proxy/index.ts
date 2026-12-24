@@ -361,7 +361,11 @@ export function createDependencyMapper(
 		const def = diInstance.getDefinition(type);
 
 		if (!def) {
-			reportUnknownType(diInstance, type);
+			if (isDevelopment()) reportUnknownType(diInstance, type);
+			else
+				console.error(
+					`dependency mapper could not get dependency: ${type}.`,
+				);
 			return {};
 		}
 		if (options !== undefined) {
@@ -502,7 +506,11 @@ export function updateProxyObject<
 	const definition = diInstance.getDefinition(type);
 
 	if (!definition) {
-		reportUnknownType(diInstance, type);
+		if (isDevelopment()) reportUnknownType(diInstance, type);
+		else
+			console.error(
+				`ol-proxy: Cannot update proxy object. Dependency unknown/not injected: ${type}.`,
+			);
 		return;
 	}
 

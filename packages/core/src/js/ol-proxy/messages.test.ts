@@ -52,7 +52,16 @@ it("does not warn about options in production", () => {
 	expect(warn).not.toHaveBeenCalled();
 });
 
+it("keeps the production error for unregistered types", () => {
+	vi.stubEnv("NODE_ENV", "production");
+	expect(create("TielLayer")).toEqual([]);
+	expect(error).toHaveBeenCalledWith(
+		"ol-proxy: Cannot update proxy object. Dependency unknown/not injected: TielLayer.",
+	);
+});
+
 it("suggests the right name of an unknown type", () => {
+	vi.stubEnv("NODE_ENV", "development");
 	expect(create("TielLayer")).toEqual([]);
 	expect(error.mock.calls).toEqual([
 		['[mapsight] Unknown type "TielLayer". Did you mean "TileLayer"?'],
@@ -60,6 +69,7 @@ it("suggests the right name of an unknown type", () => {
 });
 
 it("explains how to register types if there are none", () => {
+	vi.stubEnv("NODE_ENV", "development");
 	create("TileLayer", {}, new DependencyManager());
 	expect(error.mock.calls[0]?.[0]).toContain("createDefaultPlugins()");
 
