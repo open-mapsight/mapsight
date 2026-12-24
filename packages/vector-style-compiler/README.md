@@ -213,6 +213,21 @@ Example (Simplestyle-style flat keys):
 /* @formatter:on */
 ```
 
+### Warnings
+
+The compiler reads selectors and values more simply than a browser. It warns about parts of a style sheet that it drops
+or that never have an effect, and names the selector. The generated module stays the same. The CLI prints the warnings;
+`compile(css, {onWarning})` passes them to a callback. Common causes:
+
+| Style sheet                     | Why it has no effect                                                        |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `#places[state="select"]`       | Parts of a selector need a space between them: `#places [state="select"]`   |
+| `[name^="a"]`, `[zoom>5]`       | `=` is the only operator. Use `[\|js="env.zoom > 5"]` for other comparisons |
+| `@media`, `@supports`, `@layer` | At-rules are dropped with their content                                     |
+| `text-align: center`            | Unknown property. Names follow OpenLayers: `text-textAlign`                 |
+| `icon: circle`                  | `icon`, `circle`, `text` etc. only take `none` or `unset`. Use `image-type` |
+| `fill-color: var(--brand)`      | CSS variables are not available. Use Sass variables                         |
+
 ### Property Examples
 
 <!-- markdownlint-disable MD013 -->

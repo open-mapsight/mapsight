@@ -58,8 +58,8 @@ Vector features need a compiled style function. Points need `image-type`; the se
 	circle-stroke-width: 2;
 }
 
-#places[state="highlight"],
-#places[state="select"] {
+#places [state="highlight"],
+#places [state="select"] {
 	circle-radius: 9;
 	circle-fill-color: #e4572e;
 }

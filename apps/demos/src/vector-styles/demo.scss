@@ -50,8 +50,6 @@ $MAPSIGHT_TRAFFIC_STYLE__ICONS: sprite.$mapsight-traffic-style-icon-sprite-2x,
 		}
 
 		[state="clusterHighlight"] {
-			icon: circle;
-
 			stroke-color: #3afffe;
 			cursor: pointer;
 			zIndex: variables.$MAPSIGHT_TRAFFIC_STYLE__BASE_Z_INDEX + 5;
