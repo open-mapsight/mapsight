@@ -844,8 +844,8 @@ describe("ssr sidecar render timeout", () => {
 		await rm(dir, {recursive: true, force: true});
 	});
 
-	function post(route: string, preset: string) {
-		return fetch(`http://127.0.0.1:${listen.port}${route}`, {
+	function post(route: string, preset: string, {port} = listen) {
+		return fetch(`http://127.0.0.1:${port}${route}`, {
 			method: "POST",
 			headers: {"Content-Type": "application/json"},
 			body: JSON.stringify({preset, requestId: preset}),
@@ -878,6 +878,44 @@ describe("ssr sidecar render timeout", () => {
 		}
 	});
 
+	it("answers 504 and aborts if renderEnvelope() is too slow", async () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		const modulePath = path.join(dir, "slow-envelope.mjs");
+		await writeFile(
+			modulePath,
+			[
+				"let isAborted = false;",
+				"export const render = () => '<div></div>';",
+				"export function renderEnvelope(_body, {signal}) {",
+				"\tsignal.addEventListener('abort', () => { isAborted = true; });",
+				"\treturn new Promise(() => {});",
+				"}",
+				"export const renderOgImage = () => Buffer.from(String(isAborted));",
+				"",
+			].join("\n"),
+		);
+		const envelope = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath,
+			renderTimeoutMs: 100,
+		});
+		try {
+			const [rendered, isAborted] = [
+				await post("/v1/render", "never", envelope),
+				await post("/v1/og", "aborted", envelope),
+			];
+			expect(rendered.status).toBe(504);
+			expect(await rendered.json()).toMatchObject({
+				error: {code: "RENDER_TIMEOUT"},
+			});
+			expect(await isAborted.text()).toBe("true");
+		} finally {
+			await envelope.close();
+			log.mockRestore();
+		}
+	});
+
 	it("does not abort after a render that was fast enough", async () => {
 		const response = await post("/v1/render", "fast");
 		expect(await response.json()).toMatchObject({html: "<div>fast</div>"});
@@ -888,8 +926,8 @@ describe("ssr sidecar render timeout", () => {
 	});
 
 	it("reads MAPSIGHT_SSR_RENDER_TIMEOUT_MS", async () => {
-		expect(parseRenderTimeoutMs(undefined)).toBe(60_000);
-		expect(parseRenderTimeoutMs("")).toBe(60_000);
+		expect(parseRenderTimeoutMs(undefined)).toBe(75_000);
+		expect(parseRenderTimeoutMs("")).toBe(75_000);
 		expect(parseRenderTimeoutMs(" 8000 ")).toBe(8000);
 		expect(parseRenderTimeoutMs("0")).toBe(0);
 		for (const invalid of ["8s", "-1", "1.5", "1e3", "2147483648", NaN]) {

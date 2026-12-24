@@ -9,7 +9,7 @@
  *     (sync string, Promise<string>, or { html, state? }; this server always awaits)
  *     and optionally renderEnvelope(body, {signal}) → { html, pageMeta, state? },
  *     renderOgImage(body, {signal}) → PNG bytes | null, and purge(urls?)
- *   MAPSIGHT_SSR_RENDER_TIMEOUT_MS (default 60000, 0 for no limit) — answer 504
+ *   MAPSIGHT_SSR_RENDER_TIMEOUT_MS (default 75000, 0 for no limit) — answer 504
  *     and abort `signal` if the module takes longer
  *   MAPSIGHT_SSR_AWAIT_TIMEOUT_MS — read by the product module (not this server);
  *     keep the render timeout and the host HTTP timeout above that budget
@@ -87,7 +87,8 @@ const maxBodyBytes = 256 * 1024;
 const defaultPort = 4123;
 const maxPort = 65535;
 const defaultShutdownTimeoutMs = 10_000;
-const defaultRenderTimeoutMs = 60_000;
+/** Longer than `renderAsync()` of `@mapsight/ui` waits for data by default. */
+const defaultRenderTimeoutMs = 75_000;
 /** `setTimeout` runs longer delays at once. */
 const maxRenderTimeoutMs = 2 ** 31 - 1;
 

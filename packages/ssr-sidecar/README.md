@@ -82,7 +82,7 @@ The stub module at `/app/dist/render.js` is the default when nothing is mounted.
 | `MAPSIGHT_SSR_HOST`                       | Bind address (default `0.0.0.0`)                                                                                |
 | `MAPSIGHT_SSR_PORT`                       | Bind port (default `4123`)                                                                                      |
 | `MAPSIGHT_SSR_MODULE`                     | ESM module exporting `render()` (and optionally `renderEnvelope()`, `renderOgImage()`, `purge()`)               |
-| `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`          | Answer `504` if the module takes longer (default `60000`, `0` for no limit)                                     |
+| `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`          | Answer `504` if the module takes longer (default `75000`, `0` for no limit)                                     |
 | `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS`           | How long a render waits for data. Read by the product module, not this server. Keep it below the render timeout |
 | `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | Installed via `http.setGlobalProxyFromEnv`                                                                      |
 | `MAPSIGHT_SSR_HTTP_ORIGINS`               | Comma hosts rewritten `https` → `http` for hairpin fetches                                                      |

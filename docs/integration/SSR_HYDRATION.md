@@ -328,7 +328,8 @@ Three times belong together, from short to long:
 
 1. `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS`: how long a render waits for data. The sidecar does not read it. Your module passes it
    on as [`awaitTimeoutMs`](#how-long-renderasync-waits).
-2. `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`: when the sidecar gives up on the module and answers `504` (default 60 s). It then
+2. `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`: when the sidecar gives up on the module and answers `504`. The default is
+   75 s, longer than `renderAsync()` waits by default, so that visitors get the page without the missing data. It then
    aborts the `signal` that `render()`, `renderEnvelope()` and `renderOgImage()` get in their second argument. Pass the
    signal to your own `fetch()` calls, so that they stop too.
 3. The HTTP timeout of the CMS.
