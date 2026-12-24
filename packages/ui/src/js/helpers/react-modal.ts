@@ -20,12 +20,13 @@ export function setReactModalAppElement(element: HTMLElement | string) {
 		return;
 	}
 	if (typeof element === "string") {
-		appElement = document.querySelectorAll(element);
-		if (appElement.length === 0) {
+		const elements = document.querySelectorAll(element);
+		if (elements.length === 0) {
 			throw new Error(
 				`react-modal: No elements were found for selector ${element}.`,
 			);
 		}
+		appElement = elements;
 	} else {
 		appElement = element;
 	}

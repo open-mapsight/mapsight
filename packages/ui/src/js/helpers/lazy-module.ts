@@ -22,17 +22,26 @@ export type LazyModule<T> = {
  */
 export function createLazyModule<T>(
 	name: string,
-	importCode: () => Promise<T>,
+	importCode: () => Promise<T | undefined>,
 ): LazyModule<T> {
 	const listeners = new Set<() => void>();
 	let code: T | undefined;
 	let loading: Promise<T | undefined> | undefined;
 	let failed = false;
 
+	const importOnce = async () => {
+		const loaded = await importCode();
+		// Vite does so if the host prevents its `vite:preloadError`.
+		if (loaded === undefined) {
+			throw new Error("The import has no result.");
+		}
+		return loaded;
+	};
+
 	return {
 		get: () => code,
 		load: () =>
-			(loading ??= importCode().then(
+			(loading ??= importOnce().then(
 				(loaded) => {
 					code = loaded;
 					failed = false;

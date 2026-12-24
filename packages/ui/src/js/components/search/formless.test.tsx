@@ -156,7 +156,10 @@ it("passes the configured formless mode into the mobile overlay search", async (
 		</Provider>,
 	);
 	ReactModal.setAppElement(container);
-	fireEvent.click(screen.getByRole("button", {name: "Suche öffnen"}));
+	const button = screen.getByRole("button", {name: "Suche öffnen"});
+	fireEvent.click(button);
+	// impatient, because the dialog is not there yet
+	fireEvent.click(button);
 	const input = await screen.findByRole("searchbox");
 	expect(input.closest(".ms3-search")!.tagName).toBe("DIV");
 });

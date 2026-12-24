@@ -43,3 +43,19 @@ it("logs a failure once, does not reject, and tries again", async () => {
 	expect(lazyModule.hasFailed()).toBe(false);
 	expect(importCode).toHaveBeenCalledTimes(3);
 });
+
+it("takes an import without a result as a failure", async () => {
+	const log = vi.spyOn(console, "error").mockImplementation(() => {});
+	const importCode = vi
+		.fn<() => Promise<string | undefined>>()
+		.mockResolvedValueOnce(undefined)
+		.mockResolvedValue("code");
+	const lazyModule = createLazyModule("test code", importCode);
+
+	await expect(lazyModule.load()).resolves.toBeUndefined();
+	expect(lazyModule.hasFailed()).toBe(true);
+	expect(log).toHaveBeenCalledOnce();
+
+	await expect(lazyModule.load()).resolves.toBe("code");
+	expect(lazyModule.hasFailed()).toBe(false);
+});

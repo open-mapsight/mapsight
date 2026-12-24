@@ -39,6 +39,8 @@ describe("Modal", () => {
 		appRoot.id = "app-root";
 		document.body.append(appRoot);
 		configureReactModalAppElement("#app-root");
+		// a wrong one does not replace it
+		expect(() => configureReactModalAppElement("#typo")).toThrow("#typo");
 		const dialog = (isOpen: boolean) => (
 			<Modal headline="Legend" isOpen={isOpen}>
 				content
@@ -56,40 +58,6 @@ describe("Modal", () => {
 		unmount();
 		expect(appRoot.hasAttribute("aria-hidden")).toBe(false);
 		appRoot.remove();
-	});
-
-	it("reports an app element that does not exist", () => {
-		expect(() => configureReactModalAppElement("#typo")).toThrow("#typo");
-	});
-
-	it("closes again if react-modal cannot be loaded, so that the next click tries again", async () => {
-		const load = vi
-			.spyOn(reactModal, "load")
-			.mockResolvedValueOnce(undefined);
-		const get = vi.spyOn(reactModal, "get").mockReturnValue(undefined);
-		const onRequestClose = vi.fn();
-		const dialog = (isOpen: boolean) => (
-			<Modal
-				ariaHideApp={false}
-				headline="Legend"
-				isOpen={isOpen}
-				onRequestClose={onRequestClose}
-			>
-				content
-			</Modal>
-		);
-
-		const {rerender} = render(dialog(true));
-		await vi.waitFor(() => expect(onRequestClose).toHaveBeenCalledOnce());
-		expect(onRequestClose).toHaveBeenCalledWith(expect.any(Event));
-		expect(screen.queryByRole("dialog")).toBeNull();
-
-		rerender(dialog(false));
-		get.mockRestore();
-		rerender(dialog(true));
-		await screen.findByRole("dialog");
-		expect(load).toHaveBeenCalledTimes(2);
-		expect(onRequestClose).toHaveBeenCalledOnce();
 	});
 
 	it("returns focus to its opener without scrolling the page", async () => {

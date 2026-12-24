@@ -169,6 +169,8 @@ describe("LayerSwitcherOverlay", () => {
 
 		const trigger = screen.getByRole("button", {name: "open layer picker"});
 		fireEvent.click(trigger);
+		// impatient, because the dialog is not there yet
+		fireEvent.click(trigger);
 
 		await screen.findByRole("dialog", {name: "Layers"});
 		expect(trigger.getAttribute("aria-controls")).toBeNull();
