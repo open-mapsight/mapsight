@@ -128,17 +128,20 @@ function getVisibleTagsForGroup(visibleTags: VisibleTags, tagGroup: string) {
 	);
 }
 
+/** A link can name any group, also one like "constructor". */
+function getTagGroup(feature: MapsightUiFeature, group: string) {
+	const tagGroups = feature.properties?.tagGroups;
+	return tagGroups && Object.hasOwn(tagGroups, group)
+		? tagGroups[group]
+		: undefined;
+}
+
 function isFeatureMatchingFilter(
 	feature: MapsightUiFeature,
 	group: string,
 	visibleTags: true | Array<string>,
 ): boolean {
-	const tagGroups = feature.properties?.tagGroups;
-	// A link can name any group, also one like "constructor".
-	const featureData =
-		tagGroups && Object.hasOwn(tagGroups, group)
-			? tagGroups[group]
-			: undefined;
+	const featureData = getTagGroup(feature, group);
 	if (!featureData) {
 		return false;
 	}
@@ -171,19 +174,17 @@ export function countMatchingFeaturesPerTag(
 					({group, tags}) =>
 						// A further alternative adds features to the choice.
 						(group === nextGroup &&
-							!feature.properties?.tagGroups?.[group]
-								?.andJunction) ||
+							!getTagGroup(feature, group)?.andJunction) ||
 						isFeatureMatchingFilter(feature, group, tags),
 				),
 			),
 		);
 
-	const result = countMatching();
-	for (const {group} of filters) {
-		const counts = countMatching(group)[group];
-		if (counts) {
-			result[group] = counts;
-		}
-	}
-	return result;
+	const countsOfChosenGroups = filters.flatMap(({group}) =>
+		Object.entries(countMatching(group)).filter(([name]) => name === group),
+	);
+	return {
+		...countMatching(),
+		...Object.fromEntries(countsOfChosenGroups),
+	};
 }

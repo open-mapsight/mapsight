@@ -66,6 +66,38 @@ describe("countMatchingFeaturesPerTag", () => {
 		);
 	});
 
+	it.each(["constructor", "toString", "__proto__"])(
+		"counts a group and a tag called %s",
+		(name) => {
+			const named = (tags: string[]) => ({
+				...places[0]!,
+				properties: {
+					id: "named",
+					tagGroups: Object.fromEntries([[name, {tags}]]),
+				},
+			});
+			const choice = Object.fromEntries([
+				[name, Object.fromEntries([[name, true]])],
+			]);
+			const entries = (features: MapsightUiFeature[]) =>
+				Object.entries(countMatchingFeaturesPerTag(features, choice));
+
+			expect(entries(places)).toEqual([]);
+			expect(entries([named([name, "x"]), named(["x"])])).toEqual([
+				[
+					name,
+					{
+						count: 2,
+						tags: Object.fromEntries([
+							[name, 1],
+							["x", 2],
+						]),
+					},
+				],
+			]);
+		},
+	);
+
 	it("keeps the counts of alternatives in the group of a chosen tag", () => {
 		const counts = countMatchingFeaturesPerTag(places, {
 			Kind: {Library: true},
