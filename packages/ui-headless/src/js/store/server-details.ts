@@ -171,6 +171,8 @@ export function createServerDetailsLoader(
 				if (!isAllowed(next)) {
 					return undefined;
 				}
+				// Otherwise an unread body keeps its connection open until the end.
+				response.body?.cancel().catch(() => {});
 				target = next;
 			}
 			return stop(`more than ${MAX_REDIRECTS} redirects`);

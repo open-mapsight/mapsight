@@ -1,5 +1,6 @@
 import http from "node:http";
 import type {AddressInfo} from "node:net";
+import {gzipSync} from "node:zlib";
 
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
@@ -271,6 +272,21 @@ describe("responses with feature details on the server", () => {
 					write();
 					return;
 				}
+				case "/compressed":
+					response.setHeader("Content-Encoding", "gzip");
+					response.end(gzipSync("x".repeat(2 * 1024 * 1024)));
+					return;
+				case "/unfinished-redirect":
+					response.writeHead(302, {Location: "/after-redirect"});
+					response.write("moved");
+					return;
+				case "/after-redirect":
+					void vi
+						.waitUntil(() =>
+							closed.includes("/unfinished-redirect"),
+						)
+						.then(() => response.end("<p>Geöffnet</p>"));
+					return;
 				case "/never":
 					return;
 				case "/unfinished":
@@ -294,7 +310,13 @@ describe("responses with feature details on the server", () => {
 		}
 	});
 
-	it.each(["/text", "/split", "/moved"])("reads %s", async (path) => {
+	it.each([
+		"/text",
+		"/split",
+		"/moved",
+		// Its target only answers when the first connection is closed.
+		"/unfinished-redirect",
+	])("reads %s", async (path) => {
 		const {load} = createStore({baseUrl: host});
 		expect(await load(path)).toMatchObject({
 			url: path,
@@ -353,6 +375,15 @@ describe("responses with feature details on the server", () => {
 		expect(warn).toHaveBeenCalledWith(
 			expect.stringContaining("more than 1048576 bytes"),
 		);
+	});
+
+	it("limits the size after decompression", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const {load} = createStore({baseUrl: host});
+		expect(await load("/compressed")).toMatchObject({
+			url: null,
+			data: null,
+		});
 	});
 
 	it.each(["/never", "/unfinished"])("gives up on %s", async (path) => {
