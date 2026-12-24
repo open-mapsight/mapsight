@@ -234,8 +234,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
-        specifier: ^5.108.7
-        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.8
+        version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
       breakpoint-sass:
         specifier: ^3.0.0
         version: 3.0.0(sass@1.109.0)
@@ -358,8 +358,8 @@ importers:
         specifier: 'catalog:'
         version: 9.3.1(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1)
       react-tooltip:
-        specifier: ^6.0.13
-        version: 6.0.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^6.0.14
+        version: 6.0.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       redux-batched-actions:
         specifier: 'catalog:'
         version: 0.5.0(redux@5.0.1)
@@ -536,8 +536,8 @@ importers:
         specifier: workspace:*
         version: link:../traffic-style/dist
       '@tanstack/react-query':
-        specifier: ^5.52.1
-        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.8
+        version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -863,8 +863,8 @@ importers:
         specifier: 'catalog:'
         version: 1.2.1
       '@tanstack/react-query':
-        specifier: ^5.108.7
-        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.8
+        version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2468,11 +2468,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.7':
-    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+  '@tanstack/query-core@5.108.8':
+    resolution: {integrity: sha512-oApytzRNEEVTo+dA+a0vWyhFyQ5ohCo/4en6mSbm6pAdfB1jt2UAlIndfQXdaIyiup9RC8c5kd7UoRzQqQWUkQ==}
 
-  '@tanstack/react-query@5.108.7':
-    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
+  '@tanstack/react-query@5.108.8':
+    resolution: {integrity: sha512-SR6awJE2mGumbo3n2qRa77YNYkMAczyeuDPuHPhnXGZNb5V48zEz2w2i9Lk9vXFwqNU6IAuOnkSGC8ytft5erg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -5364,8 +5364,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-tooltip@6.0.13:
-    resolution: {integrity: sha512-s3ysSiI8X2ulPQdEWkGSdW3k9fQJa01oH9p33yFHXjzmksEoTiOPaquIkRgrfAQp7c3PweUFlKcFPi32QwB6HA==}
+  react-tooltip@6.0.14:
+    resolution: {integrity: sha512-8R8f7pIxNZuN2spKtV2AyaKawl0FCYkJJdlNzrxuOpFnaXbAhOktqBre+VwoDnkGomzzWRhAQy5ndLREfpNxbg==}
     peerDependencies:
       react: '>=16.14.0'
       react-dom: '>=16.14.0'
@@ -7428,11 +7428,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)
 
-  '@tanstack/query-core@5.108.7': {}
+  '@tanstack/query-core@5.108.8': {}
 
-  '@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.8(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.8
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
@@ -10508,7 +10508,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  react-tooltip@6.0.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-tooltip@6.0.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@floating-ui/dom': 1.8.0
       clsx: 2.1.1
