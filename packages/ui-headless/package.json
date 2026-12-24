@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/ui-headless",
 	"description": "Platform-agnostic headless state, selectors, config builders, filters, and React hooks for Mapsight applications",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"type": "module",
 	"dependencies": {
 		"@mapsight/core": "workspace:^",

@@ -1,13 +1,13 @@
 {
 	"name": "mapsight-vite-spa-starter",
 	"description": "Minimal Vite + React Router SPA host template — copy into your app repo",
-	"version": "0.1.15",
+	"version": "0.1.16",
 	"private": true,
 	"type": "module",
 	"dependencies": {
 		"@mapsight/lib-ol": "^4.4.6",
 		"@mapsight/traffic-style": "^5.10.2",
-		"@mapsight/ui": "^7.22.0",
+		"@mapsight/ui": "^7.23.0",
 		"breakpoint-sass": "^3.0.0",
 		"hint.css": "^3.0.0",
 		"ol": "^10.11.0",

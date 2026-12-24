@@ -1,5 +1,82 @@
 # @mapsight/ui
 
+## 7.23.0
+
+### Minor Changes
+
+- 0676308: Calmer live data for feature sources with `doRefresh` and `timer`:
+
+    - **Longer waits after errors.** After each failed refresh, a source waits twice as long as before, up to eight times the interval but at most five minutes (or one interval, if that is longer), plus a random part of up to 20 percent. It follows `Retry-After` for the status codes 429 and 503. The first success brings back the normal interval. This needs no setting. A source can therefore recover later than before, at most by five minutes and the random part unless the server asks for more. `load(…, {forceRefresh: true})` still asks at once.
+    - **Changes take effect at once.** A new `timer` applies to the running wait, and a new URL no longer waits for the answer of the old one. A source that is switched off with `doRefresh: false` continues when it is switched on again, also after a long time. As before, it needs a new `load()` if something loaded it in between.
+    - **Pause in hidden pages.** Set `pauseWhenHidden: true` on a source to stop refreshing in background tabs. If a refresh is due when the visitor comes back, it starts at once. Without the setting, sources keep refreshing as before.
+    - **Age of the data.** Set `staleAfter` (milliseconds) on a source to show a small line on the map: "Data loaded: 14:05", and "Data may be out of date" once the last successful load is older than that. Screen readers announce only the change between the two. Replace the line with the component slot `MapOverlayDataAge`, or build your own with the hook `useDataAge()`.
+
+    `xhrJsonRefreshing(url, timer, {pauseWhenHidden, staleAfter})` accepts the new settings. The state of a source has a new field `loadedAt`. Unlike `lastUpdate`, it does not change with edits. Development builds warn about settings that have no effect.
+
+- 9b33f7b: The view permalink plugin can keep filters in the page address, so a shared link opens the list and the map with the same filters. Each filter is off until you name its parameter:
+
+    - `tagFilterParameter: "tags"` for the chosen tags (`#tags=type:fast,slow`)
+    - `listQueryParameter: "q"` for the search text of the list. Visitors can type personal data, which then is in the address and in shared links.
+    - `timeFilterParameter: "time"` for the dates of the time filter
+
+    Links that name unknown groups or tags still work: the plugin ignores what no feature has. A link also beats a filter that the local storage plugin restores, on hydrated pages, too.
+
+    New for this, both opt-in:
+
+    - `uiState.list.showActiveFilter: true` shows a line above the list while a filter is active, with a button that resets the search text, tags and dates.
+    - `ShareViewButton` (`@mapsight/ui/components/map-overlay/share-view-button`) shares or copies the current address.
+
+    For plugin authors: on hydrated pages, `context.restoredStates` holds what the local storage plugins are about to restore after the first render. On other pages, `context.filtersBeforeRestore` holds the filters of the initial state without them.
+
+    `replaceTagFilter()` in `@mapsight/ui-headless/store/actions` sets all chosen tags and tag groups at once.
+
+- 6e1dc8f: Pages with a map download about 50 to 60 KB less JavaScript (gzipped) at the start. Dialogs, the menu of a right click or long press on the map, and the Flatpickr calendars of the time filter now load when they are needed for the first time. With `v8_nativeTimeFilter`, Flatpickr does not load at all.
+
+    What a host may notice:
+
+    - The first dialog, map menu and calendar appear as soon as their code has arrived, no longer in the same moment. Until then a dialog or menu is cancelled with Escape, or when the visitor goes on with something else. The time filter takes typed dates, keeps them, and says so if a date is wrong. Tests of a host have to wait for them.
+    - The build has a few more files. Deploy them with the others, and keep those of the previous version for a while, because pages that are still open ask for them. If a file is missing, the map keeps working and logs one error: the browser shows its own context menu from the second try on, the time filter takes typed dates, and a dialog closes again, so that the next click can retry.
+    - If your bundler config groups vendor code, as in a copied starter, add `tags: ["$initial"]` to the group that matches `react` (Vite 8.1 or newer). Otherwise `react-modal` and `react-aria` stay in the first load, and the page saves only about 15 KB. Hosts that build a single file save nothing, but keep working as before.
+    - `configureReactModalAppElement()` still sets up all Mapsight dialogs, also before the first one opens, but no longer those of the host. If a host has `react-modal` dialogs of its own, it has to call `ReactModal.setAppElement()` for them itself.
+    - On phones and in the full map view, the buttons for layers and search only open their dialogs, which cover the buttons there. A second click no longer closes a dialog that is still loading.
+
+- 0ec80ef: `renderAsync()` no longer waits forever for a data server that does not answer. After 60 seconds, the page renders with the data that is there, and the browser loads the rest. Set `awaitTimeoutMs` on `renderAwaitListFeatureSourcesLoaded` and `renderAwaitFeatureDetailsLoaded` in `createDefaultPlugins()` of `@mapsight/ui/plugins/server-defaults` for a shorter time, or `0` for no limit.
+
+    - When `renderAsync()` ends, also because a plugin failed, the server aborts a running request for feature details.
+    - The dehydrated state keeps `isLoading: true` for feature sources that did not finish. The browser shows them as loading and loads them, even if the list is hidden. Before, `nodeEmbed` cleared the flag.
+    - Several embeds can use the same array of server plugins at the same time. Before, their renders waited for each other's data.
+    - If `renderAsync()` is called again while an earlier call still waits, the earlier one stops waiting and returns the page with the data that is there.
+
+    If you cache server-rendered fragments, clear that cache with this update. Otherwise, a page can log a hydration error once and render again in the browser.
+
+- 0ec80ef: **Security: check this if you render on the server with `renderAsync()`.** The server now loads feature details (`detailsUrl`) only from the origin of `createOptions.baseUrl`. If your details come from another origin, list it:
+
+    ```ts
+    createOptions: {
+    	baseUrl: "https://www.example.org",
+    	detailsUrlOrigins: ["https://data.example.org"],
+    }
+    ```
+
+    Details from origins that are not listed are missing in the server's HTML, and the browser loads them after hydration. For that, the other origin needs CORS headers. The server logs the origin once. `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin, for hosts that control the data of all feature sources.
+
+    This also applies to headless stores without a `window`, such as in Node scripts: the state holds no details from other origins.
+
+    The server also follows at most 5 redirects, each to an allowed origin, and stops after 1 MB or 10 seconds. Browsers work as before.
+
+### Patch Changes
+
+- 6e1dc8f: The menu of a long press or right click works in the full map view on phones and in the full window on larger screens. The first menu there opened, but its entries and submenus did not react, and keyboard and screen reader users could not reach or close it.
+- 9b33f7b: - The search field of the list no longer clears a search text that was set before the field appeared, for example on server-rendered pages. It also no longer reports such a text to analytics as a search of the visitor.
+    - A dialog that opens from a control on the map reacts to clicks.
+    - The tag filter and the counts of the tag switcher no longer fail for groups and tags with names such as `constructor`.
+    - The options of the list also offer to reset the filters if the chosen tags belong to another source than that of the tag switcher.
+    - If the link to a place cannot be copied, the dialog says so. Before, only screen readers got the message.
+- 0676308: "Try again" in a list that could not be loaded now sends a new request. Before, the button had no effect. For a combined source, it loads the sources that failed. Clicking it several times does not send further requests while a source is loading.
+- Updated dependencies [`0676308`, `9b33f7b`, `6e1dc8f`, `0ec80ef`]:
+    - `@mapsight/core@14.12.0 → 14.13.0` (minor)
+    - `@mapsight/ui-headless@0.4.0 → 0.5.0` (minor)
+
 ## 7.22.0
 
 ### Minor Changes
