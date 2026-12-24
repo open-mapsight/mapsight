@@ -1,13 +1,16 @@
 /**
  * Size of the JavaScript and CSS that the pages of the built starters load
- * before anything is used. Code behind `import()` does not count. Needs a build
- * of the starters.
+ * before anything is used. Needs a build of the starters.
+ *
+ * It reads the files and does not run them. Code behind `import()` does not
+ * count, even if the page runs that import right at the start.
  */
 import {appendFileSync, existsSync, readFileSync} from "node:fs";
 import path from "node:path";
 import {gzipSync} from "node:zlib";
 
 type Sizes = {js: number; css: number};
+type Files = Record<keyof Sizes, Array<string>>;
 
 type Target = {
 	name: string;
@@ -56,93 +59,127 @@ const CSS_IMPORT = /@import\s*(?:url\(\s*)?["']?([^"')\s;]+)/g;
 
 /**
  * Comments, links and scripts, in one pass: a tag in a comment or in the text of
- * a script does not count. Only scripts have groups: attributes and code.
+ * a script does not count. The groups are the attributes of a link, the
+ * attributes of a script, and its code.
  */
 const PAGE_PARTS =
-	/<!--[\s\S]*?--!?>|<link\s[^>]*>|<script(\s[^>]*)?>([\s\S]*?)<\/script[^>]*>/gi;
+	/<!--[\s\S]*?--!?>|<link(\s[^>]*)>|<script(\s[^>]*)?>([\s\S]*?)<\/script[^>]*>/gi;
+
+const ATTRIBUTES =
+	/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
+
+/** Stands for the address of the page, whatever its host is. */
+const PAGE_URL = "https://page.invalid/";
 
 function specifiers(code: string, pattern: RegExp): Array<string> {
 	return Array.from(code.matchAll(pattern), (match) => match[1]!);
 }
 
-function attribute(tag: string, name: string): string | undefined {
-	return new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(
-		tag,
-	)?.[1];
+function parseAttributes(text = ""): Map<string, string> {
+	return new Map(
+		Array.from(
+			text.matchAll(ATTRIBUTES),
+			([, name, quoted, singleQuoted, bare]) => [
+				name!.toLowerCase(),
+				quoted ?? singleQuoted ?? bare ?? "",
+			],
+		),
+	);
+}
+
+/** What a `<link>` loads for the first view. */
+function linkType(link: Map<string, string>): keyof Files | undefined {
+	const rel = (link.get("rel") ?? "").toLowerCase().split(/\s+/);
+	const as = rel.includes("preload") && link.get("as")?.toLowerCase();
+	if (rel.includes("stylesheet") || as === "style") {
+		return "css";
+	}
+	return rel.includes("modulepreload") || as === "script" ? "js" : undefined;
 }
 
 /** The files that a page loads at once, with everything they import statically. */
-export function findInitialFiles(
-	html: string,
-	files: Target["files"],
-): Array<string> {
-	const found = new Set<string>();
+export function findInitialFiles(html: string, files: Target["files"]): Files {
+	const found = {js: new Set<string>(), css: new Set<string>()};
 
-	const add = (specifier: string, importer?: string) => {
-		let file: string;
-		if (specifier.startsWith(files.url)) {
-			file = path.join(files.dir, specifier.slice(files.url.length));
-		} else if (importer && /^\.{1,2}\//.test(specifier)) {
-			file = path.join(path.dirname(importer), specifier);
-		} else {
+	const addImports = (code: string, base?: string) => {
+		for (const next of specifiers(code, STATIC_IMPORT)) {
+			// not a package name, which browsers do not load
+			if (/^\.{0,2}\//.test(next)) {
+				add("js", next, base);
+			}
+		}
+	};
+	const add = (type: keyof Files, address: string, base = PAGE_URL) => {
+		const url = new URL(address, base);
+		if (url.origin !== new URL(PAGE_URL).origin) {
 			// another host, a data URL
 			return;
 		}
-		file = file.replace(/[?#].*$/, "");
-		if (found.has(file)) {
+		const file = path.join(
+			files.dir,
+			decodeURIComponent(url.pathname.slice(files.url.length)),
+		);
+		if (!url.pathname.startsWith(files.url) || !existsSync(file)) {
+			throw new Error(`${url.pathname} is missing in ${files.dir}`);
+		}
+		if (found[type].has(file)) {
 			return;
 		}
-		if (!existsSync(file)) {
-			throw new Error(
-				`${specifier} is missing, imported by ${importer ?? "the page"}`,
-			);
+		found[type].add(file);
+
+		const code = readFileSync(file, "utf8");
+		if (type === "js") {
+			addImports(code, url.href);
+			return;
 		}
-		found.add(file);
-		const pattern = file.endsWith(".css") ? CSS_IMPORT : STATIC_IMPORT;
-		for (const next of specifiers(readFileSync(file, "utf8"), pattern)) {
-			add(next, file);
+		for (const next of specifiers(code, CSS_IMPORT)) {
+			add("css", next, url.href);
 		}
 	};
 
-	for (const [tag, attributes = "", code] of html.matchAll(PAGE_PARTS)) {
-		if (code === undefined) {
-			const href = attribute(tag, "href");
-			if (
-				/^<link/i.test(tag) &&
-				href &&
-				/^(?:stylesheet|modulepreload)$/.test(
-					attribute(tag, "rel") ?? "",
-				)
-			) {
-				add(href);
+	for (const [, linkText, scriptText, code] of html.matchAll(PAGE_PARTS)) {
+		if (linkText !== undefined) {
+			const link = parseAttributes(linkText);
+			const type = linkType(link);
+			const href = link.get("href");
+			if (type && href) {
+				add(type, href);
 			}
-			continue;
-		}
-		if (/\snomodule\b/i.test(attributes)) {
-			continue;
-		}
-		const src = attribute(attributes, "src");
-		if (src) {
-			add(src);
-		} else if (attribute(attributes, "type") === "module") {
-			specifiers(code, STATIC_IMPORT).forEach((next) => add(next));
+		} else if (code !== undefined) {
+			const script = parseAttributes(scriptText);
+			const src = script.get("src");
+			if (script.has("nomodule")) {
+				continue;
+			}
+			if (src) {
+				add("js", src);
+			} else if (script.get("type")?.toLowerCase() === "module") {
+				addImports(code);
+			}
 		}
 	}
 
-	return [...found];
+	return {js: [...found.js], css: [...found.css]};
 }
 
 /** Sum of the single files, in KiB, as a server sends them. */
-export function measure(files: Array<string>): Sizes {
-	const sum = (extension: string) =>
-		files
-			.filter((file) => file.endsWith(extension))
-			.reduce(
-				(size, file) =>
-					size + gzipSync(readFileSync(file), {level: 9}).length,
-				0,
-			) / 1024;
-	return {js: sum(".js"), css: sum(".css")};
+export function measure(files: Files): Sizes {
+	const sum = (paths: Array<string>) =>
+		paths.reduce(
+			(size, file) =>
+				size + gzipSync(readFileSync(file), {level: 9}).length,
+			0,
+		) / 1024;
+	return {js: sum(files.js), css: sum(files.css)};
+}
+
+export function findProblem(size: number, budget: number): string | undefined {
+	if (size === 0) {
+		return "nothing found. Every starter has some, so this script does not understand the page any more.";
+	}
+	return size > budget
+		? `${size.toFixed(1)} KiB at the start, the budget is ${budget} KiB.`
+		: undefined;
 }
 
 function main() {
@@ -165,15 +202,12 @@ function main() {
 			["js", "JavaScript"],
 			["css", "CSS"],
 		] as const) {
-			const size = sizes[type].toFixed(1);
-			const ok = sizes[type] <= budget[type];
+			const problem = findProblem(sizes[type], budget[type]);
 			rows.push(
-				`| ${name} | ${label} | ${size} KiB | ${budget[type]} KiB | ${ok ? "✅" : "❌"} |`,
+				`| ${name} | ${label} | ${sizes[type].toFixed(1)} KiB | ${budget[type]} KiB | ${problem ? "❌" : "✅"} |`,
 			);
-			if (!ok) {
-				failures.push(
-					`${name}: ${size} KiB of ${label} at the start, the budget is ${budget[type]} KiB.`,
-				);
+			if (problem) {
+				failures.push(`${name}, ${label}: ${problem}`);
 			}
 		}
 	}
