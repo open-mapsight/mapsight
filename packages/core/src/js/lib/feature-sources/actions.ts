@@ -28,8 +28,12 @@ import type {LocalStateLoaderOptions} from "@/lib/feature-sources/loaders/local-
 import * as noop from "@/lib/feature-sources/loaders/noop-loader";
 import * as xhrJson from "@/lib/feature-sources/loaders/xhr-json-loader";
 import {
+	RESUME_FEATURE_SOURCE_REFRESH,
+	SUSPEND_FEATURE_SOURCE_REFRESH,
+	getRefreshSchedule,
+} from "@/lib/feature-sources/refresh-schedule";
+import {
 	ERROR_COLD_CACHE,
-	getIsDue,
 	hasFeatureSourceLoadError,
 } from "@/lib/feature-sources/selectors";
 import type {
@@ -39,6 +43,8 @@ import type {
 	FeatureSourcesState,
 } from "@/lib/feature-sources/types";
 import type {Feature, FeatureId, Geometry, ThunkAction} from "@/types";
+
+export {RESUME_FEATURE_SOURCE_REFRESH, SUSPEND_FEATURE_SOURCE_REFRESH};
 
 function getLoader(type: FeatureSourceType) {
 	switch (type) {
@@ -414,15 +420,15 @@ export const load = (
 			),
 		);
 
-		return Promise.all([
-			loadWithCache(
-				currentState,
-				getState,
-				id,
-				controllerName,
-				options,
-				asFeatureSourceCacheExtra(extraArgument),
-			).then(
+		const request = loadWithCache(
+			currentState,
+			getState,
+			id,
+			controllerName,
+			options,
+			asFeatureSourceCacheExtra(extraArgument),
+		)
+			.then(
 				function handleLoadResolved(data) {
 					try {
 						dispatch(
@@ -446,38 +452,59 @@ export const load = (
 					);
 					throw err;
 				},
-			),
-			refreshByTimer(currentState).then(function handleRefreshFulfilled(
-				doRefresh = false,
-			) {
-				if (doRefresh) {
-					const sourcesState = getState()[
-						controllerName
-					] as FeatureSourcesState;
-					const sourceState = sourcesState[id];
+			)
+			.catch(function handleLoadException(error) {
+				console.warn("Feature source load exception: ", error);
+			});
+
+		if (isRefreshing(currentState)) {
+			getRefreshSchedule(getState).add(
+				controllerName,
+				id,
+				currentState.timer,
+				request,
+				function handleRefreshDue() {
+					const sourceState = (
+						getState()[controllerName] as FeatureSourcesState
+					)[id];
 					if (
-						sourceState &&
-						sourceState.doRefresh &&
+						sourceState?.doRefresh &&
 						!sourceState.refreshPaused &&
 						sourceState.requestId === nextRequestId
 					) {
+						// The interval is measured from the start of the last request,
+						// so it has passed. Comparing with `lastUpdate`, the end of that
+						// request, would call the data fresh and skip the fetch.
 						dispatch(
-							load(controllerName, id, {
-								forceRefresh:
-									hasFeatureSourceLoadError(sourceState) ||
-									getIsDue(sourceState),
-							}),
+							load(controllerName, id, {forceRefresh: true}),
 						);
 					}
-				}
-			}),
-		]).catch(function handleLoadException(error) {
-			console.warn("Feature source load exception: ", error);
-		});
+				},
+			);
+		}
+
+		return request;
 	};
 
 	return async(handleLoad);
 };
+
+/**
+ * Stops the refresh timers of all sources in this store, for example while its
+ * map is unmounted. Running requests finish. Sources can still be loaded, but
+ * they refresh again only after `resumeRefresh()`.
+ */
+export const suspendRefresh = () => ({
+	type: SUSPEND_FEATURE_SOURCE_REFRESH,
+});
+
+/**
+ * Restarts the refresh timers that `suspendRefresh()` stopped. Sources whose
+ * interval has passed in the meantime refresh right away.
+ */
+export const resumeRefresh = () => ({
+	type: RESUME_FEATURE_SOURCE_REFRESH,
+});
 
 export function setDataOrError(
 	controllerName: string,
@@ -491,19 +518,15 @@ export function setDataOrError(
 	return setData(controllerName, id, data);
 }
 
-function refreshByTimer(state: FeatureSourceState) {
-	if (
+function isRefreshing(
+	state: FeatureSourceState,
+): state is FeatureSourceState & {timer: number} {
+	return (
 		typeof window !== "undefined" &&
-		state.doRefresh &&
-		state.timer &&
+		!!state.doRefresh &&
+		!!state.timer &&
 		state.timer > 0
-	) {
-		return new Promise((resolve) =>
-			setTimeout(() => resolve(true), state.timer),
-		);
-	}
-
-	return Promise.resolve(false);
+	);
 }
 
 function isFeatureSourceCacheDebugEnabled() {
