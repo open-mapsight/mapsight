@@ -32,6 +32,7 @@
 @use "blocks/layer-switcher-overlay";
 @use "blocks/link-share";
 @use "blocks/list";
+@use "blocks/list-active-filter";
 @use "blocks/list-cycling-box";
 @use "blocks/list-header";
 @use "blocks/list-options";
@@ -64,6 +65,7 @@
 @use "blocks/search-overlay";
 @use "blocks/search-result";
 @use "blocks/share-link";
+@use "blocks/share-view-dialog";
 @use "blocks/skip-link";
 @use "blocks/sticky-header";
 @use "blocks/surface";

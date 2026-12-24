@@ -236,6 +236,8 @@ const en: Record<string, string> = {
 	"ui.pagination.status": "Page {n} of {total}",
 	"ui.feature-list.filter.status": "{n} of {total} entries",
 	"ui.feature-list.filter.empty": "No entries",
+	"ui.feature-list.filter.reset": "Reset filters",
+	"ui.feature-list.filter.reset-status": "Filters reset",
 	"ui.feature-list.cycling.status": "Station {n} of {total}: {name}",
 
 	"ui.pagination.nextPage": ">",
@@ -254,6 +256,8 @@ const en: Record<string, string> = {
 	"ui.map-point.marked": "Pin dropped",
 	"ui.map-point.geocoded": "Nearest address: {name}",
 	"ui.map-point.copied": "Coordinates copied",
+
+	"ui.share-view.title": "Share this view",
 
 	"ui.share-position-link.title": "Share position",
 	"ui.share-position-link.shareTitle": "Place on the map",

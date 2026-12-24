@@ -1,0 +1,12 @@
+.ms3-list-active-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 12px;
+	outline: 0;
+
+	&:not(:empty) {
+		padding: 6px 0;
+	}
+}

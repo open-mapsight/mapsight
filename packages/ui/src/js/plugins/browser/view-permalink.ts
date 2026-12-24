@@ -2,6 +2,8 @@ import type {ViewObjectEventTypes} from "ol/View";
 import {getUserProjection, transform} from "ol/proj";
 import type Projection from "ol/proj/Projection";
 
+import lodashMerge from "lodash/merge";
+import unset from "lodash/unset";
 import proj4 from "proj4";
 
 import {merge} from "@mapsight/core/lib/base/actions";
@@ -13,8 +15,24 @@ import type {EnhancedStore} from "@mapsight/core/types";
 import {observeState} from "@mapsight/lib-redux/observe-state";
 
 import {MAP} from "../../config/constants/controllers";
+import pickPaths from "../../helpers/pick-paths";
 import type {MapsightUiContext, PluginInstance} from "../../types";
-import {withAddressOnlyHistoryWrite} from "./feature-deep-link";
+import {
+	isInAddressOnlyHistoryWrite,
+	withAddressOnlyHistoryWrite,
+} from "./feature-deep-link";
+import {
+	LIST_QUERY_PATHS,
+	TAG_FILTER_PATHS,
+	TIME_RANGE_PATHS,
+} from "./filter-paths";
+import {
+	type AddressFilter,
+	type FilterState,
+	createListQueryFilter,
+	createTagsFilter,
+	createTimeRangeFilter,
+} from "./view-permalink-filters";
 
 const WGS84 = "EPSG:4326";
 // The core view definition does not pass a projection to the constructor.
@@ -41,7 +59,11 @@ export type ParsedView = {
  */
 export type AddressAdapter = {
 	read(): string;
-	/** Wrap a deferred history mutation in `commit` when it runs. */
+	/**
+	 * Wrap a deferred history mutation in `commit` when it runs. If a router
+	 * sends a `popstate` for it, it has to do so within `write` or `commit`.
+	 * A later one counts as a step back or forward of the visitor.
+	 */
 	write(
 		next: string,
 		commit: (write: (latest: string) => void) => void,
@@ -58,6 +80,22 @@ export type Options = {
 	viewParameter?: string | false;
 	/** Parameter for visible layer ids (comma separated). `false` disables it. @default "layers" */
 	layersParameter?: string | false;
+	/**
+	 * Parameter for the tag filter (`group:tag,tag;group:tag`), for example
+	 * `"tags"`. `false` disables it. @default false
+	 */
+	tagFilterParameter?: string | false;
+	/**
+	 * Parameter for the text in the search field of the list, for example
+	 * `"q"`. Visitors can type personal data, which then ends up in the address
+	 * and in shared links. `false` disables it. @default false
+	 */
+	listQueryParameter?: string | false;
+	/**
+	 * Parameter for the dates of the time filter (`from/to`), for example
+	 * `"time"`. `false` disables it. @default false
+	 */
+	timeFilterParameter?: string | false;
 	/** Where the parameters live. @default "hash" */
 	location?: "hash" | "search";
 	/**
@@ -248,6 +286,35 @@ export function parseLayersParameter(
 		}
 	}
 	return ids;
+}
+
+/**
+ * Percent-encodes a text as a whole but keeps the separators readable. Mail and
+ * chat programs drop brackets and punctuation at the end of a link, so encode
+ * these, too. `null` if the text is too long or no valid Unicode.
+ */
+export function encodeFilterText(text: string): string | null {
+	const percentEncode = (character: string) =>
+		`%${character.charCodeAt(0).toString(16).toUpperCase()}`;
+	let encoded: string;
+	try {
+		encoded = encodeURIComponent(text);
+	} catch {
+		return null;
+	}
+	encoded = encoded
+		.replace(/[!'()*]/g, percentEncode)
+		.replace(/%(?:2C|2F|3A|3B)/g, (code) => decodeURIComponent(code))
+		.replace(/[^A-Za-z0-9]$/, percentEncode);
+	return encoded.length > MAX_VALUE_LENGTH ? null : encoded;
+}
+
+/**
+ * An anchor such as `#content`, or the `#` of a link to the top. It carries no
+ * parameters at all, unlike an address in which they are missing.
+ */
+function isPlainAnchor(hash: string): boolean {
+	return hash !== "" && !hash.includes("=");
 }
 
 function addressBody(address: string): string {
@@ -454,10 +521,56 @@ type Layers = Record<string, LayerState | undefined>;
 type MapSlice = {layers?: Layers};
 type AnyState = Record<string, unknown>;
 
+const FILTER_PARTS = ["tags", "query", "time"] as const;
+const PARTS = ["view", "layers", ...FILTER_PARTS] as const;
+type FilterPart = (typeof FILTER_PARTS)[number];
+type Part = (typeof PARTS)[number];
+/**
+ * Parameter values, `null` for a missing one. The state can also have a value
+ * that no address can represent (`undefined`).
+ */
+type Values = Record<Part, string | null | undefined>;
+
+const NO_VALUES: Values = {
+	view: null,
+	layers: null,
+	tags: null,
+	query: null,
+	time: null,
+};
+
+/**
+ * The filter to start with. What the browser has stored beats the state, also
+ * on a hydrated page, where it would only arrive after the first render and
+ * then replace the filter of a link. So take it over from there.
+ */
+function takeStartState(
+	{store, restoredStates = []}: MapsightUiContext,
+	paths: string[][],
+): FilterState {
+	const start = lodashMerge(
+		{},
+		pickPaths(store?.getState(), paths),
+		...restoredStates.map((restored) => pickPaths(restored, paths)),
+	);
+	for (const restored of restoredStates) {
+		for (const path of paths) {
+			unset(restored, path);
+		}
+	}
+	return start;
+}
+
 function createWindowAdapter(location: "hash" | "search"): AddressAdapter {
 	return {
-		read: () =>
-			location === "hash" ? window.location.hash : window.location.search,
+		read() {
+			const {hash, search, href} = window.location;
+			if (location === "search") {
+				return search;
+			}
+			// `hash` is also empty for the `#` of a link to the top.
+			return hash || (href.endsWith("#") ? "#" : "");
+		},
 		write(next) {
 			const {pathname, search, hash} = window.location;
 			const url =
@@ -529,8 +642,9 @@ function resolveLinkedView(
 }
 
 /**
- * Keeps the map view and the visibility of layers in the page address so a
- * copied link reopens the same view. Opt-in: not part of the default plugins.
+ * Keeps the map view, the visibility of layers and, if enabled, the filters in
+ * the page address so a copied link reopens the same view. Opt-in: not part of
+ * the default plugins.
  *
  * @param options options
  * @returns plugin instance
@@ -542,6 +656,9 @@ export default function createPlugin(
 		mapControllerName = MAP,
 		viewParameter = DEFAULT_VIEW_PARAMETER,
 		layersParameter = DEFAULT_LAYERS_PARAMETER,
+		tagFilterParameter = false,
+		listQueryParameter = false,
+		timeFilterParameter = false,
 		location = "hash",
 		trackedLayers,
 		debounceMs = 250,
@@ -554,6 +671,13 @@ export default function createPlugin(
 			? options.precision!
 			: 5;
 	const prefix = location === "hash" ? "#" : "?";
+	const parameterNames: Record<Part, string | false> = {
+		view: viewParameter,
+		layers: layersParameter,
+		tags: tagFilterParameter,
+		query: listQueryParameter,
+		time: timeFilterParameter,
+	};
 
 	const noop: ViewPermalinkPlugin = {destroy() {}};
 	if (typeof window === "undefined") {
@@ -573,12 +697,17 @@ export default function createPlugin(
 	// Parameter values last read from or written to the address (percent-decoded,
 	// so a router's re-spelling is no change), so that our own writes and
 	// unrelated address changes are never applied again.
-	const seen: {view: string | null; layers: string | null} = {
-		view: null,
-		layers: null,
-	};
+	let seen = NO_VALUES;
 	// Serialisations last observed in the state (change detection for writes).
-	let last = {view: null as string | null, layers: null as string | null};
+	let last = NO_VALUES;
+	const filters: Partial<Record<FilterPart, AddressFilter>> = {};
+	// Texts of the filters before the address was applied. A missing parameter
+	// stands for them.
+	const start: Partial<Record<FilterPart, string | null>> = {};
+	// The same without what this browser has stored: what everyone else gets.
+	const defaults: typeof start = {};
+	// The last address that got the stored filters added.
+	let completedAddress: string | undefined;
 	// Keep the last settled state while the adapter has a write in flight, so a
 	// later change to one parameter does not forget the other unwritten changes.
 	let pending: {baseline: typeof last; retry: boolean} | undefined;
@@ -587,6 +716,21 @@ export default function createPlugin(
 		name === false ? null : readAddressParameter(address, name);
 	const decoded = (raw: string | null) =>
 		raw === null ? null : (decodeParameterValue(raw) ?? raw);
+	const isAnchor = (address: string) =>
+		location === "hash" && isPlainAnchor(address);
+	const readValues = (address: string): Values => {
+		const read = (part: Part) =>
+			decoded(readParameter(parameterNames[part], address));
+		const readFilter = (part: FilterPart) =>
+			isAnchor(address) ? null : read(part);
+		return {
+			view: read("view"),
+			layers: read("layers"),
+			tags: readFilter("tags"),
+			query: readFilter("query"),
+			time: readFilter("time"),
+		};
+	};
 
 	function cancelPendingWrite() {
 		if (timer !== undefined) {
@@ -604,6 +748,53 @@ export default function createPlugin(
 			store.dispatch(
 				setLayerVisibility(mapControllerName, id, visible) as never,
 			);
+		}
+	}
+
+	/**
+	 * Without a valid value in the address, the start state applies. An address
+	 * without any parameters says nothing about the filters. Returns the filters
+	 * that are back in the start state.
+	 */
+	function applyFilters(address: string, parts: FilterPart[]): FilterPart[] {
+		if (isAnchor(address)) {
+			return [];
+		}
+		return parts.filter((part) => {
+			const raw = readParameter(parameterNames[part], address);
+			const text =
+				raw === null || raw.length > MAX_VALUE_LENGTH
+					? null
+					: decodeParameterValue(raw);
+			if (text !== null && filters[part]?.apply(text)) {
+				return false;
+			}
+			filters[part]?.reset();
+			return true;
+		});
+	}
+
+	/**
+	 * The state matches the address now, so nothing has to be written. Only a
+	 * filter that this browser has stored is missing there. Do not wait for a
+	 * change to add it, since the address can be shared before. If the same
+	 * address comes again, a router may have removed the filter, so leave it.
+	 */
+	function settleState(
+		store: EnhancedStore,
+		address: string,
+		resetParts: FilterPart[],
+	) {
+		cancelPendingWrite();
+		last = serialise(store);
+		const missing = resetParts.filter((part) => last[part] != null);
+		if (missing.length > 0 && address !== completedAddress) {
+			completedAddress = address;
+			last = {
+				...last,
+				...Object.fromEntries(missing.map((part) => [part, null])),
+			};
+			schedule(store);
 		}
 	}
 
@@ -646,14 +837,14 @@ export default function createPlugin(
 		const address = adapter.read();
 		const rawView = readParameter(viewParameter, address);
 		const rawLayers = readParameter(layersParameter, address);
-		const view = decoded(rawView);
-		const layers = decoded(rawLayers);
+		const values = readValues(address);
+		const {view, layers} = values;
 		let applied = false;
-		if (traversed || view !== seen.view || layers !== seen.layers) {
+		if (traversed || PARTS.some((part) => values[part] !== seen[part])) {
 			addressRevision++;
 			pending = undefined;
 		}
-		if (view !== null && (traversed || view !== seen.view)) {
+		if (view != null && (traversed || view !== seen.view)) {
 			const parsed = parseViewParameter(decodeParameterValue(rawView!));
 			const olView = getOlView(store, mapControllerName);
 			const snapshot =
@@ -680,30 +871,36 @@ export default function createPlugin(
 				applied = true;
 			}
 		}
-		if (layers !== null && (traversed || layers !== seen.layers)) {
+		if (layers != null && (traversed || layers !== seen.layers)) {
 			const ids = parseLayersParameter(rawLayers);
 			if (ids) {
 				applyLayers(store, ids);
 				applied = true;
 			}
 		}
-		seen.view = view;
-		seen.layers = layers;
-		if (applied || traversed) {
+		const changed = FILTER_PARTS.filter(
+			(part) => traversed || values[part] !== seen[part],
+		);
+		const resetParts = applyFilters(address, changed);
+		seen = values;
+		if (
+			traversed ||
+			applied ||
+			(changed.length > 0 && !isAnchor(address))
+		) {
 			// A write scheduled for the previous state must not replace the address
-			// that was just followed, and the state now matches that address.
-			cancelPendingWrite();
-			last = serialise(store);
+			// that was just followed.
+			settleState(store, address, resetParts);
 		}
 	}
 
-	function serialise(store: EnhancedStore) {
-		let view: string | null = null;
+	function serialise(store: EnhancedStore): Values {
+		let view: string | null | undefined;
 		if (viewParameter !== false) {
 			const snapshot = snapshotView(store, mapControllerName);
-			view = snapshot ? formatViewParameter(snapshot, precision) : null;
+			view = snapshot && formatViewParameter(snapshot, precision);
 		}
-		let layers: string | null = null;
+		let layers: string | null | undefined;
 		if (layersParameter !== false) {
 			const mapState = store.getState()[mapControllerName] as
 				MapSlice | undefined;
@@ -714,7 +911,29 @@ export default function createPlugin(
 				),
 			);
 		}
-		return {view, layers};
+		const readFilter = (part: FilterPart) =>
+			filters[part] &&
+			filterValue(part, filters[part].read(store.getState()));
+		return {
+			view: view ?? undefined,
+			layers: layers ?? undefined,
+			tags: readFilter("tags"),
+			query: readFilter("query"),
+			time: readFilter("time"),
+		};
+	}
+
+	/**
+	 * A filter is left out if everyone who opens the address gets it anyway. One
+	 * that this browser has stored is written, so that a shared link has it.
+	 */
+	function filterValue(part: FilterPart, text: string | null) {
+		if (text === start[part] && text === defaults[part]) {
+			return null;
+		}
+		return text === null
+			? undefined
+			: (encodeFilterText(text) ?? undefined);
 	}
 
 	function flush(store: EnhancedStore) {
@@ -724,8 +943,7 @@ export default function createPlugin(
 		}
 		const next = serialise(store);
 		if (
-			next.view === last.view &&
-			next.layers === last.layers &&
+			PARTS.every((part) => next[part] === last[part]) &&
 			!pending?.retry
 		) {
 			return;
@@ -736,34 +954,35 @@ export default function createPlugin(
 		const revision = ++addressRevision;
 		pending = undefined;
 
-		const nextIds =
-			next.layers === null ? null : parseLayersParameter(next.layers);
-		const viewMatches = (address: string) =>
-			decoded(readParameter(viewParameter, address)) === next.view;
-		const layersMatch = (address: string) => {
-			const ids = parseLayersParameter(
-				readParameter(layersParameter, address),
-			);
-			return ids && nextIds && sameSet(ids, nextIds);
+		const nextIds = parseLayersParameter(next.layers);
+		const matches = (part: Part, address: string) => {
+			if (part === "layers") {
+				const ids = parseLayersParameter(
+					readParameter(layersParameter, address),
+				);
+				return !!ids && !!nextIds && sameSet(ids, nextIds);
+			}
+			return readValues(address)[part] === decoded(next[part] ?? null);
 		};
 		const address = adapter.read();
-		const viewStale =
-			next.view !== null &&
-			next.view !== baseline.view &&
-			!viewMatches(address);
-		const layersStale =
-			nextIds && next.layers !== baseline.layers && !layersMatch(address);
-		if (!viewStale && !layersStale) {
+		const stale = PARTS.filter(
+			(part) =>
+				next[part] !== undefined &&
+				next[part] !== baseline[part] &&
+				!matches(part, address),
+		);
+		if (!stale.length) {
 			return;
 		}
 		pending = {baseline, retry: false};
 		// One link carries the whole state. Leave an unrepresentable parameter alone.
 		const updates: Record<string, string | null> = {};
-		if (viewParameter !== false && next.view !== null) {
-			updates[viewParameter] = next.view;
-		}
-		if (layersParameter !== false && nextIds && next.layers !== null) {
-			updates[layersParameter] = next.layers;
+		for (const part of PARTS) {
+			const name = parameterNames[part];
+			const value = next[part];
+			if (name !== false && value !== undefined) {
+				updates[name] = value;
+			}
 		}
 		const runWrite = (write: () => void) => {
 			const previous = writingAddress;
@@ -771,12 +990,8 @@ export default function createPlugin(
 			try {
 				withAddressOnlyHistoryWrite(write);
 				const current = adapter.read();
-				seen.view = decoded(readParameter(viewParameter, current));
-				seen.layers = decoded(readParameter(layersParameter, current));
-				if (
-					(!viewStale || viewMatches(current)) &&
-					(!layersStale || layersMatch(current))
-				) {
+				seen = readValues(current);
+				if (stale.every((part) => matches(part, current))) {
 					pending = undefined;
 				}
 			} finally {
@@ -788,7 +1003,7 @@ export default function createPlugin(
 				return;
 			}
 			const current = serialise(store);
-			if (current.view !== next.view || current.layers !== next.layers) {
+			if (PARTS.some((part) => current[part] !== next[part])) {
 				addressRevision++;
 				pending = {baseline, retry: true};
 				schedule(store);
@@ -849,13 +1064,59 @@ export default function createPlugin(
 			}
 		},
 
-		afterCreate({store}: MapsightUiContext) {
+		afterCreate(context: MapsightUiContext) {
+			const {store} = context;
 			if (!store || destroyed) {
 				return;
 			}
 			const address = adapter.read();
-			seen.view = decoded(readParameter(viewParameter, address));
-			seen.layers = decoded(readParameter(layersParameter, address));
+			seen = readValues(address);
+
+			const isRestoring = context.restoredStates !== undefined;
+			const defaultState =
+				context.filtersBeforeRestore ?? store.getState();
+			const addFilter = (
+				part: FilterPart,
+				paths: string[][],
+				createFilter: (startState: FilterState) => AddressFilter,
+			) => {
+				const startState = takeStartState(context, paths);
+				const filter = createFilter(startState);
+				filters[part] = filter;
+				start[part] = filter.read(startState);
+				defaults[part] = filter.read(defaultState);
+				if (isRestoring) {
+					filter.reset();
+				}
+			};
+			if (tagFilterParameter !== false) {
+				addFilter("tags", TAG_FILTER_PATHS, (startState) =>
+					createTagsFilter(store, startState, (previousText) => {
+						// The link stays as it is until the visitor changes something.
+						if (filterValue("tags", previousText) === last.tags) {
+							last = {...last, tags: serialise(store).tags};
+						}
+					}),
+				);
+			}
+			if (listQueryParameter !== false) {
+				addFilter("query", LIST_QUERY_PATHS, (startState) =>
+					createListQueryFilter(store, startState),
+				);
+			}
+			if (timeFilterParameter !== false) {
+				addFilter("time", TIME_RANGE_PATHS, (startState) =>
+					createTimeRangeFilter(store, startState),
+				);
+			}
+			const isMissing = (part: FilterPart) => seen[part] === null;
+			const resetParts = [
+				...(isAnchor(address) ? [] : FILTER_PARTS.filter(isMissing)),
+				...applyFilters(
+					address,
+					FILTER_PARTS.filter((part) => !isMissing(part)),
+				),
+			];
 
 			if (layersParameter !== false && seen.layers !== null) {
 				const ids = parseLayersParameter(
@@ -870,7 +1131,7 @@ export default function createPlugin(
 				linkedView = null;
 			}
 
-			last = serialise(store);
+			settleState(store, address, resetParts);
 
 			const map =
 				viewParameter === false
@@ -924,9 +1185,27 @@ export default function createPlugin(
 				);
 			}
 
+			for (const filter of Object.values(filters)) {
+				cleanups.push(
+					observeState(
+						store,
+						(state) => filter.read(state),
+						() => schedule(store),
+					),
+				);
+				if (filter.destroy) {
+					cleanups.push(filter.destroy);
+				}
+			}
+
 			if (followAddressChanges) {
 				const onAddressChange = (event: Event) =>
-					applyAddress(store, event.type === "popstate");
+					// A router can report a write of another embed as a navigation.
+					applyAddress(
+						store,
+						event.type === "popstate" &&
+							!isInAddressOnlyHistoryWrite(),
+					);
 				window.addEventListener("hashchange", onAddressChange);
 				window.addEventListener("popstate", onAddressChange);
 				cleanups.push(() => {

@@ -24,12 +24,12 @@ import {
 	APP_EVENT_SCROLL_TO_MAP,
 	useAppChannelDispatchEvent,
 } from "../helping/app-channel";
-import NativeDialog from "../native-dialog";
 import OutboundLink from "../outbound-link";
 import PopoverDialog from "../popover-dialog";
 import PlaceActionTooltip from "./place-action-tooltip";
 import {resolvePlaceActions} from "./resolve-place-actions";
 import type {PlaceAction, PlaceActionsConfig} from "./types";
+import useShareLink from "./use-share-link";
 
 type PlaceActionsContextValue = {
 	feature: MapsightUiFeature;
@@ -150,51 +150,7 @@ function Share({
 	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const share = ctx ? actionOf(ctx.actions, "share") : null;
-	const [dialogOpen, setDialogOpen] = useState(false);
-	const [copied, setCopied] = useState(false);
-
-	const closeDialog = useCallback(() => {
-		setDialogOpen(false);
-		setCopied(false);
-	}, []);
-
-	const copyPermalink = useCallback(async () => {
-		if (!share) {
-			return;
-		}
-		try {
-			await window.navigator.clipboard.writeText(share.href);
-			setCopied(true);
-			announceStatus(translate("ui.place-actions.share.copy-success"));
-		} catch {
-			setCopied(false);
-			announceStatus(translate("ui.place-actions.copy-failed"));
-		}
-	}, [share, translate]);
-
-	const onShare = useCallback(async () => {
-		if (!share) {
-			return;
-		}
-		const canShare = typeof window.navigator.share === "function";
-		if (canShare) {
-			try {
-				await window.navigator.share({
-					title: share.title,
-					url: share.href,
-				});
-				return;
-			} catch (error) {
-				if (
-					error instanceof DOMException &&
-					error.name === "AbortError"
-				) {
-					return;
-				}
-			}
-		}
-		setDialogOpen(true);
-	}, [share]);
+	const {share: shareLink, dialog} = useShareLink(share?.href ?? "");
 
 	if (!share) {
 		return null;
@@ -216,34 +172,13 @@ function Share({
 						chrome.iconOnly && "ms3-place-actions__item--icon-only",
 					)}
 					aria-label={chrome.ariaLabel}
-					onClick={onShare}
+					onClick={() => shareLink(share)}
 				>
 					<ActionIcon icon={icon} />
 					{chrome.visible}
 				</T>
 			</PlaceActionTooltip>
-			<NativeDialog
-				isOpen={dialogOpen}
-				onClose={closeDialog}
-				className="ms3-place-actions__share-dialog"
-				title={translate("ui.place-actions.share.dialog")}
-				closeLabel={translate("ui.place-actions.share.close")}
-			>
-				<p className="ms3-place-actions__share-url">
-					<a href={share.href}>{share.href}</a>
-				</p>
-				<button
-					type="button"
-					className="ms3-place-actions__copy"
-					onClick={() => {
-						void copyPermalink();
-					}}
-				>
-					{copied
-						? translate("ui.place-actions.share.copied")
-						: translate("ui.place-actions.share.copy")}
-				</button>
-			</NativeDialog>
+			{dialog}
 		</span>
 	);
 }

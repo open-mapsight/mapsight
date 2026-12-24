@@ -106,6 +106,30 @@ describe("TagSwitcher with chips", () => {
 		expect(chip("Weniger").getAttribute("aria-expanded")).toBe("true");
 	});
 
+	it("shows groups and tags with the names of object properties", () => {
+		const places: TagGroups[] = [
+			{constructor: {tags: ["toString"]}, Kind: {tags: ["Museum"]}},
+			{Kind: {tags: ["Library", "constructor"]}},
+		];
+		renderSwitcher(places, {
+			visibleTags: {places: {Kind: {Museum: true}}},
+		});
+		expect(chip("toString 1")).toBeTruthy();
+		expect(chip("constructor 1")).toBeTruthy();
+		cleanup();
+
+		renderSwitcher(places, {
+			visibleTags: {places: {constructor: {toString: true}}},
+		});
+		expect(chip("constructor 0").getAttribute("aria-disabled")).toBe(
+			"true",
+		);
+		cleanup();
+
+		renderSwitcher(places, {tagSwitcher: {display: undefined}});
+		expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+	});
+
 	it("shows one checkbox per tag by default", () => {
 		renderSwitcher(PLACES, {tagSwitcher: {display: undefined}});
 		expect(screen.getAllByRole("checkbox")).toHaveLength(4);

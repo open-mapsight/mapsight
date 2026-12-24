@@ -100,12 +100,12 @@ function transformTagMapsToArrays(
 	visibleTags: VisibleTags | null = null,
 	visibleTagGroups: Record<string, boolean> | null = null,
 ) {
-	const result: Record<string, true | string[]> = {};
+	const result = new Map<string, true | string[]>();
 	if (visibleTags) {
 		Object.keys(visibleTags).forEach((group) => {
 			const tags = getVisibleTagsForGroup(visibleTags, group);
 			if (tags.length) {
-				result[group] = tags;
+				result.set(group, tags);
 			}
 		});
 	}
@@ -114,12 +114,12 @@ function transformTagMapsToArrays(
 			const isActive = !!visibleTagGroups[group];
 
 			if (isActive) {
-				result[group] = result[group] || true;
+				result.set(group, result.get(group) || true);
 			}
 		});
 	}
 
-	return Object.entries(result).map(([group, tags]) => ({group, tags}));
+	return [...result].map(([group, tags]) => ({group, tags}));
 }
 
 function getVisibleTagsForGroup(visibleTags: VisibleTags, tagGroup: string) {
@@ -128,17 +128,25 @@ function getVisibleTagsForGroup(visibleTags: VisibleTags, tagGroup: string) {
 	);
 }
 
+/** A link can name any group, also one like "constructor". */
+function getTagGroup(feature: MapsightUiFeature, group: string) {
+	const tagGroups = feature.properties?.tagGroups;
+	return tagGroups && Object.hasOwn(tagGroups, group)
+		? tagGroups[group]
+		: undefined;
+}
+
 function isFeatureMatchingFilter(
 	feature: MapsightUiFeature,
 	group: string,
 	visibleTags: true | Array<string>,
 ): boolean {
-	const featureData = feature.properties?.tagGroups?.[group];
+	const featureData = getTagGroup(feature, group);
 	if (!featureData) {
 		return false;
 	}
 
-	const {andJunction, tags} = featureData;
+	const {andJunction, tags = []} = featureData;
 	if (visibleTags === true) {
 		return !!tags.length;
 	}
@@ -166,19 +174,17 @@ export function countMatchingFeaturesPerTag(
 					({group, tags}) =>
 						// A further alternative adds features to the choice.
 						(group === nextGroup &&
-							!feature.properties?.tagGroups?.[group]
-								?.andJunction) ||
+							!getTagGroup(feature, group)?.andJunction) ||
 						isFeatureMatchingFilter(feature, group, tags),
 				),
 			),
 		);
 
-	const result = countMatching();
-	for (const {group} of filters) {
-		const counts = countMatching(group)[group];
-		if (counts) {
-			result[group] = counts;
-		}
-	}
-	return result;
+	const countsOfChosenGroups = filters.flatMap(({group}) =>
+		Object.entries(countMatching(group)).filter(([name]) => name === group),
+	);
+	return {
+		...countMatching(),
+		...Object.fromEntries(countsOfChosenGroups),
+	};
 }

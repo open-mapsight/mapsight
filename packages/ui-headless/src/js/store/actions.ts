@@ -20,6 +20,7 @@ import {
 	FEATURE_SELECTION_SELECT,
 } from "../config/feature/selections";
 import {validateMapsightConfig} from "../config/schema/validate";
+import type {TagFilterState} from "../filters/tag-filter";
 import {updateQueryStringParameter} from "../helpers/query-string";
 import {asSafeHttpHref} from "../helpers/safe-url";
 import {track} from "../tracking";
@@ -694,6 +695,18 @@ export const setTagGroupVisible = (
 	featureSourceId: featureSourceId,
 	tagGroup: tagGroup,
 	visible: visible,
+});
+
+export const REPLACE_TAG_FILTER = "REPLACE_TAG_FILTER";
+
+/** Replaces the whole choice of tags and tag groups, for all feature sources. */
+export const replaceTagFilter = ({
+	visibleTags = {},
+	visibleTagGroups = {},
+}: Pick<TagFilterState, "visibleTags" | "visibleTagGroups">) => ({
+	type: REPLACE_TAG_FILTER,
+	visibleTags,
+	visibleTagGroups,
 });
 
 export const HIDE_TAG_AND_TAG_GROUP = "HIDE_TAG_AND_TAG_GROUP";

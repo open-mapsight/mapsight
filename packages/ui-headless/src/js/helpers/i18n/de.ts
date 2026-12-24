@@ -242,6 +242,8 @@ const de: Record<string, string> = {
 	"ui.pagination.status": "Seite {n} von {total}",
 	"ui.feature-list.filter.status": "{n} von {total} Einträgen",
 	"ui.feature-list.filter.empty": "Keine Einträge",
+	"ui.feature-list.filter.reset": "Filter zurücksetzen",
+	"ui.feature-list.filter.reset-status": "Filter zurückgesetzt",
 	"ui.feature-list.cycling.status": "Station {n} von {total}: {name}",
 
 	"ui.pagination.nextPage": ">",
@@ -260,6 +262,8 @@ const de: Record<string, string> = {
 	"ui.map-point.marked": "Stecknadel gesetzt",
 	"ui.map-point.geocoded": "Nächste Adresse: {name}",
 	"ui.map-point.copied": "Koordinaten kopiert",
+
+	"ui.share-view.title": "Diese Ansicht teilen",
 
 	"ui.share-position-link.title": "Ort teilen",
 	"ui.share-position-link.shareTitle": "Ort auf der Karte",

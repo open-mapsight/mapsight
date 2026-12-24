@@ -170,6 +170,11 @@ export type FullUiState = {
 		cyclingControl: boolean;
 		deselectOnClick: boolean;
 		filterControl: boolean;
+		/**
+		 * Say above the list that a filter is active (search text, tags or
+		 * dates), with a button that resets it. Default false.
+		 */
+		showActiveFilter?: boolean;
 		paginationControl: boolean;
 		selectionBehavior: {
 			desktop: "scrollToMap" | null;

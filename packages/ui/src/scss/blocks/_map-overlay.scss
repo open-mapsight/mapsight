@@ -288,6 +288,16 @@
 			}
 		}
 
+		&--share-view {
+			&::before {
+				@if icon.$themed {
+					@include icon.shape("sharing.svg");
+				} @else {
+					background-image: url(variables.$ms3-uiIconPath + "sharing.svg");
+				}
+			}
+		}
+
 		&--measure-distance {
 			&::before {
 				@if icon.$themed {

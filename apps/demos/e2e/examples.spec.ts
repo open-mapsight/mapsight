@@ -380,3 +380,47 @@ test("the station example retains the worker URL in its Vite project", async ({
 		"../mock-service-worker.ts?worker&url",
 	);
 });
+
+for (const [name, width] of [
+	["phone", 390],
+	["desktop", 1280],
+] as const) {
+	test(`a shared link opens the list with the same filters (${name})`, async ({
+		page,
+	}) => {
+		// Always use the dialog, not the share menu of the system.
+		await page.addInitScript({
+			content: "delete Navigator.prototype.share;",
+		});
+		await page.setViewportSize({width, height: 900});
+		await page.goto("/examples/67");
+		const items = page.locator(".ms3-list__item");
+		const heron = page.getByRole("button", {name: /^Heron/});
+		const search = page.getByLabel("search in list");
+		await expect(items).toHaveCount(6);
+		await heron.click();
+		await search.fill("pond");
+		await expect(items).toHaveText([/Reed pond/]);
+		await expect(page).toHaveURL(/&tags=Species:Heron&search=pond$/);
+
+		await page.getByRole("button", {name: "Share this view"}).click();
+		const dialog = page.getByRole("dialog", {name: "Share link"});
+		await expect(dialog.getByRole("link")).toHaveText(page.url());
+		// The dialog sits in the map overlay, which lets clicks through.
+		await dialog.getByRole("button", {name: "Close share dialog"}).click();
+		await expect(dialog).toBeHidden();
+
+		await page.reload();
+		await expect(items).toHaveText([/Reed pond/]);
+		await expect(heron).toHaveAttribute("aria-pressed", "true");
+		await expect(search).toHaveValue("pond");
+		await page.getByRole("button", {name: "Reset filters"}).click();
+		await expect(items).toHaveCount(6);
+		await expect(page).not.toHaveURL(/tags|search/);
+
+		await page.getByRole("link", {name: "Herons"}).click();
+		await expect(items).toHaveCount(3);
+		await page.goBack();
+		await expect(items).toHaveCount(6);
+	});
+}
