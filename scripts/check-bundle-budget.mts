@@ -54,6 +54,13 @@ const STATIC_IMPORT =
 
 const CSS_IMPORT = /@import\s*(?:url\(\s*)?["']?([^"')\s;]+)/g;
 
+/**
+ * Comments, links and scripts, in one pass: a tag in a comment or in the text of
+ * a script does not count. Only scripts have groups: attributes and code.
+ */
+const PAGE_PARTS =
+	/<!--[\s\S]*?--!?>|<link\s[^>]*>|<script(\s[^>]*)?>([\s\S]*?)<\/script[^>]*>/gi;
+
 function specifiers(code: string, pattern: RegExp): Array<string> {
 	return Array.from(code.matchAll(pattern), (match) => match[1]!);
 }
@@ -97,27 +104,28 @@ export function findInitialFiles(
 		}
 	};
 
-	const page = html.replace(/<!--[\s\S]*?-->/g, "");
-	for (const [tag] of page.matchAll(/<link\s[^>]*>/gi)) {
-		const href = attribute(tag, "href");
-		if (
-			href &&
-			/^(?:stylesheet|modulepreload)$/.test(attribute(tag, "rel") ?? "")
-		) {
-			add(href);
-		}
-	}
-	for (const [, attributes, code] of page.matchAll(
-		/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi,
-	)) {
-		const src = attribute(attributes ?? "", "src");
-		if (/\snomodule\b/i.test(attributes ?? "")) {
+	for (const [tag, attributes = "", code] of html.matchAll(PAGE_PARTS)) {
+		if (code === undefined) {
+			const href = attribute(tag, "href");
+			if (
+				/^<link/i.test(tag) &&
+				href &&
+				/^(?:stylesheet|modulepreload)$/.test(
+					attribute(tag, "rel") ?? "",
+				)
+			) {
+				add(href);
+			}
 			continue;
 		}
+		if (/\snomodule\b/i.test(attributes)) {
+			continue;
+		}
+		const src = attribute(attributes, "src");
 		if (src) {
 			add(src);
-		} else if (attribute(attributes ?? "", "type") === "module") {
-			specifiers(code!, STATIC_IMPORT).forEach((next) => add(next));
+		} else if (attribute(attributes, "type") === "module") {
+			specifiers(code, STATIC_IMPORT).forEach((next) => add(next));
 		}
 	}
 
@@ -192,6 +200,6 @@ function main() {
 	}
 }
 
-if (import.meta.main) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
 	main();
 }

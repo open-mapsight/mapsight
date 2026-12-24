@@ -66,6 +66,14 @@ describe("findInitialFiles", () => {
 		);
 	});
 
+	it("passes over tags in the text of a script", () => {
+		assert.deepEqual(
+			find(`<script>const a = '<link rel="stylesheet" href="/assets/page.css"><!--';</script >
+				<SCRIPT src="/assets/effect.js"></SCRIPT>`),
+			["assets/effect.js"],
+		);
+	});
+
 	it("does not pass over a missing file", () => {
 		assert.throws(
 			() => find(`<script src="/assets/gone.js"></script>`),
