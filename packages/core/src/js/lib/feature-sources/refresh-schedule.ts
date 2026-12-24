@@ -1,5 +1,12 @@
 import type {Middleware} from "@reduxjs/toolkit";
 
+import {isPageHidden} from "@/lib/feature-sources/page-visibility";
+import {getRetryDelay} from "@/lib/feature-sources/retry-delay";
+import type {
+	FeatureSourceState,
+	FeatureSourcesState,
+} from "@/lib/feature-sources/types";
+
 export const SUSPEND_FEATURE_SOURCE_REFRESH =
 	"MAPSIGHT_SUSPEND_FEATURE_SOURCE_REFRESH";
 export const RESUME_FEATURE_SOURCE_REFRESH =
@@ -12,101 +19,258 @@ export const RESUME_FEATURE_SOURCE_REFRESH =
  */
 const RESPONSE_LIMIT_MS = 60_000;
 
+/** A request that did not get what it asked the server for. */
+export type FailedRequest = {
+	/** Wait that the server asked for with `Retry-After`. */
+	retryAfterMs?: number;
+};
+
+type RefreshingSource = FeatureSourceState & {timer: number};
+
+export function isRefreshing(
+	source: FeatureSourceState,
+): source is RefreshingSource {
+	return !!source.doRefresh && !!source.timer && source.timer > 0;
+}
+
+type RefreshPlan = {
+	controllerName: string;
+	sourceId: string;
+	/** The source as it was when the request started. */
+	source: RefreshingSource;
+	/** Settles with the request, with a value if it failed at the server. */
+	request: Promise<FailedRequest | undefined>;
+	refresh: () => void;
+};
+
 type Entry = {
 	controllerName: string;
 	sourceId: string;
-	dueAt: number;
+	source: FeatureSourceState;
+	refresh: () => void;
+	interval: number;
+	startedAt: number;
+	/**
+	 * The next refresh follows `waitMs` after this time. Empty while nothing is
+	 * planned until the next load.
+	 */
+	waitsSince?: number;
+	waitMs: number;
+	isSettled: boolean;
 	/** The interval has passed, but the response is still missing. */
 	isWaiting: boolean;
+	/** The request asked for the URL that the source has now. */
+	isCurrentRequest: boolean;
+	/** Failed requests since the last success. */
+	failures: number;
+	/** How and when the current request failed. */
+	failure?: FailedRequest & {at: number};
 	timeout?: ReturnType<typeof setTimeout>;
-	run: () => void;
 };
 
-/** The refresh timers of one store, at most one for each source. */
+/**
+ * The refresh timers of one store, at most one for each source.
+ *
+ * Two things stop a timer, independently of each other: `suspend()`, and a
+ * hidden page for sources with `pauseWhenHidden`. A timer runs only if neither
+ * applies and the source refreshes. A stopped timer keeps its due time, so when
+ * it starts again, a refresh that is due in the meantime follows at once.
+ */
 class RefreshSchedule {
 	readonly #entries = new Map<string, Entry>();
 	#isSuspended = false;
+	#isWatchingPage = false;
 
 	get size() {
 		return this.#entries.size;
 	}
 
 	/**
-	 * Calls `refresh` once, `interval` milliseconds from now. If `request` takes
-	 * longer than that, the call follows as soon as it has settled.
+	 * Calls `refresh` once, when the interval of the source has passed. If the
+	 * request takes longer than that, the call follows as soon as it has settled.
+	 * If the request fails, the call follows later, see `getRetryDelay()`.
 	 */
-	add(
-		controllerName: string,
-		sourceId: string,
-		interval: number,
-		request: Promise<unknown>,
-		refresh: () => void,
-	) {
-		const key = `${controllerName}\0${sourceId}`;
-		clearTimeout(this.#entries.get(key)?.timeout);
+	add({request, ...plan}: RefreshPlan) {
+		const key = `${plan.controllerName}\0${plan.sourceId}`;
+		const previous = this.#entries.get(key);
+		clearTimeout(previous?.timeout);
 
-		const now = Date.now();
-		const limitAt = now + RESPONSE_LIMIT_MS;
-		let isSettled = false;
 		const entry: Entry = {
-			controllerName,
-			sourceId,
-			dueAt: now + interval,
+			...plan,
+			interval: plan.source.timer,
+			startedAt: Date.now(),
+			waitMs: 0,
+			isSettled: false,
 			isWaiting: false,
-			run: () => {
-				if (!isSettled && !entry.isWaiting && Date.now() < limitAt) {
-					entry.isWaiting = true;
-					entry.dueAt = limitAt;
-					this.#start(entry);
-					return;
-				}
-				this.#entries.delete(key);
-				refresh();
-			},
+			isCurrentRequest: true,
+			failures: previous?.failures ?? 0,
 		};
 		this.#entries.set(key, entry);
-		this.#start(entry);
+		this.#planRefresh(entry);
 
-		const handleSettled = () => {
-			isSettled = true;
-			if (entry.isWaiting && this.#entries.get(key) === entry) {
-				entry.dueAt = Date.now();
-				this.#start(entry);
+		void request.then((failure) => {
+			if (this.#entries.get(key) === entry) {
+				this.#handleSettled(entry, failure);
 			}
-		};
-		void request.then(handleSettled, handleSettled);
+		});
 	}
 
 	suspend() {
 		this.#isSuspended = true;
-		this.#entries.forEach((entry) => clearTimeout(entry.timeout));
+		this.#startAll();
 	}
 
 	resume() {
 		if (this.#isSuspended) {
 			this.#isSuspended = false;
-			this.#entries.forEach((entry) => this.#start(entry));
+			this.#startAll();
 		}
 	}
 
-	pruneRemoved(state: Record<string, unknown>) {
+	/** Follows changes of the sources: removed, other URL, other settings. */
+	update(state: Record<string, unknown>) {
 		for (const [key, entry] of this.#entries) {
 			const sources = state[entry.controllerName] as
-				Record<string, unknown> | undefined;
-			if (!sources || !(entry.sourceId in sources)) {
+				FeatureSourcesState | undefined;
+			const source = sources?.[entry.sourceId];
+			if (source === entry.source) {
+				continue;
+			}
+			// Only a new load, with its own entry, starts a paused source again.
+			if (!source || source.refreshPaused) {
 				clearTimeout(entry.timeout);
 				this.#entries.delete(key);
+				this.#watchPage();
+				continue;
+			}
+
+			const previous = entry.source;
+			entry.source = source;
+			const hasNewAddress =
+				source.type !== previous.type || source.url !== previous.url;
+			if (hasNewAddress) {
+				// What the old address answers says nothing about the new one.
+				entry.isCurrentRequest = false;
+				entry.failures = 0;
+				entry.failure = undefined;
+			}
+			const interval = isRefreshing(source)
+				? source.timer
+				: entry.interval;
+			const hasNewInterval = interval !== entry.interval;
+			entry.interval = interval;
+			if (
+				entry.waitsSince !== undefined &&
+				(hasNewAddress || hasNewInterval)
+			) {
+				this.#planRefresh(entry);
+			} else {
+				this.#start(entry);
 			}
 		}
 	}
 
+	#handleSettled(entry: Entry, failure: FailedRequest | undefined) {
+		entry.isSettled = true;
+		if (!entry.isCurrentRequest) {
+			return;
+		}
+		if (failure) {
+			entry.failures++;
+			entry.failure = {...failure, at: Date.now()};
+			this.#planRefresh(entry);
+			return;
+		}
+		entry.failures = 0;
+		if (entry.isWaiting) {
+			this.#wait(entry, Date.now(), 0);
+		}
+	}
+
+	#handleDue(entry: Entry) {
+		if (
+			entry.isCurrentRequest &&
+			!entry.isSettled &&
+			!entry.isWaiting &&
+			Date.now() < entry.startedAt + RESPONSE_LIMIT_MS
+		) {
+			entry.isWaiting = true;
+			this.#wait(entry, entry.startedAt, RESPONSE_LIMIT_MS);
+			return;
+		}
+		entry.waitsSince = undefined;
+		this.#watchPage();
+		entry.refresh();
+	}
+
+	/** Waits for the interval, or longer after a failure. */
+	#planRefresh(entry: Entry) {
+		const {failure, failures, interval, startedAt} = entry;
+		entry.isWaiting = false;
+		if (failure) {
+			this.#wait(
+				entry,
+				failure.at,
+				getRetryDelay(interval, failures, failure.retryAfterMs),
+			);
+		} else {
+			this.#wait(entry, startedAt, interval);
+		}
+	}
+
+	#wait(entry: Entry, since: number, waitMs: number) {
+		entry.waitsSince = since;
+		entry.waitMs = waitMs;
+		this.#start(entry);
+	}
+
+	/** Starts the timer of an entry again, or stops it while it has to rest. */
 	#start(entry: Entry) {
 		clearTimeout(entry.timeout);
-		if (!this.#isSuspended) {
+		if (
+			entry.waitsSince !== undefined &&
+			!this.#isSuspended &&
+			isRefreshing(entry.source) &&
+			!(entry.source.pauseWhenHidden && isPageHidden())
+		) {
+			// A clock that was set back must not make the wait longer than planned.
+			const now = Date.now();
+			entry.waitsSince = Math.min(entry.waitsSince, now);
 			entry.timeout = setTimeout(
-				entry.run,
-				Math.max(0, entry.dueAt - Date.now()),
+				() => this.#handleDue(entry),
+				Math.max(0, entry.waitsSince + entry.waitMs - now),
 			);
+		}
+		this.#watchPage();
+	}
+
+	#startAll = () => {
+		this.#entries.forEach((entry) => this.#start(entry));
+		this.#watchPage();
+	};
+
+	/**
+	 * Listens to the page only while a refresh depends on it. A listener that
+	 * stays would keep the store of an unmounted map in memory.
+	 */
+	#watchPage() {
+		const isNeeded =
+			typeof document !== "undefined" &&
+			!this.#isSuspended &&
+			[...this.#entries.values()].some(
+				({waitsSince, source}) =>
+					waitsSince !== undefined &&
+					source.pauseWhenHidden &&
+					isRefreshing(source),
+			);
+		if (isNeeded === this.#isWatchingPage) {
+			return;
+		}
+		this.#isWatchingPage = isNeeded;
+		if (isNeeded) {
+			document.addEventListener("visibilitychange", this.#startAll);
+		} else {
+			document.removeEventListener("visibilitychange", this.#startAll);
 		}
 	}
 }
@@ -145,7 +309,7 @@ export function createRefreshScheduleMiddleware(): Middleware {
 			const result = next(action);
 			const schedule = schedules.get(getState);
 			if (schedule && schedule.size > 0) {
-				schedule.pruneRemoved(getState() as Record<string, unknown>);
+				schedule.update(getState() as Record<string, unknown>);
 			}
 			return result;
 		};

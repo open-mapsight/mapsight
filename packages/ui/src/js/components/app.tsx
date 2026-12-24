@@ -48,6 +48,7 @@ import Map from "./map";
 import MapOverlay from "./map-overlay";
 import MapOverlayArea from "./map-overlay/area";
 import Attribution from "./map-overlay/attribution";
+import DataAge from "./map-overlay/data-age";
 import InfoOverlayLeft from "./map-overlay/info-overlay-left";
 import InfoOverlayModal from "./map-overlay/info-overlay-modal";
 import InfoOverlayRight from "./map-overlay/info-overlay-right";
@@ -180,6 +181,7 @@ function App() {
 									<MapOverlayArea position="bottom-left">
 										{mapOverlayBottomLeft(
 											<Fragment>
+												<DataAge />
 												<InfoOverlayLeft />
 											</Fragment>,
 										)}

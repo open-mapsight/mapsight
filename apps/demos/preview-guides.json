@@ -31,6 +31,10 @@
 			"check": "Open the share-position and distance tools; switch between them and close them again.",
 			"scenarios": ["featureList", "layers", "mapTools", "overlays"]
 		},
+		"LiveDataPage": {
+			"label": "Live data",
+			"check": "Watch the request log, then check “The server is down”: the waits between requests grow, and after 20 seconds the map says that the data may be out of date. Uncheck it and wait for the next request."
+		},
 		"PointInputPage": {
 			"label": "Keyboard point input",
 			"check": "Tab to the map, pan with the arrow keys, press Enter or Space and check the stored value; then click the map and check the point is replaced.",

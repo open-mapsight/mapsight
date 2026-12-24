@@ -130,8 +130,82 @@ describe("findConfigProblems", () => {
 			{featureSelections: {select: {features: "a"}}},
 			"featureSelections.select.features: Invalid input: expected array, received string",
 		],
+		[
+			"a pause for a source that does not refresh",
+			{featureSources: {places: {...places, pauseWhenHidden: true}}},
+			'featureSources.places.pauseWhenHidden: This has no effect without "doRefresh" and "timer", because the source does not refresh.',
+		],
+		[
+			"data that is out of date before each refresh",
+			{
+				featureSources: {
+					places: {
+						...places,
+						doRefresh: true,
+						timer: 60000,
+						staleAfter: 60000,
+					},
+				},
+			},
+			'featureSources.places.staleAfter: This has to be longer than "timer". Otherwise the data is out of date before each refresh.',
+		],
+		[
+			"a limit for the age of a combined source",
+			{
+				featureSources: {
+					places,
+					all: {
+						type: "combined",
+						featureSourceNames: ["places"],
+						staleAfter: 60000,
+					},
+				},
+			},
+			"featureSources.all.staleAfter: This has no effect here. Set it for the sources that this one combines.",
+		],
+		[
+			"an interval of vector tiles that is not a number",
+			{
+				map: {
+					layers: {
+						a: {
+							type: "VectorTileLayer",
+							options: {
+								source: {
+									type: "VectorTileSource",
+									options: {doRefresh: true, timer: "60000"},
+								},
+							},
+						},
+					},
+				},
+			},
+			"map.layers.a.options.source.options.timer: Invalid input: expected number, received string",
+		],
 	])("finds %s", (_name, config, message) => {
 		expect(check(config)).toBe(message);
+	});
+
+	it("accepts live data with a pause and a limit for its age", () => {
+		const config = {
+			featureSources: {
+				places: {
+					...places,
+					doRefresh: true,
+					timer: 60000,
+					pauseWhenHidden: true,
+					staleAfter: 180000,
+				},
+			},
+		};
+		expect(validateMapsightConfig(config, {strict: true})).toEqual(config);
+		expect(check(config)).toBe("");
+	});
+
+	it("does not check settings that the existing state may complete", () => {
+		const config = {featureSources: {places: {pauseWhenHidden: true}}};
+		expect(check(config)).not.toBe("");
+		expect(check(config, true)).toBe("");
 	});
 
 	it("does not check references in an update of an existing state", () => {

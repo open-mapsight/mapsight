@@ -85,6 +85,29 @@ export default function App() {
 - Layout and completed camera changes update Mapsight. Feature taps use the layer's `touch` selection. Cluster taps request the expansion zoom. Handle rejected camera and cluster operations with `onCommandError`.
 - Use WGS84 GeoJSON and Web Mercator view coordinates. Native support for style properties, expressions and tile URL placeholders depends on the platform SDK. Use [compiled vector styles](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#shared-vector-styles) to share Mapsight stylesheet rules with the browser.
 
+## Live data
+
+Sources that refresh in an interval (`xhrJsonRefreshing()`) also do so while the app is in the background, as far as the system runs timers there. Stop them with the state of the app:
+
+```tsx
+import {useEffect} from "react";
+import {AppState} from "react-native";
+
+import {
+	resumeRefresh,
+	suspendRefresh,
+} from "@mapsight/core/lib/feature-sources/actions";
+
+useEffect(() => {
+	const subscription = AppState.addEventListener("change", (state) => {
+		store.dispatch(state === "active" ? resumeRefresh() : suspendRefresh());
+	});
+	return () => subscription.remove();
+}, []);
+```
+
+A refresh that is due by then starts when the app returns. `pauseWhenHidden` is for browsers and has no effect here. See [Live data](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/FEATURE_SOURCES.md#live-data) for the waits after errors.
+
 ## Editing with taps
 
 Create a [feature editor](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-editing) once for the target layer and pass it to the map.

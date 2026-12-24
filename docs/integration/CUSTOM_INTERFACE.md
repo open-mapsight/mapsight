@@ -401,13 +401,14 @@ Read state through selectors and hooks only. State paths and fields without a se
 without notice; do not read `state.map.view.center` and similar paths directly. The supported selectors are listed in
 [Reading state](../../packages/core/docs/REDUX_ARCHITECTURE.md#reading-state) in the Redux architecture guide.
 
-| Need                   | Use (`@mapsight/ui/hooks/<name>`)                                            |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| View center, zoom      | `useMapView()` returns `{center, zoom, resolution, rotation}` or `undefined` |
-| Zoom and zoom steps    | `useMapZoom()` returns `{zoom, zoomIn, zoomOut}`                             |
-| Layer visibility       | `useLayerVisibility(layerId)` returns `[visible, setVisible]`                |
-| Attribution strings    | `useVisibleLayerAttributions()`                                              |
-| Load state of a source | `useFeatureSourceLoadState(id)`                                              |
+| Need                   | Use (`@mapsight/ui/hooks/<name>`)                                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| View center, zoom      | `useMapView()` returns `{center, zoom, resolution, rotation}` or `undefined`                                                             |
+| Zoom and zoom steps    | `useMapZoom()` returns `{zoom, zoomIn, zoomOut}`                                                                                         |
+| Layer visibility       | `useLayerVisibility(layerId)` returns `[visible, setVisible]`                                                                            |
+| Attribution strings    | `useVisibleLayerAttributions()`                                                                                                          |
+| Load state of a source | `useFeatureSourceLoadState(id)`                                                                                                          |
+| Age of the shown data  | `useDataAge()` returns `{loadedAt, isStale, isToday}` or `null`, see [Live data](FEATURE_SOURCES.md#show-the-age-of-the-data-staleafter) |
 
 The map hooks take the map controller name as optional last argument (default `"map"`). Other stable slices — such as
 map container size (`mapSizeSelector` in `@mapsight/core/lib/map/selectors`) and loaded feature collections
