@@ -48,7 +48,7 @@ export type ClusterOptions = {
 	 * the area stays until the user zooms or selects something else. The zoom
 	 * eases out unless `fitInViewOptions` has an `easing`. Default `false`.
 	 */
-	showExpansion: boolean;
+	showExpansion?: boolean;
 	fitInViewSelections: string[];
 	fitInViewOptions: ExtendedFitOptions;
 	properties?: Record<string, unknown>;

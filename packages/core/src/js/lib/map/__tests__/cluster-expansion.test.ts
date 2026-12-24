@@ -211,7 +211,7 @@ describe("opening a cluster", () => {
 		spread.source.setClusterFeaturesOptions({
 			spread: true,
 			spreadDistance: 20,
-		} as never);
+		});
 		spread.select(id);
 		const spreading = ids(spread);
 		expect(spreading).toContain("cluster-spread-line||a");
