@@ -69,7 +69,7 @@ Loader helpers live in `@mapsight/ui/config/feature/sources` (`xhrJson`, `plain`
 `plain(featureCollection)`; it is indexed when the store is created.
 
 An empty `plain()` source that is bound to a visible layer or list is still loaded by core. The `noop` loader
-rejects, so the source ends up in the error state `no data` (with a console warning) until the host dispatches
+rejects, so the source ends up in the error state `no data` until the host dispatches
 `setData`. To avoid it, either pass initial data (an empty collection is enough:
 `plain({type: "FeatureCollection", features: []})`) or dispatch `setData` after creation (this also clears the error state).
 

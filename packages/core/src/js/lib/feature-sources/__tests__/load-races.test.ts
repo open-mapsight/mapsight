@@ -9,7 +9,9 @@ import {
 	loadFailure,
 	loadSuccess,
 	removeFeatureSource,
+	resumeRefresh,
 	setData,
+	suspendRefresh,
 	undo,
 } from "@/lib/feature-sources/actions";
 import {FeatureSourcesController} from "@/lib/feature-sources/controller";
@@ -516,6 +518,132 @@ describe("feature-source load ownership", () => {
 		pending[2]!.resolve(collection("polled"));
 		await tick();
 		expect(current(store)?.ids).toEqual(["polled"]);
+	});
+});
+
+describe("refresh interval", () => {
+	function stubSlowFetch(latency: number) {
+		let count = 0;
+		const fetch = vi.fn(() => {
+			const id = `response-${++count}`;
+			return new Promise((resolve) =>
+				setTimeout(
+					() =>
+						resolve({
+							ok: true,
+							status: 200,
+							headers: {get: () => null},
+							json: () => Promise.resolve(collection(id)),
+						}),
+					latency,
+				),
+			);
+		});
+		vi.stubGlobal("fetch", fetch);
+		return fetch;
+	}
+
+	/** Async actions run 10 ms after their dispatch. */
+	const run = async (
+		store: ReturnType<typeof createStore>,
+		action: Parameters<typeof store.dispatch>[0],
+	) => {
+		store.dispatch(action);
+		await vi.advanceTimersByTimeAsync(10);
+	};
+
+	it.each([
+		{latency: 20, fetches: 6, shown: "response-6"},
+		{latency: 90, fetches: 6, shown: "response-6"},
+		// Slower than the interval: one request at a time, none is thrown away.
+		{latency: 150, fetches: 4, shown: "response-3"},
+	])(
+		"fetches once per interval with $latency ms latency",
+		async ({latency, fetches, shown}) => {
+			const fetch = stubSlowFetch(latency);
+			const store = createStore({doRefresh: true, timer: 100});
+			await run(store, load(controllerName, sourceId));
+			await vi.advanceTimersByTimeAsync(599);
+			expect(fetch).toHaveBeenCalledTimes(fetches);
+			expect(current(store)?.ids).toEqual([shown]);
+		},
+	);
+
+	it("gives up on a hanging request and keeps refreshing", async () => {
+		const fetch = vi.fn(() => new Promise(() => {}));
+		vi.stubGlobal("fetch", fetch);
+		const store = createStore({doRefresh: true, timer: 100});
+		await run(store, load(controllerName, sourceId));
+		await vi.advanceTimersByTimeAsync(59_999);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetch).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not fetch while suspended and catches up on resume", async () => {
+		const fetch = stubSlowFetch(20);
+		const store = createStore({doRefresh: true, timer: 100});
+		await run(store, load(controllerName, sourceId));
+		await vi.advanceTimersByTimeAsync(50);
+
+		await run(store, suspendRefresh());
+		expect(vi.getTimerCount()).toBe(0);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(fetch).toHaveBeenCalledTimes(1);
+
+		await run(store, resumeRefresh());
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetch).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(100);
+		expect(fetch).toHaveBeenCalledTimes(3);
+	});
+
+	it("keeps the rest of the interval over a short suspension", async () => {
+		const fetch = stubSlowFetch(20);
+		const store = createStore({doRefresh: true, timer: 100});
+		await run(store, load(controllerName, sourceId));
+		await run(store, suspendRefresh());
+		await vi.advanceTimersByTimeAsync(30);
+		await run(store, resumeRefresh());
+		await vi.advanceTimersByTimeAsync(49);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetch).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not refresh when a response arrives while suspended", async () => {
+		const fetch = stubSlowFetch(150);
+		const store = createStore({doRefresh: true, timer: 100});
+		await run(store, load(controllerName, sourceId));
+		await vi.advanceTimersByTimeAsync(120);
+		await run(store, suspendRefresh());
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(current(store)?.ids).toEqual(["response-1"]);
+	});
+	it("stops a refresh synchronously when suspendRefresh is dispatched", async () => {
+		const fetch = stubSlowFetch(20);
+		const store = createStore({doRefresh: true, timer: 100});
+		await run(store, load(controllerName, sourceId));
+		await vi.advanceTimersByTimeAsync(95);
+
+		store.dispatch(suspendRefresh());
+		expect(vi.getTimerCount()).toBe(0);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("clears the pending refresh timer immediately when a source is removed", async () => {
+		const fetch = stubSlowFetch(20);
+		const store = createStore({doRefresh: true, timer: 100});
+		await run(store, load(controllerName, sourceId));
+		await vi.advanceTimersByTimeAsync(20);
+		expect(vi.getTimerCount()).toBe(1);
+
+		store.dispatch(removeFeatureSource(controllerName, sourceId));
+		expect(vi.getTimerCount()).toBe(0);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(fetch).toHaveBeenCalledTimes(1);
 	});
 });
 

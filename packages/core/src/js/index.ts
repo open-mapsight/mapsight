@@ -23,6 +23,7 @@ import {
 import type {BaseController} from "@/lib/base/controller";
 import type {FutureFlags} from "@/lib/base/future";
 import {resolveUnsetAction} from "@/lib/base/future";
+import {createRefreshScheduleMiddleware} from "@/lib/feature-sources/refresh-schedule";
 import defaultPredicate from "@/redux-devtools/defaultPredicate";
 import defaultSanitizeAction from "@/redux-devtools/defaultSanitizeAction";
 import type {Action, EnhancedStore} from "@/types";
@@ -144,6 +145,7 @@ export function createMapsightStore<
 		return store;
 	}) as StoreEnhancer;
 	const coreMiddlewareEnhancer = applyMiddleware(
+		createRefreshScheduleMiddleware(),
 		createPrefixedAsyncActionMiddleware(
 			ASYNC_ACTION_FLAG,
 			undefined,
