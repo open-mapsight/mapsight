@@ -11,7 +11,7 @@ const calendars = () => document.querySelectorAll(".flatpickr-calendar");
 const field = (name: "von" | "bis") =>
 	screen.getByRole<HTMLInputElement>("textbox", {name});
 const type = (name: "von" | "bis", value: string) =>
-	fireEvent.input(field(name), {target: {value}});
+	fireEvent.change(field(name), {target: {value}});
 
 /** The filter as on a fresh page, before its calendars are loaded. */
 async function renderFilter({

@@ -50,8 +50,11 @@ export default function LazyReactModal(props: Props) {
 		if (!isWaiting) {
 			return;
 		}
+		// Safari does not focus a button that is clicked.
+		const opener =
+			openerRef.current === document.body ? null : openerRef.current;
 		const isAtOpener = ({target}: Event) =>
-			target instanceof Node && !!openerRef.current?.contains(target);
+			target instanceof Node && !!opener?.contains(target);
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
 				if (shouldCloseOnEsc) {
@@ -102,8 +105,8 @@ export default function LazyReactModal(props: Props) {
 		) : null;
 	}
 	return createElement(ReactModal, {
-		appElement: getReactModalAppElement(),
 		...props,
+		appElement: props.appElement ?? getReactModalAppElement(),
 		isOpen: isOpen && isMounted,
 	});
 }

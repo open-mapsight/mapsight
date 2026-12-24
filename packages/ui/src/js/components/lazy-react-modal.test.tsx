@@ -160,6 +160,18 @@ it.each([
 	expect(document.activeElement).toBe(input);
 });
 
+it("does not open late in Safari, where a button gets no focus", async () => {
+	const arrive = holdReactModal();
+	await renderDialogs();
+	fireEvent.click(screen.getByRole("button", {name: "Layers"}));
+	expect(document.activeElement).toBe(document.body);
+	fireEvent.pointerDown(screen.getByLabelText("Filter"));
+	expect(onRequestClose).toHaveBeenCalledOnce();
+
+	await arrive();
+	expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 it("tells the host about the close even if the page stops all clicks", async () => {
 	holdReactModal();
 	await renderDialogs();

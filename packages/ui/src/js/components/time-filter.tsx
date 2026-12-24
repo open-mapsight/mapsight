@@ -248,6 +248,8 @@ function LegacyTimeFilter({headlineAs}: Props) {
 			return;
 		}
 		shownDatesRef.current = {fromDate, toDate};
+		fromInputRef.current?.setCustomValidity("");
+		toInputRef.current?.setCustomValidity("");
 
 		if (pickersRef.current) {
 			setPickerDates(
@@ -263,8 +265,6 @@ function LegacyTimeFilter({headlineAs}: Props) {
 		if (toInputRef.current && isToNew) {
 			toInputRef.current.value = formatDate(toDate);
 		}
-		fromInputRef.current?.setCustomValidity("");
-		toInputRef.current?.setCustomValidity("");
 	}, [fromDate, toDate]);
 
 	const isMatomoEnabled = useContext(MatomoEnabledContext);
@@ -360,7 +360,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						id={fromId}
 						name={NAME_FROM}
 						defaultValue={formatDate(fromDate)}
-						onInput={clearValidity}
+						onChange={clearValidity}
 						ref={fromInputRef}
 					/>
 				</label>
@@ -375,7 +375,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						id={toId}
 						name={NAME_TO}
 						defaultValue={formatDate(toDate)}
-						onInput={clearValidity}
+						onChange={clearValidity}
 						ref={toInputRef}
 					/>
 				</label>
