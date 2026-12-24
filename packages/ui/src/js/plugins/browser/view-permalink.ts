@@ -59,7 +59,11 @@ export type ParsedView = {
  */
 export type AddressAdapter = {
 	read(): string;
-	/** Wrap a deferred history mutation in `commit` when it runs. */
+	/**
+	 * Wrap a deferred history mutation in `commit` when it runs. If a router
+	 * sends a `popstate` for it, it has to do so within `write` or `commit`.
+	 * A later one counts as a step back or forward of the visitor.
+	 */
 	write(
 		next: string,
 		commit: (write: (latest: string) => void) => void,
@@ -702,6 +706,8 @@ export default function createPlugin(
 	const start: Partial<Record<FilterPart, string | null>> = {};
 	// The same without what this browser has stored: what everyone else gets.
 	const defaults: typeof start = {};
+	// The last address that got the stored filters added.
+	let completedAddress: string | undefined;
 	// Keep the last settled state while the adapter has a write in flight, so a
 	// later change to one parameter does not forget the other unwritten changes.
 	let pending: {baseline: typeof last; retry: boolean} | undefined;
@@ -771,13 +777,19 @@ export default function createPlugin(
 	/**
 	 * The state matches the address now, so nothing has to be written. Only a
 	 * filter that this browser has stored is missing there. Do not wait for a
-	 * change to add it, since the address can be shared before.
+	 * change to add it, since the address can be shared before. If the same
+	 * address comes again, a router may have removed the filter, so leave it.
 	 */
-	function settleState(store: EnhancedStore, resetParts: FilterPart[]) {
+	function settleState(
+		store: EnhancedStore,
+		address: string,
+		resetParts: FilterPart[],
+	) {
 		cancelPendingWrite();
 		last = serialise(store);
 		const missing = resetParts.filter((part) => last[part] != null);
-		if (missing.length > 0) {
+		if (missing.length > 0 && address !== completedAddress) {
+			completedAddress = address;
 			last = {
 				...last,
 				...Object.fromEntries(missing.map((part) => [part, null])),
@@ -878,7 +890,7 @@ export default function createPlugin(
 		) {
 			// A write scheduled for the previous state must not replace the address
 			// that was just followed.
-			settleState(store, resetParts);
+			settleState(store, address, resetParts);
 		}
 	}
 
@@ -1119,7 +1131,7 @@ export default function createPlugin(
 				linkedView = null;
 			}
 
-			settleState(store, resetParts);
+			settleState(store, address, resetParts);
 
 			const map =
 				viewParameter === false

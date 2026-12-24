@@ -1138,6 +1138,31 @@ describe("filters that the browser has stored", () => {
 		expect(parameter("tags")).toBe("");
 	});
 
+	it("are not added again and again if a router removes them", () => {
+		browserStorage().setItem(STORAGE_KEY, '{"app":{"listQuery":"stored"}}');
+		let search = "?id=4";
+		const write = vi.fn((next: string) => {
+			search = next;
+			setTimeout(() => {
+				search = "?id=4";
+				window.dispatchEvent(new PopStateEvent("popstate"));
+			}, 20);
+		});
+		const s = setup({
+			storage: "after",
+			options: {
+				listQueryParameter: "q",
+				location: "search",
+				adapter: {read: () => search, write},
+			},
+		});
+		for (let i = 0; i < 5; i++) {
+			settle();
+		}
+		expect(write).toHaveBeenCalledOnce();
+		expect(s.getState().app.listQuery).toBe("stored");
+	});
+
 	it("replace an invalid value in the address", () => {
 		setupStored("/page#q=%ZZ", cases[0]!);
 		settle();
