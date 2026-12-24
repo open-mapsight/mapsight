@@ -56,19 +56,16 @@ review's complete list as current unresolved defects, or merged/released package
 
 Real open work:
 
-- Remaining reduced-motion gaps (WCAG 2.3.3 is AAA): `scrollToElementTop()` (`selectionBehavior: "scrollToMap"` in
-  `packages/ui/src/js/helpers/scroll-to-element-top.ts`) still uses `behavior: "smooth"` when `immediate` is false, and
-  custom OpenLayers interactions, kinetic pointer movement, mouse-wheel/double-click zoom, and direct `view.animate()`
-  calls remain integrator responsibility.
+- Remaining reduced-motion gaps (WCAG 2.3.3 is AAA): custom OpenLayers interactions, kinetic pointer movement,
+  mouse-wheel/double-click zoom, and direct `view.animate()` calls remain integrator responsibility.
 - Point-input host adoption: `PointInputControls` is opt-in and does not synthesize `drawend` or mutate host form
   fields — host point-input forms still need to adopt it, observe the point source, and verify overlay placement and
   assistive-technology flows.
 - Raw feature-description HTML (including heading levels and duplicate contact IDs) belongs to
   the feed/host. Package heading options do not rewrite embedded HTML.
 - CMS lazysizes/sitekit enhancements must coordinate with hydration before mutating embed HTML.
-  Shared project/settings/i18n state (`siteConfig`, `documentLanguage`, `DICTIONARY`) still requires the host SSR
-  render queue; request-local state is required before removing the queue. That concurrency work remains a separate
-  follow-up.
+  Hosts that render one request at a time because language, translations and site config were shared can give each
+  request [its own runtime scope](integration/SSR_HYDRATION.md#several-requests-at-the-same-time) instead.
 - Screen-reader journeys, zoom/reflow with real host chrome, contrast over map tiles, touch
   targets and focus visibility under floating CMS controls still require manual acceptance.
 - Production rollout and a production audit after package/host adoption are **not verified**.

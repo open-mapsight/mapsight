@@ -165,8 +165,14 @@ pair; a later entry with the same name replaces an earlier one and `null` remove
 | `lang`    | Applies `createOptions.lang` to the UI strings before render                  | `lang` is ignored and strings stay German, including the map's accessible name, hidden text and keyboard help                                                             |
 | `olProxy` | Registers the OpenLayers definitions (layers, sources, interactions, formats) | The console logs `ol-proxy: Cannot update proxy object. Dependency unknown/not injected: TileLayer` (and the interaction types); the map has no layers and no pan or zoom |
 
-Registration is global: definitions and the language live in module state and are shared by every `Instance` on the
-page.
+`createMapPlugins()` from `@mapsight/ui/plugins/map-defaults` returns both, plus the plugin for icons that are loaded at
+runtime. If your map should also show the credits of its visible layers, use `MapFrame` from
+`@mapsight/ui/components/map-frame` instead of `Map`; the
+[`@mapsight/ui` README](../../packages/ui/README.md#custom-react-controls) has an example.
+
+The OpenLayers definitions are global and shared by every `Instance` on the page. So are the language, the translations
+and the site config, unless an `Instance` has its own `createOptions.runtimeScope` (`createMapsightRuntimeScope()` from
+`@mapsight/ui/runtime`).
 
 `createDefaultPlugins` from `@mapsight/ui/plugins/browser-defaults` returns the full set in order
 (`@mapsight/ui/plugins/server-defaults` is the server variant). Besides `lang` and `olProxy` it contains plugins for the Mapsight app: runtime icon styles, document

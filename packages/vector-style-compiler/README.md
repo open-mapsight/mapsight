@@ -12,6 +12,23 @@ transforming a subset of CSS.
 `@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md), [
 `@mapsight/core`](https://github.com/open-mapsight/mapsight/blob/main/packages/core/README.md)
 
+## Command line
+
+```sh
+vector-style-compiler styles.scss --name styles --output src/generated
+```
+
+The command writes the CSS (`<name>.css`) and the JavaScript module (`<name>.js`) to the output folder. The input is a
+`.scss`, `.sass` or `.css` file.
+
+| Option            | Default                      | Description                                                                            |
+| ----------------- | ---------------------------- | -------------------------------------------------------------------------------------- |
+| `-o`, `--output`  | `tmp/mapsight-vector-styles` | Output folder                                                                          |
+| `-n`, `--name`    | `default`                    | Name of the two output files                                                           |
+| `-i`, `--include` | `node_modules`               | Folders in which Sass looks for imports, separated by commas                           |
+| `--declarations`  | off                          | Write [renderer-independent output](#renderer-independent-output)                      |
+| `--watch`         | off                          | Compile again when the input file changes. Changes in files it imports are not noticed |
+
 ## Renderer-independent output
 
 Use `vector-style-compiler styles.scss --declarations --name styles --output src/generated` to generate an ES module for [MapLibre on web and native](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#shared-vector-styles). The programmatic equivalent, `compileStyleDeclarations(css, {onWarning})`, returns the source text of that module. The default compiler and CLI output continue to create OpenLayers styles.

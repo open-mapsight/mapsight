@@ -68,6 +68,7 @@ createMapsightStore(
 	appReducers, // optional extra slices, e.g. { app: mapsightUiAppReducer }
 	preLoadedState, // initial JSON tree (from preset / CMS / SSR)
 	appEnhancer, // e.g. redux-thunk for UI
+	options, // optional { future, extraArgument, reduxDevToolsOptions }
 );
 ```
 
@@ -143,19 +144,21 @@ Host code reads state through selectors and hooks. **State paths and fields with
 
 Map selectors (`@mapsight/core/lib/map/selectors`) take the map slice (`state[controllerName]`); the `make…Selector(id)` factories take an id and return such a selector. Feature-source selectors (`@mapsight/core/lib/feature-sources/selectors`) take one source state, except the `find…` lookups, which take all sources of the slice, and `createFilteredFeatureSourceSelector(…)`, whose selector takes the full state. Selection selectors take the full state. One selector takes two arguments: the selector returned by `makeFeatureSourceFromLayerIdSelector(layerId)` is called with the map slice **and** the full state, `selector(state[controllerName], state)`.
 
-| Area                       | Selectors                                                                                                                                         | Hook (`@mapsight/ui/hooks/<name>`)                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Map view                   | `viewSelector`, `viewCenterSelector`, `viewZoomSelector`, `viewRotationSelector`, `viewResolutionSelector`, `viewExtentSelector` (visible extent) | `useMapView`, `useMapZoom` (`zoom`, `zoomIn`, `zoomOut`) |
-| Map size and anchor        | `mapSizeSelector`, `viewportAnchorSelector`                                                                                                       |                                                          |
-| Layers                     | `layersSelector`, `makeLayerTitleSelector`, `makeLayerVisibleSelector`, `layerIdsIntegratedSwitcherSelector`, `layerIdsExternalSwitcherSelector`  | `useLayerVisibility` (`[visible, setVisible]`)           |
-| Rendered layers            | `visibleLayersSelector`                                                                                                                           |                                                          |
-| Attributions and legends   | `layerAttributionsSelector`, `visibleLayerAttributionsSelector`, `layersWithLegendsSelector`, `visibleLayersWithLegendsSelector`                  | `useVisibleLayerAttributions`                            |
-| Feature source status      | `getFeatureSourceStatus`, `hasFeatureSourceLoadError`, `getFeatureSourceError`, `hasFeatureSourceLocalEdits`, `canUndo`, `canRedo`                |                                                          |
-| Feature source data/lookup | `getSourceData`, `getAllFeatures`, `hasFeatureSourceFeatureId`, `findFeatureSourceIdForFeatureId`, `findFeatureInFeatureSourcesById`              |                                                          |
-| Feature source of a layer  | `makeFeatureSourceFromLayerIdSelector`, `createFilteredFeatureSourceSelector`                                                                     |                                                          |
-| Selections                 | `createFeatureSelectionSelector`, `createAllFeatureIdsSelector` (`@mapsight/core/lib/feature-selections/selectors`)                               |                                                          |
+| Area                       | Selectors                                                                                                                                                                | Hook (`@mapsight/ui/hooks/<name>`)                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Map view                   | `viewSelector`, `viewCenterSelector`, `viewZoomSelector`, `viewRotationSelector`, `viewResolutionSelector`, `viewExtentSelector` (visible extent)                        | `useMapView`, `useMapZoom` (`zoom`, `zoomIn`, `zoomOut`), `useMapViewportSync` (bottom sheets) |
+| Map size and anchor        | `mapSizeSelector`, `viewportAnchorSelector`                                                                                                                              |                                                                                                |
+| Layers                     | `layersSelector`, `makeLayerTitleSelector`, `makeLayerVisibleSelector`, `layerIdsIntegratedSwitcherSelector`, `layerIdsExternalSwitcherSelector`                         | `useLayerVisibility` (`[visible, setVisible]`), `useMapActions` (style, opacity, …)            |
+| Rendered layers            | `visibleLayersSelector`                                                                                                                                                  |                                                                                                |
+| Attributions and legends   | `layerAttributionsSelector`, `visibleLayerAttributionsSelector`, `visibleLayerAttributionPartsSelector`, `layersWithLegendsSelector`, `visibleLayersWithLegendsSelector` | `useVisibleLayerAttributions`                                                                  |
+| Feature source status      | `getFeatureSourceStatus`, `hasFeatureSourceLoadError`, `getFeatureSourceError`, `hasFeatureSourceLocalEdits`, `canUndo`, `canRedo`                                       | `useFeatureSourceLoadState`                                                                    |
+| Feature source data/lookup | `getSourceData`, `getAllFeatures`, `hasFeatureSourceFeatureId`, `findFeatureSourceIdForFeatureId`, `findFeatureInFeatureSourcesById`                                     | `useFeatureSourceActions` (edits)                                                              |
+| Feature source of a layer  | `makeFeatureSourceFromLayerIdSelector`, `createFilteredFeatureSourceSelector`                                                                                            |                                                                                                |
+| Selections                 | `createFeatureSelectionSelector`, `createAllFeatureIdsSelector` (`@mapsight/core/lib/feature-selections/selectors`)                                                      | `useFeatureSelection`                                                                          |
 
-The hooks take the controller name as optional last argument, defaulting to the one in `@mapsight/ui/config/constants/controllers`. A few details:
+Three more hooks are not tied to one area: `useMapSelector(selector)` runs any map selector from this table, `useMapInteraction(id)` switches a configured interaction on and off, and `useMapController()` returns the controller for work on the OpenLayers map itself.
+
+The hooks take the controller name as optional last argument, defaulting to the one in `@mapsight/ui/config/constants/controllers`; `useMapViewportSync` takes it as the option `mapControllerName`. A few details:
 
 - `viewZoomSelector` is the rounded zoom level; derive exact positions from `viewResolutionSelector`, which is in view projection units (EPSG:3857) per pixel.
 - Coordinate systems: `viewCenterSelector` returns the center as the OpenLayers view reports it, which is in view projection coordinates (EPSG:3857) by default and in the user projection when one is set (for example after `useGeographic()` from `ol/proj`, then in degrees). `viewExtentSelector` is the visible extent in the same coordinate system as the center, like `view.calculateExtent()` (internally the extent is computed in the view projection and converted back). For a rotated view it is the bounding box of the visible area. For state without a matching controller snapshot, the stored center is interpreted in the active coordinate system. A global OpenLayers projection change by itself does not trigger a React render.
@@ -208,7 +211,8 @@ Generic mutation API in `packages/core/src/js/lib/base/actions.ts`:
 | Function                    | Effect                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
 | `set(path, value)`          | Replace value at path                                                    |
-| `merge(path, value)`        | Shallow-merge object at path                                             |
+| `merge(path, value)`        | Deep-merge object at path; arrays merge by index                         |
+| `mergeConfig(path, value)`  | Like `merge`, but keeps unchanged branches by reference                  |
 | `addTo(path, element)`      | Append to array at path                                                  |
 | `removeFrom(path, element)` | Remove from array at path                                                |
 | `removeKey(path)`           | Delete object key at path                                                |
@@ -288,13 +292,28 @@ Implementation: `enableControlledDispatchAndObserve` patches `store.dispatch` to
 **Typical OL → state path** (`WithMap.ts`):
 
 ```typescript
-view.on("change:center", () => {
-	this.dispatch(
-		async(() => {
-			this.dispatch(controlled(setViewCenter(name, view.getCenter())));
-		}),
-	);
-});
+// shortened: the update also contains a snapshot of the projected center
+view.on(
+	["change:center", "change:resolution", "change:rotation"],
+	throttleDispatch(() => {
+		this.dispatch(
+			async(() => {
+				this.dispatch(
+					quiet(
+						controlled(
+							setAll([name, "view"], {
+								center: view.getCenter(),
+								zoom,
+								resolution: view.getResolution(),
+								rotation: view.getRotation(),
+							}),
+						),
+					),
+				);
+			}),
+		);
+	}),
+);
 ```
 
 **Typical state → OL path** (`WithLayers.ts`):
@@ -429,8 +448,6 @@ store.dispatch(resetMapsightCore(newConfig));
 store.dispatch(mergeAll({map: moduleMapConfig, featureSources: moduleSources}));
 ```
 
-Real example: Stadtplan router plugin dispatches `mergeAll(base)` on module change (`apps/example/src/js/presets/stadtplan.tsx`).
-
 **Initial state** is assembled in `create()`:
 
 ```typescript
@@ -533,7 +550,7 @@ Plugins receive `MapsightUiContext` and are the extension point for app-specific
 | **Path action**         | Generic `MAPSIGHT_SET` etc. with `meta.path`                            |
 | **Controlled action**   | OL-originated update; observers skip it                                 |
 | **Uncontrolled action** | User/CMS/React update; observers apply to OL                            |
-| **Preset**              | App-specific function returning initial state JSON (e.g. `stadtplan()`) |
+| **Preset**              | App-specific function returning initial state JSON (e.g. `simpleMap()`) |
 | **Mixin**               | MapController capability module (`WithLayers`, …)                       |
 
 ---
@@ -552,7 +569,3 @@ Plugins receive `MapsightUiContext` and are the extension point for app-specific
 ❌ Minimal Redux boilerplate  
 ❌ Colocating UI state with React components  
 ❌ Runtime-dynamic slice injection
-
----
-
-_Last updated: June 2026_
