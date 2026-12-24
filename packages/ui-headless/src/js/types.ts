@@ -304,6 +304,8 @@ export type FutureFlags = {
 	 * are unchanged. Default `false`. This will be the only behavior in v8.
 	 */
 	v8_unsetRemovesKey?: boolean;
+	/** Use native date inputs and include the full last day of the range. Default false in 7.x. */
+	v8_nativeTimeFilter?: boolean;
 };
 
 export type MapsightUiFeatureProperty =

@@ -26,7 +26,7 @@ const parseTimestamp = (value: string | null | undefined): number | null => {
 	return Number.isFinite(timestamp) ? timestamp : null;
 };
 
-const warnedAbout = new Set<string>();
+let warnedWithoutZone = false;
 
 /**
  * JavaScript reads a date-time without a zone as local time: the server and
@@ -35,11 +35,11 @@ const warnedAbout = new Set<string>();
 function warnWithoutZone(value: string | null | undefined) {
 	if (
 		value &&
-		!warnedAbout.has(value) &&
+		!warnedWithoutZone &&
 		/^\d{4}-\d{2}-\d{2}[T ][\d:.]+$/.test(value) &&
 		isDevelopment()
 	) {
-		warnedAbout.add(value);
+		warnedWithoutZone = true;
 		console.warn(
 			`[mapsight] The time filter date "${value}" has no time zone. Add "Z" or an offset such as "+02:00", or pass only the date.`,
 		);

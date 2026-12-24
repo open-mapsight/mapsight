@@ -190,6 +190,10 @@ Config helper: `metaDataWithAttributionHtml(metaData, html)`.
 Migration: move HTML attributions from `attribution` to `dangerouslySetAttributionHtml`, then enable
 `v8_attributionText`. Plain-text attributions need no change.
 
+`v8_nativeTimeFilter` uses browser date inputs. Submitting a range includes the full final UTC day
+(`23:59:59.999Z`). Omitted or `false` keeps Flatpickr and the midnight end bound. Both variants read
+existing ISO dates. The flag only changes dates submitted by the form.
+
 `v8_unsetRemovesKey` makes the `unset(path)` action delete the key from the Redux state when its parent is a plain
 object, instead of leaving it there with an `undefined` value. Array elements are still set to `undefined`, and a
 plain `set(path, undefined)` is unchanged. Omitted or `false` keeps today's behavior. The flag applies to the store

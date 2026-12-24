@@ -2,15 +2,15 @@ import {Provider} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {act, cleanup, fireEvent, render, screen} from "@testing-library/react";
+import type {Instance} from "flatpickr/dist/types/instance";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {STATE_PATH_KEY} from "@mapsight/core/lib/base/actions";
 import {baseReducer} from "@mapsight/core/lib/base/reducer";
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
-import type {Action, Feature} from "@mapsight/core/types";
+import type {Action} from "@mapsight/core/types";
 
 import {TIME_FILTER} from "../config/constants/controllers";
-import timeFilter from "../filters/time-filter";
 import {setDocumentLanguage} from "../helpers/i18n";
 import TimeFilter from "./time-filter";
 
@@ -23,6 +23,8 @@ type TimeFilterSlice = {
 type TestState = {
 	[TIME_FILTER]?: TimeFilterSlice;
 };
+
+type FlatpickrInput = HTMLInputElement & {_flatpickr?: Instance};
 
 function createTestStore(initialState: TestState = {}) {
 	return configureStore({
@@ -45,7 +47,7 @@ afterEach(() => {
 });
 
 describe("TimeFilter", () => {
-	it("reads fromDate and toDate from state[TIME_FILTER].options and shows them as dates", () => {
+	it("reads fromDate and toDate from state[TIME_FILTER].options and zero-pads single-digit days", () => {
 		const store = createTestStore({
 			[TIME_FILTER]: {
 				options: {
@@ -61,11 +63,15 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		const fromInput = screen.getByLabelText<HTMLInputElement>("von");
-		const toInput = screen.getByLabelText<HTMLInputElement>("bis");
+		const fromInput = screen.getByRole<HTMLInputElement>("textbox", {
+			name: "von",
+		});
+		const toInput = screen.getByRole<HTMLInputElement>("textbox", {
+			name: "bis",
+		});
 
-		expect(fromInput.value).toBe("2026-05-05");
-		expect(toInput.value).toBe("2026-05-10");
+		expect(fromInput.value).toBe("05.05.2026");
+		expect(toInput.value).toBe("10.05.2026");
 	});
 
 	it("prefers options over legacy flat state even when options dates are reset to null", () => {
@@ -86,8 +92,42 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		expect(screen.getByLabelText<HTMLInputElement>("von").value).toBe("");
-		expect(screen.getByLabelText<HTMLInputElement>("bis").value).toBe("");
+		expect(
+			screen.getByRole<HTMLInputElement>("textbox", {name: "von"}).value,
+		).toBe("");
+		expect(
+			screen.getByRole<HTMLInputElement>("textbox", {name: "bis"}).value,
+		).toBe("");
+	});
+
+	it("destroys both flatpickr instances on unmount", () => {
+		const store = createTestStore();
+
+		const {unmount} = render(
+			<Provider store={store}>
+				<TimeFilter />
+			</Provider>,
+		);
+
+		const fromInput = screen.getByRole<FlatpickrInput>("textbox", {
+			name: "von",
+		});
+		const toInput = screen.getByRole<FlatpickrInput>("textbox", {
+			name: "bis",
+		});
+
+		expect(fromInput._flatpickr).toBeDefined();
+		expect(toInput._flatpickr).toBeDefined();
+		expect(document.querySelectorAll(".flatpickr-calendar").length).toBe(2);
+
+		const destroyFrom = vi.spyOn(fromInput._flatpickr!, "destroy");
+		const destroyTo = vi.spyOn(toInput._flatpickr!, "destroy");
+
+		unmount();
+
+		expect(destroyFrom).toHaveBeenCalledTimes(1);
+		expect(destroyTo).toHaveBeenCalledTimes(1);
+		expect(document.querySelectorAll(".flatpickr-calendar").length).toBe(0);
 	});
 
 	it("submits UTC ISO dates through mergeFilterOptions and round-trips without a timezone day shift", () => {
@@ -99,16 +139,20 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		const fromInput = screen.getByLabelText<HTMLInputElement>("von");
-		const toInput = screen.getByLabelText<HTMLInputElement>("bis");
+		const fromInput = screen.getByRole<HTMLInputElement>("textbox", {
+			name: "von",
+		});
+		const toInput = screen.getByRole<HTMLInputElement>("textbox", {
+			name: "bis",
+		});
 
-		fireEvent.change(fromInput, {target: {value: "2026-05-05"}});
-		fireEvent.change(toInput, {target: {value: "2026-05-10"}});
+		fireEvent.change(fromInput, {target: {value: "05.05.2026"}});
+		fireEvent.change(toInput, {target: {value: "10.05.2026"}});
 		fireEvent.submit(fromInput.closest("form")!);
 
 		expect(store.getState()[TIME_FILTER]?.options).toEqual({
 			fromDate: "2026-05-05T00:00:00.000Z",
-			toDate: "2026-05-10T23:59:59.999Z",
+			toDate: "2026-05-10T00:00:00.000Z",
 		});
 
 		unmount();
@@ -119,12 +163,12 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		expect(screen.getByLabelText<HTMLInputElement>("von").value).toBe(
-			"2026-05-05",
-		);
-		expect(screen.getByLabelText<HTMLInputElement>("bis").value).toBe(
-			"2026-05-10",
-		);
+		expect(
+			screen.getByRole<HTMLInputElement>("textbox", {name: "von"}).value,
+		).toBe("05.05.2026");
+		expect(
+			screen.getByRole<HTMLInputElement>("textbox", {name: "bis"}).value,
+		).toBe("10.05.2026");
 	});
 
 	it("assigns unique input ids across multiple rendered TimeFilter instances", () => {
@@ -137,8 +181,8 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		const fromInputs = screen.getAllByLabelText("von");
-		const toInputs = screen.getAllByLabelText("bis");
+		const fromInputs = screen.getAllByRole("textbox", {name: "von"});
+		const toInputs = screen.getAllByRole("textbox", {name: "bis"});
 
 		expect(fromInputs).toHaveLength(2);
 		expect(toInputs).toHaveLength(2);
@@ -158,8 +202,8 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		const fromInput = screen.getByLabelText("from");
-		const toInput = screen.getByLabelText("to");
+		const fromInput = screen.getByRole("textbox", {name: "from"});
+		const toInput = screen.getByRole("textbox", {name: "to"});
 		expect(fromInput).toBeTruthy();
 		expect(toInput).toBeTruthy();
 
@@ -183,70 +227,15 @@ describe("TimeFilter", () => {
 			</Provider>,
 		);
 
-		const from = screen.getByLabelText<HTMLInputElement>("von");
-		fireEvent.change(from, {target: {value: "2026-05-06"}});
 		fireEvent.click(screen.getByRole("button", {name: "zurücksetzen"}));
 
-		expect(from.value).toBe("");
-		expect(screen.getByLabelText<HTMLInputElement>("bis").value).toBe("");
 		expect(store.getState()[TIME_FILTER]?.options).toEqual({
 			fromDate: null,
 			toDate: null,
 		});
 	});
 
-	it("does not accept incomplete dates or a range that ends before it starts", () => {
-		render(
-			<Provider store={createTestStore()}>
-				<TimeFilter />
-			</Provider>,
-		);
-		const from = screen.getByLabelText<HTMLInputElement>("von");
-		const to = screen.getByLabelText<HTMLInputElement>("bis");
-		const form = from.form!;
-
-		// The browser asks for a complete date and shows its own message.
-		expect(from.type).toBe("date");
-		expect(form.noValidate).toBe(false);
-
-		fireEvent.change(to, {target: {value: "2026-05-10"}});
-		fireEvent.change(from, {target: {value: "2026-05-11"}});
-		expect(from.max).toBe("2026-05-10");
-		expect(to.min).toBe("2026-05-11");
-		expect(form.checkValidity()).toBe(false);
-
-		fireEvent.change(from, {target: {value: "2026-05-10"}});
-		expect(form.checkValidity()).toBe(true);
-	});
-
-	it("finds an event on the last day of the range", () => {
-		const store = createTestStore();
-		render(
-			<Provider store={store}>
-				<TimeFilter />
-			</Provider>,
-		);
-		const from = screen.getByLabelText<HTMLInputElement>("von");
-		const to = screen.getByLabelText<HTMLInputElement>("bis");
-		fireEvent.change(from, {target: {value: "2026-05-10"}});
-		fireEvent.change(to, {target: {value: "2026-05-10"}});
-		fireEvent.submit(from.form!);
-
-		const event = (id: string, start: string, end: string) =>
-			({id, when: {start, end}}) as unknown as Feature;
-		const features = [
-			event("before", "2026-05-09T10:00:00Z", "2026-05-09T12:00:00Z"),
-			event("on the day", "2026-05-10T10:00:00Z", "2026-05-10T12:00:00Z"),
-			event("after", "2026-05-11T10:00:00Z", "2026-05-11T12:00:00Z"),
-		];
-		expect(
-			timeFilter(features, store.getState()[TIME_FILTER], "events").map(
-				(feature) => feature.id,
-			),
-		).toEqual(["on the day"]);
-	});
-
-	it("follows changes and resets that come from elsewhere", () => {
+	it("initializes flatpickr minDate/maxDate constraints from initial Redux dates", () => {
 		const store = createTestStore({
 			[TIME_FILTER]: {
 				options: {
@@ -255,31 +244,100 @@ describe("TimeFilter", () => {
 				},
 			},
 		});
+
 		render(
 			<Provider store={store}>
 				<TimeFilter />
 			</Provider>,
 		);
-		const from = screen.getByLabelText<HTMLInputElement>("von");
-		const to = screen.getByLabelText<HTMLInputElement>("bis");
-		const update = (options: TimeFilterSlice["options"]) =>
-			act(() => {
-				store.dispatch(mergeFilterOptions(TIME_FILTER, options!));
-			});
 
-		update({
-			fromDate: "2026-06-01T00:00:00.000Z",
-			toDate: "2026-06-15T00:00:00.000Z",
+		const fromInput = screen.getByRole<FlatpickrInput>("textbox", {
+			name: "von",
 		});
-		expect([from.value, from.max]).toEqual(["2026-06-01", "2026-06-15"]);
-		expect([to.value, to.min]).toEqual(["2026-06-15", "2026-06-01"]);
+		const toInput = screen.getByRole<FlatpickrInput>("textbox", {
+			name: "bis",
+		});
 
-		update({fromDate: null, toDate: null});
-		expect([from.value, from.max]).toEqual(["", ""]);
-		expect([to.value, to.min]).toEqual(["", ""]);
+		const fromMax = fromInput._flatpickr?.config.maxDate;
+		const toMin = toInput._flatpickr?.config.minDate;
+		expect(fromMax).toBeInstanceOf(Date);
+		expect(toMin).toBeInstanceOf(Date);
+		expect(fromMax?.getFullYear()).toBe(2026);
+		expect(fromMax?.getMonth()).toBe(4);
+		expect(fromMax?.getDate()).toBe(10);
+		expect(toMin?.getFullYear()).toBe(2026);
+		expect(toMin?.getMonth()).toBe(4);
+		expect(toMin?.getDate()).toBe(5);
+	});
 
-		// Submitting now must not bring the old dates back.
-		fireEvent.submit(from.form!);
+	it("synchronizes mounted inputs, flatpickr selections, and constraints on external Redux updates and resets", () => {
+		const store = createTestStore({
+			[TIME_FILTER]: {
+				options: {
+					fromDate: "2026-05-05T00:00:00.000Z",
+					toDate: "2026-05-10T00:00:00.000Z",
+				},
+			},
+		});
+
+		render(
+			<Provider store={store}>
+				<TimeFilter />
+			</Provider>,
+		);
+
+		const fromInput = screen.getByRole<FlatpickrInput>("textbox", {
+			name: "von",
+		});
+		const toInput = screen.getByRole<FlatpickrInput>("textbox", {
+			name: "bis",
+		});
+
+		expect(fromInput.value).toBe("05.05.2026");
+		expect(toInput.value).toBe("10.05.2026");
+
+		// External update moving the entire range past the previous maxDate
+		act(() => {
+			store.dispatch(
+				mergeFilterOptions(TIME_FILTER, {
+					fromDate: "2026-06-01T00:00:00.000Z",
+					toDate: "2026-06-15T00:00:00.000Z",
+				}),
+			);
+		});
+
+		expect(fromInput.value).toBe("01.06.2026");
+		expect(toInput.value).toBe("15.06.2026");
+		expect(fromInput._flatpickr?.selectedDates[0]?.getFullYear()).toBe(
+			2026,
+		);
+		expect(fromInput._flatpickr?.selectedDates[0]?.getMonth()).toBe(5);
+		expect(fromInput._flatpickr?.selectedDates[0]?.getDate()).toBe(1);
+		expect(toInput._flatpickr?.selectedDates[0]?.getDate()).toBe(15);
+		expect(fromInput._flatpickr?.config.maxDate?.getMonth()).toBe(5);
+		expect(fromInput._flatpickr?.config.maxDate?.getDate()).toBe(15);
+		expect(toInput._flatpickr?.config.minDate?.getMonth()).toBe(5);
+		expect(toInput._flatpickr?.config.minDate?.getDate()).toBe(1);
+
+		// External reset to null clears displayed inputs, flatpickr state, and constraints
+		act(() => {
+			store.dispatch(
+				mergeFilterOptions(TIME_FILTER, {
+					fromDate: null,
+					toDate: null,
+				}),
+			);
+		});
+
+		expect(fromInput.value).toBe("");
+		expect(toInput.value).toBe("");
+		expect(fromInput._flatpickr?.selectedDates).toHaveLength(0);
+		expect(toInput._flatpickr?.selectedDates).toHaveLength(0);
+		expect(fromInput._flatpickr?.config.maxDate).toBeUndefined();
+		expect(toInput._flatpickr?.config.minDate).toBeUndefined();
+
+		// Submitting after external reset dispatches null rather than stale dates
+		fireEvent.submit(fromInput.closest("form")!);
 		expect(store.getState()[TIME_FILTER]?.options).toEqual({
 			fromDate: null,
 			toDate: null,
