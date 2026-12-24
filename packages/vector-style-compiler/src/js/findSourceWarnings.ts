@@ -27,8 +27,10 @@ function isValidExpression(expression: string): boolean {
 		// eslint-disable-next-line @typescript-eslint/no-implied-eval
 		new Function(`return (${expression}\n);`);
 		return true;
-	} catch {
-		return false;
+	} catch (error) {
+		// A browser may disable dynamic code generation. Only a syntax
+		// error tells us that the expression itself is invalid.
+		return !(error instanceof SyntaxError);
 	}
 }
 

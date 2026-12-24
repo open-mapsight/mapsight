@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 
 import findSourceWarnings from "../src/js/findSourceWarnings.ts";
 import {STYLE_PROPERTIES} from "../src/js/helpers/styleProperties.ts";
@@ -18,6 +18,26 @@ describe("style sheets without mistakes", () => {
 		`@charset "utf-8"; * { --brand: red; fill: none; }`,
 	])("gives no warning for %s", (css) => {
 		expect(findSourceWarnings(css)).toEqual([]);
+	});
+
+	it("does not report syntax errors when dynamic compilation is disabled", () => {
+		vi.stubGlobal(
+			"Function",
+			class {
+				constructor() {
+					throw new EvalError("disabled");
+				}
+			},
+		);
+		try {
+			expect(
+				findSourceWarnings(
+					"#places { stroke-width: calc(env.zoom / 2); }",
+				),
+			).toEqual([]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it("knows every property of the editor metadata", () => {
