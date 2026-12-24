@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 
 import type {Feature} from "@mapsight/core/types";
 
@@ -153,5 +153,27 @@ describe("timeFilter", () => {
 		expect(filterByTime(all, {options: {toDate: "not-a-date"}})).toEqual(
 			[],
 		);
+	});
+
+	it("warns once in development about a date-time without a time zone", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		vi.stubEnv("NODE_ENV", "development");
+		const filter = (fromDate: string) =>
+			filterByTime(features, {options: {fromDate}});
+
+		filter("2026-06-01");
+		filter("2026-06-01T00:30:00Z");
+		filter("2026-06-01T00:30:00.000+02:00");
+		expect(warn).not.toHaveBeenCalled();
+
+		filter("2026-06-01T00:30:00");
+		filter("2026-06-01T00:30:00");
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(warn.mock.lastCall![0]).toContain("2026-06-01T00:30:00");
+
+		vi.unstubAllEnvs();
+		filter("2026-06-02T00:30:00");
+		expect(warn).toHaveBeenCalledTimes(1);
+		vi.restoreAllMocks();
 	});
 });

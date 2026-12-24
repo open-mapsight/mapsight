@@ -13,10 +13,12 @@ import type {Instance} from "flatpickr/dist/types/instance";
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 
 import {TIME_FILTER} from "../config/constants/controllers";
+import {useFutureFlag} from "../future/context";
 import {Heading, useHeadingElement} from "../headings";
 import {MatomoEnabledContext} from "../helpers/matomo-context";
 // TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
 import {trackEvent} from "../helpers/piwik";
+import NativeTimeFilter from "./native-time-filter";
 
 type TimeFilterDateOptions = {
 	fromDate?: string | null;
@@ -116,7 +118,17 @@ function toDateSelector(state: TimeFilterRootState) {
 		: slice.toDate;
 }
 
-function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
+type Props = {headlineAs?: ElementType};
+
+function TimeFilter(props: Props = {}) {
+	return useFutureFlag("v8_nativeTimeFilter") ? (
+		<NativeTimeFilter {...props} />
+	) : (
+		<LegacyTimeFilter {...props} />
+	);
+}
+
+function LegacyTimeFilter({headlineAs}: Props) {
 	const translate = useTranslate();
 	const Headline = useHeadingElement("timeFilter", "h2", headlineAs);
 	// TODO: use react input fields
