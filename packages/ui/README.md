@@ -9,7 +9,7 @@ switchers, and embed helpers on top of [
 `@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md) or your
 own [
 `@mapsight/vector-style-compiler`](https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md)
-build), a declarative config object, and `create()` mounts the Redux-backed GIS runtime into a DOM container.
+build) and a declarative config object, and `browserEmbed()` mounts the Redux-backed GIS runtime into a DOM container.
 
 See the [documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md) for architecture,
 integration patterns, and licensing.
@@ -18,15 +18,26 @@ integration patterns, and licensing.
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
+import browserEmbed from "@mapsight/ui/embed/browser";
+import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 
 // Declarative layer/view/list config — builders in @mapsight/ui/config
-import mapsightConfig from "./mapsight-config";
+import baseMapsightConfig from "./mapsight-config";
 
-create(document.getElementById("map"), styleFunction, mapsightConfig);
+browserEmbed(document.getElementById("map")!, {
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		plugins: createDefaultPlugins(),
+		uiState: {map: {show: true}, list: {show: true}},
+	},
+});
 ```
 
-Copy a working config from [
+[Getting started](https://github.com/open-mapsight/mapsight/blob/main/docs/getting-started.md) has a complete example
+with config, styles and data. In a React app, use `Instance` as shown [below](#custom-react-controls).
+
+For a larger config, see [
 `apps/demos/src/ui-demos/full-config.tsx`](https://github.com/open-mapsight/mapsight/blob/main/apps/demos/src/ui-demos/full-config.tsx).
 
 Runnable apps: [`apps/demos`](https://github.com/open-mapsight/mapsight/tree/main/apps/demos) (full UI demo) and [
@@ -109,9 +120,10 @@ Import each hook as the default export of `@mapsight/ui/hooks/<name>`.
 
 | Import                                              | Role                                                                           |
 | --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui`                                      | `create()` entry point                                                         |
+| `@mapsight/ui`                                      | `create()`: store and `render()` for your own renderer                         |
 | `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
-| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
+| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`)                             |
+| `@mapsight/ui/config/schema/index`                  | Zod schemas of the config                                                      |
 | `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
 | `@mapsight/ui/async-status`                         | Loading / error / empty view model + adapters (no Query peer)                  |
 | `@mapsight/ui/async-status/components`              | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
