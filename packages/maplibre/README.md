@@ -88,7 +88,7 @@ Layer style names and environment objects select rules. Supply shared defaults t
 
 Register icons in the browser with `addImage` or in the native map with `Images`. By default the resolved source string is the registered image ID. For sprite sheets, use `iconName(src, {x, y, width, height})` to return a registered crop ID or `undefined` to skip it. Return `{id, width, height}` when an anchor needs image dimensions absent from the stylesheet. For styles that call runtime icon helpers, supply `mapsightRuntimeIcon` and `mapsightRuntimeIconSize` through `env`.
 
-`onUnsupported` reports derived geometries, geometry collections, unsupported image types and missing anchor dimensions once per map. The converter handles the common stylesheet subset. Custom JavaScript OpenLayers style functions and renderer-specific options still require a host adapter. Use `styleLayers` to adjust the generated layers.
+`onUnsupported` receives each part of a style that is not drawn once per map: properties such as `stroke.offset` or `text.rotation`, derived geometries, geometry collections, unsupported image types and missing anchor dimensions. Without the callback, development builds log a warning. The converter handles the common stylesheet subset. Custom JavaScript OpenLayers style functions and renderer-specific options still require a host adapter. Use `styleLayers` to adjust the generated layers.
 
 ## Editing
 
@@ -117,6 +117,6 @@ editor.setMode("DRAW_POLYGON");
 - Raster sources support OSM/XYZ templates, TMS, subdomain ranges, raster TileJSON and EPSG:3857 tile WMS. Provide attribution in the style, source metadata or host UI. Only use trusted HTML for `dangerouslySetAttributionHtml`.
 - If the map has no space left after padding, the binding waits for a larger layout before fitting bounds or features. A newer camera command replaces the pending fit. Automatic feature fits use 32 pixels of padding on each side by default.
 - Use `fitSelection: false` to leave list navigation to the host. Otherwise selection fits default to `select`. The [headless navigation options](https://github.com/open-mapsight/mapsight/tree/main/packages/ui-headless#feature-navigation) also support centering without a zoom change and keeping a selection visible across resizes. Set `reducedMotion` to skip animations.
-- Use `onUnsupportedLayer` to detect skipped source types and `onError` for browser map errors. Custom projections, arbitrary WMTS grids and HTML overlays need renderer-specific implementations.
+- `onUnsupportedLayer` is called once for each layer that is skipped because of its source type or projection. Without the callback, development builds log a warning. Use `onError` for browser map errors. Custom projections, arbitrary WMTS grids and HTML overlays need renderer-specific implementations.
 
 The [Playwright fixture](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre/e2e) exercises a real WebGL map and a plain browser list in both directions. Run `pnpm --filter @mapsight/maplibre test:e2e` with Chromium installed after building workspace dependencies.

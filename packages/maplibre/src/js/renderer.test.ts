@@ -485,6 +485,41 @@ describe("MapLibre binding", () => {
 		expect(unsupported).toHaveBeenCalledOnce();
 		expect(result.groups[0]?.layers[0]?.type).toBe("fill-extrusion");
 	});
+	it("names a skipped layer and ignored settings once in development", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		vi.stubEnv("NODE_ENV", "development");
+		try {
+			const scene = createSceneBuilder();
+			const definition = wms(
+				"https://example.invalid/",
+				{},
+				"EPSG:25832",
+				true,
+			);
+			// Each change in the store creates a new layer object.
+			scene([{id: "aerial", definition}]);
+			scene([{id: "aerial", definition}]);
+			scene([
+				{
+					id: "streets",
+					definition: {
+						type: "MapboxVectorLayer",
+						options: {
+							styleUrl: "https://example.invalid/style.json",
+							opacity: 0.5,
+						},
+					},
+				},
+			]);
+			expect(warn.mock.calls.flat()).toEqual([
+				'[mapsight] The MapLibre renderer does not support the layer "aerial" (TileLayer, TileWMSSource) and skips it.',
+				'[mapsight] The MapLibre renderer uses the style of the layer "streets" as it is and ignores its opacity and styleTransforms.',
+			]);
+		} finally {
+			vi.unstubAllEnvs();
+			warn.mockRestore();
+		}
+	});
 	it("centers without changing scale and keeps the selected point in a smaller viewport", () => {
 		const {store} = createHeadlessMapsightStore({
 			...features({places: plain({features: [park]})}),

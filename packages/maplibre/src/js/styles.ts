@@ -3,6 +3,7 @@ import type {RenderLayer} from "@mapsight/ui-headless/map-renderer";
 import type {FeatureCollection} from "geojson";
 
 import {getFilteredFeatures} from "@mapsight/core/lib/feature-selections/selectors";
+import {isDevelopment} from "@mapsight/core/lib/helpers/isDevelopment";
 import type {Feature} from "@mapsight/core/types";
 
 import type {SourceLayer} from "./layers";
@@ -41,6 +42,10 @@ export interface VectorStyleOptions {
 		src: string,
 		sprite: {x: number; y: number; width: number; height: number},
 	) => string | {id: string; width: number; height: number} | undefined;
+	/**
+	 * Called once per map for each part of the style that is not drawn, for
+	 * example `stroke.offset`. Without it, development builds log a warning.
+	 */
 	onUnsupported?: (property: string) => void;
 }
 
@@ -58,6 +63,53 @@ const LINE_CAPS = new Set(["butt", "round", "square"]);
 const LINE_JOINS = new Set(["bevel", "round", "miter"]);
 /** OpenLayers never wraps labels; MapLibre wraps at 10 ems by default. */
 const NO_WRAP_EMS = 1000;
+
+const COLOR = ["color", "opacity", "minOpacity"];
+/** The options that `symbols` translates, per part of a style. */
+const TRANSLATED: Record<string, readonly string[]> = {
+	fill: COLOR,
+	stroke: [
+		...COLOR,
+		"width",
+		"widthOffset",
+		"lineDash",
+		"lineCap",
+		"lineJoin",
+	],
+	circle: [
+		"radius",
+		...COLOR.map((option) => "fill." + option),
+		...COLOR.map((option) => "stroke." + option),
+		"stroke.width",
+	],
+	icon: [
+		"src",
+		"offsetX",
+		"offsetY",
+		"sizeX",
+		"sizeY",
+		"anchorX",
+		"anchorY",
+		"opacity",
+		"scale",
+		"rotation",
+	],
+	text: [
+		"text",
+		"font",
+		"placement",
+		"offsetX",
+		"offsetY",
+		"textAlign",
+		"textBaseline",
+		...COLOR.map((option) => "fill." + option),
+		...COLOR.map((option) => "stroke." + option),
+		"stroke.width",
+	],
+};
+/** Has no effect in current versions of OpenLayers either. */
+const OBSOLETE_OPTION = "snapToPixel";
+
 interface Symbolizer {
 	key: string;
 	type: "circle" | "line" | "fill" | "symbol";
@@ -77,6 +129,41 @@ function read(group: Fields, path: string) {
 	for (const segment of path.split(".")) value = record(value)[segment];
 	return record(value).value;
 }
+
+/** Values that switch an option off or repeat its default. */
+function isNeutral(option: string, value: unknown) {
+	const text = String(value);
+	return (
+		["", "0", "false", "none", "unset"].includes(text) ||
+		(option.endsWith("scale") && text === "1")
+	);
+}
+
+function reportUntranslated(
+	part: string,
+	declared: Fields,
+	unsupported: (property: string) => void,
+	path = "",
+) {
+	for (const [name, raw] of Object.entries(declared)) {
+		if (name === "value") {
+			if (
+				path &&
+				path !== OBSOLETE_OPTION &&
+				!TRANSLATED[part]?.includes(path) &&
+				!isNeutral(path, raw)
+			)
+				unsupported(part + "." + path);
+		} else
+			reportUntranslated(
+				part,
+				record(raw),
+				unsupported,
+				path ? path + "." + name : name,
+			);
+	}
+}
+
 function symbols(
 	declarations: Fields,
 	geometry: string,
@@ -85,6 +172,7 @@ function symbols(
 	unsupported: (property: string) => void,
 ) {
 	const result: Symbolizer[] = [];
+	const reports = Boolean(options.onUnsupported) || isDevelopment();
 	for (const [name, raw] of Object.entries(declarations)) {
 		const group = record(raw);
 		const str = (path: string, fallback = "") => {
@@ -137,6 +225,10 @@ function symbols(
 			continue;
 		}
 		const z = num("zIndex", 0);
+		function report(part: string) {
+			if (reports)
+				reportUntranslated(part, record(group[part]), unsupported);
+		}
 		function emit(
 			type: Symbolizer["type"],
 			kind: string,
@@ -169,6 +261,7 @@ function symbols(
 			str("fill") !== "none" &&
 			str("fill.color") !== "none"
 		) {
+			report("fill");
 			const fill = paint("fill", "#000");
 			emit("fill", "fill", {
 				"fill-color": fill.color,
@@ -181,6 +274,7 @@ function symbols(
 			str("stroke") !== "none" &&
 			str("stroke.color") !== "none"
 		) {
+			report("stroke");
 			const stroke = paint("stroke", "#000");
 			const width = Math.max(
 				0,
@@ -220,6 +314,7 @@ function symbols(
 		}
 		const image = str("image.type", "none");
 		if (geometry.endsWith("Point") && image === "circle") {
+			report("circle");
 			const fill = paint("circle.fill", "transparent");
 			const stroke = paint("circle.stroke", "transparent");
 			// Like OpenLayers, only a declared stroke is drawn, 1px by default.
@@ -238,6 +333,7 @@ function symbols(
 					: 0,
 			});
 		} else if (geometry.endsWith("Point") && image === "icon") {
+			report("icon");
 			const src = str("icon.src");
 			const sprite = {
 				x: num("icon.offsetX", 0),
@@ -283,6 +379,7 @@ function symbols(
 		} else if (image !== "none" && image !== "circle" && image !== "icon")
 			unsupported("image-type=" + image);
 		if (str("text.text")) {
+			report("text");
 			const size =
 				Number.parseFloat(
 					/([\d.]+)px/.exec(str("text.font"))?.[1] ?? "",
@@ -496,6 +593,13 @@ function materialize(
 		});
 }
 
+function describe(key: string) {
+	if (key === "GeometryCollection")
+		return "[mapsight] The MapLibre renderer does not draw features with a GeometryCollection.";
+	const property = key.replaceAll(".", "-").replace("=", ": ");
+	return `[mapsight] The MapLibre renderer does not support "${property}" in vector styles.`;
+}
+
 export function createVectorStyler(
 	options: VectorStyleOptions,
 	property: string,
@@ -503,8 +607,10 @@ export function createVectorStyler(
 	const cache = new WeakMap<RenderLayer["definition"], Base>();
 	const reported = new Set<string>();
 	function warn(key: string) {
-		if (!reported.has(key)) options.onUnsupported?.(key);
+		if (reported.has(key)) return;
 		reported.add(key);
+		if (options.onUnsupported) options.onUnsupported(key);
+		else if (isDevelopment()) console.warn(describe(key));
 	}
 	return (
 		layer: RenderLayer,
