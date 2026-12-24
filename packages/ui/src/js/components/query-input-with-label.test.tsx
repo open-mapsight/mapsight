@@ -182,7 +182,7 @@ describe("QueryInputWithLabel", () => {
 		);
 
 		expect(screen.getByRole("searchbox")).toBeTruthy();
-		expect(screen.getByRole("searchbox").value).toBe("");
+		expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
 		expect(document.activeElement).toBe(screen.getByRole("searchbox"));
 		expect(
 			screen

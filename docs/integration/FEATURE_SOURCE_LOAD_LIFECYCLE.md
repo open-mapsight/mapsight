@@ -145,3 +145,29 @@ removes the abort listener when it finishes. `combined` sources have data once t
 controller has filled them, whether or not their members have loaded; wait for
 the members to know about those. In React, `useFeatureSourceLoadState(id)` from
 `@mapsight/ui/hooks/useFeatureSourceLoadState` returns the same classification.
+
+## Noticing broken sources
+
+Set `createOptions.onSourceStatus` to receive load failures and recoveries in the UI or headless store.
+The callback is independent of `tracking` and also works with `tracking: false`. It is off by default.
+
+```typescript
+import type {SourceStatusHandler} from "@mapsight/ui-headless/source-status";
+
+const onSourceStatus: SourceStatusHandler = (event) => {
+	if (event.type === "sourceError") {
+		console.warn(event.sourceId, event.httpStatus);
+	} else {
+		console.info(event.sourceId, "recovered");
+	}
+};
+```
+
+- `{type: "sourceError", sourceId: "places", httpStatus: 503}` is sent when a source with a URL (`xhr-json`) fails.
+  `httpStatus` is missing if there was no answer, for example because of CORS, or if the data could not be read.
+- `{type: "sourceRecovered", sourceId: "places"}` is sent when the same source loads again.
+
+The store reports one event per change, not one per retry. The events do not contain the URL, because it can
+include a key. If the document cache answers with stale data, no event is sent.
+
+With server rendering, the handler also runs on the server for the sources that are loaded there. Keep the handler compatible with both environments.

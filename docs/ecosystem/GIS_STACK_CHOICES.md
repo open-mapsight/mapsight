@@ -83,16 +83,16 @@ embeds or static map exports to third parties** — multi-tenant presets, quotas
 
 ## Product-type comparison
 
-| Approach                             | Typical use                           | Open / sovereign                             | CMS or embed                          | Pro geoportal tools      | Mapsight stance                                                |
-| ------------------------------------ | ------------------------------------- | -------------------------------------------- | ------------------------------------- | ------------------------ | -------------------------------------------------------------- |
-| **Mapsight + host site**             | Communicative maps (all stakeholders) | Strong (OSS; [license TBD](../LICENSING.md)) | **Native embed**; host-native theming | No                       | **Primary product**                                            |
-| **GeoServer (+ PostGIS)**            | OGC layer publishing                  | Strong (OSS)                                 | N/A (server)                          | Feeds geoportal & embeds | **Use together** — data layer                                  |
-| **Masterportal / CIVITAS geoportal** | Municipal geoportal                   | Strong (EUPL/MIT)                            | Weak (full-page portal)               | Partial                  | **Adjacent** — not duplicate                                   |
-| **ArcGIS Enterprise / Online**       | Enterprise GIS + portal               | Proprietary                                  | Costly embed path                     | Strong                   | Optional **data source** (REST/WMS)                            |
-| **Google Maps Platform**             | Quick SaaS embeds                     | Weak (ToS, billing)                          | iframe/JS                             | No                       | **Avoid as default** for PMPC/trust-sensitive hosts            |
-| **Mapbox GL / tiles**                | Styled web maps                       | Weak (API billing)                           | Possible                              | No                       | **Avoid as default basemap** — prefer self-hosted/OSM patterns |
-| **QGIS Desktop**                     | Analysis, cartography                 | Strong (GPL)                                 | N/A                                   | N/A                      | **Publish** GeoJSON/WMS for Mapsight                           |
-| **QGIS Server / Lizmap**             | Self-hosted geoportal                 | Strong                                       | Varies                                | Partial                  | Different category — geoportal, not embed framework            |
+| Approach                             | Typical use                           | Open / sovereign                     | CMS or embed                          | Pro geoportal tools      | Mapsight stance                                                |
+| ------------------------------------ | ------------------------------------- | ------------------------------------ | ------------------------------------- | ------------------------ | -------------------------------------------------------------- |
+| **Mapsight + host site**             | Communicative maps (all stakeholders) | Strong (OSS; [MIT](../LICENSING.md)) | **Native embed**; host-native theming | No                       | **Primary product**                                            |
+| **GeoServer (+ PostGIS)**            | OGC layer publishing                  | Strong (OSS)                         | N/A (server)                          | Feeds geoportal & embeds | **Use together** — data layer                                  |
+| **Masterportal / CIVITAS geoportal** | Municipal geoportal                   | Strong (EUPL/MIT)                    | Weak (full-page portal)               | Partial                  | **Adjacent** — not duplicate                                   |
+| **ArcGIS Enterprise / Online**       | Enterprise GIS + portal               | Proprietary                          | Costly embed path                     | Strong                   | Optional **data source** (REST/WMS)                            |
+| **Google Maps Platform**             | Quick SaaS embeds                     | Weak (ToS, billing)                  | iframe/JS                             | No                       | **Avoid as default** for PMPC/trust-sensitive hosts            |
+| **Mapbox GL / tiles**                | Styled web maps                       | Weak (API billing)                   | Possible                              | No                       | **Avoid as default basemap** — prefer self-hosted/OSM patterns |
+| **QGIS Desktop**                     | Analysis, cartography                 | Strong (GPL)                         | N/A                                   | N/A                      | **Publish** GeoJSON/WMS for Mapsight                           |
+| **QGIS Server / Lizmap**             | Self-hosted geoportal                 | Strong                               | Varies                                | Partial                  | Different category — geoportal, not embed framework            |
 
 ---
 
@@ -108,29 +108,29 @@ config. See [Ecosystem § basemap patterns](../architecture/ECOSYSTEM.md):
 | **GeoServer WMS**         | Official municipal raster basemap                                                               | [Ecosystem](../architecture/ECOSYSTEM.md)     |
 | **Municipal tile server** | Geo dept XYZ/WMTS, often fronted by proxy                                                       | [TILE_PROXY.md](../integration/TILE_PROXY.md) |
 
-For **trust-sensitive** hosts (PMPC, privacy policy, no third-party trackers), prefer **same-origin tile proxy** or \*
-\*self-hosted/municipal\*\* basemaps over browser-direct calls to global SaaS tile APIs.
+For **trust-sensitive** hosts (PMPC, privacy policy, no third-party trackers), prefer a **same-origin tile proxy** or
+**self-hosted/municipal** basemaps over browser-direct calls to global SaaS tile APIs.
 
 ---
 
 ## Glossary
 
-| Term                    | Meaning                                                                           | Mapsight                                    |
-| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- |
-| **Communicative map**   | Thematic map for broad audiences in host content                                  | **Primary scope**                           |
-| **Fachportal**          | German term for specialist / geo portal                                           | Often a **geoportal** channel               |
-| **Feature source**      | Config slice loading GeoJSON/API data into the map                                | `featureSources` in embed JSON              |
-| **Geoportal (product)** | Full-page portal: layer tree, metadata, GFI, print, OIDC                          | Adjacent channel — not main product shape   |
-| **Infosite**            | Java CMS product common in German municipalities                                  | CMS layer — embed guide **stub**            |
-| **Kommune**             | Municipality / municipal administration                                           | Common host type                            |
-| **Masterportal**        | OSS geoportal reference (CIVITAS v1 default)                                      | [Positioning](POSITIONING.md)               |
-| **MPA**                 | Multi-page application (full page loads between URLs)                             | CMS embeds often live in MPA sites          |
-| **PMPC**                | Public Money, Public Code                                                         | Licensing / procurement context             |
-| **Preset**              | Host factory function returning `browserEmbed` options                            | e.g. `simpleMap()` in mapsight-host-starter |
-| **pulp**                | [mapsight-pulp](https://github.com/open-mapsight/mapsight-pulp) — PHP GeoJSON ETL | Optional data layer                         |
-| **Stadtmarketing**      | City marketing / tourism organisations                                            | Common communicative-map sponsor            |
-| **VMZ**                 | Regional marketing centre (often anchor city)                                     | May host embed programs for Vereine         |
-| **GeoServer**           | OGC WMS/WFS server                                                                | **Complement** — Mapsight reads layers      |
+| Term                    | Meaning                                                                           | Mapsight                                     |
+| ----------------------- | --------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Communicative map**   | Thematic map for broad audiences in host content                                  | **Primary scope**                            |
+| **Fachportal**          | German term for specialist / geo portal                                           | Often a **geoportal** channel                |
+| **Feature source**      | Config slice loading GeoJSON/API data into the map                                | `featureSources` in embed JSON               |
+| **Geoportal (product)** | Full-page portal: layer tree, metadata, GFI, print, OIDC                          | Adjacent channel — not main product shape    |
+| **Infosite**            | Java CMS product common in German municipalities                                  | CMS layer — embed guide **stub**             |
+| **Kommune**             | Municipality / municipal administration                                           | Common host type                             |
+| **Masterportal**        | OSS geoportal reference (CIVITAS v1 default)                                      | [Positioning](POSITIONING.md)                |
+| **MPA**                 | Multi-page application (full page loads between URLs)                             | CMS embeds often live in MPA sites           |
+| **PMPC**                | Public Money, Public Code                                                         | Licensing / procurement context              |
+| **Preset**              | Host factory function returning `browserEmbed` options                            | e.g. `simpleMap()` in mapsight-host-starter  |
+| **pulp**                | [mapsight-pulp](https://github.com/open-mapsight/mapsight-pulp) — PHP GeoJSON ETL | Optional data layer                          |
+| **Stadtmarketing**      | City marketing / tourism organisations                                            | Common communicative-map sponsor             |
+| **VMZ**                 | Verkehrsmanagementzentrale, a traffic management centre                           | Traffic data source and host of traffic maps |
+| **GeoServer**           | OGC WMS/WFS server                                                                | **Complement** — Mapsight reads layers       |
 
 ---
 

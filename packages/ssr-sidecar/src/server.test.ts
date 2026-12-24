@@ -1,12 +1,21 @@
-import {mkdtemp, rm, writeFile} from "node:fs/promises";
+import {spawn} from "node:child_process";
+import {EventEmitter} from "node:events";
+import {mkdtemp, readFile, rm, symlink, writeFile} from "node:fs/promises";
 import http from "node:http";
+import net from "node:net";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath, pathToFileURL} from "node:url";
 
-import {afterAll, beforeAll, describe, expect, it} from "vitest";
+import {afterAll, beforeAll, describe, expect, it, vi} from "vitest";
 
-import {type SsrSidecarListen, startSsrSidecar} from "./server.ts";
+import {
+	type SsrSidecarListen,
+	installShutdownHandlers,
+	isExecutedAsCli,
+	parseSsrPort,
+	startSsrSidecar,
+} from "./server.ts";
 
 function closeServer(listen: SsrSidecarListen): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
@@ -415,4 +424,832 @@ describe("ssr sidecar POST /v1/og", () => {
 		);
 		expect(response.status).toBe(404);
 	});
+});
+
+describe("ssr sidecar state preservation in loadEnvelope", () => {
+	let dir: string;
+	let objectRender: SsrSidecarListen;
+	let htmlOnlyObjectRender: SsrSidecarListen;
+	let stringRender: SsrSidecarListen;
+	let envelopeWithState: SsrSidecarListen;
+	let envelopeWithoutState: SsrSidecarListen;
+
+	beforeAll(async () => {
+		dir = await mkdtemp(path.join(tmpdir(), "mapsight-ssr-state-"));
+
+		const objectRenderPath = path.join(dir, "object-render.mjs");
+		await writeFile(
+			objectRenderPath,
+			[
+				"export function render(body) {",
+				"\treturn {",
+				'\t\thtml: `<div id="${body.options.containerId}"></div>`,',
+				"\t\tstate: {fromRender: true, preset: body.preset},",
+				"\t};",
+				"}",
+				"",
+			].join("\n"),
+		);
+		objectRender = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: objectRenderPath,
+		});
+
+		const htmlOnlyPath = path.join(dir, "html-only-object.mjs");
+		await writeFile(
+			htmlOnlyPath,
+			[
+				"export function render(body) {",
+				"\treturn {",
+				`\t\thtml: '<div id="' + body.options.containerId + '" data-dehydrated-state="{&quot;fromAttr&quot;:42}"></div>',`,
+				"\t};",
+				"}",
+				"",
+			].join("\n"),
+		);
+		htmlOnlyObjectRender = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: htmlOnlyPath,
+		});
+
+		const stringRenderPath = path.join(dir, "string-render.mjs");
+		await writeFile(
+			stringRenderPath,
+			[
+				"export function render() {",
+				`\treturn '<div id="s" data-dehydrated-state="{&quot;kind&quot;:&quot;string&quot;}"></div>';`,
+				"}",
+				"",
+			].join("\n"),
+		);
+		stringRender = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: stringRenderPath,
+		});
+
+		const envelopeWithStatePath = path.join(dir, "envelope-with-state.mjs");
+		await writeFile(
+			envelopeWithStatePath,
+			[
+				'export function render() { return "<div>fallback</div>"; }',
+				"export function renderEnvelope(body) {",
+				"\treturn {",
+				'\t\thtml: `<div id="${body.options.containerId}"></div>`,',
+				"\t\tstate: {envelopeState: true, preset: body.preset},",
+				"\t\tpageMeta: {",
+				'\t\t\ttitle: "Place A",',
+				'\t\t\tdescription: "Desc",',
+				'\t\t\tcanonicalUrl: "https://example.test/a",',
+				'\t\t\tog: {title: "Place A", description: "Desc", url: "https://example.test/a", type: "place", image: "https://example.test/a.png"},',
+				'\t\t\tjsonLd: {"@type": "Place"},',
+				"\t\t},",
+				"\t};",
+				"}",
+				"",
+			].join("\n"),
+		);
+		envelopeWithState = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: envelopeWithStatePath,
+		});
+
+		const envelopeWithoutStatePath = path.join(
+			dir,
+			"envelope-without-state.mjs",
+		);
+		await writeFile(
+			envelopeWithoutStatePath,
+			[
+				'export function render() { return "<div>fallback</div>"; }',
+				"export function renderEnvelope() {",
+				"\treturn {",
+				`\t\thtml: '<div id="e" data-dehydrated-state="{&quot;extracted&quot;:true}"></div>',`,
+				"\t\tpageMeta: null,",
+				"\t};",
+				"}",
+				"",
+			].join("\n"),
+		);
+		envelopeWithoutState = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: envelopeWithoutStatePath,
+		});
+	});
+
+	afterAll(async () => {
+		await Promise.all([
+			objectRender.close(),
+			htmlOnlyObjectRender.close(),
+			stringRender.close(),
+			envelopeWithState.close(),
+			envelopeWithoutState.close(),
+		]);
+		await rm(dir, {recursive: true, force: true});
+	});
+
+	async function postV1(listen: SsrSidecarListen, body: unknown) {
+		const response = await fetch(
+			`http://127.0.0.1:${listen.port}/v1/render`,
+			{
+				method: "POST",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify(body),
+			},
+		);
+		expect(response.status).toBe(200);
+		return (await response.json()) as {
+			v: number;
+			html: string;
+			state: unknown;
+			pageMeta: unknown;
+		};
+	}
+
+	it("preserves state when render() returns { html, state } with pageMeta: null", async () => {
+		const payload = await postV1(objectRender, {
+			preset: "simpleMap",
+			options: {containerId: "embed-obj"},
+		});
+		expect(payload.html).toBe('<div id="embed-obj"></div>');
+		expect(payload.state).toEqual({fromRender: true, preset: "simpleMap"});
+		expect(payload.pageMeta).toBeNull();
+	});
+
+	it("falls back to fragment state when render() returns { html } without state", async () => {
+		const payload = await postV1(htmlOnlyObjectRender, {
+			preset: "simpleMap",
+			options: {containerId: "embed-html-only"},
+		});
+		expect(payload.state).toEqual({fromAttr: 42});
+		expect(payload.pageMeta).toBeNull();
+	});
+
+	it("stays backwards compatible when render() returns a plain string", async () => {
+		const payload = await postV1(stringRender, {preset: "simpleMap"});
+		expect(payload.state).toEqual({kind: "string"});
+		expect(payload.pageMeta).toBeNull();
+	});
+
+	it("preserves state and pageMeta when renderEnvelope() returns { html, pageMeta, state }", async () => {
+		const payload = await postV1(envelopeWithState, {
+			preset: "infosite",
+			options: {containerId: "embed-env"},
+		});
+		expect(payload.html).toBe('<div id="embed-env"></div>');
+		expect(payload.state).toEqual({
+			envelopeState: true,
+			preset: "infosite",
+		});
+		expect(payload.pageMeta).toMatchObject({title: "Place A"});
+	});
+
+	it("extracts fragment state when renderEnvelope() omits state", async () => {
+		const payload = await postV1(envelopeWithoutState, {
+			preset: "infosite",
+		});
+		expect(payload.state).toEqual({extracted: true});
+		expect(payload.pageMeta).toBeNull();
+	});
+});
+
+describe("ssr sidecar error requestId echoing", () => {
+	let dir: string;
+	let failing: SsrSidecarListen;
+
+	beforeAll(async () => {
+		dir = await mkdtemp(path.join(tmpdir(), "mapsight-ssr-err-"));
+		const modulePath = path.join(dir, "failing.mjs");
+		await writeFile(
+			modulePath,
+			[
+				"export function render(body) {",
+				"\tif (body.preset === 'validation') {",
+				"\t\tthrow Object.assign(new Error('missing field'), {statusCode: 400, ssrCode: 'VALIDATION'});",
+				"\t}",
+				"\tif (body.preset === 'timeout') {",
+				"\t\tthrow Object.assign(new Error('too slow'), {ssrCode: 'RENDER_TIMEOUT'});",
+				"\t}",
+				"\tif (body.preset === 'bigint-state') {",
+				"\t\treturn {html: '<div></div>', state: {id: 123n}};",
+				"\t}",
+				"\tthrow new Error('boom');",
+				"}",
+				"export function renderOgImage(body) {",
+				"\tif (body.preset === 'timeout') {",
+				"\t\tthrow Object.assign(new Error('og timeout'), {ssrCode: 'RENDER_TIMEOUT'});",
+				"\t}",
+				"\tthrow new Error('og boom');",
+				"}",
+				"",
+			].join("\n"),
+		);
+		failing = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath,
+		});
+	});
+
+	afterAll(async () => {
+		await failing.close();
+		await rm(dir, {recursive: true, force: true});
+	});
+
+	it.each([
+		[
+			"400 VALIDATION from render()",
+			{preset: "validation"},
+			400,
+			"VALIDATION",
+		],
+		[
+			"400 VALIDATION from invalid assetVersion",
+			{preset: "ok", assetVersion: "bad value"},
+			400,
+			"VALIDATION",
+		],
+		["500 RENDER_FAILED", {preset: "boom"}, 500, "RENDER_FAILED"],
+		["504 RENDER_TIMEOUT", {preset: "timeout"}, 504, "RENDER_TIMEOUT"],
+	])(
+		"echoes body requestId on /v1/render %s",
+		async (_label, fields, expectedStatus, expectedCode) => {
+			const response = await fetch(
+				`http://127.0.0.1:${failing.port}/v1/render`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Request-Id": "header-id",
+					},
+					body: JSON.stringify({requestId: "body-err-id", ...fields}),
+				},
+			);
+			expect(response.status).toBe(expectedStatus);
+			expect(response.headers.get("x-request-id")).toBe("body-err-id");
+			expect(await response.json()).toMatchObject({
+				v: 1,
+				error: {code: expectedCode},
+			});
+		},
+	);
+
+	it("echoes body requestId on /v1/render error even when X-Request-Id header is absent", async () => {
+		const response = await fetch(
+			`http://127.0.0.1:${failing.port}/v1/render`,
+			{
+				method: "POST",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({
+					preset: "boom",
+					requestId: "body-only-id",
+				}),
+			},
+		);
+		expect(response.status).toBe(500);
+		expect(response.headers.get("x-request-id")).toBe("body-only-id");
+	});
+
+	it("logs why a render failed, but does not tell the client", async () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			const response = await fetch(
+				`http://127.0.0.1:${failing.port}/v1/render`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({preset: "boom", requestId: "id-1"}),
+				},
+			);
+
+			expect(await response.text()).not.toContain("boom");
+			expect(log).toHaveBeenCalledWith(
+				"ssr v1:",
+				"RENDER_FAILED",
+				"render failed",
+				"requestId=id-1",
+				expect.objectContaining({message: "boom"}),
+			);
+		} finally {
+			log.mockRestore();
+		}
+	});
+
+	it("returns 500 with echoed requestId when render state is non-serializable", async () => {
+		const response = await fetch(
+			`http://127.0.0.1:${failing.port}/v1/render`,
+			{
+				method: "POST",
+				headers: {"Content-Type": "application/json"},
+				body: JSON.stringify({
+					preset: "bigint-state",
+					requestId: "bigint-err-id",
+				}),
+			},
+		);
+		expect(response.status).toBe(500);
+		expect(response.headers.get("x-request-id")).toBe("bigint-err-id");
+		expect(await response.json()).toEqual({
+			v: 1,
+			error: {code: "RENDER_FAILED", message: "render failed"},
+		});
+
+		// Server stays healthy after serialization error (no ERR_HTTP_HEADERS_SENT).
+		const health = await fetch(`http://127.0.0.1:${failing.port}/health`);
+		expect(health.status).toBe(200);
+		expect(await health.text()).toBe("ok");
+	});
+
+	it("echoes header X-Request-Id on 413 BODY_TOO_LARGE", async () => {
+		const response = await fetch(
+			`http://127.0.0.1:${failing.port}/v1/render`,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-Request-Id": "oversized-id",
+				},
+				body: JSON.stringify({padding: "x".repeat(300 * 1024)}),
+			},
+		);
+		expect(response.status).toBe(413);
+		expect(response.headers.get("x-request-id")).toBe("oversized-id");
+	});
+
+	it.each([
+		["500 RENDER_FAILED", {preset: "boom"}, 500, "RENDER_FAILED"],
+		["504 RENDER_TIMEOUT", {preset: "timeout"}, 504, "RENDER_TIMEOUT"],
+	])(
+		"echoes body requestId on /v1/og %s",
+		async (_label, fields, expectedStatus, expectedCode) => {
+			const response = await fetch(
+				`http://127.0.0.1:${failing.port}/v1/og`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({requestId: "og-body-id", ...fields}),
+				},
+			);
+			expect(response.status).toBe(expectedStatus);
+			expect(response.headers.get("x-request-id")).toBe("og-body-id");
+			expect(await response.json()).toMatchObject({
+				v: 1,
+				error: {code: expectedCode},
+			});
+		},
+	);
+});
+
+describe("parseSsrPort and port validation", () => {
+	it("defaults to 4123 when unset and accepts valid integer ports 0..65535", () => {
+		expect(parseSsrPort(undefined)).toBe(4123);
+		expect(parseSsrPort(0)).toBe(0);
+		expect(parseSsrPort(80)).toBe(80);
+		expect(parseSsrPort(65535)).toBe(65535);
+		expect(parseSsrPort("0")).toBe(0);
+		expect(parseSsrPort("4123")).toBe(4123);
+		expect(parseSsrPort(" 8080 ")).toBe(8080);
+		expect(parseSsrPort("65535")).toBe(65535);
+	});
+
+	it.each<string | number>([
+		"",
+		"   ",
+		"abc",
+		"3000abc",
+		"-1",
+		"70000",
+		"65536",
+		"3000.5",
+		"1e3",
+		"0x10",
+		"+4123",
+		"NaN",
+		"Infinity",
+		Number.NaN,
+		-1,
+		70000,
+		3000.5,
+		Number.POSITIVE_INFINITY,
+	])("rejects invalid port %j", (invalid) => {
+		expect(() => parseSsrPort(invalid)).toThrow(
+			/Invalid MAPSIGHT_SSR_PORT/,
+		);
+	});
+
+	it("rejects invalid MAPSIGHT_SSR_PORT env var in startSsrSidecar", async () => {
+		const previous = process.env.MAPSIGHT_SSR_PORT;
+		process.env.MAPSIGHT_SSR_PORT = "3000abc";
+		try {
+			await expect(
+				startSsrSidecar({
+					host: "127.0.0.1",
+					modulePath: fileURLToPath(
+						new URL("./render.ts", import.meta.url),
+					),
+				}),
+			).rejects.toThrow(/Invalid MAPSIGHT_SSR_PORT/);
+		} finally {
+			if (previous === undefined) {
+				delete process.env.MAPSIGHT_SSR_PORT;
+			} else {
+				process.env.MAPSIGHT_SSR_PORT = previous;
+			}
+		}
+	});
+});
+
+describe("CLI detection, shebang, and graceful shutdown", () => {
+	const serverSourcePath = fileURLToPath(
+		new URL("./server.ts", import.meta.url),
+	);
+	const renderSourcePath = fileURLToPath(
+		new URL("./render.ts", import.meta.url),
+	);
+
+	it("starts src/server.ts with a node shebang", async () => {
+		const source = await readFile(serverSourcePath, "utf8");
+		expect(source.startsWith("#!/usr/bin/env node\n")).toBe(true);
+	});
+
+	it("resolves symlinks in isExecutedAsCli() and falls back safely", async () => {
+		const dir = await mkdtemp(path.join(tmpdir(), "mapsight-ssr-cli-"));
+		try {
+			const linkPath = path.join(dir, "mapsight-ssr-sidecar");
+			await symlink(serverSourcePath, linkPath);
+			const moduleUrl = pathToFileURL(serverSourcePath).href;
+
+			expect(isExecutedAsCli(undefined, moduleUrl)).toBe(false);
+			expect(isExecutedAsCli("", moduleUrl)).toBe(false);
+			expect(isExecutedAsCli(serverSourcePath, moduleUrl)).toBe(true);
+			expect(isExecutedAsCli(linkPath, moduleUrl)).toBe(true);
+			expect(
+				isExecutedAsCli(path.join(dir, "does-not-exist.js"), moduleUrl),
+			).toBe(false);
+		} finally {
+			await rm(dir, {recursive: true, force: true});
+		}
+	});
+
+	it("does not leak SIGTERM/SIGINT listeners across repeated starts", async () => {
+		const beforeTerm = process.listenerCount("SIGTERM");
+		const beforeInt = process.listenerCount("SIGINT");
+
+		const plain = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: renderSourcePath,
+		});
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm);
+		expect(process.listenerCount("SIGINT")).toBe(beforeInt);
+		await plain.close();
+
+		const managed = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: renderSourcePath,
+			handleSignals: true,
+		});
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm + 1);
+		expect(process.listenerCount("SIGINT")).toBe(beforeInt + 1);
+
+		// Calling close() repeatedly is idempotent and cleans up signal listeners.
+		await Promise.all([managed.close(), managed.close()]);
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm);
+		expect(process.listenerCount("SIGINT")).toBe(beforeInt);
+	});
+
+	it("drains active requests and enforces safety timeout on stalled sockets", async () => {
+		const dir = await mkdtemp(path.join(tmpdir(), "mapsight-ssr-drain-"));
+		const slowModulePath = path.join(dir, "slow.mjs");
+		await writeFile(
+			slowModulePath,
+			[
+				"let markStarted;",
+				"let release;",
+				"export const requestStarted = new Promise((resolve) => { markStarted = resolve; });",
+				"const gate = new Promise((resolve) => { release = resolve; });",
+				"export function releaseRequest() { release(); }",
+				"export async function render(body) {",
+				"\tmarkStarted();",
+				"\tawait gate;",
+				'\treturn `<div id="${body.options.containerId}" data-dehydrated-state="{}"></div>`;',
+				"}",
+				"",
+			].join("\n"),
+		);
+
+		try {
+			const listen = await startSsrSidecar({
+				host: "127.0.0.1",
+				port: 0,
+				modulePath: slowModulePath,
+			});
+			const slowModule = (await import(
+				pathToFileURL(slowModulePath).href
+			)) as {
+				requestStarted: Promise<void>;
+				releaseRequest: () => void;
+			};
+
+			// Start an in-flight request, synchronize on handler entry, then trigger close().
+			const inFlight = fetch(
+				`http://127.0.0.1:${listen.port}/v1/render`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({options: {containerId: "drain-1"}}),
+				},
+			);
+			await slowModule.requestStarted;
+
+			let closeSettled = false;
+			const closing = listen.close(5000).then(() => {
+				closeSettled = true;
+			});
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(closeSettled).toBe(false);
+
+			slowModule.releaseRequest();
+			const response = await inFlight;
+			expect(response.status).toBe(200);
+			await closing;
+			expect(closeSettled).toBe(true);
+
+			// Verify stalled raw TCP connection is forcibly closed when safety timeout fires.
+			const stalledListen = await startSsrSidecar({
+				host: "127.0.0.1",
+				port: 0,
+				modulePath: renderSourcePath,
+			});
+			const requestReceived = new Promise<void>((resolve) => {
+				stalledListen.server.once("request", () => resolve());
+			});
+			const socket = net.createConnection({
+				host: "127.0.0.1",
+				port: stalledListen.port,
+			});
+			let socketClosed = false;
+			const socketClosedPromise = new Promise<void>((resolve) => {
+				socket.once("close", () => {
+					socketClosed = true;
+					resolve();
+				});
+			});
+			socket.on("error", () => {
+				// Expected when closeAllConnections() resets the stalled socket.
+			});
+			await new Promise<void>((resolve) => {
+				socket.once("connect", () => {
+					socket.write(
+						"POST /v1/render HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n",
+					);
+					resolve();
+				});
+			});
+			await requestReceived;
+
+			const closeStarted = performance.now();
+			await stalledListen.close(80);
+			await socketClosedPromise;
+			expect(socketClosed).toBe(true);
+			expect(performance.now() - closeStarted).toBeGreaterThanOrEqual(60);
+			socket.destroy();
+		} finally {
+			await rm(dir, {recursive: true, force: true});
+		}
+	});
+
+	it("keeps signal listeners attached while draining, ignores duplicate signals, and enforces hard exit deadline", async () => {
+		const beforeTerm = process.listenerCount("SIGTERM");
+		const beforeInt = process.listenerCount("SIGINT");
+
+		// Case 1: duplicate signal while draining is ignored and listeners clean up in finally.
+		let resolveClose!: () => void;
+		const closeDeferred = new Promise<void>((resolve) => {
+			resolveClose = resolve;
+		});
+		const closeSpy = vi.fn(() => closeDeferred);
+		const onExitSpy = vi.fn();
+		const fakeServer = new EventEmitter() as unknown as http.Server;
+
+		installShutdownHandlers(
+			{server: fakeServer, close: closeSpy},
+			{timeoutMs: 5000, onExit: onExitSpy},
+		);
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm + 1);
+		expect(process.listenerCount("SIGINT")).toBe(beforeInt + 1);
+
+		process.emit("SIGTERM", "SIGTERM");
+		expect(closeSpy).toHaveBeenCalledTimes(1);
+		// Listeners stay attached while draining so a second signal is absorbed cleanly.
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm + 1);
+		process.emit("SIGTERM", "SIGTERM");
+		process.emit("SIGINT", "SIGINT");
+		expect(closeSpy).toHaveBeenCalledTimes(1);
+		expect(onExitSpy).not.toHaveBeenCalled();
+
+		resolveClose();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		expect(onExitSpy).toHaveBeenCalledWith(0);
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm);
+		expect(process.listenerCount("SIGINT")).toBe(beforeInt);
+
+		// Case 2: hanging close() hits hard deadline and invokes onExit(1).
+		const neverClose = vi.fn(() => new Promise<void>(() => {}));
+		const onDeadlineExit = vi.fn();
+		const fakeServer2 = new EventEmitter() as unknown as http.Server;
+
+		installShutdownHandlers(
+			{server: fakeServer2, close: neverClose},
+			{timeoutMs: 30, onExit: onDeadlineExit},
+		);
+		process.emit("SIGTERM", "SIGTERM");
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		expect(onDeadlineExit).toHaveBeenCalledWith(1);
+		expect(process.listenerCount("SIGTERM")).toBe(beforeTerm);
+		expect(process.listenerCount("SIGINT")).toBe(beforeInt);
+	});
+
+	it("forces clean CLI exit on SIGTERM even when product module holds a referenced interval", async () => {
+		const dir = await mkdtemp(
+			path.join(tmpdir(), "mapsight-ssr-interval-"),
+		);
+		const linkPath = path.join(dir, "mapsight-ssr-sidecar.ts");
+		const intervalModulePath = path.join(dir, "interval-render.mjs");
+		await symlink(serverSourcePath, linkPath);
+		await writeFile(
+			intervalModulePath,
+			[
+				"// Referenced interval that would keep Node alive without CLI hard exit.",
+				"setInterval(() => {}, 1000);",
+				"export function render(body) {",
+				'\treturn `<div id="${body.options.containerId}" data-dehydrated-state="{}"></div>`;',
+				"}",
+				"",
+			].join("\n"),
+		);
+
+		const child = spawn(process.execPath, [linkPath], {
+			env: {
+				...process.env,
+				MAPSIGHT_SSR_HOST: "127.0.0.1",
+				MAPSIGHT_SSR_PORT: "0",
+				MAPSIGHT_SSR_MODULE: intervalModulePath,
+			},
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+
+		try {
+			const port = await new Promise<number>((resolve, reject) => {
+				let stdout = "";
+				let stderr = "";
+				const timer = setTimeout(() => {
+					reject(
+						new Error(
+							`Timed out waiting for CLI startup. stdout=${stdout} stderr=${stderr}`,
+						),
+					);
+				}, 10_000);
+				child.stdout.on("data", (chunk: Buffer) => {
+					stdout += chunk.toString("utf8");
+					const match = stdout.match(
+						/mapsight ssr listening on http:\/\/127\.0\.0\.1:(\d+)/,
+					);
+					if (match?.[1]) {
+						clearTimeout(timer);
+						resolve(Number(match[1]));
+					}
+				});
+				child.stderr.on("data", (chunk: Buffer) => {
+					stderr += chunk.toString("utf8");
+				});
+				child.once("exit", (code, exitSignal) => {
+					clearTimeout(timer);
+					reject(
+						new Error(
+							`CLI exited early (code=${String(code)}, signal=${String(exitSignal)}). stderr=${stderr}`,
+						),
+					);
+				});
+			});
+
+			const health = await fetch(`http://127.0.0.1:${port}/health`);
+			expect(health.status).toBe(200);
+
+			const exitPromise = new Promise<{
+				code: number | null;
+				signal: NodeJS.Signals | null;
+			}>((resolve, reject) => {
+				const timer = setTimeout(() => {
+					child.kill("SIGKILL");
+					reject(
+						new Error(
+							"CLI stayed alive past shutdown despite SIGTERM",
+						),
+					);
+				}, 5_000);
+				child.once("exit", (code, exitSignal) => {
+					clearTimeout(timer);
+					resolve({code, signal: exitSignal});
+				});
+			});
+
+			child.kill("SIGTERM");
+			expect(await exitPromise).toEqual({code: 0, signal: null});
+		} finally {
+			if (child.exitCode === null && child.signalCode === null) {
+				child.kill("SIGKILL");
+			}
+			await rm(dir, {recursive: true, force: true});
+		}
+	});
+
+	it.each(["SIGTERM", "SIGINT"] as const)(
+		"starts via symlinked CLI entrypoint and shuts down cleanly on %s",
+		async (signal) => {
+			const dir = await mkdtemp(
+				path.join(tmpdir(), "mapsight-ssr-spawn-"),
+			);
+			const linkPath = path.join(dir, "mapsight-ssr-sidecar.ts");
+			await symlink(serverSourcePath, linkPath);
+
+			const child = spawn(process.execPath, [linkPath], {
+				env: {
+					...process.env,
+					MAPSIGHT_SSR_HOST: "127.0.0.1",
+					MAPSIGHT_SSR_PORT: "0",
+					MAPSIGHT_SSR_MODULE: renderSourcePath,
+				},
+				stdio: ["ignore", "pipe", "pipe"],
+			});
+
+			try {
+				const port = await new Promise<number>((resolve, reject) => {
+					let stdout = "";
+					let stderr = "";
+					const timer = setTimeout(() => {
+						reject(
+							new Error(
+								`Timed out waiting for CLI startup. stdout=${stdout} stderr=${stderr}`,
+							),
+						);
+					}, 10_000);
+
+					child.stdout.on("data", (chunk: Buffer) => {
+						stdout += chunk.toString("utf8");
+						const match = stdout.match(
+							/mapsight ssr listening on http:\/\/127\.0\.0\.1:(\d+)/,
+						);
+						if (match?.[1]) {
+							clearTimeout(timer);
+							resolve(Number(match[1]));
+						}
+					});
+					child.stderr.on("data", (chunk: Buffer) => {
+						stderr += chunk.toString("utf8");
+					});
+					child.once("exit", (code, exitSignal) => {
+						clearTimeout(timer);
+						reject(
+							new Error(
+								`CLI exited early (code=${String(code)}, signal=${String(exitSignal)}). stderr=${stderr}`,
+							),
+						);
+					});
+				});
+
+				const health = await fetch(`http://127.0.0.1:${port}/health`);
+				expect(health.status).toBe(200);
+				expect(await health.text()).toBe("ok");
+
+				const exitPromise = new Promise<{
+					code: number | null;
+					signal: NodeJS.Signals | null;
+				}>((resolve, reject) => {
+					const timer = setTimeout(() => {
+						child.kill("SIGKILL");
+						reject(new Error(`CLI did not exit on ${signal}`));
+					}, 10_000);
+					child.once("exit", (code, exitSignal) => {
+						clearTimeout(timer);
+						resolve({code, signal: exitSignal});
+					});
+				});
+
+				child.kill(signal);
+				const exit = await exitPromise;
+				expect(exit).toEqual({code: 0, signal: null});
+			} finally {
+				if (child.exitCode === null && child.signalCode === null) {
+					child.kill("SIGKILL");
+				}
+				await rm(dir, {recursive: true, force: true});
+			}
+		},
+	);
 });

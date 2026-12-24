@@ -9,7 +9,7 @@ release. For proposed removals that are still under discussion, see the
 
 Before changing the major version, migrate to the flat embed API and supported
 imports below. On a v7 version that provides them, enable the future flags and
-the themed-icon and unified-surfaces Sass flags to preview the v8 behavior:
+the four Sass switches below to preview the v8 behavior.
 
 ```ts
 const createOptions = {
@@ -19,10 +19,23 @@ const createOptions = {
 		v8_attributionText: true,
 		v8_automaticHeadings: true,
 		v8_unsetRemovesKey: true,
+		v8_stackedFilters: true,
+		v8_nativeTimeFilter: true,
 	},
 	headings: {baseLevel: 2},
 	uiState: {skipLinks: true},
 };
+```
+
+In the v7 Sass configuration, add the following settings alongside your icon path.
+
+```scss
+@use "@mapsight/ui/src/scss/variables" with (
+	$ms3-future-v8-themedIcons: true,
+	$ms3-future-v8-themedSurfaces: true,
+	$ms3-future-v8-unifiedSurfaces: true,
+	$ms3-future-v8-independentTagCounts: true
+);
 ```
 
 Build and review a representative page with your real host CSS. Check the full
@@ -115,11 +128,18 @@ from `@mapsight/ui/app-channel`; that needs no callback-bridging plugin. Remove
 
 ## 3. Delete future flags and configure heading placement
 
-On v8, remove the entire `future` object from create options, renderer props,
-and custom `AppContext` usage. Remove `FutureFlags`, `FutureFlagsContext`, and
-`useFutureFlag` imports. Setting an old flag to `false` cannot restore v7 behavior.
+Remove all `v8_*` entries from create options, renderer props and custom
+`AppContext` usage. You may omit the empty `future` object. It remains available
+for later major releases. Setting a retired flag to `false` cannot restore v7 behavior.
 
-Two of the removed flags change data handling. A layer's `metaData.attribution`
+On mobile, filters appear above the list in both reading and keyboard order.
+Check custom styles for `.ms3-additional-container` at narrow widths.
+The time filter uses native date fields and submits the upper bound as
+`23:59:59.999Z` on the selected day. Existing ISO bounds stay unchanged
+until the form is submitted. Remove any Flatpickr customizations for this form.
+The count aggregator has its own date controls.
+
+A layer's `metaData.attribution`
 renders as plain text, so move HTML attributions to
 `metaData.dangerouslySetAttributionHtml` (or `metaDataWithAttributionHtml`).
 `unset(path)` deletes the key of its parent object instead of leaving it with an
@@ -203,6 +223,16 @@ import Tooltip from "@mapsight/ui/components/tooltip";
 RegionSelector already uses this tooltip path. Recheck host layout rules that
 relied on the extra `ms3-flex*` classes formerly emitted by MapRow and
 MainContainer; style `ms3-map-row` / `ms3-main-container` or use the supplied theme.
+
+### Host themes and tag counts
+
+Remove `$ms3-future-v8-themedSurfaces` and `$ms3-future-v8-independentTagCounts`
+from Sass `with` blocks. Check the wrapper, map controls, search and attribution
+against your host's [colour tokens](../../packages/ui/README.md#themed-surfaces-and-dark-host-themes).
+The tag switcher reads `$ms3-option-showFeatureCountsInTagSwitcherEntries`
+independently of `$ms3-option-showFeatureCountsInTagSwitcherGroups`. If a
+custom group setting previously controlled both counts, give both options
+that value to keep the same output. Both default to `never`.
 
 ### Shared surfaces and buttons
 

@@ -27,13 +27,8 @@ export default function useMountable(mountable: undefined | Mountable) {
 	const [target, setTarget] = useState<undefined | Element>();
 
 	useEffect(() => {
-		if (!mountable) {
-			console.info("mount failed, no mountable");
-			return;
-		}
-
-		if (!target) {
-			console.info("mount failed, no target");
+		// The target is set after the first render.
+		if (!mountable || !target) {
 			return;
 		}
 

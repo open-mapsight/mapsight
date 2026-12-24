@@ -8,9 +8,12 @@ import {observeState} from "@mapsight/lib-redux/observe-state";
 
 import {
 	getQueryStringParameter,
+	getSafeOpenerDocument,
+	isBoundOpenerDocumentActive,
+	queryRemoteElement,
 	readRemoteData,
 	readRemoteDataGeoJson,
-	writeRemoteData,
+	writeRemoteElement,
 } from "./helpers/adapter-utils.ts";
 import featureCollectionToGeometryCollection from "./helpers/featureCollectionToGeometryCollection.ts";
 
@@ -21,17 +24,19 @@ const SELECTOR_TYPE =
 const SELECTOR_TYPE_OVERRIDE = '[name*="data["][name*="][type_override]"]';
 const SELECTOR_TYPE_IS_TEMPORARY_OVERRIDE =
 	'[name*="data["][name*="][is_temporary_restriction_override]"]';
+const POLL_INTERVAL_MS = 1000;
 
-const sourceType =
-	getQueryStringParameter(window.location.href, "type") || "main";
-
-const syncRemoteDocument = (window.opener as Window | undefined)?.document;
+function getSourceType(): string {
+	const href = typeof window !== "undefined" ? window.location?.href : "";
+	return getQueryStringParameter(href || "", "type") || "main";
+}
 
 export function getInitialData() {
-	return syncRemoteDocument
+	const remoteDocument = getSafeOpenerDocument();
+	return remoteDocument
 		? readRemoteDataGeoJson(
-				syncRemoteDocument,
-				sourceType === "detour"
+				remoteDocument,
+				getSourceType() === "detour"
 					? SELECTOR_DETOUR_GEOJSON
 					: SELECTOR_GEOJSON,
 			)
@@ -39,7 +44,7 @@ export function getInitialData() {
 }
 
 export function getMapsightIconId() {
-	return sourceType === "detour" ? "umleitung" : "ort";
+	return getSourceType() === "detour" ? "umleitung" : "ort";
 }
 
 function calcFeatureProperties({
@@ -91,84 +96,90 @@ function calcStyleParams({
 	};
 }
 
-let cacheStyle: string | null = null;
-
-function syncFromRemote(editor: EditorMixin) {
-	const store = editor.store;
-
-	// update style
-	const styleParams = calcStyleParams(
-		calcFeatureProperties({
-			// base fields
-			type:
-				readRemoteData(
-					syncRemoteDocument,
-					SELECTOR_TYPE,
-					"data-type",
-				) || "default",
-			isTemporaryRestriction:
-				readRemoteData(
-					syncRemoteDocument,
-					SELECTOR_TYPE,
-					"data-is-temporary-restriction",
-				) || undefined,
-
-			// overrides
-			typeOverride:
-				readRemoteData(syncRemoteDocument, SELECTOR_TYPE_OVERRIDE) ||
-				undefined,
-			isTemporaryRestrictionOverride:
-				readRemoteData(
-					syncRemoteDocument,
-					SELECTOR_TYPE_IS_TEMPORARY_OVERRIDE,
-				) || undefined,
-		}),
-	);
-	const newStyleParamsHash = JSON.stringify(styleParams);
-	const styleChanged = cacheStyle !== newStyleParamsHash;
-
-	if (styleChanged) {
-		cacheStyle = newStyleParamsHash;
+export function setup(editor: EditorMixin): () => void {
+	const boundDocument = getSafeOpenerDocument();
+	if (!boundDocument) {
+		return () => undefined;
 	}
 
-	if (sourceType === "detour") {
-		// context data layer
-		if (syncRemoteDocument) {
-			const contextData = readRemoteDataGeoJson(
-				syncRemoteDocument,
-				SELECTOR_GEOJSON,
-			);
-			store.dispatch(setData("featureSources", "context", contextData));
+	const sourceType = getSourceType();
+	const selectorData =
+		sourceType === "detour" ? SELECTOR_DETOUR_GEOJSON : SELECTOR_GEOJSON;
+	const boundTargetElement = queryRemoteElement(boundDocument, selectorData);
+
+	let cacheStyle: string | null = null;
+	let hasSyncedContextData = false;
+	let cacheContextData: string | null = null;
+	let tornDown = false;
+	let intervalId: ReturnType<typeof setInterval> | undefined;
+
+	const stopPolling = () => {
+		if (intervalId !== undefined) {
+			clearInterval(intervalId);
+			intervalId = undefined;
 		}
+	};
 
-		if (styleChanged) {
-			store.dispatch(setLayerStyle("map", "context", styleParams));
+	const startPolling = () => {
+		if (!tornDown && intervalId === undefined) {
+			intervalId = setInterval(syncFromRemote, POLL_INTERVAL_MS);
 		}
-	}
+	};
 
-	if (sourceType === "main" && styleChanged) {
-		store.dispatch(editor.actions.setDisplayStyle!(styleParams));
-	}
+	const teardown = () => {
+		if (tornDown) {
+			return;
+		}
+		tornDown = true;
 
-	// TODO: Check if we need to apply main styles to context layer
-}
+		stopPolling();
+		unsubscribe();
+		if (typeof window !== "undefined") {
+			window.removeEventListener?.("pagehide", handlePageHide);
+			window.removeEventListener?.("pageshow", handlePageShow);
+		}
+	};
 
-export function setup(editor: EditorMixin) {
-	if (syncRemoteDocument) {
-		const selectorData =
-			sourceType === "detour"
-				? SELECTOR_DETOUR_GEOJSON
-				: SELECTOR_GEOJSON;
-		observeState(editor.store, editor.selectors.features!, (features) => {
-			const geometryCollection = featureCollectionToGeometryCollection({
-				type: "FeatureCollection",
-				features: features as Feature[],
-			});
+	const handlePageHide = (event?: Event) => {
+		if ((event as PageTransitionEvent | undefined)?.persisted) {
+			stopPolling();
+			return;
+		}
+		teardown();
+	};
 
-			writeRemoteData(
-				syncRemoteDocument,
-				selectorData,
-				JSON.stringify({
+	const handlePageShow = (event?: Event) => {
+		if (
+			(event as PageTransitionEvent | undefined)?.persisted &&
+			!tornDown
+		) {
+			syncFromRemote();
+			startPolling();
+		}
+	};
+
+	// Write-back only ever targets the GeoJSON element bound at setup. If none
+	// was present, write-back stays disabled: re-querying later could pick up a
+	// field that belongs to a different record in the same opener document.
+	const unsubscribe = boundTargetElement
+		? observeState(editor.store, editor.selectors.features!, (features) => {
+				if (
+					!isBoundOpenerDocumentActive(
+						boundDocument,
+						boundTargetElement,
+					)
+				) {
+					teardown();
+					return;
+				}
+
+				const geometryCollection =
+					featureCollectionToGeometryCollection({
+						type: "FeatureCollection",
+						features: features as Feature[],
+					});
+
+				const serialized = JSON.stringify({
 					type: "FeatureCollection",
 					features: [
 						{
@@ -177,15 +188,96 @@ export function setup(editor: EditorMixin) {
 								geometryCollection.geometries.length === 1
 									? geometryCollection.geometries[0]
 									: geometryCollection,
+							properties: {},
 						},
 					],
-				}),
-			);
-		});
+				});
 
-		syncFromRemote(editor);
-		setInterval(() => syncFromRemote(editor), 1000);
+				writeRemoteElement(boundTargetElement, serialized);
+			})
+		: () => undefined;
 
-		window.focus();
+	const syncFromRemote = () => {
+		if (!isBoundOpenerDocumentActive(boundDocument, boundTargetElement)) {
+			teardown();
+			return;
+		}
+
+		const store = editor.store;
+
+		// update style
+		const styleParams = calcStyleParams(
+			calcFeatureProperties({
+				// base fields
+				type:
+					readRemoteData(boundDocument, SELECTOR_TYPE, "data-type") ||
+					"default",
+				isTemporaryRestriction:
+					readRemoteData(
+						boundDocument,
+						SELECTOR_TYPE,
+						"data-is-temporary-restriction",
+					) || undefined,
+
+				// overrides
+				typeOverride:
+					readRemoteData(boundDocument, SELECTOR_TYPE_OVERRIDE) ||
+					undefined,
+				isTemporaryRestrictionOverride:
+					readRemoteData(
+						boundDocument,
+						SELECTOR_TYPE_IS_TEMPORARY_OVERRIDE,
+					) || undefined,
+			}),
+		);
+		const newStyleParamsHash = JSON.stringify(styleParams);
+		const styleChanged = cacheStyle !== newStyleParamsHash;
+
+		if (styleChanged) {
+			cacheStyle = newStyleParamsHash;
+		}
+
+		if (sourceType === "detour") {
+			// context data layer — only dispatch when remote GeoJSON actually changed
+			const rawContextData =
+				readRemoteData(boundDocument, SELECTOR_GEOJSON) ?? null;
+			if (!hasSyncedContextData || cacheContextData !== rawContextData) {
+				hasSyncedContextData = true;
+				cacheContextData = rawContextData;
+				const contextData = readRemoteDataGeoJson(
+					boundDocument,
+					SELECTOR_GEOJSON,
+				);
+				store.dispatch(
+					setData("featureSources", "context", contextData),
+				);
+			}
+
+			if (styleChanged) {
+				store.dispatch(setLayerStyle("map", "context", styleParams));
+			}
+		}
+
+		if (sourceType === "main" && styleChanged) {
+			if (editor.actions.setDisplayStyle) {
+				store.dispatch(editor.actions.setDisplayStyle(styleParams));
+			}
+		}
+	};
+
+	syncFromRemote();
+	if (!tornDown) {
+		startPolling();
+		if (typeof window !== "undefined") {
+			window.addEventListener?.("pagehide", handlePageHide);
+			window.addEventListener?.("pageshow", handlePageShow);
+			try {
+				window.focus?.();
+			} catch {
+				// Ignore focus restrictions in non-interactive environments.
+			}
+		}
 	}
+
+	return teardown;
 }

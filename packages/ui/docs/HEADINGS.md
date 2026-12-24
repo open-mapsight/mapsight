@@ -1,7 +1,6 @@
 # Heading hierarchy
 
-`@mapsight/ui` can derive native `h1`–`h6` elements from the position of an instance in its host page.
-Contextual headings are the default in v8:
+`@mapsight/ui` derives native `h1`–`h6` elements from the position of an instance in its host page.
 
 ```ts
 createOptions: {
@@ -11,9 +10,6 @@ createOptions: {
 
 `baseLevel` is the **first heading rank inside Mapsight**, not the surrounding heading's rank. It defaults to `2`. Use `2` directly beneath the host's `h1`, or `3` within an existing `h2` section.
 Choose the level from the document structure, rather than the last heading elsewhere on the page.
-
-Automatic heading resolution is standard in v8; `createOptions.future` is removed.
-Keep `headings` configuration for page placement and exceptional elements.
 
 ## CMS embeds
 

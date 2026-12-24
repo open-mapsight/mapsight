@@ -41,11 +41,13 @@ runs:
         # Caches are immutable; a shared key would discard one job's results.
         # Restore this job's previous cache first. actions/cache stops at the
         # first prefix match, so a leading build- key would hide lint/typecheck/test
-        # caches. build- is the fallback until a job has saved its own.
-        key: ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-${{ github.workflow }}-${{ github.job }}-${{ github.sha }}
+        # caches. build-- is the fallback until a job has saved its own.
+        # The double dash ends the job name. With a single one, the prefix for
+        # lint also matches lint-starters, and check matches check-format.
+        key: ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-${{ github.workflow }}-${{ github.job }}--${{ github.sha }}
         restore-keys: |
-          ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-${{ github.workflow }}-${{ github.job }}-
-          ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-${{ github.workflow }}-build-
+          ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-${{ github.workflow }}-${{ github.job }}--
+          ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-${{ github.workflow }}-build--
           ${{ runner.os }}-turbo-${{ hashFiles('**/turbo.json', '**/pnpm-lock.yaml') }}-
           ${{ runner.os }}-turbo-
         path: .turbo

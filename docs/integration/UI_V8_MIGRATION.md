@@ -12,39 +12,32 @@ scope and release decisions.
 
 ## Behavior changes implemented in the draft
 
-| 7.x opt-in                            | v8 behavior / host action                                                                                                                                                                                                                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `future.v8_ariaControlTooltip`        | RegionSelector always uses the ARIA `Tooltip`. Remove the flag and any `ms3-hint--*` CSS.                                                                                                                                                                                                       |
-| `future.v8_listSearchButton`          | List search always expands from a labeled button. Update selectors/layout that expect a visible label and input. Search has its own reset; the list-options reset clears tags and sorting, leaving the query intact.                                                                            |
-| `future.v8_attributionText`           | A layer's `metaData.attribution` always renders as plain text. Move HTML attributions to `metaData.dangerouslySetAttributionHtml` (helper: `metaDataWithAttributionHtml`).                                                                                                                      |
-| `future.v8_unsetRemovesKey`           | `unset(path)` always deletes the key of its parent object instead of leaving `undefined`. Code that tested for the key with `in` / `hasOwn` after an unset now sees it gone.                                                                                                                    |
-| `future.v8_automaticHeadings`         | Native heading ranks always follow `headings.baseLevel` (default 2) and subtree scopes. Remove the flag; keep the same `headings` options on server and client. Audit CSS targeting fixed h2/h3 elements.                                                                                       |
-| Sass `$ms3-future-v8-themedIcons`     | Chrome icons always use CSS masks and theme tokens. Remove the variable from Sass `with` blocks. Custom multi-colour chrome assets become single-colour; cross-origin masks need CORS. See the [UI README](../../packages/ui/README.md#themed-chrome-icons).                                    |
-| Sass `$ms3-future-v8-unifiedSurfaces` | Overlays, dialogs, panels, tooltips and their buttons always use the shared surface and button primitives. Remove the variable from Sass `with` blocks and move per-component host overrides to the `--ms3-*` tokens. See the [upgrade guide](UPGRADE_TO_UI_V8.md#shared-surfaces-and-buttons). |
-| `uiState.skipLinks: true`             | Skip links are enabled by default when their targets are available. Set `false` explicitly to disable. This was a planned v8 default, not a `FutureFlags` entry.                                                                                                                                |
+| 7.x opt-in                                 | v8 behavior / host action                                                                                                                                                                                                                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `future.v8_ariaControlTooltip`             | RegionSelector always uses the ARIA `Tooltip`. Remove the flag and any `ms3-hint--*` CSS.                                                                                                                                                                                                       |
+| `future.v8_listSearchButton`               | List search always expands from a labeled button. Update selectors/layout that expect a visible label and input. Search has its own reset; the list-options reset clears tags and sorting, leaving the query intact.                                                                            |
+| `future.v8_attributionText`                | A layer's `metaData.attribution` always renders as plain text. Move HTML attributions to `metaData.dangerouslySetAttributionHtml` (helper: `metaDataWithAttributionHtml`).                                                                                                                      |
+| `future.v8_unsetRemovesKey`                | `unset(path)` always deletes the key of its parent object instead of leaving `undefined`. Code that tested for the key with `in` / `hasOwn` after an unset now sees it gone.                                                                                                                    |
+| `future.v8_automaticHeadings`              | Native heading ranks always follow `headings.baseLevel` (default 2) and subtree scopes. Remove the flag; keep the same `headings` options on server and client. Audit CSS targeting fixed h2/h3 elements.                                                                                       |
+| Sass `$ms3-future-v8-themedIcons`          | Chrome icons always use CSS masks and theme tokens. Remove the variable from Sass `with` blocks. Custom multi-colour chrome assets become single-colour; cross-origin masks need CORS. See the [UI README](../../packages/ui/README.md#themed-chrome-icons).                                    |
+| Sass `$ms3-future-v8-unifiedSurfaces`      | Overlays, dialogs, panels, tooltips and their buttons always use the shared surface and button primitives. Remove the variable from Sass `with` blocks and move per-component host overrides to the `--ms3-*` tokens. See the [upgrade guide](UPGRADE_TO_UI_V8.md#shared-surfaces-and-buttons). |
+| `future.v8_stackedFilters`                 | On mobile, filters precede the list in both visual and keyboard order. Rebuild host styles.                                                                                                                                                                                                     |
+| `future.v8_nativeTimeFilter`               | Browser date fields replace Flatpickr in the UI time filter. Newly submitted ranges include the full last UTC day.                                                                                                                                                                              |
+| Sass `$ms3-future-v8-independentTagCounts` | Set the Groups and Entries count options separately. Set both to the same value to preserve a Groups-only customization.                                                                                                                                                                        |
+| Sass `$ms3-future-v8-themedSurfaces`       | Surfaces use colour tokens and controls follow the host colour scheme. See the [UI README](../../packages/ui/README.md#themed-surfaces-and-dark-host-themes).                                                                                                                                   |
+| `uiState.skipLinks: true`                  | Skip links are enabled by default when their targets are available. Set `false` explicitly to disable. This was a planned v8 default, not a `FutureFlags` entry.                                                                                                                                |
 
-`FutureFlags`, `createOptions.future`, renderer/AppContext `future`, and the
-future context/hook are removed. An old JavaScript `false` flag does not restore
-7.x behavior. Unknown excess properties may escape TypeScript checks when passed
-through variables, so remove them from shared host config as well.
+The UI retains `createOptions.future` and the React context for later majors.
+Remove the `v8_*` keys and all four Sass variables. Setting a retired key to
+`false` cannot restore the old behavior. The separately versioned headless
+package retains its own compatibility options. Source status notifications
+remain opt-in via `onSourceStatus` in both packages.
 
 The heading API also loses its compatibility switches: `HeadingsProvider.enabled`,
 `Heading.fallbackAs`, `useAutomaticHeadings`, and the legacy fallback argument of
 `useHeadingLevel` / `useHeadingElement`. Use explicit `as` / `headlineAs` or slot
 overrides for exceptions. For example, `useHeadingElement("switcher", "h3", as)`
 becomes `useHeadingElement("switcher", as)`. See [heading composition](../../packages/ui/docs/HEADINGS.md).
-
-## Flags still pending in the draft
-
-`main` carries one more next-major flag whose 7.x branch is still in place
-here. Decision 012 plans the same step as for the rows above.
-
-| 7.x opt-in                           | Planned v8 behavior / host action                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sass `$ms3-future-v8-themedSurfaces` | The wrapper, attribution, narrow-screen map controls, tool overlay, mini legend, link share and list search input always take their colours from the `--ms3-*` colour tokens, and form controls follow the host's `color-scheme`. Remove the variable from Sass `with` blocks and check that the colour tokens suit these surfaces. See the [UI README](../../packages/ui/README.md#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces). |
-
-When it lands, move the row into the implemented table and add the host steps
-to the [upgrade guide](UPGRADE_TO_UI_V8.md).
 
 ## Compatibility APIs removed in the draft
 
@@ -121,7 +114,7 @@ or import alias:
   hosts mount routing content and overlays. Keep wrapper sizing, scroll behavior,
   and panel chrome intact when changing their extension points.
 - Possible dependency cleanups: migrate remaining `react-modal` callers to the
-  native dialog API, replace flatpickr/time-filter integration, and reduce
+  native dialog API and reduce
   `@mapsight/lib-js` / `@mapsight/lib-redux` dependencies. These are larger
   implementation changes, not currently documented UI removals.
 - Historic `window.simplejs` tracking and mutable `siteConfig` remain. Agree on
@@ -138,7 +131,6 @@ or import alias:
 - [ ] Test representative CMS, custom-layout, SSR, and linked host apps against this branch.
 - [ ] Review heading outlines, skip-link focus targets, tooltip keyboard behavior, search reset, custom icon assets and forced-colors presentation.
 - [ ] Clean-build UI so deleted modules cannot survive in `dist` and leak into a tarball.
-- [ ] Remove `$ms3-future-v8-themedSurfaces` or explicitly defer it (see [Flags still pending](#flags-still-pending-in-the-draft)).
 - [ ] Merge current main and re-inventory `v8_`, Sass future flags, and `@deprecated` APIs.
 - [ ] Confirm the major Changeset and downstream package releases/pins match the final scope. The starters stay pinned to published 7.x packages in this draft; remove their direct `hint.css` dependencies when their pins move to v8.
 - [ ] Choose the release window; do not merge this draft into the automatic release pipeline beforehand.

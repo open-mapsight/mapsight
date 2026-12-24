@@ -14,7 +14,8 @@
 	background: var(--ms3-background-color);
 	border-top: 1px solid var(--ms3-border-color);
 	box-shadow: 0 -2px 12px rgb(0 0 0 / 10%);
-	transition: height 200ms ease-out;
+	--ms3-sheet-duration: 200ms;
+	transition: height var(--ms3-sheet-duration) ease-out;
 	@include reduced-motion.respect-reduced-motion;
 
 	&.ms3-bottom-sheet--dragging {
@@ -69,8 +70,20 @@
 		height: auto;
 		max-height: none;
 		overflow-x: hidden;
+		// During the first snap the sheet starts below its measured content
+		// height. Only show a scrollbar if it still overflows after that snap.
 		overflow-y: auto;
+		animation: ms3-measure-sheet var(--ms3-sheet-duration) step-end;
+		@media (prefers-reduced-motion: reduce) {
+			animation-duration: 40ms;
+		}
 		-webkit-overflow-scrolling: touch;
 		overscroll-behavior: contain;
+	}
+}
+
+@keyframes ms3-measure-sheet {
+	from {
+		overflow-y: hidden;
 	}
 }

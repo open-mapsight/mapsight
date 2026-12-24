@@ -1,13 +1,12 @@
 import uniq from "lodash/uniq.js";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-import trimQuotes from "@mapsight/lib-js/string/trimQuotes";
-import isNumberLike from "@mapsight/lib-js/types/isNumberLike";
-
 import type {ReplacerFn} from "../helpers/Replacer.ts";
 import Replacer from "../helpers/Replacer.ts";
+import {ensureNonNullable} from "../helpers/ensureNonNullable.ts";
+import isNumberLike from "../helpers/isNumberLike.ts";
 import parseAttrParameter from "../helpers/parseAttrParameter.ts";
 import pathToExpression from "../helpers/pathToExpression.ts";
+import trimQuotes from "../helpers/trimQuotes.ts";
 import {containsVolatileCalcHelper} from "../helpers/volatileCalcHelpers.ts";
 
 const replace: ReplacerFn = (_match, parameter) => {

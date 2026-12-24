@@ -1,185 +1,149 @@
-import type {ElementType, FormEvent, MouseEvent} from "react";
-import {memo, useCallback, useEffect, useRef} from "react";
+import type {ElementType, FormEvent} from "react";
+import {memo, useContext, useId, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-// TODO: Make optional to reduce bundle size
-import flatpickr from "flatpickr";
-// TODO: Make optional to reduce bundle size
-// TODO: Support other languages
-import {German as flatpickrGermanLocale} from "flatpickr/dist/l10n/de";
-import type {Instance} from "flatpickr/dist/types/instance";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 
-// TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
-import {trackEvent} from "@mapsight/lib-js/misc/piwik";
-
 import {TIME_FILTER} from "../config/constants/controllers";
 import {Heading, useHeadingElement} from "../headings";
-import {translate} from "../helpers/i18n";
+import {MatomoEnabledContext} from "../helpers/matomo-context";
+// TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
+import {trackEvent} from "../helpers/piwik";
+
+type TimeFilterDateOptions = {
+	fromDate?: string | null;
+	toDate?: string | null;
+};
 
 type TimeFilterRootState = {
-	[TIME_FILTER]?: {fromDate?: string | null; toDate?: string | null};
+	[TIME_FILTER]?: TimeFilterDateOptions & {
+		options?: TimeFilterDateOptions;
+	};
 };
 
-const ID_FROM = "ms3-timefilter__from";
-const ID_TO = "ms3-timefilter__to";
+const NAME_FROM = "ms3-timefilter__from";
+const NAME_TO = "ms3-timefilter__to";
 
-const DATEPICKER_OPTIONS = {
-	// TODO: Support other languages
-	locale: flatpickrGermanLocale,
-	dateFormat: "d.m.Y", // TODO: i18n
+/**
+ * Value of a date input (`yyyy-mm-dd`) for a date from the state. It is the UTC
+ * date on the server and in every browser, whatever their time zones are.
+ */
+const toInputValue = (date: string | null | undefined) => {
+	const value = new Date(date || NaN);
+	return isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
 };
 
-const parseDate = (str: string) => {
-	const parts = str.replace(/\s/, "").match(/(\d+)/g);
-	try {
-		const date = new Date(
-			Number(parts![2]),
-			Number(parts![1]) - 1,
-			Number(parts![0]),
-		);
-
-		return !isNaN(date.getTime()) ? date : null;
-	} catch (_e) {
-		return null;
+/** A date the user can edit. It follows changes that come from elsewhere. */
+function useDateDraft(date: string | null | undefined) {
+	const [draft, setDraft] = useState(() => toInputValue(date));
+	const [previousDate, setPreviousDate] = useState(date);
+	if (date !== previousDate) {
+		setPreviousDate(date);
+		setDraft(toInputValue(date));
 	}
-};
-
-// FIXME i18n
-const formatDate = (date: string | null | undefined) => {
-	if (!date) {
-		return "";
-	}
-
-	// State crosses the JSON boundary as ISO strings. Use the same UTC date
-	// on the server and client, irrespective of the host process timezone.
-	const value = new Date(date);
-	if (isNaN(value.getTime())) return "";
-	const day = value.getUTCDate();
-	const monthIndex = value.getUTCMonth();
-	const year = value.getUTCFullYear();
-
-	return day + "." + String(monthIndex + 1).padStart(2, "0") + "." + year;
-};
+	return [draft, setDraft] as const;
+}
 
 function fromDateSelector(state: TimeFilterRootState) {
-	return state[TIME_FILTER] && state[TIME_FILTER].fromDate;
+	const slice = state[TIME_FILTER];
+	if (!slice) return undefined;
+	return slice.options && "fromDate" in slice.options
+		? slice.options.fromDate
+		: slice.fromDate;
 }
 
 function toDateSelector(state: TimeFilterRootState) {
-	return state[TIME_FILTER] && state[TIME_FILTER].toDate;
+	const slice = state[TIME_FILTER];
+	if (!slice) return undefined;
+	return slice.options && "toDate" in slice.options
+		? slice.options.toDate
+		: slice.toDate;
 }
 
 function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("timeFilter", headlineAs);
-	// FIXME: stop using hardcoded ids
-	// TODO: use react input fields
+
+	const baseId = useId();
+	const fromId = `${baseId}-from`;
+	const toId = `${baseId}-to`;
 
 	const dispatch = useDispatch();
+	const isMatomoEnabled = useContext(MatomoEnabledContext);
 
-	const fromDate = useSelector(fromDateSelector);
-	const toDate = useSelector(toDateSelector);
+	const [from, setFrom] = useDateDraft(useSelector(fromDateSelector));
+	const [to, setTo] = useDateDraft(useSelector(toDateSelector));
 
-	const fromInputRef = useRef<HTMLInputElement & {_flatpickr?: Instance}>(
-		null,
-	);
-	const toInputRef = useRef<HTMLInputElement & {_flatpickr?: Instance}>(null);
+	// The browser does not submit incomplete dates or a range that ends before
+	// it starts. It tells the user why instead.
+	const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
 
-	useEffect(() => {
-		// The change handlers run after both datepickers have been initialized.
+		dispatch(
+			mergeFilterOptions(TIME_FILTER, {
+				fromDate: from ? `${from}T00:00:00.000Z` : null,
+				// the last day counts as a whole
+				toDate: to ? `${to}T23:59:59.999Z` : null,
+			}),
+		);
 
-		const from = flatpickr(fromInputRef.current!, {
-			...DATEPICKER_OPTIONS,
-			onChange: function onChange(selectedDates) {
-				if (selectedDates.length) {
-					to.set("minDate", selectedDates[0]!);
-					to.redraw();
-				}
-			},
-		});
-
-		const to = flatpickr(toInputRef.current!, {
-			...DATEPICKER_OPTIONS,
-			onChange: function onChange(selectedDates) {
-				if (selectedDates.length) {
-					from.set("maxDate", selectedDates[0]!);
-					from.redraw();
-				}
-			},
-		});
-	}, []);
-
-	const onSubmit = useCallback(
-		(e: FormEvent<HTMLFormElement>) => {
-			e.preventDefault();
-
-			// get values
-			const myFromDate = parseDate(fromInputRef.current!.value);
-			const myToDate = parseDate(toInputRef.current!.value);
-
-			dispatch(
-				mergeFilterOptions(TIME_FILTER, {
-					fromDate: myFromDate && myFromDate.toISOString(),
-					toDate: myToDate && myToDate.toISOString(),
-				}),
-			);
-
+		if (isMatomoEnabled) {
 			trackEvent("Mapsight", "Filtered");
-		},
-		[dispatch],
-	);
+		}
+	};
 
-	const onReset = useCallback(
-		(_e: MouseEvent<HTMLButtonElement>) => {
-			[fromInputRef.current, toInputRef.current].forEach((element) => {
-				element!._flatpickr!.clear();
-				element!._flatpickr!.set("minDate", undefined);
-				element!._flatpickr!.set("maxDate", undefined);
-			});
+	// The browser itself then clears dates that are only half typed.
+	const onReset = () => {
+		setFrom("");
+		setTo("");
+		dispatch(
+			mergeFilterOptions(TIME_FILTER, {fromDate: null, toDate: null}),
+		);
 
-			dispatch(
-				mergeFilterOptions(TIME_FILTER, {
-					fromDate: null,
-					toDate: null,
-				}),
-			);
-
+		if (isMatomoEnabled) {
 			trackEvent("Mapsight", "FilterCleared");
-		},
-		[dispatch],
-	);
+		}
+	};
 
 	return (
-		<form onSubmit={onSubmit} className="ms3-timefilter">
+		<form onSubmit={onSubmit} onReset={onReset} className="ms3-timefilter">
 			<Heading as={Headline}>{translate("ui.time-filter.span")}</Heading>
 			<p>
-				<label htmlFor={ID_FROM}>
+				<label htmlFor={fromId}>
 					<span className="ms3-visuallyhidden">
 						{translate("from")}
 					</span>
 					<input
-						id={ID_FROM}
-						name={ID_FROM}
-						defaultValue={formatDate(fromDate)}
-						ref={fromInputRef}
+						type="date"
+						id={fromId}
+						name={NAME_FROM}
+						max={to || undefined}
+						value={from}
+						onChange={(e) => setFrom(e.target.value)}
 					/>
 				</label>
 
-				<label htmlFor={ID_TO}>
-					-
+				<span aria-hidden="true">-</span>
+
+				<label htmlFor={toId}>
+					<span className="ms3-visuallyhidden">
+						{translate("to")}
+					</span>
 					<input
-						id={ID_TO}
-						name={ID_TO}
-						defaultValue={formatDate(toDate)}
-						ref={toInputRef}
+						type="date"
+						id={toId}
+						name={NAME_TO}
+						min={from || undefined}
+						value={to}
+						onChange={(e) => setTo(e.target.value)}
 					/>
 				</label>
 
 				<button
-					type="button"
+					type="reset"
 					className="ms3-filter-button ms3-filter-button--secondary"
-					onClick={onReset}
 				>
 					{translate("reset")}
 				</button>

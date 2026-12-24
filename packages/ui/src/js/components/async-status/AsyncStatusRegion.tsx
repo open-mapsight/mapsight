@@ -1,8 +1,9 @@
 import type {ReactNode} from "react";
 import {memo, useCallback} from "react";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {makeReplaceableComponent} from "../../helpers/components";
-import {translate} from "../../helpers/i18n";
 import type {AsyncStatusView} from "../../lib/async-status";
 import {useAsyncStatusDisplay} from "../../lib/async-status";
 import AsyncStatusIndicator from "./AsyncStatusIndicator";
@@ -44,6 +45,7 @@ function AsyncStatusRegion<T = unknown>({
 	className = "",
 	contentClassName = "",
 }: AsyncStatusRegionProps<T>) {
+	const translate = useTranslate();
 	const display = useAsyncStatusDisplay(view, {
 		delayMs,
 		minVisibleMs,

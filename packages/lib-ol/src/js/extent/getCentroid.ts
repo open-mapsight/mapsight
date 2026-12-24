@@ -1,6 +1,6 @@
 import type {Extent} from "ol/extent";
 
-import {assertNonNullable} from "@mapsight/lib-js/nonNullable";
+import {assertNonNullable} from "../internal/nonNullable";
 
 export default function getCentroid([top, right, bottom, left]: Extent): [
 	number,

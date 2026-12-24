@@ -1,11 +1,11 @@
 import type {FocusEventHandler, KeyboardEventHandler, Ref} from "react";
-import {useCallback, useMemo, useRef} from "react";
-import {mergeRefs} from "react-aria";
+import {useCallback, useRef} from "react";
 
 import {
 	APP_EVENT_FOCUS_FEATURE_LIST,
 	useAppChannelEventListener,
 } from "../../../app-channel";
+import useMergedRefs from "../../../hooks/useMergedRefs";
 
 const ROW_SELECTOR = "[data-ms3-list-nav]:not(:disabled)";
 
@@ -54,10 +54,7 @@ function useKeyboardNavigation<T extends HTMLElement>(
 		[updateTabStops],
 	);
 
-	const mergedRef = useMemo(
-		() => mergeRefs(forwardedRef, ref),
-		[forwardedRef, ref],
-	);
+	const mergedRef = useMergedRefs(forwardedRef, ref);
 
 	useAppChannelEventListener(
 		APP_EVENT_FOCUS_FEATURE_LIST,

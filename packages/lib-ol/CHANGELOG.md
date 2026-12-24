@@ -1,5 +1,33 @@
 # @mapsight/lib-ol
 
+## 4.4.5
+
+### Patch Changes
+
+- 26ff2c3: React to a selection at once and open the details panel more smoothly on slow devices.
+
+    - Highlight the selected place first, then render and open the docked panel or the details bottom sheet. The map no longer has to redraw while the panel starts to move.
+    - Move the focus into the details after their first paint, about two frames later than before. Details that replace others still take the focus at once.
+    - `MapController.holdSize()` accepts the space that the map will lose as `padding`. Fits then start during the hold and aim at the space that remains.
+    - `skipIfInView` takes the padding of the view into account, like the fit itself does.
+
+## 4.4.4
+
+### Patch Changes
+
+- 3cf3338: Eliminate unbounded selector and path-pattern caches, optimize feature grouping and list-info checks, and avoid redundant geometry derivation (plus opt-in `shareStyles`) in cached OpenLayers style functions.
+- b29563b: Fix style runtime and compiler bugs:
+
+    - `@mapsight/traffic-style`: stop triggering infinite map re-renders when runtime icons resolve to `null`/`undefined`, deduplicate concurrent in-flight lookups per `(cache, cacheKey)`, catch rejected `cache.get()` calls cleanly, and clean up pending feature registrations on failure.
+    - `@mapsight/lib-ol`: preserve valid falsy feature properties (`0`, `false`, `""`, `null`) in `createPropsFilter`, include `"regularShape"` in `IMAGE_TYPES` to avoid constructing duplicate `RegularShape` instances, and coerce numeric/array CSS style values cleanly while guarding `NaN`.
+    - `@mapsight/vector-style-compiler`: preserve `.group` selectors following pseudo-states in `mapSelector`, insert special `$` sequences literally in `Replacer`, and fix `regularShape-*` casing in the README example.
+
+## 4.4.3
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+
 ## 4.4.2
 
 ### Patch Changes

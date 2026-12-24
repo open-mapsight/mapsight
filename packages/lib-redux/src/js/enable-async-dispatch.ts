@@ -4,7 +4,7 @@ function runAsync(fn: () => void) {
 	return setTimeout(() => fn(), 10);
 }
 
-function isRecord(val: unknown): val is Record<keyof any, unknown> {
+function isRecord(val: unknown): val is Record<PropertyKey, unknown> {
 	return typeof val === "object" && val !== null;
 }
 

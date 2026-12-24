@@ -3,7 +3,10 @@ import {resolve} from "node:path";
 
 import {type ReplaceInFileConfig, replaceInFile} from "replace-in-file";
 
-import {escapeRegExp} from "@mapsight/lib-js/regExp";
+function escapeRegExp(value: string): string {
+	// $& means the whole matched string
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 type CustomCssProperty = {
 	name: string;

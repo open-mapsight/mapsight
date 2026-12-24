@@ -1,4 +1,5 @@
 @use "../mixins/button";
+@use "../mixins/feature-count";
 @use "../mixins/focus-ring";
 @use "../mixins/icon";
 @use "../variables";
@@ -33,18 +34,9 @@
 		border-top: 1px solid var(--ms3-border-color);
 
 		.ms3-tag-switcher &__count {
-			@if variables.$ms3-option-showFeatureCountsInTagSwitcherGroups != always {
-				display: none;
-			} @else {
-				display: inline-block;
-			}
-
-			@if variables.$ms3-option-showFeatureCountsInTagSwitcherGroups == moreThanOne
-			{
-				&:not([data-ms3-count=""]):not([data-ms3-count="1"]) {
-					display: inline-block;
-				}
-			}
+			@include feature-count.show-feature-count(
+				variables.$ms3-option-showFeatureCountsInTagSwitcherEntries
+			);
 		}
 
 		&--split {
@@ -134,6 +126,14 @@
 	&__button {
 		display: block;
 		width: 100%;
+
+		// Long titles wrap beside the status icon (18px + 7px), not below it.
+		// Entries with a preview image have more in the same line.
+		.ms3-additional-container--stacked & .ms3-layer-switcher__status:first-child
+			+ .ms3-layer-switcher__entry__label {
+			display: inline-block;
+			max-width: calc(100% - 25px);
+		}
 	}
 
 	&__button,

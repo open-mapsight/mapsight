@@ -1,5 +1,3 @@
-import {zip} from "@mapsight/lib-js/array";
-
 type PatternSegment = {isParam: boolean; name: string};
 
 /**
@@ -22,8 +20,8 @@ function parsePatternSegment(patternSegment: string): PatternSegment {
 	}
 }
 
-// TODO: lru/limit cache?
-const parsePathPatternCache: Record<string, Array<PatternSegment>> = {};
+const MAX_PATTERN_CACHE_SIZE = 500;
+const parsePathPatternCache = new Map<string, Array<PatternSegment>>();
 
 /**
  * Parses a path pattern
@@ -32,13 +30,21 @@ const parsePathPatternCache: Record<string, Array<PatternSegment>> = {};
  * @returns parsed pattern
  */
 function parsePathPattern(pattern: string): Array<PatternSegment> {
-	const fromCache = parsePathPatternCache[pattern];
+	const fromCache = parsePathPatternCache.get(pattern);
 	if (fromCache !== undefined) {
+		parsePathPatternCache.delete(pattern);
+		parsePathPatternCache.set(pattern, fromCache);
 		return fromCache;
 	}
 
 	const patternSegments = pattern.split("/").map(parsePatternSegment);
-	parsePathPatternCache[pattern] = patternSegments;
+	if (parsePathPatternCache.size >= MAX_PATTERN_CACHE_SIZE) {
+		const oldestKey = parsePathPatternCache.keys().next().value;
+		if (oldestKey !== undefined) {
+			parsePathPatternCache.delete(oldestKey);
+		}
+	}
+	parsePathPatternCache.set(pattern, patternSegments);
 	return patternSegments;
 }
 
@@ -66,7 +72,8 @@ export default function matchPath(
 
 	const params: Record<string, string> = {};
 
-	for (const [pathValue, patternSegment] of zip(pathArr, patternSegments)) {
+	for (const [index, patternSegment] of patternSegments.entries()) {
+		const pathValue = pathArr[index]!;
 		if (patternSegment.isParam) {
 			params[patternSegment.name] = pathValue;
 		} else if (pathValue !== patternSegment.name) {

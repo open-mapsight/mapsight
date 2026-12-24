@@ -3,7 +3,9 @@
 Communicative maps on CMS pages should show list and map markup before JavaScript executes, then preserve GIS state when
 the client bundle loads.
 
-The hydration **contract** is stable. Host wiring (PHP sidecar vs Next.js SSR) is still open —
+The hydration **contract** is stable, and the PHP → Node 24 sidecar
+([`@mapsight/ssr-sidecar`](../../packages/ssr-sidecar/README.md)) is published in beta. Framework-native SSR adapters
+(Next.js, React Router, TanStack Start) remain open —
 see [Decision 006](../architecture/decisions/006-ssr-state-hydration-goal.md).
 
 ---
@@ -117,15 +119,55 @@ client.
 Choose the same `lang`, translation catalogs, component overrides, image URLs, and data on server and client. The
 implicit UI language is always `de`; it no longer reads the browser document's `lang` attribute. Set `createOptions.lang`
 with the default language plugin, or call `setDocumentLanguage()` on both sides before rendering. Translation catalogs
-and site config are currently shared module state, so hosts must configure them consistently across SSR requests.
+and site config are shared by the whole process unless a request has
+[its own runtime scope](#several-requests-at-the-same-time).
 
 Browser capability UI (native share), dialog portals, icon cache results, and viewport-dependent
 bottom-sheet snaps activate after hydration. Explicit bottom-sheet snap arrays must match on both sides; snap factories
-run after commit. Measurements and tag sorting use the configured UI locale. Time-filter values accept serialized ISO
-strings and display their UTC calendar date consistently across process timezones.
+run after commit. Measurements and tag sorting use the configured UI locale. Pass time-filter values as a date
+(`2026-06-01`) or as a date-time with `Z` or an offset (`2026-06-01T00:30:00+02:00`). The filter shows their UTC
+calendar date, so that every server and browser shows the same day. Without a zone, a date-time is read as local time,
+which can be a different day on the server than in the browser; development builds warn about it.
 
 The render-path audit and regression coverage are recorded in
 [the UI hydration audit](../../packages/ui/docs/HYDRATION_AUDIT.md).
+
+### Several requests at the same time
+
+Language, translations, site config (`baseUrl`, `imagesUrl` and the search settings) and filter functions are shared by
+the whole process by default. A server that renders different languages or sites at the same time gives each request its
+own runtime scope:
+
+```ts
+import {AsyncLocalStorage} from "node:async_hooks";
+
+import nodeEmbed from "@mapsight/ui/embed/node";
+import {
+	type MapsightRuntimeScope,
+	createMapsightRuntimeScope,
+	setMapsightRuntimeScopeResolver,
+} from "@mapsight/ui/runtime";
+
+const requests = new AsyncLocalStorage<MapsightRuntimeScope>();
+setMapsightRuntimeScopeResolver(() => requests.getStore()); // once per process
+
+export function renderEmbed(
+	lang: string,
+	{createOptions, ...options}: Parameters<typeof nodeEmbed>[0],
+) {
+	const runtimeScope = createMapsightRuntimeScope({language: lang});
+	return requests.run(runtimeScope, () =>
+		nodeEmbed({
+			...options,
+			createOptions: {...createOptions, lang, runtimeScope},
+		}),
+	);
+}
+```
+
+`createOptions.runtimeScope` covers the setup, the plugins and the React tree. The `AsyncLocalStorage` part is needed
+for code that runs after an `await`, such as an asynchronous `beforeRender` plugin that calls `translate()`. The
+OpenLayers definitions that the `olProxy` plugin registers stay shared by the whole process.
 
 ---
 
@@ -189,34 +231,87 @@ When using a **PHP → Node/Bun sidecar** (see [CMS_PHP](CMS_PHP.md)), treat SSR
 
 ### Request (CMS → sidecar)
 
-POST JSON to the sidecar `POST /v1/render` endpoint (localhost or private network):
+POST JSON (`Content-Type: application/json`) to the sidecar `POST /v1/render` endpoint (localhost or private network):
 
 ```json
 {
+	"v": 1,
 	"preset": "simpleMap",
 	"options": {
+		"containerId": "mapsight-embed-demo",
+		"containerClassName": "mapsight-embed",
 		"imagesUrl": "/mapsight-assets/img/",
 		"featureSourceUrl": "/mapsight-assets/data/demo.geojson",
-		"startCoordinates": [10.5, 52.2],
-		"startZoom": 12
+		"basemapUrl": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 	}
 }
 ```
 
-Use a **size cap** (e.g. 256 KB–1 MB POST body) and **timeout** (2–5 s). Reject oversized payloads; fall back to
-client-only snippet.
+The starter [`simpleMap()`](../../starters/mapsight-host-starter/src/presets/simpleMap.ts) preset accepts optional
+`imagesUrl`, `featureSourceUrl`, and `basemapUrl`; the sidecar's default stub requires `options.containerId` and also
+passes through optional `options.containerClassName`, `options.requestUrl`, `options.pageOrigin`, and `options.ogImage`
+for product modules that compute `pageMeta` or Open Graph cards.
+
+Optional correlation/version tokens may be sent either as headers (`X-Request-Id`, `X-Mapsight-Asset-Version`) or in
+the JSON body (`requestId`, `assetVersion`; body fields take precedence). Tokens must be 1–128 printable ASCII
+characters (`0x21`–`0x7E`, no whitespace).
+
+`@mapsight/ssr-sidecar` enforces a **256 KB** POST body limit (`413 BODY_TOO_LARGE` with `Connection: close`). Pair
+that with a client-side **timeout** (2–5 s, kept above the product module's `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS` budget) and
+fall back to the client-only snippet on any failure.
 
 ### Response (sidecar → CMS)
 
-Return HTML fragment for the container plus dehydrated state:
+On success (`200 OK`, `Content-Type: application/json; charset=utf-8`), `POST /v1/render` returns the v1 JSON envelope
+(and echoes `X-Request-Id` when a `requestId` was provided):
 
-```html
-<div
-	id="mapsight-embed-demo"
-	class="mapsight-embed"
-	data-dehydrated-state='{"mapsightCore":{…},"app":{…}}'
-></div>
+```json
+{
+	"v": 1,
+	"html": "<div id=\"mapsight-embed-demo\" class=\"mapsight-embed\" data-dehydrated-state=\"{…}\">…</div>",
+	"state": {
+		"mapsightCore": {},
+		"app": {}
+	},
+	"pageMeta": null,
+	"meta": {
+		"preset": "simpleMap",
+		"renderMs": 12,
+		"requestId": "req-1",
+		"assetVersion": "2026-10-28"
+	}
+}
 ```
+
+- `html` is the container fragment carrying `data-dehydrated-state`; the CMS injects it into the page body.
+- `state` is the normalized dehydrated state object extracted from `data-dehydrated-state` in `html` (falling back to
+  `{ app: { ssr: "fragment", preset } }` when the attribute is absent or unparseable).
+- `pageMeta` is optional and may be `null` even when the mounted `MAPSIGHT_SSR_MODULE` exports `renderEnvelope()` (for
+  example, the default stub returns `pageMeta: null`); when populated, it provides
+  `{ title, description, canonicalUrl, og: { title, description, url, type, image }, jsonLd }` for host `<head>` tags.
+- `meta` reports `renderMs` and echoes `preset`, `requestId`, and `assetVersion` when present.
+
+Errors return JSON (`Content-Type: application/json; charset=utf-8`, echoing a valid `X-Request-Id` header when present):
+
+```json
+{
+	"v": 1,
+	"error": {
+		"code": "VALIDATION",
+		"message": "options.containerId is required"
+	}
+}
+```
+
+| HTTP status | Error `code`     | Meaning                                                                                       |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `400`       | `VALIDATION`     | Invalid JSON, non-object body, invalid `requestId`/`assetVersion` token, or module validation |
+| `404`       | `NOT_FOUND`      | `POST /v1/og` when no `renderOgImage()` is exported or no card exists for the request         |
+| `413`       | `BODY_TOO_LARGE` | Request body exceeds 256 KB (sent with `Connection: close`)                                   |
+| `500`       | `RENDER_FAILED`  | Unhandled render error or empty/missing `html` from `render()`                                |
+| `504`       | `RENDER_TIMEOUT` | Render error tagged with `ssrCode: "RENDER_TIMEOUT"`                                          |
+
+Unknown routes (including legacy `POST /render`) return plain-text `404 not found`.
 
 Keep GeoJSON **out of** dehydrated state when possible — load via `featureSources` after hydrate.
 
@@ -240,8 +335,9 @@ Monorepo server entry points: [`packages/ui/src/js/embed/node.ts`](../../package
 
 ### PHP → Node smoke (generic CMS)
 
-A fixture host under [`e2e/php-ssr-smoke/`](../../e2e/php-ssr-smoke/) checks the wiring seam
-(not a specific host app):
+A fixture host under [`e2e/php-ssr-smoke/`](../../e2e/php-ssr-smoke/) checks the PHP-to-Node wiring seam
+(not a specific host app) using a minimal local `POST /render` HTML-fragment harness (whereas `@mapsight/ssr-sidecar`
+serves the JSON envelope on `POST /v1/render`):
 
 1. Node sidecar returns an HTML fragment with `data-dehydrated-state`
 2. PHP success path accepts that fragment

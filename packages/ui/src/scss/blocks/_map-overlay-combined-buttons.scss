@@ -34,11 +34,7 @@
 
 	@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
 		margin: 5px 7px;
-		@if surface.$themed {
-			background: surface.$map-control-background;
-		} @else {
-			background: rgba(255, 255, 255, 0.9);
-		}
+		background: surface.$map-control-background;
 		border-radius: 50%;
 
 		&__button:first-child .ms3-map-overlay__button,

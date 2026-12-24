@@ -1,10 +1,12 @@
 import {memo} from "react";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import FilterToggleControl from "../filter-toggle-control/FilterToggleControl";
 import TagSwitcher from "../tag-switcher/index";
 
 function FeatureListTagSwitcherControl() {
+	const translate = useTranslate();
 	return (
 		<FilterToggleControl
 			buttonClassName="ms3-filter-button--icon-tags"

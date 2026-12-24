@@ -46,6 +46,10 @@ export default class VectorFeatureSource extends VectorSource {
 	private _active = false;
 	private _featureIds: Set<string> = new Set();
 	private _externalProjection: ProjectionLike;
+	/** Features that carry a `state` or `previousState` from the last update. */
+	private _statefulFeatures: Set<OlFeature> = new Set();
+	/** Whether options changed that decide which features are shown. */
+	private _hasNewOptions = false;
 	private _drawInteraction: Interaction | null = null;
 	private _options: {
 		useSelectionOverlay?: boolean;
@@ -85,7 +89,6 @@ export default class VectorFeatureSource extends VectorSource {
 			onUpdate: stateChangeHandler,
 		});
 		this._featureSelectionStates = new FeatureSelectionStatesManager();
-		this._featureSelectionStates.addChangeListener(stateChangeHandler);
 
 		// externalised functionality
 		if (this._options.canAnimate) {
@@ -100,6 +103,12 @@ export default class VectorFeatureSource extends VectorSource {
 				this._featureSelectionStates,
 			);
 		}
+
+		// Register after FeatureClusterManager so clustering updates _needsRefresh
+		// and expansion state before _handleSelectionChange decides whether to skip refresh.
+		this._featureSelectionStates.addChangeListener(
+			this._handleSelectionChange.bind(this),
+		);
 	}
 
 	_loader(extentToLoad: Extent, resolution: number, projection?: Projection) {
@@ -149,6 +158,8 @@ export default class VectorFeatureSource extends VectorSource {
 			return;
 		}
 
+		this._hasNewOptions = false;
+
 		const layer = this._layer;
 		const mapController = this._mapController;
 
@@ -195,6 +206,67 @@ export default class VectorFeatureSource extends VectorSource {
 				});
 		}
 
+		super.changed();
+	}
+
+	/**
+	 * A changed selection (every hover is one) concerns a handful of features.
+	 * Only update their state. A style can still depend on selections in
+	 * another layer, so invalidate the drawing even without a local match.
+	 */
+	private _handleSelectionChange() {
+		if (!this._active || this.disposed) {
+			return;
+		}
+		const affectedIds =
+			this._featureSelectionStates.getAffectedFeatureIds();
+		const affectedClusters = this._featureClusterManager?.isActive()
+			? this._featureClusterManager.getClustersAffectedBy(affectedIds)
+			: [];
+		if (
+			this._hasNewOptions ||
+			// the selections decide which features are shown
+			this._featureSelections?.length ||
+			!affectedClusters
+		) {
+			this.refresh();
+			return;
+		}
+
+		const features = new Set([
+			...this._statefulFeatures,
+			...affectedClusters,
+		]);
+		for (const id of affectedIds) {
+			const feature = this.getFeatureById(id);
+			if (feature) {
+				features.add(feature);
+			}
+		}
+		if (!features.size) {
+			super.changed();
+			return;
+		}
+
+		const hasChanged = this._applySelectionStateToFeatures(features);
+		if (hasChanged) {
+			this._mapAnimator?.handleFeatureSelectionStateChange();
+		}
+
+		const layer = this._layer;
+		const mapController = this._mapController;
+		if (this._options.useSelectionOverlay && mapController && layer) {
+			for (const feature of features) {
+				if (featureShouldOverlay(feature)) {
+					mapController.moveFeatureToOverlay(layer, feature);
+				} else {
+					mapController.removeFeatureFromOverlay(layer, feature);
+				}
+			}
+		}
+
+		// The state of a cluster follows its members, which does not count as
+		// a change of its own selection above.
 		super.changed();
 	}
 
@@ -267,8 +339,11 @@ export default class VectorFeatureSource extends VectorSource {
 		return features;
 	}
 
-	_applySelectionStateToFeatures() {
+	_applySelectionStateToFeatures(
+		features: Iterable<OlFeature> = this.getFeatures(),
+	) {
 		let hasChanged = false;
+		const statefulFeatures = new Set<OlFeature>();
 
 		const applySelectionStateToFeature = (feature: OlFeature) => {
 			const id = getOlFeatureId(feature);
@@ -289,13 +364,19 @@ export default class VectorFeatureSource extends VectorSource {
 
 			feature.set("previousState", previousSelectionState, true);
 			feature.set("state", selectionState, true);
+			if (previousSelectionState || selectionState) {
+				statefulFeatures.add(feature);
+			}
 
 			if (selectionState !== previousSelectionState) {
 				hasChanged = true;
 				feature.changed();
 			}
 		};
-		this.getFeatures().forEach(applySelectionStateToFeature);
+		for (const feature of features) {
+			applySelectionStateToFeature(feature);
+		}
+		this._statefulFeatures = statefulFeatures;
 
 		return hasChanged;
 	}
@@ -329,6 +410,7 @@ export default class VectorFeatureSource extends VectorSource {
 		this._unsubscribeCorePropertyKeys?.();
 		this._unsubscribeCorePropertyKeys = null;
 		this._mapAnimator?.dispose();
+		this._featureClusterManager?.expansion.clear();
 		this._featureSelectionStates.dispose();
 		this._featureSourceConnector.dispose();
 		this._removeFeaturesFromOverlay();
@@ -337,6 +419,7 @@ export default class VectorFeatureSource extends VectorSource {
 		this._mapController = null;
 		this._layer = null;
 		this._drawInteraction = null;
+		this._statefulFeatures.clear();
 		super.disposeInternal();
 	}
 
@@ -464,6 +547,7 @@ export default class VectorFeatureSource extends VectorSource {
 
 	setFeatureSelections(featureSelections: string[]) {
 		this._featureSelections = featureSelections;
+		this._hasNewOptions = true;
 	}
 
 	setLayer(layer: VectorFeatureSourceLayer) {
@@ -575,12 +659,14 @@ export default class VectorFeatureSource extends VectorSource {
 	setClusterFeatures(value: boolean) {
 		if (this._featureClusterManager) {
 			this._featureClusterManager.setActive(value);
+			this._hasNewOptions = true;
 		}
 	}
 
-	setClusterFeaturesOptions(options: ClusterOptions) {
+	setClusterFeaturesOptions(options: Partial<ClusterOptions>) {
 		if (this._featureClusterManager) {
 			this._featureClusterManager.setOptions(options);
+			this._hasNewOptions = true;
 		}
 	}
 }

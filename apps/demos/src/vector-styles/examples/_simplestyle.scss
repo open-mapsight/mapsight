@@ -1,0 +1,16 @@
+@use "@mapsight/traffic-style/src/scss/mixins/simplestyle";
+@use "@mapsight/traffic-style/src/scss/mixins/polygon-interaction";
+
+#simplestyle {
+	@include simplestyle.paint;
+
+	[zoneLabel] {
+		text-text: attr(zoneLabel);
+		text-font: bold 13px sans-serif;
+		text-fill-color: attr(stroke);
+		text-stroke-color: #fff;
+		text-stroke-width: 3;
+	}
+
+	@include polygon-interaction.polygonInteractionEmphasis(2, 0.85, 0.2, 4, 1, 0.35);
+}

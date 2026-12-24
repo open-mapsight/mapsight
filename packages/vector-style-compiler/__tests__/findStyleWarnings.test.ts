@@ -13,7 +13,7 @@ describe("image-type warning", () => {
 		const warnings = warningsOf(`
 			#myStyle { circle-radius: 5; }
 			#myStyle :selected { circle-fill-color: red; }
-			#other { icon-src: "a.png"; icon-sizex: 8; }
+			#other { icon-src: "a.png"; icon-sizeX: 8; }
 		`);
 		expect(warnings).toHaveLength(2);
 		expect(warnings[0]).toContain('"myStyle"');
@@ -21,7 +21,7 @@ describe("image-type warning", () => {
 		expect(warnings[0]).toContain("circle-fill-color");
 		expect(warnings[0]).toContain("image-type");
 		expect(warnings[1]).toContain('"other"');
-		expect(warnings[1]).toContain("icon-src, icon-sizex");
+		expect(warnings[1]).toContain("icon-src, icon-sizeX");
 	});
 
 	it("warns for regularShape-* properties without image-type and stays quiet when image-type is set", () => {

@@ -6,7 +6,8 @@ import GeoJSON from "ol/format/GeoJSON.js";
 import {WORKER_OFFSCREEN_CANVAS} from "ol/has.js";
 import TileLayer from "ol/layer/Tile.js";
 import VectorLayer from "ol/layer/Vector.js";
-import {fromLonLat} from "ol/proj.js";
+import {get as getProjection, transform} from "ol/proj.js";
+import CompositeMapRenderer from "ol/renderer/Composite.js";
 import VectorSource from "ol/source/Vector.js";
 import XYZ from "ol/source/XYZ.js";
 
@@ -21,6 +22,7 @@ import {
 	type VectorFeatures,
 	type ViewSpec,
 } from "./types.ts";
+import {scaledBitmapDimensions} from "./worker-protocol.ts";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 const VIEW_PROJECTION = "EPSG:3857";
@@ -38,16 +40,34 @@ function assertSize(width: number, height: number): void {
 	}
 }
 
-function resolveCenter(view: ViewSpec): [number, number] {
-	if (view.projection === "EPSG:3857") {
-		return view.center;
+function resolveCenter(
+	center: [number, number],
+	projection = "EPSG:4326",
+): [number, number] {
+	const known = getProjection(projection.replace(/^epsg:/iu, "EPSG:"));
+	if (!known) {
+		throw new Error(
+			`@mapsight/ol-bitmap: unknown view.projection "${projection}". Define it with proj4 and pass proj4 to register() from "ol/proj/proj4".`,
+		);
 	}
-	return fromLonLat(view.center, VIEW_PROJECTION) as [number, number];
+	const [x, y] = transform(center, known, VIEW_PROJECTION);
+	if (!Number.isFinite(x) || !Number.isFinite(y)) {
+		throw new Error(
+			`@mapsight/ol-bitmap: view.center [${center.join(", ")}] is not a valid ${projection} coordinate`,
+		);
+	}
+	return [x!, y!];
 }
 
-function applyView(olView: View, spec: ViewSpec | Partial<ViewSpec>): void {
+function applyView(
+	olView: View,
+	spec: Partial<ViewSpec>,
+	defaultProjection: string | undefined,
+): void {
 	if (spec.center) {
-		olView.setCenter(resolveCenter(spec as ViewSpec));
+		olView.setCenter(
+			resolveCenter(spec.center, spec.projection ?? defaultProjection),
+		);
 	}
 	if (spec.zoom !== undefined) {
 		olView.setZoom(spec.zoom);
@@ -152,10 +172,34 @@ function createMapBitmapRendererSync(
 		);
 	}
 
+	const pixelRatio = options.pixelRatio ?? 1;
+	if (
+		typeof pixelRatio !== "number" ||
+		!Number.isFinite(pixelRatio) ||
+		pixelRatio <= 0
+	) {
+		throw new Error(
+			`@mapsight/ol-bitmap: pixelRatio must be a positive finite number (got ${String(pixelRatio)})`,
+		);
+	}
+
 	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 	const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
 	const failOnTileError = options.failOnTileError ?? false;
-	const canvas = new OffscreenCanvas(options.width, options.height);
+	const defaultProjection = options.view.projection;
+	const {width: canvasWidth, height: canvasHeight} = scaledBitmapDimensions(
+		options.width,
+		options.height,
+		pixelRatio,
+	);
+	const canvas = new OffscreenCanvas(canvasWidth, canvasHeight);
+	const scaleX = canvasWidth / options.width;
+	const scaleY = canvasHeight / options.height;
+	if (pixelRatio !== 1) {
+		// OlMap.updateSize() divides canvas dimensions by the context scale to
+		// recover the CSS viewport size.
+		canvas.getContext("2d").scale(scaleX, scaleY);
+	}
 	const vectorSources = new Map<string, VectorSource>();
 	let unnamedVectorCount = 0;
 	const xyzSources: XYZ[] = [];
@@ -258,14 +302,71 @@ function createMapBitmapRendererSync(
 		controls: [],
 		interactions: [],
 		layers,
-		pixelRatio: options.pixelRatio ?? 1,
+		pixelRatio,
 		view: new View({
-			center: resolveCenter(options.view),
+			center: resolveCenter(options.view.center, defaultProjection),
 			projection: VIEW_PROJECTION,
 			zoom: options.view.zoom,
 			resolution: options.view.resolution,
 		}),
 	});
+
+	if (pixelRatio !== 1) {
+		const mapRenderer = map.getRenderer();
+		if (mapRenderer instanceof CompositeMapRenderer) {
+			// CompositeMapRenderer resets the target canvas transform to
+			// identity before compositing offscreen layer canvases with their
+			// CSS-space `canvas.style.transform`. Scope the CSS-to-physical
+			// scale strictly to that compositing pass (between `declutter` and
+			// `POSTCOMPOSE`) so direct-draw listeners such as layer
+			// `postrender` handlers are never double-scaled.
+			const ctx = canvas.getContext("2d");
+			let compositingOffscreenLayers = false;
+			const rawTransform = ctx.transform.bind(ctx);
+			ctx.transform = (a, b, c, d, e, f) => {
+				if (compositingOffscreenLayers) {
+					ctx.scale(scaleX, scaleY);
+				}
+				rawTransform(a, b, c, d, e, f);
+			};
+			const rawRenderFrame = mapRenderer.renderFrame.bind(mapRenderer);
+			const rawDeclutter = mapRenderer.declutter.bind(mapRenderer);
+			const rawDispatchRenderEvent =
+				mapRenderer.dispatchRenderEvent.bind(mapRenderer);
+			mapRenderer.renderFrame = (frameState) => {
+				compositingOffscreenLayers = false;
+				try {
+					rawRenderFrame(frameState);
+				} finally {
+					compositingOffscreenLayers = false;
+				}
+			};
+			mapRenderer.declutter = (frameState, layerStates) => {
+				rawDeclutter(frameState, layerStates);
+				compositingOffscreenLayers = true;
+			};
+			mapRenderer.dispatchRenderEvent = (type, frameState) => {
+				compositingOffscreenLayers = false;
+				rawDispatchRenderEvent(type, frameState);
+			};
+		}
+	}
+
+	// OpenLayers draws in an animation frame. An error there, such as one from a
+	// style function, would end the Node process, so make `render()` reject.
+	const drawingRenderer = map.getRenderer();
+	if (drawingRenderer) {
+		const drawFrame = drawingRenderer.renderFrame.bind(drawingRenderer);
+		drawingRenderer.renderFrame = (frameState) => {
+			try {
+				drawFrame(frameState);
+			} catch (error) {
+				activeTileAbort?.abort(
+					error instanceof Error ? error : new Error(String(error)),
+				);
+			}
+		};
+	}
 
 	let disposed = false;
 	// Renders share one map and one canvas, so run them one at a time.
@@ -282,7 +383,7 @@ function createMapBitmapRendererSync(
 	): Promise<MapBitmap> {
 		assertOpen();
 		if (view) {
-			applyView(map.getView(), view);
+			applyView(map.getView(), view, defaultProjection);
 		}
 		if (tileFailedSinceRefresh) {
 			tileFailedSinceRefresh = false;

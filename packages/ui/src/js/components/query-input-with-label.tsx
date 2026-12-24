@@ -2,7 +2,7 @@ import type {ChangeEvent, KeyboardEvent, ReactNode} from "react";
 import {useCallback, useLayoutEffect, useRef, useState} from "react";
 import {useId} from "react-aria";
 
-import {translate} from "../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 export type Props = {
 	label: ReactNode;
@@ -13,6 +13,7 @@ export type Props = {
 
 /** List text search, expanded from a labeled button. */
 function QueryInputWithLabel({label, placeholder, query, onChange}: Props) {
+	const translate = useTranslate();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const openButtonRef = useRef<HTMLButtonElement>(null);
 	const pendingFocusRef = useRef(false);

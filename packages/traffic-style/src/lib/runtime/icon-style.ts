@@ -1,5 +1,5 @@
 import type {IconVariant} from "../icon/icon-id.ts";
-import type {IconCache} from "./cache.ts";
+import type {IconBitmap, IconCache} from "./cache.ts";
 import {defaultIconCache} from "./cache.ts";
 import {mapsightIconCacheKey} from "./icon-key.ts";
 
@@ -18,7 +18,11 @@ type StyleFeatureScopeHooks = {
 
 let runtimeIconResolveCount = 0;
 const runtimeIconListeners = new Set<() => void>();
-const pendingFeaturesByCacheKey = new Map<string, Set<RuntimeIconFeature>>();
+const pendingFeaturesByCache = new WeakMap<
+	IconCache,
+	Map<string, Set<RuntimeIconFeature>>
+>();
+const inFlightKeysByCache = new WeakMap<IconCache, Set<string>>();
 let activeStyleFeature: RuntimeIconFeature | null = null;
 const mapRenderCallbacks = new Set<() => void>();
 let pendingMapRender = false;
@@ -85,23 +89,70 @@ function scheduleMapRender() {
 	});
 }
 
-function registerPendingFeature(cacheKey: string, feature: RuntimeIconFeature) {
-	let features = pendingFeaturesByCacheKey.get(cacheKey);
+function getPendingFeaturesMap(cache: IconCache) {
+	let pendingByCacheKey = pendingFeaturesByCache.get(cache);
+	if (!pendingByCacheKey) {
+		pendingByCacheKey = new Map();
+		pendingFeaturesByCache.set(cache, pendingByCacheKey);
+	}
+	return pendingByCacheKey;
+}
+
+function getInFlightKeys(cache: IconCache) {
+	let inFlightKeys = inFlightKeysByCache.get(cache);
+	if (!inFlightKeys) {
+		inFlightKeys = new Set();
+		inFlightKeysByCache.set(cache, inFlightKeys);
+	}
+	return inFlightKeys;
+}
+
+function registerPendingFeature(
+	cache: IconCache,
+	cacheKey: string,
+	feature: RuntimeIconFeature,
+) {
+	const pendingByCacheKey = getPendingFeaturesMap(cache);
+	let features = pendingByCacheKey.get(cacheKey);
 	if (!features) {
 		features = new Set();
-		pendingFeaturesByCacheKey.set(cacheKey, features);
+		pendingByCacheKey.set(cacheKey, features);
 	}
 
 	features.add(feature);
 }
 
-function notifyIconResolved(cacheKey: string) {
-	const features = pendingFeaturesByCacheKey.get(cacheKey);
+function clearPendingFeatures(cache: IconCache, cacheKey: string) {
+	const pendingByCacheKey = pendingFeaturesByCache.get(cache);
+	if (!pendingByCacheKey) {
+		return;
+	}
+	pendingByCacheKey.delete(cacheKey);
+	if (pendingByCacheKey.size === 0) {
+		pendingFeaturesByCache.delete(cache);
+	}
+}
+
+function clearInFlightKey(cache: IconCache, cacheKey: string) {
+	const inFlightKeys = inFlightKeysByCache.get(cache);
+	if (!inFlightKeys) {
+		return;
+	}
+	inFlightKeys.delete(cacheKey);
+	if (inFlightKeys.size === 0) {
+		inFlightKeysByCache.delete(cache);
+	}
+}
+
+function notifyIconResolved(cache: IconCache, cacheKey: string) {
+	const pendingByCacheKey = pendingFeaturesByCache.get(cache);
+	const features = pendingByCacheKey?.get(cacheKey);
+	clearPendingFeatures(cache, cacheKey);
+
 	if (features) {
 		for (const feature of features) {
 			feature.changed();
 		}
-		pendingFeaturesByCacheKey.delete(cacheKey);
 	}
 
 	runtimeIconResolveCount += 1;
@@ -134,12 +185,38 @@ export function mapsightRuntimeIcon(
 
 	const feature = activeStyleFeature;
 	if (feature) {
-		registerPendingFeature(cacheKey, feature);
+		registerPendingFeature(cache, cacheKey, feature);
 	}
 
-	void cache.get(trimmed, variant).then(() => {
-		notifyIconResolved(cacheKey);
-	});
+	const inFlightKeys = getInFlightKeys(cache);
+	if (inFlightKeys.has(cacheKey)) {
+		return RUNTIME_ICON_PLACEHOLDER_SRC;
+	}
+
+	inFlightKeys.add(cacheKey);
+
+	let request: Promise<IconBitmap | null>;
+	try {
+		request = cache.get(trimmed, variant);
+	} catch {
+		clearInFlightKey(cache, cacheKey);
+		clearPendingFeatures(cache, cacheKey);
+		return RUNTIME_ICON_PLACEHOLDER_SRC;
+	}
+
+	void Promise.resolve(request)
+		.then((bitmap) => {
+			clearInFlightKey(cache, cacheKey);
+			if (bitmap?.dataUrl) {
+				notifyIconResolved(cache, cacheKey);
+			} else {
+				clearPendingFeatures(cache, cacheKey);
+			}
+		})
+		.catch(() => {
+			clearInFlightKey(cache, cacheKey);
+			clearPendingFeatures(cache, cacheKey);
+		});
 
 	return RUNTIME_ICON_PLACEHOLDER_SRC;
 }

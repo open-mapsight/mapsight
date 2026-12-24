@@ -21,17 +21,17 @@ const defaultOptions = {
 	type: "Point",
 };
 
-// FIXME: We monkey path some methods marked as private, that are not really private
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
+type OlDrawSketchInternals = {
+	sketchPoint_: OlFeature<Point> | null;
+	sketchLine_: OlFeature<LineString> | null;
+};
+
 export default class DrawInteraction extends OlDrawInteraction {
 	private _source: VectorFeatureSource | null = null;
 	private _replacePrevious = false;
 	private _clearOnStart = false;
 	private _measure = false;
 	private _sketchFeature: OlFeature | null = null;
-	private _sketchPoint: OlFeature<Point> | null = null;
-	private _sketchLine: OlFeature<LineString> | null = null;
 	private _measureChangeListener: EventsKey | null = null;
 	private _boundMeasurementStart = () => this.handleMeasurementStart();
 	private _boundMeasurementEnd = () => this.handleMeasurementEnd();
@@ -50,19 +50,6 @@ export default class DrawInteraction extends OlDrawInteraction {
 			this.setActive(false);
 			this.setActive(true);
 		}
-	}
-
-	/** @override */
-	override updateSketchFeatures_(...args: unknown[]) {
-		super["updateSketchFeatures_"].apply(this, args);
-		this._sketchPoint = this["sketchPoint_"];
-		this._sketchLine = this["sketchLine_"];
-	}
-
-	/** @override */
-	override createOrUpdateSketchPoint_(...args: unknown[]) {
-		super["createOrUpdateSketchPoint_"].apply(this, args);
-		this._sketchPoint = this["sketchPoint_"];
 	}
 
 	handleSketchStart(startEvent: DrawEvent) {
@@ -102,19 +89,22 @@ export default class DrawInteraction extends OlDrawInteraction {
 	}
 
 	updateMeasurementFeatures(label = "") {
+		const {sketchPoint_, sketchLine_} =
+			this as unknown as OlDrawSketchInternals;
+
 		if (this._sketchFeature) {
 			this._sketchFeature.set("measurementType", "drawFeature");
 			this._sketchFeature.set("measurementLabel", label);
 		}
 
-		if (this._sketchPoint) {
-			this._sketchPoint.set("measurementType", "drawPoint");
-			this._sketchPoint.set("measurementLabel", label);
+		if (sketchPoint_) {
+			sketchPoint_.set("measurementType", "drawPoint");
+			sketchPoint_.set("measurementLabel", label);
 		}
 
-		if (this._sketchLine) {
-			this._sketchLine.set("measurementType", "drawLine");
-			this._sketchLine.set("measurementLabel", label);
+		if (sketchLine_) {
+			sketchLine_.set("measurementType", "drawLine");
+			sketchLine_.set("measurementLabel", label);
 		}
 	}
 
@@ -193,10 +183,10 @@ export default class DrawInteraction extends OlDrawInteraction {
 	}
 
 	getStyle() {
-		return this["overlay_"].getStyle();
+		return this.getOverlay().getStyle();
 	}
 
 	setStyle(styleFunction: StyleFunction) {
-		this["overlay_"].setStyle(styleFunction);
+		this.getOverlay().setStyle(styleFunction);
 	}
 }

@@ -2,6 +2,7 @@ import {type MapsightStyleFunctionEnv} from "@mapsight/lib-ol/style/styleFunctio
 
 import type {MapController} from "@/lib/map/controller";
 import DrawInteraction from "@/lib/map/lib/DrawInteraction";
+import {VectorFeatureSource} from "@/lib/map/lib/VectorFeatureSource";
 import type {Definition, Description} from "@/ol-proxy";
 import {di, isDescription, updateProxyObject} from "@/ol-proxy";
 
@@ -11,14 +12,17 @@ function createOrUpdateSource(
 	newDefinition: Description,
 	mapController: MapController,
 ) {
-	updateProxyObject({
+	updateProxyObject<VectorFeatureSource>({
 		di,
 		oldObject: interaction.getSource() ?? undefined,
 		oldDefinition,
 		newDefinition,
 		parentObject: interaction,
-		remover: () => {
+		remover: (oldSource) => {
 			interaction.setSource(null);
+			if (oldSource instanceof VectorFeatureSource) {
+				oldSource.dispose();
+			}
 		},
 		adder: (source) => {
 			if (source?.setMapController) {

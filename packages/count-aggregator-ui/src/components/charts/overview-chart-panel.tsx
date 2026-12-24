@@ -3,11 +3,12 @@ import {type ReactElement, useMemo} from "react";
 import {buildLastValuesCsvExportUrl} from "@mapsight/count-aggregator-api";
 import type {BucketMetric} from "@mapsight/count-aggregator-api";
 
-import {useLastValues} from "../../api/hooks.js";
+import {useLastValuesQuery} from "../../api/hooks.js";
 import {
 	useAppConfig,
 	useCountAggregatorI18n,
 } from "../../context/count-aggregator-provider.js";
+import {cn} from "../../lib/utils.js";
 import type {ChartType, DataResolution, Station} from "../../types";
 import {CsvDownloadLink} from "../export/csv-download-link.js";
 import {Section} from "../wizard/section.js";
@@ -50,12 +51,18 @@ function OverviewChart({
 			config.metrics,
 		],
 	);
-	const data = useLastValues(appId, {
+	const lastValuesQuery = useLastValuesQuery(appId, {
 		stationIds,
 		resolution: config.resolution,
 		limit: config.limit,
 		metrics: selectedMetrics,
 	});
+	const data = lastValuesQuery.data;
+	const isValuesLoading =
+		stationIds.length > 0 &&
+		lastValuesQuery.isPending &&
+		data === undefined;
+	const isValuesError = stationIds.length > 0 && lastValuesQuery.isError;
 
 	const {chartSeries} = useMemo(
 		() =>
@@ -123,19 +130,64 @@ function OverviewChart({
 					title={config.title}
 					titleClassName={hideTitle ? "msca:sr-only" : undefined}
 				>
-					<TimeSeriesChart
-						appId={appId}
-						type={config.chartType}
-						selectedStationIds={stationIds}
-						selectedMetrics={selectedMetrics}
-						chartSeries={chartSeries}
-						resolution={config.resolution}
-						startDate={startDate}
-						endDate={endDate}
-						stationsById={stationsById}
-						className={chartClassName}
-						emptyMessage={t("chart.empty")}
-					/>
+					{isValuesError && data === undefined ? (
+						<div
+							className={cn(
+								"msca:relative msca:w-full",
+								chartClassName ??
+									"msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px]",
+							)}
+						>
+							<div
+								className="msca:absolute msca:inset-0 msca:flex msca:items-center msca:justify-center msca:rounded-md msca:border msca:border-(--msca-color-border) msca:bg-(--msca-color-danger-surface) msca:p-6 msca:text-center msca:text-sm"
+								role="alert"
+							>
+								{t("chart.error")}
+							</div>
+						</div>
+					) : isValuesLoading ? (
+						<div
+							className={cn(
+								"msca:relative msca:w-full",
+								chartClassName ??
+									"msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px]",
+							)}
+						>
+							<div
+								className="msca:absolute msca:inset-0 msca:flex msca:items-center msca:justify-center msca:rounded-md msca:border msca:border-dashed msca:border-(--msca-color-border) msca:bg-(--msca-color-surface) msca:p-6 msca:text-center msca:text-sm msca:text-(--msca-color-muted-foreground)"
+								role="status"
+								aria-live="polite"
+							>
+								{t("chart.loading")}
+							</div>
+						</div>
+					) : (
+						<>
+							{isValuesError ? (
+								<p
+									className="msca:mb-2 msca:bg-(--msca-color-danger-surface) msca:p-2 msca:text-sm"
+									role="alert"
+								>
+									{t("chart.error")}
+								</p>
+							) : null}
+
+							<TimeSeriesChart
+								dateFields="utc"
+								appId={appId}
+								type={config.chartType}
+								selectedStationIds={stationIds}
+								selectedMetrics={selectedMetrics}
+								chartSeries={chartSeries}
+								resolution={config.resolution}
+								startDate={startDate}
+								endDate={endDate}
+								stationsById={stationsById}
+								className={chartClassName}
+								emptyMessage={t("chart.empty")}
+							/>
+						</>
+					)}
 				</Section>
 
 				<Section title={t("result.downloadSection")}>

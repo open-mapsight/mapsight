@@ -24,3 +24,13 @@
 		}
 	}
 }
+
+// Area of an opened cluster (cluster option `showExpansion`), below all features
+#features [clusterExpansionArea] {
+	fill-color: variables.$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR;
+	fill-opacity: attr(clusterExpansionOpacity);
+	stroke-color: variables.$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR;
+	stroke-opacity: attr(clusterExpansionOpacity);
+	stroke-width: 2;
+	zIndex: variables.$MAPSIGHT_TRAFFIC_STYLE__BASE_Z_INDEX - 1;
+}

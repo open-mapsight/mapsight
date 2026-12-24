@@ -1,3 +1,4 @@
+import {type ReactNode, Suspense, lazy} from "react";
 import {BrowserRouter, Navigate, Route, Routes} from "react-router-dom";
 
 import {CountAggregatorDemoPage} from "./count-aggregator/count-aggregator-demo-page.tsx";
@@ -15,10 +16,45 @@ import {SimpleMapPage} from "./pages/ui-demos/simple-map-page.tsx";
 import {SurfacesPage} from "./pages/ui-demos/surfaces-page.tsx";
 import {VectorWebglComparisonPage} from "./pages/ui-demos/vector-webgl-comparison-page.tsx";
 
+const ExamplesLayout = lazy(
+	() => import("./examples/gallery/examples-layout.tsx"),
+);
+const ExampleDetailPage = lazy(
+	() => import("./examples/gallery/example-detail-page.tsx"),
+);
+const ExampleOgFramePage = lazy(
+	() => import("./examples/gallery/example-og-frame-page.tsx"),
+);
+const ExamplesGalleryPage = lazy(
+	() => import("./examples/gallery/examples-gallery-page.tsx"),
+);
+
+function examplePage(page: ReactNode) {
+	return (
+		<Suspense fallback={<p role="status">Loading example…</p>}>
+			{page}
+		</Suspense>
+	);
+}
+
 export function App() {
 	return (
 		<BrowserRouter>
 			<Routes>
+				<Route
+					path="/examples/:slug/og"
+					element={examplePage(<ExampleOgFramePage />)}
+				/>
+				<Route element={examplePage(<ExamplesLayout />)}>
+					<Route
+						path="examples"
+						element={examplePage(<ExamplesGalleryPage />)}
+					/>
+					<Route
+						path="examples/:slug"
+						element={examplePage(<ExampleDetailPage />)}
+					/>
+				</Route>
 				<Route element={<DemosLayout />}>
 					<Route index element={<LandingPage />} />
 					<Route

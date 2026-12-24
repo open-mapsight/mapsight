@@ -9,8 +9,5 @@ export default function useUpdateMapSizeOnRender(
 	dispatch: Dispatch<any>,
 ) {
 	const updateMapSize = useUpdateMapSizeCallback(dispatch, undefined, false);
-	useEffect(() => {
-		console.log("UPDATE MAP SIZE ON RENDER");
-		return updateMapSize();
-	}, [updateMapSize]);
+	useEffect(() => updateMapSize(), [updateMapSize]);
 }

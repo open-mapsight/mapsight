@@ -1,11 +1,12 @@
 import type {ElementType, ReactNode} from "react";
 import {memo, useCallback} from "react";
 
-import type {ActionPath} from "@mapsight/core/lib/base/actions";
-import {layerIdsIntegratedSwitcherSelector} from "@mapsight/core/lib/map/selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
-import {translate} from "../../helpers/i18n";
+import type {ActionPath} from "@mapsight/core/lib/base/actions";
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {layerIdsIntegratedSwitcherSelector} from "@mapsight/core/lib/map/state-selectors";
+
 import Button from "../button";
 import GroupedLayerSwitcher from "./GroupedLayerSwitcher";
 import LayerSwitcher from "./LayerSwitcher";
@@ -51,6 +52,7 @@ function LayerSwitcherContainer({
 	groupHeadlineAs,
 	...attributes
 }: LayerSwitcherContainerProps) {
+	const translate = useTranslate();
 	const createLayerEntry = useCallback(
 		(
 			id: string,

@@ -3,9 +3,7 @@ import type Layer from "ol/layer/Layer";
 import VectorSource from "ol/source/Vector";
 
 import matchesPath from "@mapsight/lib-redux/matchesPath";
-import reducers from "@mapsight/lib-redux/reducers/immutable-path";
 
-import {ACTION_SET} from "@/lib/base/reducer";
 import type {MapController} from "@/lib/map/controller";
 import VectorFeatureSource from "@/lib/map/lib/VectorFeatureSource/VectorFeatureSource";
 import type {LayerState, MapState} from "@/lib/map/types";
@@ -18,7 +16,8 @@ import {
 } from "../actions";
 import WithAnimations from "./WithAnimations";
 import proxyPassOpenLayersEventsToMapController from "./proxyPassOpenLayersEventsToMapController";
-import {syncDependentLayerVisibility} from "./syncDependentLayerVisibility";
+import reportMissingMap from "./reportMissingMap";
+import {syncLayerVisibility} from "./syncDependentLayerVisibility";
 import {getGroupForLayer, tagLayer} from "./tagLayer";
 
 export type LayerDefinition = LayerState;
@@ -45,9 +44,7 @@ export default class WithLayers extends WithAnimations {
 		if (map) {
 			map.addLayer(group);
 		} else {
-			console.warn(
-				"Could not get or create layer group. Map is not set.",
-			);
+			reportMissingMap("WithLayers");
 		}
 
 		return group;
@@ -172,29 +169,6 @@ export default class WithLayers extends WithAnimations {
 				}
 			}
 
-			// enforce only one base layer being visible at once
-			if (action.type === ACTION_SET && action.value === true) {
-				const [_matches, {layerId}] = matchesPath(
-					action.path,
-					"layers/:layerId/options/visible",
-				);
-				if (
-					layerId !== undefined &&
-					state.layers[layerId]?.metaData?.isBaseLayer
-				) {
-					// go through all base layers and set invisible
-					for (const id of Object.keys(state.layers)) {
-						if (state.layers[id]?.metaData?.isBaseLayer) {
-							state = reducers.set?.(state, {
-								type: "set",
-								value: false,
-								path: ["layers", id, "options", "visible"],
-							});
-						}
-					}
-				}
-			}
-
 			return state;
 		});
 	}
@@ -208,7 +182,7 @@ export default class WithLayers extends WithAnimations {
 		if (!next.layers) {
 			return next;
 		}
-		const layers = syncDependentLayerVisibility(next.layers);
+		const layers = syncLayerVisibility(next.layers, action);
 		return layers === next.layers ? next : {...next, layers};
 	}
 }

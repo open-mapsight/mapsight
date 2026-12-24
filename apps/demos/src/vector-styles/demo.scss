@@ -2,7 +2,7 @@
 
 @use "@mapsight/traffic-style/src/scss/variables" as variables with (
 $MAPSIGHT_TRAFFIC_STYLE__IMAGE_PATH: "/img/",
-$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH: "/img/mapsight-traffic-style-icon-sprite-2x.png?v=2023-08-07-16-00",
+$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH: "/img/mapsight-traffic-style-icon-sprite-2x.png",
 $MAPSIGHT_TRAFFIC_STYLE__ICONS: sprite.$mapsight-traffic-style-icon-sprite-2x,
 );
 
@@ -50,8 +50,6 @@ $MAPSIGHT_TRAFFIC_STYLE__ICONS: sprite.$mapsight-traffic-style-icon-sprite-2x,
 		}
 
 		[state="clusterHighlight"] {
-			icon: circle;
-
 			stroke-color: #3afffe;
 			cursor: pointer;
 			zIndex: variables.$MAPSIGHT_TRAFFIC_STYLE__BASE_Z_INDEX + 5;

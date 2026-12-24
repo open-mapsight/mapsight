@@ -12,7 +12,7 @@ import {
 } from "../../context/count-aggregator-provider.js";
 import {normalizeSelectedMetrics} from "../../lib/bucket-metrics.js";
 import {getColorForStationIndex} from "../../lib/colors.js";
-import {dateToYmd} from "../../lib/dates.js";
+import {dateToYmd, localToUtcFields} from "../../lib/dates.js";
 import {getValuesModeLabels} from "../../lib/i18n.js";
 import {RAW_VALUES_RANGE_QUERY} from "../../lib/raw-values.js";
 import {resolveStationLabelParts} from "../../lib/stations.js";
@@ -40,6 +40,8 @@ export function ResultStep({
 	startDate,
 	endDate,
 	data,
+	isLoading = false,
+	isError = false,
 	stationsById,
 	chartType = "line",
 	resolution = "daily",
@@ -55,6 +57,8 @@ export function ResultStep({
 	startDate: Date;
 	endDate: Date;
 	data: AggregatedValuesData | undefined;
+	isLoading?: boolean;
+	isError?: boolean;
 	stationsById: Map<number, Station> | undefined;
 	chartType?: ChartType;
 	resolution?: DataResolution;
@@ -121,6 +125,12 @@ export function ResultStep({
 		[appConfig.defaultMetric, data, metrics, selectedStationIds],
 	);
 
+	const chartStartDate = useMemo(
+		() => localToUtcFields(startDate),
+		[startDate],
+	);
+	const chartEndDate = useMemo(() => localToUtcFields(endDate), [endDate]);
+
 	const mode = valuesMode ?? resolution;
 	const isRaw = mode === "raw";
 	const chartResolution = isRaw ? "5min" : resolution;
@@ -166,13 +176,18 @@ export function ResultStep({
 		<div>
 			<Section title={t("result.chartSection")}>
 				{!isValid ? (
-					<p className="msca:bg-(--msca-color-danger-surface) msca:p-2">
-						{errorMessages.map((errorMessage) => (
-							<Fragment key={errorMessage}>
-								{errorMessage}
-								<br />
-							</Fragment>
-						))}
+					<div
+						className="msca:bg-(--msca-color-danger-surface) msca:p-2"
+						role="alert"
+					>
+						<p>
+							{errorMessages.map((errorMessage) => (
+								<Fragment key={errorMessage}>
+									{errorMessage}
+									<br />
+								</Fragment>
+							))}
+						</p>
 						{onEditSelection !== undefined ? (
 							<WizardButton
 								type="button"
@@ -182,9 +197,37 @@ export function ResultStep({
 								{t("result.toSelection")}
 							</WizardButton>
 						) : null}
-					</p>
+					</div>
+				) : isError && data === undefined ? (
+					<div className="msca:relative msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px] msca:w-full">
+						<div
+							className="msca:absolute msca:inset-0 msca:flex msca:items-center msca:justify-center msca:rounded-md msca:border msca:border-(--msca-color-border) msca:bg-(--msca-color-danger-surface) msca:p-6 msca:text-center msca:text-sm"
+							role="alert"
+						>
+							{t("chart.error")}
+						</div>
+					</div>
+				) : isLoading && data === undefined ? (
+					<div className="msca:relative msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px] msca:w-full">
+						<div
+							className="msca:absolute msca:inset-0 msca:flex msca:items-center msca:justify-center msca:rounded-md msca:border msca:border-dashed msca:border-(--msca-color-border) msca:bg-(--msca-color-surface) msca:p-6 msca:text-center msca:text-sm msca:text-(--msca-color-muted-foreground)"
+							role="status"
+							aria-live="polite"
+						>
+							{t("chart.loading")}
+						</div>
+					</div>
 				) : (
 					<>
+						{isError ? (
+							<p
+								className="msca:bg-(--msca-color-danger-surface) msca:p-2 msca:text-sm"
+								role="alert"
+							>
+								{t("chart.error")}
+							</p>
+						) : null}
+
 						{tooMuchData ? (
 							<p className="msca:bg-(--msca-color-danger-surface) msca:p-2">
 								{t("result.tooMuchData")}
@@ -195,14 +238,15 @@ export function ResultStep({
 						) : null}
 
 						<TimeSeriesChart
+							dateFields="utc"
 							appId={appId}
 							type={chartType}
 							selectedStationIds={selectedStationIds}
 							selectedMetrics={metrics}
 							chartSeries={chartSeries}
 							resolution={chartResolution}
-							startDate={startDate}
-							endDate={endDate}
+							startDate={chartStartDate}
+							endDate={chartEndDate}
 							stationsById={stationsById}
 							breakAtGaps={!isRaw}
 							emptyMessage={t("chart.empty")}

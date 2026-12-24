@@ -7,7 +7,7 @@ import Fill from "ol/style/Fill";
 import Style from "ol/style/Style";
 import Text from "ol/style/Text";
 
-import {expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import createCachedStyleFunction from "./createCachedStyleFunction.ts";
 
@@ -196,4 +196,86 @@ it("exposes allowedProps: false when the style hashes every prop", () => {
 	});
 
 	expect(styleFunction.allowedProps).toBe(false);
+});
+
+it("preserves falsy allowedProps values (0, false, empty string) in style evaluation and cache keys", () => {
+	const styleFunction = createCachedStyleFunction({
+		constructorsMap: {
+			style: Style,
+			text: Text,
+		},
+		allowedProps: ["count", "enabled", "label"],
+		declarationHashFunction: (_env, props, envHash, geometryType) =>
+			[envHash, geometryType, JSON.stringify(props)].join("|"),
+		declarationFunction: (_env, props) => ({
+			default: {
+				text: {
+					text: {
+						value: JSON.stringify(props),
+					},
+				},
+			},
+		}),
+	});
+
+	const falsyFeature = new Feature({
+		geometry: new Point([0, 0]),
+		count: 0,
+		enabled: false,
+		label: "",
+	});
+	const missingFeature = new Feature(new Point([0, 0]));
+
+	const [falsyStyle] = styleFunction({}, falsyFeature) as Style[];
+	const [missingStyle] = styleFunction({}, missingFeature) as Style[];
+
+	expect(falsyStyle?.getText()?.getText()).toBe(
+		JSON.stringify({count: 0, enabled: false, label: ""}),
+	);
+	expect(missingStyle?.getText()?.getText()).toBe(JSON.stringify({}));
+});
+
+describe("a style name the style sheet does not have", () => {
+	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+	afterEach(() => {
+		warn.mockClear();
+		vi.unstubAllEnvs();
+	});
+
+	const draw = (style: string, allowedStyles = ["places", "trams"]) => {
+		const styleFunction = createCachedStyleFunction({
+			constructorsMap: {fill: Fill, style: Style, text: Text},
+			allowedStyles,
+			declarationHashFunction: (_env, _props, _hash, type, name) =>
+				[type, name].join("|"),
+			declarationFunction: () => ({}),
+		});
+		for (const id of [1, 2]) {
+			styleFunction(
+				{style},
+				new Feature({id, geometry: new Point([0, 0])}),
+			);
+		}
+	};
+
+	it("is reported once in development, with the names it has", () => {
+		vi.stubEnv("NODE_ENV", "development");
+		draw("plcaes");
+		expect(warn.mock.calls).toEqual([
+			[
+				'[mapsight] The compiled style sheet has no style "plcaes", so only rules without a style name apply. Its styles are: places, trams.',
+			],
+		]);
+	});
+
+	it("is not reported if the style sheet names no styles, or in production", () => {
+		vi.stubEnv("NODE_ENV", "development");
+		draw("places");
+		draw("default");
+		draw("places", []);
+		vi.stubEnv("NODE_ENV", "production");
+		draw("plcaes");
+		expect(warn).not.toHaveBeenCalled();
+	});
 });

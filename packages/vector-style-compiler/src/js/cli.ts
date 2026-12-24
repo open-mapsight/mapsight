@@ -5,13 +5,14 @@ import {parseArgs} from "node:util";
 import {watch} from "chokidar";
 import * as sass from "sass";
 
-import vectorStyleCompiler from "./index.ts";
+import vectorStyleCompiler, {compileStyleDeclarations} from "./index.ts";
 
 interface CliOptions {
 	output: string;
 	name: string;
 	include: string[];
 	watch: boolean;
+	declarations: boolean;
 }
 
 const debounceAsync = (fn: () => Promise<void>, delay: number) => {
@@ -46,7 +47,10 @@ async function compile(input: string, opts: CliOptions) {
 	const jsPath = path.join(outDir, `${opts.name}.js`);
 	await fs.mkdir(outDir, {recursive: true});
 	await fs.writeFile(cssPath, css);
-	const js = vectorStyleCompiler(css, {
+	const compiler = opts.declarations
+		? compileStyleDeclarations
+		: vectorStyleCompiler;
+	const js = compiler(css, {
 		onWarning: (message) => console.warn(`Warning (${input}): ${message}`),
 	});
 	await fs.writeFile(jsPath, js);
@@ -70,6 +74,7 @@ const {values, positionals} = parseArgs({
 			short: "i",
 			default: "node_modules",
 		},
+		declarations: {type: "boolean", default: false},
 		watch: {
 			type: "boolean",
 			default: false,
@@ -89,6 +94,7 @@ const options: CliOptions = {
 	name: values.name,
 	include: values.include.split(","),
 	watch: values.watch,
+	declarations: values.declarations,
 };
 
 await compile(input, options);

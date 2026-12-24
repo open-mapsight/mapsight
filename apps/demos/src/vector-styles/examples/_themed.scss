@@ -1,0 +1,23 @@
+#themed {
+	stroke-color: attr(--env-ink);
+	fill-color: attr(--env-area);
+	stroke-width: 3;
+
+	[env|theme="Blueprint"] {
+		stroke-lineDash: 8, 5;
+	}
+
+	[geometry|type="LineString"] {
+		stroke-width: 5;
+		zIndex: 1;
+	}
+
+	[geometry|type="Point"] {
+		image-type: circle;
+		circle-radius: 9;
+		circle-fill-color: attr(--env-ink);
+		circle-stroke-color: #fff;
+		circle-stroke-width: 3;
+		zIndex: 2;
+	}
+}

@@ -100,7 +100,7 @@ Run `pnpm build` separately when checking production outputs; Next.js builds
 recreate `.next/types` and cannot safely run alongside a starter typecheck.
 
 Turbo replays only logs from tasks that actually run; use `--output-logs=full` when
-debugging a cached result. Core, UI, lib-js, lib-ol, lib-redux and the vector-style
+debugging a cached result. Core, UI, lib-ol, lib-redux and the vector-style
 compiler exclude the tests omitted by their emitting TypeScript configs from the
 build hash. Test changes still invalidate the owning package's lint, test and
 typecheck tasks. Published documentation and generated inputs remain build inputs.
@@ -173,11 +173,15 @@ packages, reusing prior checks and preparing generated dependencies.
 | Script                          | Purpose                                                     |
 | ------------------------------- | ----------------------------------------------------------- |
 | `check:starter-pins`            | Starter apps pin published `@mapsight/*` (no workspace:)    |
+| `check:markdown-links`          | Links between Markdown files lead to a file and a heading   |
 | `check:node-ts-runtime`         | Node scripts use plain `node file.ts` — no ts-node/tsx/jiti |
 | `check:typecheck-test-coverage` | Packages with tests must include them in `tsconfig.json`    |
 | `check:package-licenses`        | Non-private packages ship a copy of the root `LICENSE`      |
 
 Run before opening PRs. CI runs the same `check` job.
+
+`pnpm run check:published-types` is separate, because it needs a build. It fails if the type declarations of a
+published package import a package that its users do not get. CI runs it after the type check.
 
 ---
 

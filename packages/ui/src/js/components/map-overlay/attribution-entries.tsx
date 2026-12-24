@@ -1,6 +1,6 @@
 import {memo} from "react";
 
-import type {LayerAttributionParts} from "@mapsight/core/lib/map/selectors";
+import type {LayerAttributionParts} from "@mapsight/core/lib/map/state-selectors";
 
 /**
  * One entry per key. A plain string is markup and always rendered as HTML

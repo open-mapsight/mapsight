@@ -1,4 +1,49 @@
-import {useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
+
+const useIsomorphicLayoutEffect =
+	typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+type StorageLike = {
+	getItem(key: string): string | null;
+	setItem(key: string, value: string): void;
+};
+
+function getStorage(): StorageLike | undefined {
+	try {
+		if (typeof window === "undefined") {
+			return undefined;
+		}
+		// eslint-disable-next-line n/no-unsupported-features/node-builtins
+		return window.localStorage;
+	} catch {
+		return undefined;
+	}
+}
+
+function readStorageValue<T>(key: string, initialValue: T): T {
+	try {
+		const storage = getStorage();
+		if (!storage) {
+			return initialValue;
+		}
+		const item = storage.getItem(key);
+		return item !== null ? (JSON.parse(item) as T) : initialValue;
+	} catch {
+		return initialValue;
+	}
+}
+
+function writeStorageValue<T>(key: string, value: T): void {
+	try {
+		const storage = getStorage();
+		if (!storage) {
+			return;
+		}
+		storage.setItem(key, JSON.stringify(value));
+	} catch {
+		// Ignore storage security, quota, or serialization errors.
+	}
+}
 
 /*
  * Sync state to local storage so that it persists through a page refresh. Usage is similar to useState except we pass in a
@@ -8,42 +53,46 @@ function useLocalStorage<T = unknown>(
 	key: string,
 	initialValue: T,
 ): [T, (value: T | ((val: T) => T)) => void] {
-	// FIXME: key changes are ignored
+	const [state, setState] = useState<{key: string; value: T}>(() => ({
+		key,
+		value: readStorageValue(key, initialValue),
+	}));
 
-	// State to store our value
-	// Pass initial state function to useState so logic is only executed once
-	const [storedValue, setStoredValue] = useState(() => {
-		try {
-			// Get from local storage by key
-			// eslint-disable-next-line n/no-unsupported-features/node-builtins
-			const item = window.localStorage.getItem(key);
-			// Parse stored json or if none return initialValue
-			return item ? (JSON.parse(item) as T) : initialValue;
-		} catch (error) {
-			// If error also return initialValue
-			console.log(error);
-			return initialValue;
-		}
+	let storedValue = state.value;
+	if (state.key !== key) {
+		storedValue = readStorageValue(key, initialValue);
+		setState({key, value: storedValue});
+	}
+
+	const latestRef = useRef<{key: string; value: T}>({
+		key,
+		value: storedValue,
 	});
+	useIsomorphicLayoutEffect(() => {
+		latestRef.current = {key, value: storedValue};
+	}, [key, storedValue]);
 
-	// Return a wrapped version of useState's setter function that ...
-	// ... persists the new value to localStorage.
-	// TODO: use useCallback?
-	const setValue = (value: T | ((val: T) => T)) => {
-		try {
-			// Allow value to be a function, so we have same API as useState
-			const valueToStore: T =
-				value instanceof Function ? value(storedValue) : value;
-			// Save state
-			setStoredValue(valueToStore);
-			// Save to local storage
-			// eslint-disable-next-line n/no-unsupported-features/node-builtins
-			window.localStorage.setItem(key, JSON.stringify(valueToStore));
-		} catch (error) {
-			// A more advanced implementation would handle the error case
-			console.log(error);
-		}
-	};
+	const setValue = useCallback(
+		(value: T | ((val: T) => T)) => {
+			if (latestRef.current.key !== key) {
+				// Ignore stale setters captured for a previous key so they never
+				// clobber the active key's state or persist using another key's fallback.
+				return;
+			}
+
+			const valueToStore =
+				typeof value === "function"
+					? (value as (val: T) => T)(latestRef.current.value)
+					: value;
+
+			latestRef.current = {key, value: valueToStore};
+			writeStorageValue(key, valueToStore);
+			setState((prev) =>
+				prev.key === key ? {key, value: valueToStore} : prev,
+			);
+		},
+		[key],
+	);
 
 	return [storedValue, setValue];
 }

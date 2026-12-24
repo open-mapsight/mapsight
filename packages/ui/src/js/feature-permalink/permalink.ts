@@ -1,3 +1,5 @@
+import {asSafeHttpHref} from "@mapsight/ui-headless/helpers/safe-url";
+
 import {lonLatFromGeometry} from "../helpers/geo";
 import getFeatureProperty from "../helpers/get-feature-property";
 import {isMarkedPointFeature} from "../plugins/browser/marked-point";
@@ -14,30 +16,6 @@ import type {
 	FeaturePermalinkConfig,
 	FeaturePermalinkResolveContext,
 } from "./types";
-
-function asNonEmptyString(value: unknown): string | null {
-	if (typeof value !== "string") {
-		return null;
-	}
-	const trimmed = value.trim();
-	return trimmed.length > 0 ? trimmed : null;
-}
-
-function asSafeHref(value: unknown): string | null {
-	const href = asNonEmptyString(value);
-	if (!href) {
-		return null;
-	}
-	try {
-		const protocol = new URL(href, "http://localhost/").protocol;
-		if (protocol === "http:" || protocol === "https:") {
-			return href;
-		}
-	} catch {
-		return null;
-	}
-	return null;
-}
 
 export function featureLocationFromConfig(
 	config: FeaturePermalinkConfig | undefined,
@@ -157,12 +135,12 @@ function resolvePermalink(
 	ctx: FeaturePermalinkResolveContext,
 ): string | null {
 	if (typeof config?.permalink === "string") {
-		return asSafeHref(config.permalink);
+		return asSafeHttpHref(config.permalink);
 	}
 	if (typeof config?.permalink === "function") {
-		return asSafeHref(config.permalink(feature, ctx) ?? null);
+		return asSafeHttpHref(config.permalink(feature, ctx) ?? null);
 	}
-	const permanentLink = asSafeHref(
+	const permanentLink = asSafeHttpHref(
 		getFeatureProperty(feature, "permanentLink"),
 	);
 	if (permanentLink) {

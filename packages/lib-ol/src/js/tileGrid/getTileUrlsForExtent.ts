@@ -1,10 +1,7 @@
 import type {Extent} from "ol/extent";
 import type TileGrid from "ol/tilegrid/TileGrid";
 
-import {
-	assertNonNullable,
-	ensureNonNullable,
-} from "@mapsight/lib-js/nonNullable";
+import {assertNonNullable, ensureNonNullable} from "../internal/nonNullable";
 
 export default function getTileUrlsForExtent(
 	tileGrid: TileGrid,

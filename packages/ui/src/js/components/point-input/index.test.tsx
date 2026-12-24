@@ -25,7 +25,7 @@ import type {MapController} from "@mapsight/core/lib/map/controller";
 import type Draw from "@mapsight/core/lib/map/lib/DrawInteraction";
 import {getIdForLayer} from "@mapsight/core/lib/map/lib/tagLayer";
 import EditorMixin from "@mapsight/core/mixins/EditorMixin";
-import {di} from "@mapsight/core/ol-proxy";
+import {type Definition, di} from "@mapsight/core/ol-proxy";
 import GeoJSONDefinition from "@mapsight/core/ol-proxy/definitions/format/GeoJSONFormat";
 import DrawDefinition from "@mapsight/core/ol-proxy/definitions/interaction/DrawInteraction";
 import KeyboardPanDefinition from "@mapsight/core/ol-proxy/definitions/interaction/KeyboardPanInteraction";
@@ -51,9 +51,9 @@ afterEach(() => {
 
 function setup(projection = "EPSG:4326") {
 	di.injectDefinitions([
-		DrawDefinition,
-		ModifyDefinition,
-		TranslateDefinition,
+		DrawDefinition as Definition,
+		ModifyDefinition as Definition,
+		TranslateDefinition as Definition,
 		KeyboardPanDefinition,
 		VectorLayerDefinition,
 		VectorOverlayLayerDefinition,
@@ -123,6 +123,10 @@ describe("PointInputControls", () => {
 		const {container} = render(tree());
 		configureReactModalAppElement(container);
 		const help = screen.getByRole("button", {name: "Tastaturhilfe"});
+		// Decorative icon only (no visible text that conflicts with aria-label / WCAG 2.5.3).
+		expect(help.textContent).toBe("");
+		expect(help.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+		expect(help.getAttribute("aria-haspopup")).toBe("dialog");
 		help.focus();
 		fireEvent.click(help);
 		expect(

@@ -1,8 +1,9 @@
 import type {RefObject} from "react";
 import {useLayoutEffect} from "react";
 
+import {useSiteConfig} from "@mapsight/ui-headless/runtime/react";
+
 import {useAppChannelDispatchEvent} from "../../../app-channel";
-import {siteConfig} from "../../../config";
 import type {View} from "../../../config/constants/app";
 import {VIEW_MOBILE} from "../../../config/constants/app";
 import makeSticky from "../../../helpers/sticky";
@@ -14,6 +15,7 @@ export function useMakeHeaderSticky(
 	view: View,
 ) {
 	const dispatchAppChannelEvent = useAppChannelDispatchEvent();
+	const siteConfig = useSiteConfig();
 
 	useLayoutEffect(() => {
 		if (enabled && scrollContainerRef.current && stickyElementRef.current) {

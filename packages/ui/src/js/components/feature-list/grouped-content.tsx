@@ -2,13 +2,14 @@ import type {ElementType, ForwardedRef, ReactNode} from "react";
 import {Fragment, forwardRef, memo, useMemo, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {async} from "@mapsight/core/lib/base/actions";
 import {load} from "@mapsight/core/lib/feature-sources/actions";
 import type {State} from "@mapsight/core/types";
 
 import {FEATURE_SOURCES} from "../../config/constants/controllers";
 import {Heading, HeadingContent, useHeadingElement} from "../../headings";
-import {translate} from "../../helpers/i18n";
 import {
 	featureSourceToView,
 	useAsyncStatusDisplay,
@@ -49,6 +50,7 @@ function FeatureListGroupedContent(
 	}: FeatureListGroupedContentProps,
 	forwardedRef: ForwardedRef<HTMLElement>,
 ) {
+	const translate = useTranslate();
 	const GroupNameT = useHeadingElement(
 		"featureListGroup",
 		groupAs === "auto" ? undefined : (groupAs ?? undefined),

@@ -1,14 +1,16 @@
 {
 	"name": "@mapsight/vite-host-embed",
 	"description": "Vite plugin for Mapsight host embed static asset builds",
-	"version": "1.1.9",
+	"version": "1.1.11",
 	"type": "module",
-	"dependencies": {},
+	"dependencies": {
+		"lightningcss": "^1.33.0"
+	},
 	"devDependencies": {
 		"@types/node": "catalog:",
 		"@typescript/native": "catalog:",
 		"typescript": "catalog:",
-		"vite": "^8.4.1",
+		"vite": "^8.4.4",
 		"vitest": "catalog:"
 	},
 	"exports": {
@@ -23,7 +25,7 @@
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/vite-host-embed#readme",
 	"license": "MIT",
 	"peerDependencies": {
-		"vite": "^8.4.1"
+		"vite": "^8.0.0"
 	},
 	"repository": {
 		"type": "git",

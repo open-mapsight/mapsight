@@ -66,17 +66,23 @@ describe("featureSourceToView", () => {
 	});
 
 	it("shows refreshing when combined has data while members still load", () => {
+		const feature = {
+			id: "1",
+			type: "Feature" as const,
+			geometry: {type: "Point" as const, coordinates: [0, 0]},
+			properties: {},
+		};
 		const view = featureSourceToView(
 			combinedSource(["parks", "cafes"], {
 				type: "FeatureCollection",
-				features: [{id: "1"}],
+				features: [feature],
 			}),
 			{
 				memberSources: [
 					xhrMember({
 						data: {
 							type: "FeatureCollection",
-							features: [{id: "1"}],
+							features: [feature],
 						},
 					}),
 					xhrMember({isLoading: true}),

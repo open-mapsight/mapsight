@@ -174,6 +174,18 @@ export function serializePathPatterns(
 
 /** Largest `width` or `height` a worker render may request, in pixels. */
 export const MAX_RENDER_DIMENSION = 4096;
+
+/** Compute physical PNG dimensions for a CSS viewport size and `pixelRatio`. */
+export function scaledBitmapDimensions(
+	width: number,
+	height: number,
+	pixelRatio = 1,
+): {height: number; width: number} {
+	return {
+		width: Math.max(1, Math.round(width * pixelRatio)),
+		height: Math.max(1, Math.round(height * pixelRatio)),
+	};
+}
 const MAX_LAYERS = 16;
 const MAX_URL_RANGE = 32;
 const MAX_ZOOM = 30;
@@ -237,13 +249,16 @@ function checkString(value: unknown, name: string, maxLength = 256): void {
 }
 
 /** Expand OpenLayers `{a-c}` / `{0-3}` URL ranges, rejecting large ones. */
-function expandUrlTemplate(template: string): string[] {
+function expandUrlTemplate(
+	template: string,
+	onInvalid: (message: string) => never = invalid,
+): string[] {
 	const chars = /\{([a-z])-([a-z])\}/.exec(template);
 	if (chars) {
 		const start = (chars[1] as string).charCodeAt(0);
 		const stop = (chars[2] as string).charCodeAt(0);
 		if (stop < start) {
-			invalid(`empty URL range ${chars[0]}`);
+			onInvalid(`empty URL range ${chars[0]}`);
 		}
 		return Array.from({length: stop - start + 1}, (_, index) =>
 			template.replace(chars[0], String.fromCharCode(start + index)),
@@ -259,7 +274,7 @@ function expandUrlTemplate(template: string): string[] {
 			stop < start ||
 			stop - start + 1 > MAX_URL_RANGE
 		) {
-			invalid(
+			onInvalid(
 				`URL range ${digits[0]} must cover 1..${MAX_URL_RANGE} values`,
 			);
 		}
@@ -290,7 +305,7 @@ function checkXyzLayer(
 	for (const expanded of expandUrlTemplate(url)) {
 		let parsed: URL;
 		try {
-			parsed = new URL(expanded.replaceAll(/\{-?[xyz]\}/g, "0"));
+			parsed = new URL(expanded.replaceAll(/\{(?:[xyz]|-y)\}/g, "0"));
 		} catch {
 			invalid(`layers[${index}].url is not a valid URL`);
 		}
@@ -299,7 +314,9 @@ function checkXyzLayer(
 			parsed.username !== "" ||
 			parsed.password !== "" ||
 			parsed.href.includes("?") ||
-			parsed.hash !== ""
+			parsed.href.includes("#") ||
+			parsed.hostname.includes("{") ||
+			parsed.hostname.includes("}")
 		) {
 			invalid(
 				`layers[${index}].url must be http(s) without credentials, query, or fragment`,
@@ -400,6 +417,19 @@ export function validateWorkerRenderRequest(
 		(!isFiniteNumber(pixelRatio) || pixelRatio <= 0 || pixelRatio > 4)
 	) {
 		invalid("pixelRatio must be a number greater than 0 and at most 4");
+	}
+	const scaled = scaledBitmapDimensions(
+		width as number,
+		height as number,
+		pixelRatio,
+	);
+	if (
+		scaled.width > MAX_RENDER_DIMENSION ||
+		scaled.height > MAX_RENDER_DIMENSION
+	) {
+		invalid(
+			`scaled dimensions ${scaled.width}×${scaled.height} must not exceed ${MAX_RENDER_DIMENSION}px`,
+		);
 	}
 	if (
 		timeoutMs !== undefined &&
@@ -504,42 +534,106 @@ export function normalizeOriginList(origins: readonly string[]): string[] {
 	return out;
 }
 
+function uniquePlaceholder(source: string, tag: string): string {
+	let token = `__OL_${tag}__`;
+	while (source.includes(token)) {
+		token = `_${token}_`;
+	}
+	return token;
+}
+
 /**
- * Build a strict pathname `RegExp` matching one XYZ URL template (`{z}`, `{x}`,
- * `{y}`). It accepts zoom 0..30, the same range as request validation, and
+ * Build a strict pathname `RegExp` matching one XYZ/TMS URL template (`{z}`,
+ * `{x}`, `{y}` or `{-y}`, with optional `{a-c}` / `{0-3}` subdomain or URL
+ * ranges). It accepts zoom 0..30, the same range as request validation, and
  * tile coordinates up to 10 digits (2^30 tiles per axis at zoom 30).
  */
 export function tilePathPatternForTemplate(template: string): RegExp {
 	const value = template.trim();
-	for (const token of ["{z}", "{x}", "{y}"]) {
+	for (const token of ["{z}", "{x}"]) {
 		if (!value.includes(token)) {
 			throw new Error(
 				`@mapsight/ol-bitmap: tile template must include ${token}`,
 			);
 		}
 	}
-	const encoded = value
-		.replaceAll("{z}", "__Z__")
-		.replaceAll("{x}", "__X__")
-		.replaceAll("{y}", "__Y__");
-	const url = new URL(encoded);
-	if (
-		(url.protocol !== "http:" && url.protocol !== "https:") ||
-		url.username !== "" ||
-		url.password !== "" ||
-		url.search !== "" ||
-		url.hash !== ""
-	) {
+	if (!value.includes("{y}") && !value.includes("{-y}")) {
 		throw new Error(
-			`@mapsight/ol-bitmap: tile template must be http(s) without credentials, query, or fragment`,
+			"@mapsight/ol-bitmap: tile template must include {y} or {-y}",
 		);
 	}
-	const escaped = url.pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	const pattern = escaped
-		.replaceAll("__Z__", "(?:[0-9]|[12][0-9]|30)")
-		.replaceAll("__X__", "\\d{1,10}")
-		.replaceAll("__Y__", "\\d{1,10}");
-	return new RegExp(`^${pattern}$`);
+	const expandedUrls = expandUrlTemplate(value, (message) => {
+		throw new Error(
+			`@mapsight/ol-bitmap: invalid tile template: ${message}`,
+		);
+	});
+	const zToken = uniquePlaceholder(value, "Z");
+	const xToken = uniquePlaceholder(value, "X");
+	const yToken = uniquePlaceholder(value, "Y");
+	const pathPatterns: string[] = [];
+	for (const expanded of expandedUrls) {
+		const encoded = expanded
+			.replaceAll("{z}", zToken)
+			.replaceAll("{x}", xToken)
+			.replaceAll("{-y}", yToken)
+			.replaceAll("{y}", yToken);
+		let url: URL;
+		try {
+			url = new URL(encoded);
+		} catch {
+			throw new Error(
+				"@mapsight/ol-bitmap: tile template is not a valid URL",
+			);
+		}
+		if (
+			(url.protocol !== "http:" && url.protocol !== "https:") ||
+			url.username !== "" ||
+			url.password !== "" ||
+			url.href.includes("?") ||
+			url.href.includes("#")
+		) {
+			throw new Error(
+				"@mapsight/ol-bitmap: tile template must be http(s) without credentials, query, or fragment",
+			);
+		}
+		const lowerHost = url.hostname.toLowerCase();
+		if (lowerHost.includes("{") || lowerHost.includes("}")) {
+			throw new Error(
+				"@mapsight/ol-bitmap: tile template hostname contains an unsupported placeholder",
+			);
+		}
+		if (
+			lowerHost.includes(zToken.toLowerCase()) ||
+			lowerHost.includes(xToken.toLowerCase()) ||
+			lowerHost.includes(yToken.toLowerCase())
+		) {
+			throw new Error(
+				"@mapsight/ol-bitmap: tile template coordinate placeholders must be in the path",
+			);
+		}
+		if (
+			!url.pathname.includes(zToken) ||
+			!url.pathname.includes(xToken) ||
+			!url.pathname.includes(yToken)
+		) {
+			throw new Error(
+				"@mapsight/ol-bitmap: tile template path must include {z}, {x}, and {y} or {-y}",
+			);
+		}
+		const escaped = url.pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const pattern = escaped
+			.replaceAll(zToken, "(?:[0-9]|[12][0-9]|30)")
+			.replaceAll(xToken, "\\d{1,10}")
+			.replaceAll(yToken, "\\d{1,10}");
+		if (!pathPatterns.includes(pattern)) {
+			pathPatterns.push(pattern);
+		}
+	}
+	const combined =
+		pathPatterns.length === 1
+			? (pathPatterns[0] as string)
+			: `(?:${pathPatterns.join("|")})`;
+	return new RegExp(`^${combined}$`);
 }
 
 const PNG_IEND = Buffer.from([

@@ -61,7 +61,7 @@ jobs:
                 # Workspace install / Playwright tooling — not copy-out's npm installs.
                 starters_e2e=true
                 ;;
-              e2e/starters/*)
+              e2e/starters/*|docs/getting-started.md)
                 starters_e2e=true
                 ;;
               scripts/smoke-starter-copy-out.mts)
@@ -76,11 +76,11 @@ jobs:
                 starters_e2e=true
                 starters_copy_out=true
                 ;;
-              packages/core/*|packages/lib-js/*|packages/lib-ol/*|packages/lib-redux/*)
+              packages/core/*|packages/lib-ol/*|packages/lib-redux/*)
                 starters_e2e=true
                 starters_copy_out=true
                 ;;
-              packages/traffic-style/*|packages/ui/*|packages/vector-style-compiler/*|packages/vite-host-embed/*)
+              packages/traffic-style/*|packages/ui/*|packages/ui-headless/*|packages/vector-style-compiler/*|packages/vite-host-embed/*)
                 starters_e2e=true
                 starters_copy_out=true
                 ;;
@@ -256,6 +256,9 @@ jobs:
             pnpm run typecheck --only
           fi
         shell: bash
+
+      - name: Check published types
+        run: pnpm run check:published-types
 
   test:
     name: Tests
@@ -642,7 +645,7 @@ jobs:
 
       - name: Create Release Pull Request or Publish to npm
         id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: pnpm run version-packages
           publish-script: npm run release

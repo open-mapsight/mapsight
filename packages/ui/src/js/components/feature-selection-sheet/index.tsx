@@ -2,6 +2,7 @@ import {
 	type ReactElement,
 	type RefObject,
 	useCallback,
+	useDeferredValue,
 	useEffect,
 	useMemo,
 	useRef,
@@ -9,12 +10,14 @@ import {
 } from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {removeFrom} from "@mapsight/core/lib/base/actions";
 
 import {FEATURE_SELECTIONS} from "../../config/constants/controllers";
 import {FEATURE_SELECTION_SELECT} from "../../config/feature/selections";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
+import useHoldMapSizeDuringTransition from "../../hooks/useHoldMapSizeDuringTransition";
 import useHydrated from "../../hooks/useHydrated";
 import useMapViewportSync from "../../hooks/useMapViewportSync";
 import {
@@ -92,8 +95,13 @@ function measureAvailableLayoutHeight(
 export default function FeatureSelectionSheet({
 	restoreFocus = true,
 }: FeatureSelectionSheetProps = {}): ReactElement | null {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const feature = useSelector(selectedFeatureSelector);
+	const selectedFeature = useSelector(selectedFeatureSelector);
+	// Render the opening sheet deferred, so that the map first highlights the
+	// selected place and the sheet then moves without waiting for it.
+	const isOpen = useDeferredValue(selectedFeature !== null);
+	const feature = isOpen ? selectedFeature : null;
 	const {bottomSheetSnaps} = useSelector(
 		featureSelectionInfoUiOptionsSelector,
 	);
@@ -203,6 +211,11 @@ export default function FeatureSelectionSheet({
 		clearSelectionsOnDismiss: false,
 	});
 
+	useHoldMapSizeDuringTransition(sheetRef, "bottom", {
+		opening: !isOpen && selectedFeature !== null,
+		mounted: feature !== null,
+	});
+
 	const dismissSelection = useCallback(() => {
 		if (featureId === undefined) {
 			return;
@@ -253,7 +266,7 @@ export default function FeatureSelectionSheet({
 					),
 				),
 			),
-		[hydrated],
+		[hydrated, translate],
 	);
 
 	if (!feature) {

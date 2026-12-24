@@ -95,9 +95,6 @@ function FeatureListItem({
 			(showFeatureListInfo ? " ms3-list__item--has-info" : "") +
 			(selectOnClick === true || deselectOnClick
 				? " ms3-list__item--selectable"
-				: "") +
-			(ref.current?.className.includes("focus-visible")
-				? " focus-visible"
 				: ""),
 	};
 

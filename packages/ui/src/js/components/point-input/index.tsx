@@ -11,6 +11,8 @@ import {
 } from "ol/proj";
 import type {ProjectionLike} from "ol/proj";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {setData} from "@mapsight/core/lib/feature-sources/actions";
 import type {
 	FeatureSourceData,
@@ -20,7 +22,6 @@ import type {MapController} from "@mapsight/core/lib/map/controller";
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {FEATURE_SOURCES, MAP} from "../../config/constants/controllers";
-import {translate} from "../../helpers/i18n";
 import {
 	type MapTargetKeyboard,
 	bindMapTargetKeyboard,
@@ -147,6 +148,7 @@ export default function PointInputControls({
 	help = "dialog",
 	layout = "card",
 }: PointInputControlsProps) {
+	const translate = useTranslate();
 	const store = useStore() as EnhancedStore;
 	const map = (
 		store.getController(mapControllerName) as MapController
@@ -317,9 +319,31 @@ export default function PointInputControls({
 							variant="icon"
 							className="ms3-point-input-controls__help"
 							aria-label={translate("ui.point-input.help")}
+							aria-haspopup="dialog"
 							onClick={() => setShowHelp(true)}
 						>
-							?
+							<svg
+								aria-hidden="true"
+								focusable="false"
+								width="16"
+								height="16"
+								viewBox="0 0 16 16"
+							>
+								<path
+									d="M5.75 5.75a2.25 2.25 0 1 1 3.3 2c-.65.38-1.05.92-1.05 1.75v.5"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="1.75"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								/>
+								<circle
+									cx="8"
+									cy="12.75"
+									r="1"
+									fill="currentColor"
+								/>
+							</svg>
 						</Button>
 					) : null}
 				</div>

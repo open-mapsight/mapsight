@@ -1,12 +1,11 @@
 import merge from "lodash/merge";
 
-import type {PathItem} from "@mapsight/core/lib/base/actions";
 import {mergeAll} from "@mapsight/core/lib/base/actions";
 import type {State} from "@mapsight/core/types";
 
-import pickPaths from "@mapsight/lib-js/object/pickPaths";
 import {createStorage} from "@mapsight/lib-redux/local-storage";
 
+import pickPaths from "../../helpers/pick-paths";
 import type {PluginInstance} from "../../types";
 
 const defaultLocalStorageKey = "mapsight--v3-ui";
@@ -70,9 +69,8 @@ export default function createPlugin({
 		},
 		afterRender: function localStorageAfterRenderPlugin({store}) {
 			if (store && !isRestored) {
-				store.dispatch(
-					mergeAll(restoredState as Record<PathItem, unknown>),
-				);
+				isRestored = true;
+				store.dispatch(mergeAll(restoredState));
 			}
 		},
 	};

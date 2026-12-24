@@ -4,7 +4,8 @@ import {isDevelopment} from "@/lib/helpers/isDevelopment";
 
 type $ZodIssue = ZodError["issues"][number];
 
-type FlatIssue = {path: PropertyKey[]; message: string};
+/** One problem in a config: where it is, and what is wrong. */
+export type ConfigProblem = {path: PropertyKey[]; message: string};
 
 /** Lower is better: the branch whose literal discriminator did not match is worst. */
 function branchScore(issues: $ZodIssue[]): [number, number, number] {
@@ -50,7 +51,10 @@ function mergeTypeMismatches(branches: $ZodIssue[][]): string | undefined {
 	}`;
 }
 
-function flattenIssue(issue: $ZodIssue, basePath: PropertyKey[]): FlatIssue[] {
+function flattenIssue(
+	issue: $ZodIssue,
+	basePath: PropertyKey[],
+): ConfigProblem[] {
 	const path = [...basePath, ...issue.path];
 	if (issue.code !== "invalid_union" || issue.errors.length === 0) {
 		return [{path, message: issue.message}];
@@ -71,30 +75,41 @@ function flattenIssue(issue: $ZodIssue, basePath: PropertyKey[]): FlatIssue[] {
 const pathKey = (path: PropertyKey[]) => JSON.stringify(path.map(String));
 
 /**
- * Formats Zod issues as `[context] path: message; path: message`. For union
- * issues it reports the most relevant branch instead of Zod's generic message.
+ * The problems behind a Zod error. For union issues it reports the most
+ * relevant branch instead of Zod's generic message.
  */
-export function formatZodError(error: ZodError, context?: string): string {
-	const prefix = context ? `[${context}] ` : "";
+export function getConfigProblems(error: ZodError): ConfigProblem[] {
 	// A more specific issue at the same path supersedes a generic union message.
 	const specificPaths = new Set(
 		error.issues
 			.filter((issue) => issue.code !== "invalid_union")
 			.map((issue) => pathKey(issue.path)),
 	);
-	const messages = error.issues
+	return error.issues
 		.filter(
 			(issue) =>
 				issue.code !== "invalid_union" ||
 				!specificPaths.has(pathKey(issue.path)),
 		)
-		.flatMap((issue) => flattenIssue(issue, []))
-		.map(({path, message}) => {
-			const label =
-				path.length > 0 ? path.map(String).join(".") : "(root)";
-			return `${label}: ${message}`;
-		});
+		.flatMap((issue) => flattenIssue(issue, []));
+}
+
+/** Formats problems as `[context] path: message; path: message`. */
+export function formatConfigProblems(
+	problems: ConfigProblem[],
+	context?: string,
+): string {
+	const prefix = context ? `[${context}] ` : "";
+	const messages = problems.map(({path, message}) => {
+		const label = path.length > 0 ? path.map(String).join(".") : "(root)";
+		return `${label}: ${message}`;
+	});
 	return `${prefix}${messages.join("; ")}`;
+}
+
+/** Formats Zod issues as `[context] path: message; path: message`. */
+export function formatZodError(error: ZodError, context?: string): string {
+	return formatConfigProblems(getConfigProblems(error), context);
 }
 
 export function validateConfig<T extends ZodType>(

@@ -5,12 +5,16 @@ import {getDocumentLocale} from "./utils.js";
 export type CountAggregatorLocale = "de" | "en";
 
 export type CountAggregatorTranslationKey =
+	| "action.retry"
 	| "calendar.end"
 	| "calendar.open"
 	| "calendar.start"
 	| "chart.empty"
+	| "chart.error"
+	| "chart.loading"
 	| "chartType.area"
 	| "chartType.column"
+	| "chartType.line"
 	| "chartType.note"
 	| "chartType.select"
 	| "csv.disabled"
@@ -69,6 +73,8 @@ export type CountAggregatorTranslationKey =
 	| "result.tooMuchData"
 	| "result.tooMuchDataWithExport"
 	| "station.addAll"
+	| "station.error"
+	| "station.loading"
 	| "station.noOptions"
 	| "station.placeholder"
 	| "station.placeholderBicycle"
@@ -79,18 +85,41 @@ export type CountAggregatorTranslationKey =
 	| "step.selection"
 	| "wizard.next";
 
+type OptionalCountAggregatorTranslationKey =
+	| "action.retry"
+	| "chart.error"
+	| "chart.loading"
+	| "chartType.line"
+	| "station.error"
+	| "station.loading";
+
+type RequiredCountAggregatorTranslationKey = Exclude<
+	CountAggregatorTranslationKey,
+	OptionalCountAggregatorTranslationKey
+>;
+
 export type CountAggregatorTranslations = Record<
+	RequiredCountAggregatorTranslationKey,
+	string
+> &
+	Partial<Record<OptionalCountAggregatorTranslationKey, string>>;
+
+type CompleteCountAggregatorTranslations = Record<
 	CountAggregatorTranslationKey,
 	string
 >;
 
-const de: CountAggregatorTranslations = {
+const de: CompleteCountAggregatorTranslations = {
+	"action.retry": "Erneut versuchen",
 	"calendar.end": "Zum Kalender (Enddatum)",
 	"calendar.open": "Zum Kalender",
 	"calendar.start": "Zum Kalender (Startdatum)",
 	"chart.empty": "Für die aktuelle Auswahl sind keine Messwerte verfügbar.",
+	"chart.error": "Die Messwerte konnten nicht geladen werden.",
+	"chart.loading": "Lade Messwerte …",
 	"chartType.area": "Flächendiagramm",
 	"chartType.column": "Balkendiagramm",
+	"chartType.line": "Liniendiagramm",
 	"chartType.note":
 		"*) Bei vielen Datenpunkten ist die Darstellung als Balkendiagramm nicht sinnvoll.",
 	"chartType.select": "Diagrammtyp:",
@@ -154,6 +183,8 @@ const de: CountAggregatorTranslations = {
 	"result.tooMuchDataWithExport":
 		"Bitte nutzen Sie den Download-Link für den vollständigen Datensatz.",
 	"station.addAll": "Alle hinzufügen",
+	"station.error": "Messstellen konnten nicht geladen werden.",
+	"station.loading": "Lade Messstellen …",
 	"station.noOptions": "Keine Messstellen gefunden",
 	"station.placeholder": "Messstellen auswählen …",
 	"station.placeholderBicycle": "Radzählstationen auswählen …",
@@ -165,13 +196,17 @@ const de: CountAggregatorTranslations = {
 	"wizard.next": "Weiter",
 };
 
-const en: CountAggregatorTranslations = {
+const en: CompleteCountAggregatorTranslations = {
+	"action.retry": "Retry",
 	"calendar.end": "Open calendar (end date)",
 	"calendar.open": "Open calendar",
 	"calendar.start": "Open calendar (start date)",
 	"chart.empty": "No measurements are available for the current selection.",
+	"chart.error": "Measurements could not be loaded.",
+	"chart.loading": "Loading measurements …",
 	"chartType.area": "Area chart",
 	"chartType.column": "Bar chart",
+	"chartType.line": "Line chart",
 	"chartType.note":
 		"*) For many data points, rendering as a bar chart is not useful.",
 	"chartType.select": "Chart type:",
@@ -234,6 +269,8 @@ const en: CountAggregatorTranslations = {
 	"result.tooMuchDataWithExport":
 		"Please use the download link for the complete data set.",
 	"station.addAll": "Add all",
+	"station.error": "Stations could not be loaded.",
+	"station.loading": "Loading stations …",
 	"station.noOptions": "No stations found",
 	"station.placeholder": "Select stations …",
 	"station.placeholderBicycle": "Select bicycle count stations …",
@@ -245,8 +282,10 @@ const en: CountAggregatorTranslations = {
 	"wizard.next": "Next",
 };
 
-const DICTIONARIES: Record<CountAggregatorLocale, CountAggregatorTranslations> =
-	{de, en};
+const DICTIONARIES: Record<
+	CountAggregatorLocale,
+	CompleteCountAggregatorTranslations
+> = {de, en};
 
 export function resolveCountAggregatorLocale(
 	locale: string | undefined,
@@ -257,7 +296,7 @@ export function resolveCountAggregatorLocale(
 
 export function getCountAggregatorDictionary(
 	locale: CountAggregatorLocale,
-): CountAggregatorTranslations {
+): CompleteCountAggregatorTranslations {
 	return DICTIONARIES[locale];
 }
 

@@ -20,17 +20,11 @@ const mapsightResolveAliases = trafficStyleSubpaths.map((subpath) => ({
 	}),
 }));
 
-const zodAlias = {
-	find: "zod",
-	replacement: require.resolve("zod", {paths: [appRoot]}),
-};
-
 export default defineConfig({
 	root: path.join(appRoot, "src"),
 	publicDir: path.join(appRoot, "public"),
 	resolve: {
 		alias: [
-			zodAlias,
 			...mapsightResolveAliases,
 			{
 				find: /^~(.+)$/,
@@ -62,7 +56,7 @@ export default defineConfig({
 							name: "ol",
 						},
 						{
-							test: /node_modules\/{react|redux|reselect}/,
+							test: /node_modules\/(react|redux|reselect)/,
 							name: "react-redux",
 						},
 						{

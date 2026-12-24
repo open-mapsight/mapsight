@@ -12,9 +12,7 @@ import createToggleMobileViewsPlugin from "./browser/toggle-mobile-views";
 import createUserGeolocationPlugin from "./browser/user-geolocation";
 import createViewsPlugin from "./browser/views";
 import createFeatureSelectionDetailsUrlPlugin from "./common/feature-selection-details-url";
-import createLangPlugin from "./common/lang";
-import createOlProxyPlugin from "./common/ol-proxy";
-import createRuntimeIconStylePlugin from "./common/runtime-icon-style";
+import createMapPlugins from "./map-defaults";
 
 /**
  * Create the default set of plugins for use in the browser IN ORDER!
@@ -23,9 +21,7 @@ import createRuntimeIconStylePlugin from "./common/runtime-icon-style";
  * @returns sorted list of plugins
  */
 export default function createDefaultPlugins(
-	options: {
-		olProxy?: Parameters<typeof createOlProxyPlugin>[0];
-		runtimeIconStyle?: Parameters<typeof createRuntimeIconStylePlugin>[0];
+	options: Parameters<typeof createMapPlugins>[0] & {
 		appTitle?: Parameters<typeof createAppTitlePlugin>[0];
 		featurePreselectDeepLink?: Parameters<
 			typeof createFeatureDeepLinkPlugin
@@ -49,26 +45,8 @@ export default function createDefaultPlugins(
 	} = {},
 ): PluginDefinition[] {
 	return [
-		["lang", createLangPlugin()],
-		["olProxy", createOlProxyPlugin(options.olProxy)],
-		[
-			"runtimeIconStyle",
-			createRuntimeIconStylePlugin(options.runtimeIconStyle),
-		],
+		...createMapPlugins(options),
 		["appTitle", createAppTitlePlugin(options.appTitle)],
-		[
-			"featurePreselectDeepLink",
-			createFeatureDeepLinkPlugin({
-				getParameter: "preselect",
-				featureSelection: FEATURE_SELECTION_PRESELECT,
-				clearMissingParameters: ["feature"],
-				...(options.featurePreselectDeepLink || {}),
-			}),
-		],
-		[
-			"featureDeepLink",
-			createFeatureDeepLinkPlugin(options.featureDeepLink),
-		],
 		[
 			"featureSelectionDetailsUrl",
 			createFeatureSelectionDetailsUrlPlugin(
@@ -103,5 +81,20 @@ export default function createDefaultPlugins(
 			createUserGeolocationPlugin(options.userGeolocation),
 		],
 		["views", createViewsPlugin(options.views)],
+		// After "views": a linked feature switches the mobile list to the map, so
+		// the view has to match the viewport first.
+		[
+			"featurePreselectDeepLink",
+			createFeatureDeepLinkPlugin({
+				getParameter: "preselect",
+				featureSelection: FEATURE_SELECTION_PRESELECT,
+				clearMissingParameters: ["feature"],
+				...(options.featurePreselectDeepLink || {}),
+			}),
+		],
+		[
+			"featureDeepLink",
+			createFeatureDeepLinkPlugin(options.featureDeepLink),
+		],
 	];
 }

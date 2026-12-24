@@ -52,8 +52,7 @@ overrides into `variables`:
 ```scss
 @use "@mapsight/traffic-style/src/scss/icons-2x" with (
 	$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH:
-		"/img/mapsight-traffic-style-icon-sprite-2x.png?v=2026-01-01",
-	$MAPSIGHT_TRAFFIC_STYLE__FEATURES_BASE_ZOOM_DEFAULT: 14
+		"/img/mapsight-traffic-style-icon-sprite-2x.png?v=2026-01-01"
 );
 
 @use "@mapsight/traffic-style/src/scss/full";
@@ -66,8 +65,8 @@ overrides into `variables`:
 
 Use `icons-1x` when serving the 1× sprite sheet.
 
-The shim only forwards `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH` and
-`$MAPSIGHT_TRAFFIC_STYLE__ICONS`. For other variables (zoom thresholds, runtime
+The shim only forwards `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`,
+`$MAPSIGHT_TRAFFIC_STYLE__ICONS` and `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PADDING`. For other variables (zoom thresholds, runtime
 toggle, colors), use the manual pattern below so every override lands in the
 single first `@use` of `variables`.
 
@@ -128,7 +127,7 @@ Configure once; use the same namespace in files that load after the first
 | `src/scss/traffic`                       | Traffic sign styling (first set)                                       |
 | `src/scss/traffic2`                      | Traffic sign styling (second set)                                      |
 | `src/scss/features/base`                 | Icon zoom bands, labels, selection chrome                              |
-| `src/scss/features/cluster`              | Cluster count labels and highlight                                     |
+| `src/scss/features/cluster`              | Cluster count labels, highlight and area of an opened cluster          |
 | `src/scss/features/spread`               | Spread / collision offset rules                                        |
 | `src/scss/_draw`                         | Draw / measure tool styling                                            |
 | `base.scss` / `full.scss` (package root) | `icons-2x` + `base` / `full` with package defaults                     |
@@ -160,7 +159,8 @@ these zoom thresholds. The compact `mapsightIconId` string does not carry varian
 | Variable                                  | Default                      | Effect                                 |
 | ----------------------------------------- | ---------------------------- | -------------------------------------- |
 | `$MAPSIGHT_TRAFFIC_STYLE__IMAGE_PATH`     | `"img/"`                     | Base URL/path prefix for assets        |
-| `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`    | `$IMAGE_PATH + "sprite.png"` | Full URL to sprite PNG                 |
+| `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`    | `$IMAGE_PATH + "sprite.png"` | Sprite PNG. Only its file name is used |
+| `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_FILE`    | file name of `SPRITE_PATH`   | Sprite PNG, relative to `imagesUrl`    |
 | `$MAPSIGHT_TRAFFIC_STYLE__ICONS`          | minimal `"ort"` tile         | Map of icon id → sprite coordinates    |
 | `$MAPSIGHT_TRAFFIC_STYLE__IMG_BASE_SCALE` | `0.5`                        | OpenLayers icon scale for sprite icons |
 
@@ -183,6 +183,8 @@ routed to the sheet via `auto-icon` mixins.
 | `$MAPSIGHT_TRAFFIC_STYLE__BASE_Z_INDEX`                   | `100`                      | Default `zIndex` on `*` selector in `_global`           |
 | `$MAPSIGHT_TRAFFIC_STYLE__FILL_COLOR`                     | `rgba(255, 0, 0, 0.46)`    | Default fill                                            |
 | `$MAPSIGHT_TRAFFIC_STYLE__STROKE_COLOR`                   | `rgba(224, 109, 208, 0.9)` | Default stroke                                          |
+| `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR`   | `rgba(47, 143, 255, 0.25)` | Area of an opened cluster (`showExpansion`)             |
+| `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR` | `rgba(255, 255, 255, 0.9)` | Outline of that area                                    |
 | `$MAPSIGHT_TRAFFIC_STYLE__TEXT_FONT`                      | `bold`                     | Default label font                                      |
 | `$MAPSIGHT_TRAFFIC_STYLE__TEXT_FILL_COLOR`                | `#0c6490`                  | Default label fill                                      |
 | `$MAPSIGHT_TRAFFIC_STYLE__TEXT_STROKE_COLOR`              | `#fff`                     | Default label stroke                                    |
@@ -200,6 +202,24 @@ routed to the sheet via `auto-icon` mixins.
 | `$MAPSIGHT_TRAFFIC_STYLE__FEATURE_CAPTION_DEFAULT_COLOR`  | `#0c6490`                  | Caption fill when `markerCaptionColor` is omitted       |
 | `$MAPSIGHT_TRAFFIC_STYLE__FEATURE_CAPTION_DEFAULT_HALO`   | `#fff`                     | Caption outline when `markerCaptionHalo` is omitted     |
 
+## GeoJSON Simplestyle lines and polygons
+
+Use `simplestyle.paint` inside a vector style to read `stroke`, `stroke-width`,
+`stroke-opacity`, `fill` and `fill-opacity` directly from feature properties.
+Set defaults before the mixin. Features that omit a property keep the default.
+Numeric zero is valid for widths and opacities. Keep labels and point markers
+in your own style rules.
+
+```scss
+@use "@mapsight/traffic-style/src/scss/mixins/simplestyle";
+
+#districts {
+	stroke-width: 2;
+	stroke-color: #14532d;
+	@include simplestyle.paint;
+}
+```
+
 ## Polygon hover and selection emphasis
 
 The default state rules color hovered and selected features cyan. A style that
@@ -212,15 +232,10 @@ features:
 
 ```scss
 @use "@mapsight/traffic-style/src/scss/mixins/polygon-interaction";
+@use "@mapsight/traffic-style/src/scss/mixins/simplestyle";
 
 #features {
-	[stroke] {
-		stroke-color: attr(stroke);
-	}
-
-	[fill] {
-		fill-color: attr(fill);
-	}
+	@include simplestyle.paint;
 
 	// After the color rules, so the emphasis applies to the resolved paint.
 	@include polygon-interaction.polygonInteractionEmphasis;

@@ -2,9 +2,8 @@ import type {Coordinate} from "ol/coordinate";
 
 import range from "lodash/range";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import type {Resolution} from "../index";
+import {ensureNonNullable} from "../internal/nonNullable";
 import type {PointsMap} from "./findClosestPoint";
 import findClosestPoint from "./findClosestPoint";
 

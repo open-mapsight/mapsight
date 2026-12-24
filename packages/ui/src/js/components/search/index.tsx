@@ -2,9 +2,10 @@ import type {ElementType, FormEvent, KeyboardEvent} from "react";
 import {memo, useCallback, useEffect, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {announceStatus} from "../../helpers/announce-status";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import useDebounce from "../../hooks/useDebounce";
 import useHandleEscapeKeyDown from "../../hooks/useHandleEscapeKeyDown";
 import {search} from "../../store/actions";
@@ -40,6 +41,7 @@ function Search({
 	groupHeadlineAs = undefined,
 	renderForm = true,
 }: SearchProps) {
+	const translate = useTranslate();
 	const dispatch = useDispatch<MapsightUiStore["dispatch"]>();
 	const query = useSelector(searchQuerySelector) ?? "";
 
@@ -116,7 +118,7 @@ function Search({
 				}
 			}, 0);
 		},
-		[announceResults, onResultSelected],
+		[announceResults, onResultSelected, translate],
 	);
 
 	const handleReturnFocus = useCallback(() => inputRef.current?.focus(), []);

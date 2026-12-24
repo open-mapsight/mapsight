@@ -1,15 +1,11 @@
 @use "../variables";
 @use "focus-ring";
 
-// Themed surfaces (`$ms3-future-v8-themedSurfaces`).
-//
 // Surfaces, text and borders that used fixed light colours take them from the `--ms3-*`
 // colour tokens instead, so a host that sets dark tokens gets dark chrome. The `var()`s resolve
 // on each element, so overrides on `.ms3-wrapper` (or any ancestor) apply.
 // `--ms3-map-control-background-color` and `--ms3-color-scheme` are optional host overrides and
 // are not emitted by `tokens`.
-
-$themed: variables.$ms3-future-v8-themedSurfaces;
 
 // map controls on narrow screens: translucent so the map shows through
 $map-control-background: var(

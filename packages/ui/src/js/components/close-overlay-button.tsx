@@ -1,6 +1,7 @@
 import type {ComponentPropsWithoutRef, FC, MouseEvent} from "react";
 
-import {translate} from "../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import Button from "./button";
 
 export type Props = {
@@ -9,15 +10,16 @@ export type Props = {
 } & ComponentPropsWithoutRef<"button">;
 
 const CloseOverlayButton: FC<Props> = ({
-	label = translate("close"),
+	label,
 	onClose,
 	className,
 	...attributes
 }) => {
+	const translate = useTranslate();
 	return (
 		<Button
 			variant="close"
-			label={label}
+			label={label ?? translate("close")}
 			className={
 				className
 					? `ms3-dialog-close-button ${className}`

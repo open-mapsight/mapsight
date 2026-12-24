@@ -76,6 +76,21 @@ describe("Tooltip", () => {
 		fireEvent.keyDown(trigger, {key: "Escape"});
 		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
+
+	it("keeps the trigger's own ref attached across renders", () => {
+		const ref = vi.fn();
+		const tooltip = (text: string) => (
+			<Tooltip text={text}>
+				<button type="button" aria-label="Zoom in" ref={ref} />
+			</Tooltip>
+		);
+		const {rerender, unmount} = render(tooltip("Zoom in"));
+		const trigger = screen.getByRole("button", {name: "Zoom in"});
+		rerender(tooltip("Zoom in further"));
+		expect(ref.mock.calls).toEqual([[trigger]]);
+		unmount();
+		expect(ref.mock.calls).toEqual([[trigger], [null]]);
+	});
 });
 
 it("stays open while the pointer moves from the trigger onto the tooltip", () => {

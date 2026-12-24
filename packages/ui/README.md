@@ -9,7 +9,7 @@ switchers, and embed helpers on top of [
 `@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md) or your
 own [
 `@mapsight/vector-style-compiler`](https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md)
-build), a declarative config object, and `create()` mounts the Redux-backed GIS runtime into a DOM container.
+build) and a declarative config object, and `browserEmbed()` mounts the Redux-backed GIS runtime into a DOM container.
 
 See the [documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md) for architecture,
 integration patterns, and licensing.
@@ -17,21 +17,32 @@ integration patterns, and licensing.
 ## Upgrading from v7
 
 Follow the [UI v8 upgrade guide](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/UPGRADE_TO_UI_V8.md)
-for host migration steps and before/after examples. The v8 release is still being prepared; the guide tracks the draft scope.
+for host migration steps and before/after examples.
 
 ## Quick start
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
+import browserEmbed from "@mapsight/ui/embed/browser";
+import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 
 // Declarative layer/view/list config — builders in @mapsight/ui/config
-import mapsightConfig from "./mapsight-config";
+import baseMapsightConfig from "./mapsight-config";
 
-create(document.getElementById("map"), styleFunction, mapsightConfig);
+browserEmbed(document.getElementById("map")!, {
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		plugins: createDefaultPlugins(),
+		uiState: {map: {show: true}, list: {show: true}},
+	},
+});
 ```
 
-Copy a working config from [
+[Getting started](https://github.com/open-mapsight/mapsight/blob/main/docs/getting-started.md) has a complete example
+with config, styles and data. In a React app, use `Instance` as shown [below](#custom-react-controls).
+
+For a larger config, see [
 `apps/demos/src/ui-demos/full-config.tsx`](https://github.com/open-mapsight/mapsight/blob/main/apps/demos/src/ui-demos/full-config.tsx).
 
 Runnable apps: [`apps/demos`](https://github.com/open-mapsight/mapsight/tree/main/apps/demos) (full UI demo) and [
@@ -40,13 +51,84 @@ host embed), [
 `starters/mapsight-next-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-next-starter) (
 Next.js host).
 
+## Custom React controls
+
+Place controls inside the same `Instance` as the map. `MapFrame` provides the map
+target, keyboard access and credits for visible layers. Give the frame a height.
+Its children can use absolute positioning for overlays. Use `createMapPlugins()`
+for a map whose host owns the page title, URL, storage and scrolling.
+
+```tsx
+import {useState} from "react";
+
+import Instance from "@mapsight/ui/components/instance";
+import MapFrame from "@mapsight/ui/components/map-frame";
+import useMapActions from "@mapsight/ui/hooks/useMapActions";
+import createMapPlugins from "@mapsight/ui/plugins/map-defaults";
+
+import {config, layers, styleFunction} from "./map-config";
+
+function OpacityControl() {
+	const {setLayerOption} = useMapActions<keyof typeof layers>();
+	return (
+		<input
+			aria-label="Canal opacity"
+			type="range"
+			min={0}
+			max={1}
+			step={0.05}
+			defaultValue={1}
+			onChange={(event) =>
+				setLayerOption("canal", "opacity", event.target.valueAsNumber)
+			}
+			style={{position: "absolute", top: 12, left: 12}}
+		/>
+	);
+}
+
+export default function CanalMap() {
+	const [options] = useState(() => ({
+		lang: "en",
+		plugins: createMapPlugins(),
+	}));
+	return (
+		<Instance
+			baseMapsightConfig={config}
+			createOptions={options}
+			styleFunction={styleFunction}
+		>
+			<MapFrame mapTitle="Canal plan" style={{height: 400}}>
+				<OpacityControl />
+			</MapFrame>
+		</Instance>
+	);
+}
+```
+
+Here `layers` is the object passed to the `map(layers, view)` config builder.
+The generic checks layer names against its keys. The option name determines
+the value type. The callbacks target the default map unless you pass a custom
+controller name to the hook.
+
+Import each hook as the default export of `@mapsight/ui/hooks/<name>`.
+
+| Hook                                                    | Use it to                                                                                                                                                                     |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMapActions()`                                       | Animate a view, fit a layer, rotate the map, or update a layer’s style, opacity, visibility, stacking order or WebGL options.                                                 |
+| `useMapSelector(viewExtentSelector)`                    | Read a map selector without indexing the Redux store. The value is undefined until the map state exists.                                                                      |
+| `useFeatureSelection()`                                 | Read `selectedId`, call `select(id)` to replace the selection, or `clear()` to remove it.                                                                                     |
+| `useFeatureSourceActions<{reserved: boolean}>("desks")` | Call `updateFeatureProperty("A1", "reserved", true)`, update several features with `updateFeatures`, or replace the collection with `setData`. Edits stay in the local store. |
+| `useMapInteraction("MouseWheelZoom")`                   | Bind `[active, setActive]` to a checkbox for a configured interaction.                                                                                                        |
+| `useMapController()`                                    | Access the map controller for imperative operations. Plugins can import `{getMapController}` from the same module and pass their store.                                       |
+
 ## Package layout
 
 | Import                                              | Role                                                                           |
 | --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui`                                      | `create()` entry point                                                         |
+| `@mapsight/ui`                                      | `create()`: store and `render()` for your own renderer                         |
 | `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
-| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
+| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`)                             |
+| `@mapsight/ui/config/schema/index`                  | Zod schemas of the config                                                      |
 | `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
 | `@mapsight/ui/async-status`                         | Loading / error / empty view model + adapters (no Query peer)                  |
 | `@mapsight/ui/async-status/components`              | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
@@ -59,6 +141,40 @@ Peer dependency: `react`, `react-dom`. Optional peer for Query helpers: `@tansta
 
 Loading/error presentation architecture:
 [docs/ASYNC_STATUS.md](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/ASYNC_STATUS.md).
+
+## Location button
+
+Import `UserGeoLocationButton` as the default export of `@mapsight/ui/components/map-overlay/user-geo-location-button`.
+By default, the button centers the map once its request succeeds. Pass `positionOptions` to configure the browser's
+`getCurrentPosition` call (for example, `positionOptions={{timeout: 5000}}`). Supply `onLocate` to handle
+`{longitude, latitude}` in WGS84 degrees instead of centering. Only successful button requests call `onLocate`.
+If the browser has not responded after 10 seconds, the button accepts a retry. A retry supersedes the earlier
+request. Without a retry, a slow result still counts.
+
+## Tag filter
+
+`uiState.tagSwitcher` filters a feature source by the `tagGroups` of its features. It shows one row per tag. Set
+`display: "chips"` to show chips instead:
+
+```ts
+tagSwitcher: {
+	show: true,
+	featureSourceId: "places",
+	display: "chips",
+	tagIcons: {Museum: "museum", "Step-free": "fa-wheelchair"},
+},
+```
+
+- Each chip shows how many features are left if its tag is chosen too. Chips without features cannot be chosen. The
+  numbers follow the tag filter, not the list's search or other filters.
+- Chips are sorted by the number of features in the source, so `sortTags` has no effect. A group with more than ten
+  tags starts with the first eight and a button for the rest.
+- `tagIcons` is optional. An id without colours is drawn in the text colour. An id with colours, such as
+  `museum/#be123c`, looks like on the map. Import the pictogram pack that an id belongs to.
+
+For your own controls, `useMatchingTagCounts` from `@mapsight/ui/hooks/useMatchingTagCounts` returns the same numbers as
+`{[group]: {count, tags: {[tag]: number}}}`. Tags without features are missing.
+`<MapsightIcon id="museum" inheritColor />` draws a pictogram in the text colour.
 
 ## Heading hierarchy
 
@@ -93,6 +209,15 @@ as assets (Vite/Webpack `~` alias — see starters and [
 @use "@mapsight/ui/src/scss/default";
 @use "@mapsight/ui/src/scss/themes/2022-03" as theme;
 ```
+
+### Light and dark themes
+
+Load the optional palette after the default styles with
+`@use "@mapsight/ui/src/scss/themes/day-night";`. Set `data-ms-theme="light"`
+or `data-ms-theme="dark"` on a parent of the interface. With the default
+root token scope, two maps can use different themes on the same page. Changing
+the attribute preserves the current view and selection. Basemap tiles and
+feature colors keep their own styles.
 
 ### CSS design tokens (`--ms3-*`)
 
@@ -143,13 +268,9 @@ per stylesheet, but you can attach that set (or pure CSS overrides) to different
 You can also keep auto-emit on `.ms3-wrapper` and only add modifier overrides — no need for `null`
 unless you want a selector that is not `$ms3-tokens-selector`.
 
-Some surfaces ignore the colour tokens until you set `$ms3-future-v8-themedSurfaces: true`; see
-[Themed surfaces and dark host themes](#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces).
-
 ### Themed chrome icons
 
 UI chrome icons (`mapsight-ui/*.svg`) use CSS masks filled from theme tokens by default.
-The v7 Sass flag `$ms3-future-v8-themedIcons` is removed; omit it from `with` blocks.
 
 The SVG then only provides the shape (CSS `mask-image`); the colour comes from these properties, resolved on each
 icon so that overrides on `.ms3-wrapper` or any ancestor apply:
@@ -190,37 +311,22 @@ watermark (`.ms3-logo`) stays as it is.
   `GrayText`; `Highlight` for active states) instead of the theme colours. Browsers print icons like other
   backgrounds: only when the user enables background graphics.
 
-See the [v8 migration inventory](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/UI_V8_MIGRATION.md)
-for the complete removal list and open scope decisions.
+### Themed surfaces and dark host themes
 
-### Themed surfaces and dark host themes (`$ms3-future-v8-themedSurfaces`)
+Surfaces, borders and text use the host's colour tokens. You can override them
+on the wrapper or on individual surfaces. See also [shared surfaces](#shared-surfaces-and-buttons).
 
-By default a few surfaces keep fixed light colours whatever the `--ms3-*` tokens say: the `.ms3-wrapper` background
-(white), the attribution box, the mini legend, the list search input, and the map controls on narrow screens
-(`rgba(255, 255, 255, 0.9)`). A host with a dark theme, for example one following `prefers-color-scheme: dark`, then
-gets light boxes with light text in them. Opt in to take these colours from the tokens (the tool overlay, the link share
-field and button and the map point menu already take theirs from the
-[shared surfaces](#shared-surfaces-and-buttons)):
-
-```scss
-@use "@mapsight/ui/src/scss/variables" with (
-	$ms3-iconPath: "~@mapsight/ui/dist/img/",
-	$ms3-future-v8-themedSurfaces: true
-);
-@use "@mapsight/ui/src/scss/default";
-```
-
-| Surface or text                                        | Before                     | With the flag                                                                          |
-| ------------------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------- |
-| `.ms3-wrapper` (also map-only and fullscreen)          | `white`                    | `var(--ms3-page-background-color)`                                                     |
-| Attribution backing and text                           | `#fff`, `#222`             | `var(--ms3-background-color)`, `var(--ms3-primary-color)`                              |
-| Mini legend                                            | `white`                    | `var(--ms3-background-color)`                                                          |
-| List search input                                      | `#222` on `#fff`, `#ccc`   | `var(--ms3-primary-color)` on `var(--ms3-background-color)`, `var(--ms3-border-color)` |
-| Map controls on narrow screens                         | `rgba(255, 255, 255, 0.9)` | `var(--ms3-map-control-background-color)`, see below                                   |
-| Search reset circle                                    | `#eee`                     | `var(--ms3-background-color-offset)`                                                   |
-| Disabled page in list pagination                       | `#555`                     | `var(--ms3-secondary-color)`                                                           |
-| Marked point coordinates                               | `#5c5c5c`                  | `var(--ms3-marked-point-coords-fg, var(--ms3-secondary-color))`                        |
-| Text in buttons, inputs and selects without own colour | browser default            | inherited, like other text in the wrapper                                              |
+| Surface or text                                        | Colour tokens                                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `.ms3-wrapper` (also map-only and fullscreen)          | `var(--ms3-page-background-color)`                                                     |
+| Attribution backing and text                           | `var(--ms3-background-color)`, `var(--ms3-primary-color)`                              |
+| Mini legend                                            | `var(--ms3-background-color)`                                                          |
+| List search input                                      | `var(--ms3-primary-color)` on `var(--ms3-background-color)`, `var(--ms3-border-color)` |
+| Map controls on narrow screens                         | `var(--ms3-map-control-background-color)`, see below                                   |
+| Search reset circle                                    | `var(--ms3-background-color-offset)`                                                   |
+| Disabled page in list pagination                       | `var(--ms3-secondary-color)`                                                           |
+| Marked point coordinates                               | `var(--ms3-marked-point-coords-fg, var(--ms3-secondary-color))`                        |
+| Text in buttons, inputs and selects without own colour | inherited, like other text in the wrapper                                              |
 
 Two optional properties, not emitted by `tokens`:
 
@@ -229,10 +335,6 @@ Two optional properties, not emitted by `tokens`:
 - `--ms3-color-scheme`: `color-scheme` of `.ms3-wrapper`. Unset, the wrapper inherits the page's `color-scheme`, so
   checkboxes, select menus and scrollbars follow the host. Set it (for example to `dark`) when only the Mapsight
   tokens are dark and the page itself is not.
-
-In the default theme the result matches today's colours, except that three near-duplicate greys now come from the
-tokens: the disabled page number and the marked point coordinates (`#555` and `#5c5c5c` become `#636567`), and the
-search reset circle (`#eee` becomes `#f2f2f2`).
 
 Text that Mapsight does not colour itself inherits the host's text colour, as before. A dark theme therefore sets the
 colour tokens **and** a light text colour on the page, or on the wrapper and portaled surfaces. Modals and the list
@@ -284,18 +386,8 @@ it draws the map's focus ring on the (still light) tiles and the focus ring of t
 so it needs a mid-tone with 3:1 against both. The default `#005fcc` has only 2.8:1 on `#1a1e23`; `#3b82f6` has 3.2:1 on
 light tiles (`#f2efe9`) and 4.6:1 on `#1a1e23`.
 
-**Compatibility.** Without the flag, the compiled CSS is unchanged. With the flag:
-
-- Hosts that already set `--ms3-background-color` or `--ms3-page-background-color` to something other than white now
-  see that colour on the wrapper and the surfaces above.
-- Buttons, inputs and selects that Mapsight does not colour inherit the text colour instead of the browser's
-  `buttontext`/`fieldtext`. The rule has no specificity, so any host rule wins. `reset` already did this.
-- Not covered: map tiles and feature styles (`@mapsight/traffic-style`), the white halos around the map focus ring
-  and keyboard crosshair (they sit on tiles), drop shadows, the deprecated hint.css tooltips, and OpenLayers' own
-  controls (theme those with the `--ol-*` properties).
-
-In v8 this becomes the only behaviour and the flag is removed (see
-[Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
+Map tiles, feature styles, elevation shadows and white halos on tiles keep their own colours.
+Use the `--ol-*` properties for OpenLayers controls.
 
 ### Shared surfaces and buttons
 

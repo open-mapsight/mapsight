@@ -1,4 +1,3 @@
-import * as nonNull from "@mapsight/lib-js/nonNullable";
 import type {ExtendedFitOptions} from "@mapsight/lib-ol/map/fitToExtent";
 import {DEFAULT_OPTIONS as FIT_DEFAULT_OPTIONS} from "@mapsight/lib-ol/map/fitToFeatures";
 import type {CenterOnFeatureOptions} from "@mapsight/lib-ol/view/centerOnFeature";
@@ -11,6 +10,8 @@ import type FeatureSelectionStatesManager from "@/lib/map/lib/VectorFeatureSourc
 import type FeatureSourceConnector from "@/lib/map/lib/VectorFeatureSource/FeatureSourceConnector";
 import {mapSizeSelector} from "@/lib/map/selectors";
 import type {FeatureId} from "@/types";
+
+import {isNonNullable} from "../../../../internal/nonNullable";
 
 export type MapAnimationOptions = {
 	// center = when adding new features, center the view to fit features
@@ -113,11 +114,11 @@ export default class MapAnimationManager {
 						selection,
 					),
 				)
-				.filter(nonNull.is);
+				.filter(isNonNullable);
 
 			const features = ids
 				.map((featureId) => this._getFeatureById(featureId))
-				.filter(nonNull.is);
+				.filter(isNonNullable);
 			if (features.length) {
 				this._mapController?.fitMapViewToFeatures(
 					features,
@@ -174,9 +175,17 @@ export default class MapAnimationManager {
 		const {fitFeaturesInViewSelections, centerFeaturesInViewSelections} =
 			this._options;
 		if (fitFeaturesInViewSelections || centerFeaturesInViewSelections) {
+			// Only features in a selection can have changed: look those up
+			// instead of filtering all features of the source.
 			const changedFeatures =
 				this._featureSelectionStatesManager.filterChangedFeatures(
-					this._featureSourceConnector.getFeatures(),
+					[
+						...this._featureSelectionStatesManager.getAffectedFeatureIds(),
+					]
+						.map((id) =>
+							this._featureSourceConnector.getFeatureById(id),
+						)
+						.filter(isNonNullable),
 				);
 
 			if (fitFeaturesInViewSelections) {
@@ -212,9 +221,7 @@ export default class MapAnimationManager {
 
 	_getFeatureById(featureId: FeatureId) {
 		if (featureId !== undefined) {
-			return this._featureSourceConnector
-				.getFeatures()
-				.find((feature) => feature.getId() === featureId);
+			return this._featureSourceConnector.getFeatureById(featureId);
 		}
 	}
 }

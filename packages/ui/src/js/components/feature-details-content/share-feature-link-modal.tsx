@@ -1,10 +1,11 @@
 import type {ElementType, MouseEvent} from "react";
-import {memo} from "react";
+import {memo, useId} from "react";
 import ReactModal from "react-modal";
+
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {Heading, useHeadingElement} from "../../headings";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import type {MapsightUiFeature} from "../../types";
 import Button from "../button";
 
@@ -23,22 +24,31 @@ function ShareFeatureLinkModal({
 	feature: MapsightUiFeature;
 	headlineAs?: ElementType;
 }) {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("dialogTitle", headlineAs, {
 		level: 2,
 	});
+	const headingId = useId();
+	const title = translate("ui.feature-details.share-link.head");
 	return (
 		<ReactModal
 			isOpen={isOpen}
-			// contentLabel="onRequestClose Example" // aria-label="" on .ms3-modal
+			contentLabel={title}
+			aria={{labelledby: headingId}}
 			onRequestClose={onRequestClose}
 			className="ms3-modal"
 			overlayClassName="ms3-app-overlay"
 			shouldCloseOnOverlayClick={true}
+			preventScroll={true}
 		>
 			<div className="ms3-modal__inner">
 				<div className="ms3-share-link">
-					<Heading as={Headline} className="ms3-share-link__head">
-						{translate("ui.feature-details.share-link.head")}
+					<Heading
+						as={Headline}
+						id={headingId}
+						className="ms3-share-link__head"
+					>
+						{title}
 					</Heading>
 
 					<label className="ms3-share-link__label">

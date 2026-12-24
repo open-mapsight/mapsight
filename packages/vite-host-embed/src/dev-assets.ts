@@ -24,7 +24,11 @@ function depScanStripCmsHintsPlugin() {
 
 export type HostEmbedDevAssetsOptions = Pick<
 	HostEmbedConfig,
-	"assetsBase" | "runtimeEntry" | "appStylesheet" | "embedTypeEntries"
+	| "assetsBase"
+	| "runtimeEntry"
+	| "runtimeEntryFile"
+	| "appStylesheet"
+	| "embedTypeEntries"
 > & {
 	/**
 	 * Dev CSS entry resolved for `${assetsBase}/assets/${appStylesheet}`.
@@ -35,22 +39,56 @@ export type HostEmbedDevAssetsOptions = Pick<
 	dataDir?: string;
 };
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 /** Map deploy asset URLs to source modules during `vite` dev / preview. */
 export function mapsightHostEmbedDevPlugin(
 	appRoot: string,
 	options: HostEmbedDevAssetsOptions,
 ): Plugin {
-	const assetsBase = `${options.assetsBase}/assets`;
-	const imgBase = `${options.assetsBase}/img`;
-	const dataBase = `${options.assetsBase}/${options.dataDir ?? "data"}`;
+	const normalizedAssetsBase = stripTrailingSlashes(options.assetsBase);
+	const assetsBase = `${normalizedAssetsBase}/assets`;
+	const imgBase = `${normalizedAssetsBase}/img`;
+	const dataDir = options.dataDir ?? "data";
+	const dataBase = `${normalizedAssetsBase}/${dataDir}`;
+	const appStylesheet = options.appStylesheet.trim();
 	const stylesheetEntry =
 		options.appStylesheetEntry === false
 			? false
 			: (options.appStylesheetEntry ?? "entries/mapsight.entry.css");
-	const stylesheetUrl = `${assetsBase}/${options.appStylesheet}`;
+	const stylesheetUrl = `${assetsBase}/${appStylesheet}`;
+	const runtimeEntry = options.runtimeEntry.trim();
+
+	const normalizedEmbedTypeEntries = new Map<string, string>();
+	for (const [rawName, modulePath] of Object.entries(
+		options.embedTypeEntries,
+	)) {
+		const name = rawName.trim();
+		if (name.length > 0) {
+			normalizedEmbedTypeEntries.set(name, modulePath);
+		}
+	}
+
+	const ownRuntimeTypeEntry = Object.prototype.hasOwnProperty.call(
+		options.embedTypeEntries,
+		runtimeEntry,
+	)
+		? options.embedTypeEntries[runtimeEntry]
+		: normalizedEmbedTypeEntries.get(runtimeEntry);
+
+	const runtimeEntryFile =
+		options.runtimeEntryFile ??
+		ownRuntimeTypeEntry ??
+		`entries/${runtimeEntry || "embed"}.ts`;
 
 	const aliases = [
-		...(stylesheetEntry === false
+		...(stylesheetEntry === false || appStylesheet.length === 0
 			? []
 			: [
 					{
@@ -58,20 +96,28 @@ export function mapsightHostEmbedDevPlugin(
 						replacement: path.resolve(appRoot, stylesheetEntry),
 					},
 				]),
-		{
-			find: `${assetsBase}/${options.runtimeEntry}.js`,
-			replacement: path.resolve(appRoot, "entries/embed.ts"),
-		},
-		...Object.entries(options.embedTypeEntries).map(
-			([name, modulePath]) => ({
+		...(runtimeEntry.length === 0
+			? []
+			: [
+					{
+						find: `${assetsBase}/${runtimeEntry}.js`,
+						replacement: path.resolve(appRoot, runtimeEntryFile),
+					},
+				]),
+		...[...normalizedEmbedTypeEntries.entries()]
+			.filter(([name]) => name !== runtimeEntry)
+			.map(([name, modulePath]) => ({
 				find: `${assetsBase}/${name}.js`,
 				replacement: path.resolve(appRoot, modulePath),
-			}),
-		),
+			})),
 	];
 
 	const rewriteDeployPaths: Connect.NextHandleFunction = (req, res, next) => {
-		const pathname = req.url?.split("?")[0] ?? "";
+		const rawUrl = req.url ?? "";
+		const queryIndex = rawUrl.indexOf("?");
+		const pathname =
+			queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
+		const query = queryIndex === -1 ? "" : rawUrl.slice(queryIndex);
 
 		if (stylesheetEntry === false && pathname === stylesheetUrl) {
 			res.statusCode = 200;
@@ -80,16 +126,13 @@ export function mapsightHostEmbedDevPlugin(
 				"/* Styles are injected by the Vite module graph in dev. */\n",
 			);
 		} else if (pathname === imgBase || pathname.startsWith(`${imgBase}/`)) {
-			req.url = pathname.replace(imgBase, "/img");
+			req.url = `${pathname.replace(imgBase, "/img")}${query}`;
 			next();
 		} else if (
 			pathname === dataBase ||
 			pathname.startsWith(`${dataBase}/`)
 		) {
-			req.url = pathname.replace(
-				dataBase,
-				`/${options.dataDir ?? "data"}`,
-			);
+			req.url = `${pathname.replace(dataBase, `/${dataDir}`)}${query}`;
 			next();
 		} else {
 			next();

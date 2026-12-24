@@ -1,14 +1,13 @@
 import type LinearRing from "ol/geom/LinearRing";
 import type Polygon from "ol/geom/Polygon";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import type {
 	INTERMEDIATE_FILTER,
 	RING_FILTER,
 	VERTICES_FILTER,
 	Vertex,
 } from "../index";
+import {ensureNonNullable} from "../internal/nonNullable";
 
 function getLinearRingSegmentVerticesWithRotation(
 	linearRing: LinearRing,

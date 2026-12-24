@@ -4,6 +4,9 @@ export type NoopLoaderState = {
 	data?: FeatureSourceData | null;
 };
 
+/** Not a failure: the host or a plugin fills such a source later. */
+export const NO_DATA = "no data";
+
 export async function load(
 	state: NoopLoaderState,
 ): Promise<FeatureSourceData | undefined> {
@@ -12,5 +15,5 @@ export async function load(
 	}
 
 	await Promise.resolve();
-	await Promise.reject("no data");
+	await Promise.reject(NO_DATA);
 }

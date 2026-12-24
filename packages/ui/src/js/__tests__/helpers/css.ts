@@ -6,7 +6,7 @@ export type Declaration = {selector: string; property: string; value: string};
 /** Flat list of declarations (media queries are not tracked; order is kept). */
 export function declarations(css: string): Declaration[] {
 	return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(
-		([, rawSelector, body]) => {
+		([, rawSelector = "", body = ""]) => {
 			const selector = rawSelector.trim().replace(/\s+/g, " ");
 			return body
 				.split(/;(?![^(]*\))/)
@@ -41,19 +41,22 @@ export function parseColor(input: string): Rgba {
 	const c = input.trim().toLowerCase();
 	if (named[c]) return named[c];
 	const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(c);
-	if (hex) {
+	if (hex?.[1]) {
+		const rawHex = hex[1];
 		const h =
-			hex[1].length === 3
-				? hex[1]
+			rawHex.length === 3
+				? rawHex
 						.split("")
 						.map((x) => x + x)
 						.join("")
-				: hex[1];
-		const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+				: rawHex;
+		const r = parseInt(h.slice(0, 2), 16);
+		const g = parseInt(h.slice(2, 4), 16);
+		const b = parseInt(h.slice(4, 6), 16);
 		return [r, g, b, 1];
 	}
 	const fn = /^rgba?\((.*)\)$/.exec(c);
-	if (fn) {
+	if (fn?.[1] !== undefined) {
 		const parts = fn[1].split(/[\s,/]+/).filter(Boolean);
 		const alpha =
 			parts[3] === undefined
@@ -61,16 +64,16 @@ export function parseColor(input: string): Rgba {
 				: parts[3].endsWith("%")
 					? parseFloat(parts[3]) / 100
 					: parseFloat(parts[3]);
-		return [+parts[0], +parts[1], +parts[2], alpha];
+		return [+(parts[0] ?? 0), +(parts[1] ?? 0), +(parts[2] ?? 0), alpha];
 	}
 	const mix = /^color-mix\(in srgb, (.*) ([\d.]+)%, (.*)\)$/.exec(c);
-	if (mix) {
+	if (mix?.[1] && mix[2] && mix[3]) {
 		// premultiplied interpolation, like browsers
 		const a = parseColor(mix[1]);
 		const b = parseColor(mix[3]);
 		const p = parseFloat(mix[2]) / 100;
 		const alpha = a[3] * p + b[3] * (1 - p);
-		const channel = (i: number) =>
+		const channel = (i: 0 | 1 | 2) =>
 			alpha === 0 ? 0 : (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / alpha;
 		return [channel(0), channel(1), channel(2), alpha];
 	}
@@ -79,7 +82,7 @@ export function parseColor(input: string): Rgba {
 
 export function over(top: Rgba, bottom: Rgba): Rgba {
 	const a = top[3] + bottom[3] * (1 - top[3]);
-	const channel = (i: number) =>
+	const channel = (i: 0 | 1 | 2) =>
 		(top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a;
 	return [channel(0), channel(1), channel(2), a];
 }
@@ -93,7 +96,10 @@ export function luminance([r, g, b]: Rgba) {
 }
 
 export function contrast(a: Rgba, b: Rgba) {
-	const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	const la = luminance(a);
+	const lb = luminance(b);
+	const hi = Math.max(la, lb);
+	const lo = Math.min(la, lb);
 	return (hi + 0.05) / (lo + 0.05);
 }
 

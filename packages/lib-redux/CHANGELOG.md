@@ -1,5 +1,20 @@
 # @mapsight/lib-redux
 
+## 2.4.3
+
+### Patch Changes
+
+- 3d34589: Fix feature-interaction event option overrides (such as Shift+click multi-select), remove deleted OpenLayers interactions and controls from the map, clear all features in `ModifyInteraction` and `TranslateInteraction` `removeAllFeatures()`, and fix `createStorage` local-storage initialization, SSR safety, and corrupt-JSON handling.
+- 3cf3338: Eliminate unbounded selector and path-pattern caches, optimize feature grouping and list-info checks, and avoid redundant geometry derivation (plus opt-in `shareStyles`) in cached OpenLayers style functions.
+- 333c2c8: Keep the newest state as the baseline when a listener dispatches during an uncontrolled change notification, so observers no longer report a stale change on the next action.
+- 06f3249: Store OpenLayers layer tags in a module-private `WeakMap` instead of mutating `__nnms3__*` properties on layer instances, replace remaining `@ts-ignore`/`@ts-expect-error` suppressions in core map interactions and vector source helpers with explicit types, and tighten `@mapsight/lib-redux` typing (`observeStateOnce`, `local-storage`, `combineSubPathReducers`, `cloneAction`, `enableAsyncDispatch`) for strict ESLint compliance.
+
+## 2.4.2
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+
 ## 2.4.1
 
 ### Patch Changes

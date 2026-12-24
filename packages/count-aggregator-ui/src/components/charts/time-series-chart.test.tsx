@@ -175,6 +175,7 @@ function renderComparison(
 		originIds?: string[];
 		type?: "line" | "area" | "column";
 		breakAtGaps?: boolean;
+		dateFields?: "local" | "utc";
 	} = {},
 ) {
 	const dates = [0, 1, 4, 5].map((hour) => new Date(2026, 0, 1, hour));
@@ -222,12 +223,32 @@ function renderComparison(
 				endDate={new Date(2026, 0, 8)}
 				stationsById={stationMap}
 				breakAtGaps={options.breakAtGaps}
+				dateFields={options.dateFields}
 			/>
 		</CountAggregatorProvider>,
 	);
 }
 
 describe("comparison chart rendering", () => {
+	it("keeps browser-local tick labels by default for standalone charts", () => {
+		const labels = (dateFields?: "local" | "utc") => {
+			const {container, unmount} = renderComparison({dateFields});
+			const ticks = Array.from(
+				container.querySelectorAll(
+					".recharts-xAxis-tick-labels .recharts-text",
+				),
+				(tick) => tick.textContent,
+			);
+			unmount();
+			return ticks;
+		};
+		const local = labels("local");
+		expect(local.length).toBeGreaterThan(0);
+		expect(labels()).toEqual(local);
+		if (new Date(2026, 0, 1).getTimezoneOffset() !== 0)
+			expect(labels("utc")).not.toEqual(local);
+	});
+
 	it.each([false, true])(
 		"uses the configured tooltip labels (compact: %s)",
 		async (compact) => {

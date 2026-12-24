@@ -1,0 +1,62 @@
+{
+	"name": "@mapsight/maplibre",
+	"description": "Shared Mapsight layers and camera with a MapLibre GL JS browser renderer",
+	"version": "0.1.2",
+	"type": "module",
+	"dependencies": {
+		"@maplibre/maplibre-gl-style-spec": "26.4.4",
+		"@mapsight/core": "workspace:^",
+		"@mapsight/ui-headless": "workspace:^",
+		"@types/geojson": "^7946.0.16"
+	},
+	"devDependencies": {
+		"@mapsight/vector-style-compiler": "workspace:^",
+		"@playwright/test": "catalog:",
+		"@types/node": "catalog:",
+		"maplibre-gl": "^6.22.0",
+		"vite": "^8.4.4",
+		"vitest": "catalog:"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./web": {
+			"types": "./dist/web.d.ts",
+			"default": "./dist/web.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#readme",
+	"license": "MIT",
+	"peerDependencies": {
+		"maplibre-gl": "^6.0.0"
+	},
+	"peerDependenciesMeta": {
+		"maplibre-gl": {
+			"optional": true
+		}
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/open-mapsight/mapsight",
+		"directory": "packages/maplibre"
+	},
+	"scripts": {
+		"build": "npm-run-all build:setup build:modules",
+		"build:modules": "tsc6 -p tsconfig.build.json",
+		"build:setup": "mkdirp dist",
+		"clean": "rimraf dist/*",
+		"clean-build": "run-s clean build",
+		"lint": "eslint",
+		"test": "vitest run",
+		"test:e2e": "playwright test",
+		"typecheck": "tsc --noEmit",
+		"watch": "run-s build:setup build:modules watch:build",
+		"watch:build": "tsc6 -p tsconfig.build.json --watch"
+	},
+	"sideEffects": false
+}

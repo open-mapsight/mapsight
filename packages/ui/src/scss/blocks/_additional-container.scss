@@ -17,6 +17,19 @@
 		flex-grow: 1;
 	}
 
+	&--stacked {
+		flex-direction: column;
+
+		> .ms3-marginal {
+			width: auto;
+			margin: 0;
+		}
+
+		> .ms3-additional-container__content {
+			min-width: 0;
+		}
+	}
+
 	.ms3-wrapper--mapOnly &,
 	.ms3-wrapper--fullscreen & {
 		display: none;

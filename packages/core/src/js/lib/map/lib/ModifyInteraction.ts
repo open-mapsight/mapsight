@@ -7,8 +7,6 @@ import type {StyleFunction} from "ol/style/Style";
 
 import type {VectorFeatureSource} from "./VectorFeatureSource";
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 export default class ModifyInteraction extends Modify {
 	private _source: VectorFeatureSource | null = null;
 	private _featureCollection: Collection<OlFeature>;
@@ -66,16 +64,20 @@ export default class ModifyInteraction extends Modify {
 	}
 
 	removeAllFeatures() {
-		this._featureCollection.forEach((feature) =>
-			this.removeFeature(feature),
-		);
+		this._featureCollection.clear();
 	}
 
 	getStyle() {
-		return this["overlay_"].getStyle();
+		return this.getOverlay().getStyle();
 	}
 
 	setStyle(styleFunction: StyleFunction) {
-		this["overlay_"].setStyle(styleFunction);
+		this.getOverlay().setStyle(styleFunction);
+	}
+
+	override disposeInternal() {
+		this.setSource(null);
+		this.removeAllFeatures();
+		super.disposeInternal();
 	}
 }

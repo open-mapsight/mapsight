@@ -1,19 +1,18 @@
 {
 	"name": "@mapsight/vector-style-compiler",
 	"description": "Mapsight Vector Style Compiler",
-	"version": "13.3.4",
+	"version": "13.4.1",
 	"type": "module",
 	"bin": {
 		"vector-style-compiler": "./bin/vector-style-compiler.js"
 	},
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@types/lodash": "catalog:",
 		"@types/node": "catalog:",
-		"chokidar": "^6.0.0",
+		"chokidar": "^6.0.1",
 		"lodash": "catalog:",
-		"postcss": "^8.5.34",
-		"sass": "1.108.2"
+		"postcss": "^8.5.35",
+		"sass": "1.109.0"
 	},
 	"devDependencies": {
 		"@mapsight/core": "workspace:^",
@@ -27,7 +26,7 @@
 		"pidusage": "catalog:",
 		"playwright": "catalog:",
 		"replace-in-file": "^9.0.0",
-		"vite": "^8.4.1",
+		"vite": "^8.4.4",
 		"vitest": "catalog:"
 	},
 	"exports": {

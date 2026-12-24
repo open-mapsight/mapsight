@@ -1,7 +1,6 @@
-import unique from "@mapsight/lib-js/array/unique";
-import {isTruthy} from "@mapsight/lib-js/boolean";
-
+import {isTruthy} from "../helpers/isTruthy.ts";
 import tokenizeSelector from "../helpers/tokenizeSelector.ts";
+import unique from "../helpers/unique.ts";
 import mapSelectorPart from "./mapSelectorPart.ts";
 
 export type Selector = ReturnType<typeof mapSelector>;
@@ -48,7 +47,7 @@ export default function mapSelector(selector: string) {
 	let state;
 	let group;
 	for (const part of selectorParts) {
-		if (!state && "group" in part) group = part.group;
+		if (!group && "group" in part) group = part.group;
 		if (!style && "style" in part) style = part.style;
 		if (!state && "state" in part) state = part.state;
 		if (state && style && group) break;

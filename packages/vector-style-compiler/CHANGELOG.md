@@ -1,5 +1,50 @@
 # @mapsight/vector-style-compiler
 
+## 13.4.1
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `chokidar` `^6.0.0` → `^6.0.1` (patch)
+    - `postcss` `^8.5.34` → `^8.5.35` (patch)
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- Updated dependencies [`957b8ee`, `11b91f6`, `26ff2c3`, `ace76c6`]:
+    - `@mapsight/core@14.10.0 → 14.11.0` (minor)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 13.4.0
+
+### Minor Changes
+
+- 333c2c8: Compile Mapsight vector styles into standalone declarations and render them on MapLibre GL JS and MapLibre Native. The new `vectorStyle` option supports feature attributes, zoom, interaction states, grouped symbols, sprite resolution and labels.
+
+### Patch Changes
+
+- b29563b: Fix style runtime and compiler bugs:
+
+    - `@mapsight/traffic-style`: stop triggering infinite map re-renders when runtime icons resolve to `null`/`undefined`, deduplicate concurrent in-flight lookups per `(cache, cacheKey)`, catch rejected `cache.get()` calls cleanly, and clean up pending feature registrations on failure.
+    - `@mapsight/lib-ol`: preserve valid falsy feature properties (`0`, `false`, `""`, `null`) in `createPropsFilter`, include `"regularShape"` in `IMAGE_TYPES` to avoid constructing duplicate `RegularShape` instances, and coerce numeric/array CSS style values cleanly while guarding `NaN`.
+    - `@mapsight/vector-style-compiler`: preserve `.group` selectors following pseudo-states in `mapSelector`, insert special `$` sequences literally in `Replacer`, and fix `regularShape-*` casing in the README example.
+
+- 44114bf: Harden URL scheme validation (`detailsUrl`, `permanentLink`, `OutboundLink`), close CodeQL prototype-pollution alert in `deepExtend`, guard SSR `window` access in `piwik`, and fix `reduceSetGroupVisible` (`[]` → `{}`) and `mapAndListVisible` selector bugs.
+- Updated dependencies [`2ce68fe`, `3d34589`, `3cf3338`, `b29563b`, `333c2c8`, `57f74cd`, `06f3249`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+
+## 13.3.5
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+- Updated dependencies [`3e1f85c`, `0304629`]:
+    - `@mapsight/core@14.8.2 → 14.9.0` (minor)
+    - `@mapsight/lib-ol@4.4.2 → 4.4.3` (patch)
+
 ## 13.3.4
 
 ### Patch Changes

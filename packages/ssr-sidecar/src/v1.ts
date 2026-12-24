@@ -36,7 +36,7 @@ export type SsrRenderResult =
 	| string
 	| {
 			html: string;
-			state: unknown;
+			state?: unknown;
 	  };
 
 export function normalizeRenderResult(
@@ -51,7 +51,13 @@ export function normalizeRenderResult(
 				ssrCode: "RENDER_FAILED" as const,
 			});
 		}
-		return {html, state: result.state};
+		const state =
+			result.state !== undefined
+				? result.state
+				: (extractStateFromFragment(html) ?? {
+						app: {ssr: "fragment", preset: body.preset ?? null},
+					});
+		return {html, state};
 	}
 	if (typeof result !== "string" || result === "") {
 		throw Object.assign(new Error("render() returned empty"), {

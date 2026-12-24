@@ -12,7 +12,11 @@ import {
 	APP_EVENT_SCROLL_TO_MAP,
 	useAppChannelDispatchEvent,
 } from "../../../app-channel";
-import {VIEW_MAP_ONLY} from "../../../config/constants/app";
+import {
+	VIEW_DESKTOP,
+	VIEW_MAP_ONLY,
+	VIEW_MOBILE,
+} from "../../../config/constants/app";
 import {FEATURE_SELECTIONS} from "../../../config/constants/controllers";
 import {FEATURE_SELECTION_HIGHLIGHT} from "../../../config/feature/selections";
 import {consumeDocumentScrollForSelection} from "../../../helpers/document-scroll";
@@ -51,10 +55,14 @@ export default function useSelectFeature() {
 					),
 				];
 
-				if (
-					!showSelectedOnly &&
-					selectionBehavior[view] === "scrollToMap"
-				) {
+				const behavior =
+					view === VIEW_DESKTOP
+						? selectionBehavior.desktop
+						: view === VIEW_MOBILE
+							? selectionBehavior.mobile
+							: null;
+
+				if (!showSelectedOnly && behavior === "scrollToMap") {
 					actions.push(
 						setLastListScrollPosition(
 							consumeDocumentScrollForSelection(),
@@ -67,7 +75,7 @@ export default function useSelectFeature() {
 							),
 						10,
 					);
-				} else if (selectionBehavior[view] === "showInMapOnlyView") {
+				} else if (behavior === "showInMapOnlyView") {
 					// Capture at pointerdown (see FeatureSelectButton) so click
 					// scroll-into-view does not shrink the restored position.
 					actions.push(

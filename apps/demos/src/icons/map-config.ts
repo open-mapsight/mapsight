@@ -90,8 +90,6 @@ export function createBaseMapsightConfig(options: {plainMap?: boolean} = {}) {
 				type: "FeatureCollection",
 				features,
 			},
-			lastUpdate: Date.now(),
-			lastActionType: null,
 		},
 	});
 
@@ -131,6 +129,7 @@ const loadDemoFeaturesPlugin: PluginDefinition = [
 ];
 
 export const createOptions: CreateOptions = {
+	imagesUrl: "/img/",
 	plugins: [...createDefaultPlugins(), loadDemoFeaturesPlugin],
 	uiState: {
 		map: {

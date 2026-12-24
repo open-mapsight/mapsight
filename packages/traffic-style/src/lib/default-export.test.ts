@@ -43,4 +43,15 @@ describe("@mapsight/traffic-style default export", () => {
 		);
 		expect(Array.isArray(styles)).toBe(true);
 	});
+
+	it("only names sprite files that the package contains", () => {
+		const css = readFileSync(resolve(distDir, "default.css"), "utf8");
+		const sprites = new Set(css.match(/[^"/]*sprite[^"/]*\.png/g));
+		expect(sprites.size).toBeGreaterThan(0);
+		for (const sprite of sprites) {
+			expect(existsSync(resolve(distDir, "img", sprite)), sprite).toBe(
+				true,
+			);
+		}
+	});
 });

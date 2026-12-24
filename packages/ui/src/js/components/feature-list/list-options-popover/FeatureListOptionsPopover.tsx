@@ -17,12 +17,13 @@ import {
 	useButton,
 } from "react-aria";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
 import {STATUS_ERROR} from "@mapsight/core/lib/user-geolocation/selectors";
 
 import {Heading, HeadingContent, useHeadingElement} from "../../../headings";
 import {geolocationErrorMessage} from "../../../helpers/geolocation-error-message";
-import {translate} from "../../../helpers/i18n";
 import usePopoverDialog from "../../../hooks/usePopoverDialog";
 import AsyncStatusIndicator from "../../async-status/AsyncStatusIndicator";
 import Button from "../../button";
@@ -60,6 +61,7 @@ export default function FeatureListOptionsPopover({
 	groupHeadlineAs,
 	showSorting = true,
 }: FeatureListOptionsPopoverProps) {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("listOptionsTitle", headlineAs);
 	const SectionHeadline = useHeadingElement(
 		"listOptionsSection",
@@ -312,6 +314,7 @@ export default function FeatureListOptionsPopover({
 												aria-live="off"
 												message={geolocationErrorMessage(
 													geolocationError,
+													translate,
 												)}
 											/>
 										) : null}

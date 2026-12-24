@@ -49,74 +49,78 @@ for portals, theme CSS variables, and isolation inside host pages (class `msp-co
 ```tsx
 import "@mapsight/count-aggregator-ui/styles.css";
 
+import {useMemo} from "react";
+
 import {
 	CountAggregatorShell,
 	CountAggregatorWizard,
 	createStationTypeAppsConfig,
+	useStationTypesQuery,
 } from "@mapsight/count-aggregator-ui";
+import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
-// Station types normally come from GET /station-types on your API.
-// Below: static sample for bootstrap before the network call returns.
-const stationTypes = [
-	{type: "bicycleSensorTotal", label: "Radzählstellen"},
-] as const;
-
-const config = createStationTypeAppsConfig(stationTypes, {
-	apiBaseUrl: "https://<tenant>.example.tld/msp/public/count-aggregator",
-	locale: "en",
-});
-
-// Optional: override per-app UI (stepped wizard, chart defaults, features)
-config.apps.bicycleSensorTotal = {
-	...config.apps.bicycleSensorTotal,
-	uiVariant: "stepped",
-	features: {
-		resolutionSelect: true,
-		rawValues: true,
-		chartTypeSelect: true,
-		export: true,
-		presets: false,
-		events: false,
-	},
-};
+const apiBaseUrl = "https://<tenant>.example.tld/msp/public/count-aggregator";
+const queryClient = new QueryClient();
 
 export function CountAggregatorEmbed() {
 	return (
-		<CountAggregatorShell config={config}>
+		<QueryClientProvider client={queryClient}>
+			<CountAggregator />
+		</QueryClientProvider>
+	);
+}
+
+function CountAggregator() {
+	// GET <apiBaseUrl>/station-types
+	const {data: stationTypes, isError} = useStationTypesQuery(apiBaseUrl);
+
+	const config = useMemo(() => {
+		if (stationTypes === undefined) {
+			return null;
+		}
+
+		const next = createStationTypeAppsConfig(stationTypes, {
+			apiBaseUrl,
+			locale: "en",
+		});
+
+		// Optional: override per-app UI (stepped wizard, chart defaults, features)
+		const app = next.apps.bicycleSensorTotal;
+		if (app !== undefined) {
+			next.apps.bicycleSensorTotal = {
+				...app,
+				uiVariant: "stepped",
+				features: {
+					resolutionSelect: true,
+					rawValues: true,
+					chartTypeSelect: true,
+					export: true,
+					presets: false,
+					events: false,
+				},
+			};
+		}
+
+		return next;
+	}, [stationTypes]);
+
+	if (isError) {
+		return <p>The counting stations could not be loaded.</p>;
+	}
+	if (config === null) {
+		return <p>Loading…</p>;
+	}
+
+	return (
+		<CountAggregatorShell config={config} queryClient={queryClient}>
 			<CountAggregatorWizard appId="bicycleSensorTotal" />
 		</CountAggregatorShell>
 	);
 }
 ```
 
-### Config loading pattern
-
-Production apps usually fetch station types first, then build config:
-
-```tsx
-import {
-	createStationTypeAppsConfig,
-	useStationTypes,
-} from "@mapsight/count-aggregator-ui";
-
-const apiBaseUrl = "https://<tenant>.example.tld/msp/public/count-aggregator";
-const {stationTypes, isPending} = useStationTypes(apiBaseUrl);
-
-const config =
-	stationTypes === undefined
-		? null
-		: createStationTypeAppsConfig(stationTypes, {apiBaseUrl});
-
-if (isPending || config === null) {
-	return <p>Loading…</p>;
-}
-
-return (
-	<CountAggregatorShell config={config}>
-		{/* routes or wizard */}
-	</CountAggregatorShell>
-);
-```
+The station types are loaded outside of the shell, so the example has its own `QueryClientProvider`. Passing the same
+`queryClient` to the shell shares the cache. `appId` is the `type` of one of the station types.
 
 Key config fields on each app (`CountAggregatorAppConfig`):
 
@@ -172,6 +176,11 @@ Gap rows exist only in the merged chart data; source measurements and exports re
 Daily, weekly, monthly and yearly steps follow calendar dates, so DST changes never add gap rows.
 API datetimes are parsed into UTC fields and step in UTC; `Date` values built from local fields
 step in local time.
+
+The built-in charts show station time in every visitor's time zone.
+Standalone `TimeSeriesChart` keeps using browser-local dates by default. Pass `dateFields="utc"`
+when supplying data from this package's hooks and mappers. These times carry no offset, so the two readings of the hour that repeats when
+clocks go back in autumn cannot be told apart: a chart shows only the later one.
 Gap expansion is limited to 5,000 rows plus one break marker for each remaining gap, so long outages
 stay bounded while lines still break. Raw values have no fixed step, so the wizard keeps connecting
 them; pass `breakAtGaps={false}` to `TimeSeriesChart` for other irregular series.

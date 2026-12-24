@@ -7,7 +7,7 @@ import {
 	useRef,
 } from "react";
 
-import {translate} from "../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 /* NOTE: for attribute not required because of nesting */
 
@@ -37,6 +37,7 @@ const QueryInput = forwardRef<HTMLInputElement, Props>(function QueryInput(
 	},
 	forwardedRef,
 ) {
+	const translate = useTranslate();
 	const inputRef = useRef<HTMLInputElement>(null);
 	useImperativeHandle(forwardedRef, () => inputRef.current!, []);
 

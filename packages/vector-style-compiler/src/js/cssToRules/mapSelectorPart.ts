@@ -1,10 +1,9 @@
-import trimQuotes from "@mapsight/lib-js/string/trimQuotes";
-
 import {
 	featurePropPathMeta,
 	parseFeaturePropPath,
 } from "../helpers/parseFeaturePropPath.ts";
 import {splitAttributeSelectorContent} from "../helpers/tokenizeSelector.ts";
+import trimQuotes from "../helpers/trimQuotes.ts";
 import mapValue from "./mapValue.ts";
 
 type JsCheck = {

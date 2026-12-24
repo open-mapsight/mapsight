@@ -100,6 +100,24 @@ function App() {
 	const mapOverlayEnd = useContextComponentWithFallback("MapOverlayEnd");
 	const mapOverlayModal = useContextComponentWithFallback("MapOverlayModal");
 
+	// Keep both subtrees mounted when a resize changes their reading order.
+	const list = (
+		<AdditionalContent key="list">
+			<VisibilityWrapper visibleSelector={listVisible}>
+				<FeatureList enableKeyboardControl={true} />
+			</VisibilityWrapper>
+		</AdditionalContent>
+	);
+	const timeFilter = (
+		<VisibilityWrapper key="time" visibleSelector={timeFilterVisible}>
+			<Marginal position="right">
+				<ErrorBoundary variant="region">
+					<TimeFilter />
+				</ErrorBoundary>
+			</Marginal>
+		</VisibilityWrapper>
+	);
+
 	return (
 		<AppWrapper>
 			<MainContainer>
@@ -200,7 +218,11 @@ function App() {
 
 			<HeadingContent headingAs={hasTitle ? titleHeadingAs : undefined}>
 				{showAdditional && (
-					<AdditionalContainer>
+					<AdditionalContainer
+						className={
+							isMobile ? "ms3-additional-container--stacked" : ""
+						}
+					>
 						<VisibilityWrapper
 							visibleSelector={marginalLeftSelector}
 						>
@@ -230,19 +252,7 @@ function App() {
 							</Marginal>
 						</VisibilityWrapper>
 
-						<AdditionalContent>
-							<VisibilityWrapper visibleSelector={listVisible}>
-								<FeatureList enableKeyboardControl={true} />
-							</VisibilityWrapper>
-						</AdditionalContent>
-
-						<VisibilityWrapper visibleSelector={timeFilterVisible}>
-							<Marginal position="right">
-								<ErrorBoundary variant="region">
-									<TimeFilter />
-								</ErrorBoundary>
-							</Marginal>
-						</VisibilityWrapper>
+						{isMobile ? [timeFilter, list] : [list, timeFilter]}
 					</AdditionalContainer>
 				)}
 

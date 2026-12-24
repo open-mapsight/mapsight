@@ -15,7 +15,7 @@
 		import browserEmbed from "/mapsight-assets/assets/embed.js";
 		import {simpleMap} from "/mapsight-assets/assets/simpleMap.js";
 
-		document.addEventListener("DOMContentLoaded", () => {
+		function mount() {
 			const element = document.getElementById("mapsight-embed-demo");
 			if (!(element instanceof HTMLElement)) {
 				throw new Error("Mapsight embed container #mapsight-embed-demo not found");
@@ -28,7 +28,13 @@
 					featureSourceUrl: "/mapsight-assets/data/demo.geojson", <!-- mapsight:cms:replace featureSourceUrl per data publish path -->
 				}),
 			);
-		});
+		}
+
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", mount, {once: true});
+		} else {
+			mount();
+		}
 		</script>
 		<!-- mapsight:snippet:end -->
 	</body>

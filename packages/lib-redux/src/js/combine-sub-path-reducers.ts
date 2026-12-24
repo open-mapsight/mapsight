@@ -3,6 +3,18 @@ import {combineReducers} from "@reduxjs/toolkit";
 
 import cloneAction from "./clone-action";
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null;
+}
+
+type SubPathReducer = {
+	bivarianceHack(state: never, action: AnyAction): unknown;
+}["bivarianceHack"];
+
+type StateFromReducerMap<R extends Record<string, SubPathReducer>> = {
+	[K in keyof R]: ReturnType<R[K]>;
+};
+
 /**
  * Combines the given reducers, so they only get actions without a path or
  * a path matching the map key.
@@ -11,14 +23,16 @@ import cloneAction from "./clone-action";
  * @param pathKey key of the action parameter that contains the path array
  * @returns combined reducer
  */
-export default function combineSubPathReducers(
-	reducerMap: Record<string, Reducer>,
+export default function combineSubPathReducers<
+	R extends Record<string, SubPathReducer>,
+>(
+	reducerMap: R,
 	pathKey = "path",
-) {
+): Reducer<StateFromReducerMap<R>, AnyAction, Partial<StateFromReducerMap<R>>> {
 	const reducerEntries = Object.entries(reducerMap).map(([name, reducer]) => {
-		const wrapperReducer = <T>(state: T, action: AnyAction): any => {
-			if (typeof action.meta === "object") {
-				// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access,@typescript-eslint/no-unsafe-assignment
+		const subReducer = reducer as Reducer<unknown, AnyAction>;
+		const wrapperReducer: Reducer<unknown, AnyAction> = (state, action) => {
+			if (isRecord(action.meta)) {
 				const path = action.meta[pathKey];
 
 				if (Array.isArray(path) && path.length) {
@@ -29,17 +43,21 @@ export default function combineSubPathReducers(
 					const controllerAction = cloneAction(action);
 					controllerAction[pathKey] = path.slice(1);
 
-					// eslint-disable-next-line @typescript-eslint/no-unsafe-return
-					return reducer(state, controllerAction);
+					return subReducer(state, controllerAction);
 				}
 			}
 
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-return
-			return reducer(state, action);
+			return subReducer(state, action);
 		};
 
 		return [name, wrapperReducer] as const;
 	});
 
-	return combineReducers(Object.fromEntries(reducerEntries));
+	return combineReducers(
+		Object.fromEntries(reducerEntries),
+	) as unknown as Reducer<
+		StateFromReducerMap<R>,
+		AnyAction,
+		Partial<StateFromReducerMap<R>>
+	>;
 }

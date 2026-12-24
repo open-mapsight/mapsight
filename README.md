@@ -4,7 +4,8 @@
 
 [![CI](https://github.com/open-mapsight/mapsight/actions/workflows/ci.yml/badge.svg)](https://github.com/open-mapsight/mapsight/actions/workflows/ci.yml)
 
-Mapsight is a framework for building web applications with OpenLayers and React.
+Mapsight is a framework for building map applications with React. Web maps use OpenLayers by default. The same state can
+also drive MapLibre maps in the browser and in React Native.
 
 ## Package overview
 
@@ -26,6 +27,18 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 <tr>
 <td><nobr>🖥️ <strong><code>ui</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/ui"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fui?style=flat"></a> | <a href="packages/ui/README.md">README</a></nobr></td>
 <td><strong>Default UI (React)</strong><br>The default UI and component library with maps, lists, filters, switchers, etc. Mapsight UI allows you to compose your own UI from the provided components or use a default UI with some configuration and customizations.</td>
+</tr>
+<tr>
+<td><nobr>🧩 <strong><code>ui-headless</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/ui-headless"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fui-headless?style=flat"></a> | <a href="packages/ui-headless/README.md">README</a></nobr></td>
+<td><strong>Headless UI state (React, no DOM)</strong><br>The state, selectors, config builders, filters, i18n and React hooks behind <code>@mapsight/ui</code>, without browser DOM, React DOM or OpenLayers imports. Use it to drive a custom or native renderer from the same Redux store.</td>
+</tr>
+<tr>
+<td><strong><a href="packages/maplibre/README.md"><code>maplibre</code></a></strong></td>
+<td><strong>MapLibre renderer</strong><br>Shared GeoJSON and raster layers, camera and selection handling, with an optional WebGL 2 browser map.</td>
+</tr>
+<tr>
+<td><strong><a href="packages/react-native/README.md"><code>react-native</code></a></strong></td>
+<td><strong>React Native components</strong><br>MapLibre Native map and virtualized feature list for iOS and Android using a shared headless store.</td>
 </tr>
 <tr>
 <td><nobr>🎨 <strong><code>traffic-style</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/traffic-style"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Ftraffic-style?style=flat"></a> | <a href="packages/traffic-style/README.md">README</a></nobr></td>
@@ -56,10 +69,6 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 <td><strong>Redux utilities</strong><br>This package contains utilities for working with Redux.</td>
 </tr>
 <tr>
-<td><nobr>⚙️ <strong><code>lib-js</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/lib-js"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Flib-js?style=flat"></a> | <a href="packages/lib-js/README.md">README</a></nobr></td>
-<td><strong>JavaScript utilities (Deprecated)</strong><br>This package contains utilities for working with JavaScript.<br>⚠️ <strong>Warning:</strong> Do not depend on this package. It is deprecated and will be removed in the future.</td>
-</tr>
-<tr>
 <td><nobr>📊 <strong><code>count-aggregator-api</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/count-aggregator-api"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fcount-aggregator-api?style=flat"></a> | <a href="packages/count-aggregator-api/README.md">README</a></nobr></td>
 <td><strong>Count aggregator API client</strong><br>OpenAPI contract, Zod schemas, and typed HTTP client for Mapsight count-aggregator station metadata and aggregated count data.</td>
 </tr>
@@ -69,7 +78,11 @@ Mapsight is a framework for building web applications with OpenLayers and React.
 </tr>
 <tr>
 <td><nobr>🛰️ <strong><code>ssr-sidecar</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/ssr-sidecar"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fssr-sidecar?style=flat"></a> | <a href="packages/ssr-sidecar/README.md">README</a></nobr></td>
-<td><strong>HTML embed SSR sidecar (Node 24)</strong><br>Generic <code>GET /health</code>, <code>POST /v1/render</code>, and <code>POST /purge</code> process. Hosts pull <code>ghcr.io/open-mapsight/ssr-sidecar</code> and bind-mount their <code>render.js</code>. npm <code>beta</code> is for image builds and tests.</td>
+<td><strong>HTML embed SSR sidecar (Node 24)</strong><br>Generic <code>GET /health</code>, <code>POST /v1/render</code>, <code>POST /v1/og</code>, and <code>POST /purge</code> process. Hosts pull <code>ghcr.io/open-mapsight/ssr-sidecar</code> and bind-mount their <code>render.js</code>. npm <code>beta</code> is for image builds and tests.</td>
+</tr>
+<tr>
+<td><nobr>♿ <strong><code>a11y-audit</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/a11y-audit"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fa11y-audit?style=flat"></a> | <a href="packages/a11y-audit/README.md">README</a></nobr></td>
+<td><strong>Accessibility audit CLI</strong><br>Rerunnable Playwright accessibility audit (axe-core plus keyboard, dialog, map, language, text-spacing, and reflow checks) with ownership attribution, baselines, and a WCAG coverage matrix. Beta.</td>
 </tr>
 </tbody>
 </table>

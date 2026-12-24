@@ -82,7 +82,7 @@ import {
 	setTagFilterControl,
 } from "@mapsight/ui/store/actions";
 
-// Stadtplan router: full GIS reset on module change, then UI-only follow-up
+// Router of a city map: full GIS reset on module change, then UI-only follow-up
 const {app, ...base} = getConfigForCityMapModule(moduleId);
 store.dispatch(resetMapsightCore(base));
 store.dispatch(
@@ -192,7 +192,7 @@ store.dispatch({
 
 Examples: `setListVisible`, `setView`, `setMapVisible`, `setListPage`, `fetchJson`, `setOverlayModalVisible`.
 
-**Phase 1 rule:** do not add new fields to `mapsightUiAppReducer` during the demo push. Prefer existing actions or local React state for new UI-only concerns.
+Prefer existing actions or local React state for new UI-only concerns.
 
 ### Good
 
@@ -220,15 +220,17 @@ store.dispatch(set(["map", "options", "listOpen"], true));
 
 ## 6. OpenLayers pan / zoom feedback
 
-**Use:** nothing from application code. `WithMap` (and related mixins) listen to OL view events and dispatch `controlled(async(() => setViewCenter(…)))` back into Redux.
+**Use:** nothing from application code. `WithMap` (and related mixins) listen to OL view events and dispatch one quiet, `controlled` update of the view state back into Redux.
 
 User-driven pan/zoom must not re-enter through React components — that causes double updates, sync loops, and DevTools noise.
 
 ### Good
 
 ```typescript
+import useMapView from "@mapsight/ui/hooks/useMapView";
+
 // In a React component — read view state if needed, but don't write it on pan/zoom
-const center = useSelector((state) => state.map?.view?.center);
+const {center} = useMapView();
 
 // To move the map intentionally, use domain actions (see §3)
 store.dispatch(animate("map", {center: target, duration: 500}));
@@ -314,11 +316,11 @@ store.dispatch(set(["map", "layers"], withoutPoiLayer));
 
 ## Cheat sheet: imports
 
-| Package          | Path                          | When                                                   |
-| ---------------- | ----------------------------- | ------------------------------------------------------ |
-| `@mapsight/core` | `lib/base/actions`            | `set`, `merge`, `mergeAll`, `controlled`, `quiet`      |
-| `@mapsight/core` | `lib/map/actions`             | Animate, fit, layer visibility, `removeLayer`          |
-| `@mapsight/core` | `lib/feature-sources/actions` | `load`, feature CRUD, undo/redo, `removeFeatureSource` |
-| `@mapsight/ui`   | `store/actions`               | `resetMapsightCore`, layout, list UI, fetch cache      |
+| Package          | Path                          | When                                                                       |
+| ---------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| `@mapsight/core` | `lib/base/actions`            | `set`, `mergeConfig`, `mergeConfigAll`, `removeKey`, `controlled`, `quiet` |
+| `@mapsight/core` | `lib/map/actions`             | Animate, fit, layer visibility, `removeLayer`                              |
+| `@mapsight/core` | `lib/feature-sources/actions` | `load`, feature CRUD, undo/redo, `removeFeatureSource`                     |
+| `@mapsight/ui`   | `store/actions`               | `resetMapsightCore`, layout, list UI, fetch cache                          |
 
 When in doubt: **serializable config → path actions; imperative GIS ops → domain actions; chrome/layout → UI actions.**

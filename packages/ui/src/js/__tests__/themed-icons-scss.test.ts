@@ -33,7 +33,7 @@ function compile() {
 /** Declarations (`property: value`) that reference a chrome icon file. */
 function iconDeclarations(css: string) {
 	return [...css.matchAll(/([\w-]+):[^;{}]*mapsight-ui\/([\w-]+\.svg)/g)].map(
-		([, property, file]) => ({property, file}),
+		([, property = "", file = ""]) => ({property, file}),
 	);
 }
 
@@ -130,7 +130,7 @@ describe("chrome icon SCSS", () => {
 		// runs. It leaves arguments starting with `$` or `#{`, and quoted strings.
 		const unsafe = scssFiles(scssRoot).flatMap((file) =>
 			[...readFileSync(file, "utf8").matchAll(/url\(([^"')]+)\)/g)]
-				.map(([, arg]) => arg.trim())
+				.map(([, arg = ""]) => arg.trim())
 				.filter((arg) => !arg.startsWith("$") && !arg.startsWith("#{"))
 				.map((arg) => `${path.relative(scssRoot, file)}: url(${arg})`),
 		);

@@ -7,6 +7,29 @@ const STARTER_PACKAGES = [
 	"mapsight-vite-spa-starter",
 ] as const;
 
+/**
+ * Peer ranges of the published packages: the lowest versions that the packages
+ * build and pass their tests with. Hosts should not have to follow our updates.
+ *
+ * Dependabot raises these ranges together with the development versions. Run
+ * `pnpm run syncpack:fix` to undo that. Raise a version here only if a package
+ * needs something newer.
+ *
+ * `ol` and `proj4` are not listed: some packages also have them as dependencies,
+ * and a host must not end up with two copies.
+ */
+const PEER_RANGES = {
+	"@tanstack/react-query": "^5.52.1", // first version that accepts React 19
+	"maplibre-gl": "^6.0.0",
+	"ol-mapbox-style": "^13.0.0",
+	react: "^19.0.0",
+	"react-dom": "^19.0.0",
+	"react-native": ">=0.80.0 <1.0.0",
+	"react-redux": "^9.2.0", // first version that accepts React 19
+	"react-select": "^5.9.0", // first version that accepts React 19
+	vite: "^8.0.0",
+};
+
 export default {
 	sortPackages: true,
 	sortFirst: ["name", "description", "version", "private", "type"],
@@ -23,6 +46,26 @@ export default {
 			dependencies: ["jsdom"],
 			dependencyTypes: ["peer"],
 			isIgnored: true,
+		},
+		{
+			label: "React Native 0.80 needs React 19.1",
+			packages: ["@mapsight/react-native"],
+			dependencies: ["react"],
+			dependencyTypes: ["peer"],
+			pinVersion: "^19.1.0",
+		},
+		...Object.entries(PEER_RANGES).map(([name, range]) => ({
+			label: `Lowest supported ${name}, see PEER_RANGES`,
+			dependencies: [name],
+			dependencyTypes: ["peer" as const],
+			pinVersion: range,
+		})),
+		{
+			label: "Keep count-aggregator-ui's @tanstack/react-query dependency aligned with its peer range",
+			packages: ["@mapsight/count-aggregator-ui"],
+			dependencies: ["@tanstack/react-query"],
+			dependencyTypes: ["prod"],
+			pinVersion: PEER_RANGES["@tanstack/react-query"],
 		},
 	],
 	semverGroups: [

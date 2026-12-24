@@ -10,28 +10,24 @@ export function createListFeatureSelector(
 	listControllerName: string,
 	featureSourcesControllerName: string,
 ) {
-	// default which is needed if there's no list source set at first call to this
-	// then selector is undefined and keeps undefined as featureSourceId and
-	// currentFeatureSourceId are undefined too und updateFeatureSelector does not get called
-	let selector: Selector<FeatureSourceState | undefined> = (_) => undefined;
-	let currentFeatureSourceId: string;
-
-	function updateFeatureSelector() {
-		selector = createFilteredFeatureSourceSelector(
-			featureSourcesControllerName,
-			currentFeatureSourceId,
-			listControllerName,
-		);
-	}
+	let selector: Selector<FeatureSourceState | undefined> | undefined;
+	let currentFeatureSourceId: string | undefined;
 
 	return function listFeatureSelector(state: State) {
 		const listState = state[listControllerName] as ListState | undefined;
 		const featureSourceId = featureSourceIdSelector(listState);
-		if (featureSourceId && featureSourceId !== currentFeatureSourceId) {
+		if (featureSourceId !== currentFeatureSourceId) {
 			currentFeatureSourceId = featureSourceId;
-			updateFeatureSelector();
+			// A list without a source has no features.
+			selector = featureSourceId
+				? createFilteredFeatureSourceSelector(
+						featureSourcesControllerName,
+						featureSourceId,
+						listControllerName,
+					)
+				: undefined;
 		}
 
-		return selector(state);
+		return selector?.(state);
 	};
 }

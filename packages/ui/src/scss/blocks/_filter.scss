@@ -11,5 +11,9 @@
 		border: 1px solid var(--ms3-border-color);
 
 		text-align: center;
+
+		&[type="date"] {
+			font-family: inherit;
+		}
 	}
 }

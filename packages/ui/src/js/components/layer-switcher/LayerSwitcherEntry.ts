@@ -11,9 +11,8 @@ import {setLayerVisibility} from "@mapsight/core/lib/map/actions";
 import type {MapState} from "@mapsight/core/lib/map/types";
 import type {State} from "@mapsight/core/types";
 
-import getPath from "@mapsight/lib-js/object/getPath";
-
 import {MAP} from "../../config/constants/controllers";
+import getPath from "../../helpers/get-path";
 import SwitcherEntry from "../switcher/SwitcherEntry";
 
 function getActiveProps({

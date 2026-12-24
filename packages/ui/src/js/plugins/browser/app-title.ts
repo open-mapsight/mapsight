@@ -25,11 +25,13 @@ export default function createPlugin(
 				return;
 			}
 
-			if (
-				rendererPropName in rendererProps &&
-				rendererProps[rendererPropName]
-			) {
-				store.dispatch(setAppTitle(rendererProps[rendererPropName]));
+			const rendererPropsRecord = rendererProps as Record<
+				string,
+				unknown
+			>;
+			const title = rendererPropsRecord[rendererPropName];
+			if (typeof title === "string" && title) {
+				store.dispatch(setAppTitle(title));
 			}
 		},
 	};

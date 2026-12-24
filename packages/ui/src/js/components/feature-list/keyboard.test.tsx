@@ -1,4 +1,4 @@
-import {useRef} from "react";
+import {type ComponentProps, useRef} from "react";
 import {Provider} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
@@ -17,14 +17,14 @@ import {
 	AppChannelProvider,
 	useAppChannelDispatchEvent,
 } from "../../app-channel";
-import {VIEW_DESKTOP} from "../../config/constants/app";
+import {VIEW_DESKTOP, VIEW_MOBILE} from "../../config/constants/app";
 import {FEATURE_SELECTIONS} from "../../config/constants/controllers";
 import {
 	FEATURE_SELECTION_HIGHLIGHT,
 	FEATURE_SELECTION_PRESELECT,
 	FEATURE_SELECTION_SELECT,
 } from "../../config/feature/selections";
-import type {MapsightUiFeature} from "../../types";
+import type {MapsightUiFeature, MapsightUiView} from "../../types";
 import FeatureListContent from "./content";
 import {
 	FeatureListContextProvider,
@@ -51,13 +51,13 @@ function feature(id: string, properties = {}): MapsightUiFeature {
 		id,
 		geometry: {type: "Point", coordinates: [0, 0]},
 		properties: {id, name: id, ...properties},
-	} as MapsightUiFeature;
+	};
 }
 
-function makeStore() {
+function makeStore(view: MapsightUiView = VIEW_DESKTOP) {
 	return configureStore({
 		reducer: {
-			app: (state = {view: VIEW_DESKTOP}) => state,
+			app: (state = {view}) => state,
 			[FEATURE_SELECTIONS]: (
 				state = {
 					[FEATURE_SELECTION_SELECT]: {features: [] as string[]},
@@ -88,10 +88,11 @@ function setup(
 	features: MapsightUiFeature[],
 	options: Partial<FeatureListContextValue["listUiOptions"]> = {},
 	enabled = false,
-	groupAs?: string,
+	groupAs?: ComponentProps<typeof FeatureListGroupedContent>["groupAs"],
 	listAs = "ul",
+	view: MapsightUiView = VIEW_DESKTOP,
 ) {
-	const store = makeStore();
+	const store = makeStore(view);
 	const selectFeature = vi.fn((id: string | number) =>
 		store.dispatch({type: "test/select", id: String(id)}),
 	);
@@ -101,7 +102,7 @@ function setup(
 			filteredFeatures: items,
 			featureSourceId: "places",
 			featureSource: {data: {type: "FeatureCollection", features: items}},
-		} as FeatureListContextValue["state"],
+		} as unknown as FeatureListContextValue["state"],
 		listUiOptions: {
 			renderAs: listAs,
 			selectOnClick: true,
@@ -305,9 +306,16 @@ describe("feature-list row keyboard model", () => {
 	);
 
 	it("exposes inline expansion and a stable details target", () => {
-		const {container} = setup([feature("One")], {
-			selectionBehavior: {desktop: "expandInList", mobile: null},
-		});
+		const {container} = setup(
+			[feature("One")],
+			{
+				selectionBehavior: {desktop: null, mobile: "expandInList"},
+			},
+			false,
+			undefined,
+			"ul",
+			VIEW_MOBILE,
+		);
 		const button = screen.getByRole("button", {name: "One"});
 		const id = button.getAttribute("aria-controls")!;
 		expect(button.hasAttribute("aria-pressed")).toBe(false);
@@ -330,7 +338,7 @@ describe("feature-list row keyboard model", () => {
 
 	it("safely handles focus requests on empty lists and focuses the current row", () => {
 		function List({empty = false}) {
-			const ref = useRef<HTMLElement>(null);
+			const ref = useRef<HTMLDivElement>(null);
 			const props = useKeyboardNavigation(false, ref);
 			const dispatch = useAppChannelDispatchEvent();
 			return (

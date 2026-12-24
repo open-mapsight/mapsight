@@ -20,19 +20,20 @@ other source does). When datasets number features independently, prefix the ids 
 
 ---
 
-## Opt-in via `create()` / store extra argument
+## Opt-in via `createOptions` / store extra argument
 
 Pass a `FeatureSourceCache` implementation through UI `createOptions` (forwarded
 into the Redux store extra argument):
 
 ```ts
-import {create} from "@mapsight/ui";
+import type {CreateOptions} from "@mapsight/ui/types";
 
 import {createMemoryFeatureSourceCache} from "@mapsight/core/lib/feature-sources/cache";
 
 const featureSourceCache = createMemoryFeatureSourceCache();
 
-create(container, styleFunction, config, {
+// Pass these options to `browserEmbed()`, `create()` or `<Instance>`.
+const createOptions: CreateOptions = {
 	featureSourceCache,
 	/** Optional revision token included in document cache keys. */
 	featureSourceRevision: appVersion,
@@ -42,7 +43,7 @@ create(container, styleFunction, config, {
 		defaultMs: 5 * 60 * 1000,
 		maxMs: 60 * 60 * 1000,
 	},
-});
+};
 ```
 
 | Option                      | Role                                                                                                                                                                                                        |

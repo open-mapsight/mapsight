@@ -103,7 +103,7 @@ export default class Replacer {
 	replace(value: string): string {
 		return this.replacements.reduceRight(
 			(acc, {tag, replacement}) =>
-				acc.replace(new RegExp(tag, "g"), replacement),
+				acc.replace(new RegExp(tag, "g"), () => replacement),
 			value,
 		);
 	}

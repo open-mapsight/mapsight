@@ -1,3 +1,5 @@
+import {execFileSync} from "node:child_process";
+
 import {Provider} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
@@ -36,6 +38,19 @@ function renderAttribution() {
 }
 
 describe("Attribution", () => {
+	it("keeps both standalone entries free of OpenLayers imports", () => {
+		const imports = execFileSync(
+			process.execPath,
+			[
+				"../../__tests__/helpers/openLayersImports.ts",
+				"./attribution.tsx",
+				"./attribution-entries.tsx",
+			],
+			{cwd: import.meta.dirname, encoding: "utf8"},
+		);
+		expect(imports).toBe("");
+	});
+
 	it("renders visible layers' attribution as text and the HTML field as HTML", () => {
 		const {container} = renderAttribution();
 		const entries = container.querySelectorAll(".ms3-attribution__entry");

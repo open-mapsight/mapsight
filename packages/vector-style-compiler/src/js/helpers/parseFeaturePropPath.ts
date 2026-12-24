@@ -1,6 +1,5 @@
-import trimQuotes from "@mapsight/lib-js/string/trimQuotes";
-
 import pathToExpression from "./pathToExpression.ts";
+import trimQuotes from "./trimQuotes.ts";
 
 export type FeaturePropTarget = "props" | "env";
 

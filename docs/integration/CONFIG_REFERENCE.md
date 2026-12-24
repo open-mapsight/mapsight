@@ -40,11 +40,13 @@ See [CMS_PHP](CMS_PHP.md).
 | `featureSources`    | GeoJSON / API loaders        |
 | `list`              | Feature list                 |
 | `featureSelections` | Highlight / select state     |
-| `projections`       | CRS helpers                  |
+| `projections`       | Projection definitions       |
 | `tagFilter`         | Tag-based feature filtering  |
 | `timeFilter`        | Date range feature filtering |
 | `userGeolocation`   | Browser geolocation          |
-| `app`               | UI State                     |
+
+The state of the interface, such as which parts are visible, is not part of this config. Set it with
+`createOptions.uiState`.
 
 ---
 
@@ -69,9 +71,24 @@ Loader helpers live in `@mapsight/ui/config/feature/sources` (`xhrJson`, `plain`
 `plain(featureCollection)`; it is indexed when the store is created.
 
 An empty `plain()` source that is bound to a visible layer or list is still loaded by core. The `noop` loader
-rejects, so the source ends up in the error state `no data` (with a console warning) until the host dispatches
+rejects, so the source ends up in the error state `no data` until the host dispatches
 `setData`. To avoid it, either pass initial data (an empty collection is enough:
 `plain({type: "FeatureCollection", features: []})`) or dispatch `setData` after creation (this also clears the error state).
+
+### `projections`
+
+OpenLayers knows `EPSG:3857`, `EPSG:4326` and UTM on WGS84. Define others here, as `[code, definition]` with a proj4
+string (listed on [epsg.io](https://epsg.io)). Layers and feature sources can then use the code:
+
+```json
+{
+	"projections": [
+		["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]
+	]
+}
+```
+
+Definitions are global: all maps on the page share them.
 
 ### `map.layers`
 
@@ -124,16 +141,21 @@ not wanted) in `VectorFeatureSource` options.
 
 | API                                                  | Package export               | Role                                                        |
 | ---------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
-| `create(container, styleFunction, config, options?)` | `@mapsight/ui`               | Full UI mount — SPAs and custom hosts                       |
+| `create(container, styleFunction, config, options?)` | `@mapsight/ui`               | Creates the store and returns `{render}`, see below         |
 | `browserEmbed(container, options)`                   | `@mapsight/ui/embed/browser` | CMS embed bootstrap; reads optional `data-dehydrated-state` |
+
+`create()` alone shows nothing. `browserEmbed()` calls it, sets `createOptions.renderer` to
+`@mapsight/ui/renderer/browser-dom` and calls `render({})`. Both need `createOptions.plugins`, for example
+`createDefaultPlugins()` from `@mapsight/ui/plugins/browser-defaults`. In a React app, use
+[`<Instance>`](REACT_SPA.md) instead.
 
 `browserEmbed` options shape:
 
 ```ts
 {
 	styleFunction: MapsightStyleFunction;
-	baseMapsightConfig: object;
-	createOptions ? : CreateOptions;
+	baseMapsightConfig?: Partial<MapsightConfig>;
+	createOptions?: CreateOptions;
 }
 ```
 
@@ -145,7 +167,11 @@ Preset factories in host apps (e.g. `simpleMap()`) return this object. The stabl
 
 The v7 `createOptions.future` flags are removed. ARIA control tooltips,
 expanding list search, plain-text attributions, key-deleting `unset`, and
-contextual headings are unconditional.
+contextual headings are unconditional. The optional `future` object is reserved for later releases.
+On mobile the filters precede the list in both visual and keyboard order. The time filter uses
+native date inputs. Submitting a range includes the full final UTC day (`23:59:59.999Z`).
+Loading existing dates does not rewrite saved bounds. Source error and recovery notifications
+require a host-provided `createOptions.onSourceStatus` callback, independent of tracking.
 See the [v8 migration inventory](UI_V8_MIGRATION.md) for removed APIs and CSS migrations.
 
 A layer's `metaData.attribution` renders as plain text (no HTML parsing, entities such as `&amp;` are not decoded).
@@ -218,15 +244,27 @@ instance.
 
 ## Validation (Zod)
 
-| Export            | Path                                                                         |
-| ----------------- | ---------------------------------------------------------------------------- |
-| Full UI schema    | `packages/ui/src/js/config/schema/index.ts` → `mapsightConfigSchema`         |
-| Per-slice schemas | `mapsightConfigSchemas` (same file)                                          |
-| Runtime validate  | `validateMapsightConfig()` in `packages/ui/src/js/config/schema/validate.ts` |
+| Export                     | Import from                           |
+| -------------------------- | ------------------------------------- |
+| `mapsightConfigSchema`     | `@mapsight/ui/config/schema/index`    |
+| `mapsightConfigSchemas`    | `@mapsight/ui/config/schema/index`    |
+| `validateMapsightConfig()` | `@mapsight/ui/config/schema/validate` |
+
+`mapsightConfigSchemas` holds one schema for each slice.
 
 In development, invalid config logs a Zod warning; production behaviour is host-defined.
 
 Messages list one `path: message` entry per issue, separated by `;`. For union fields the message describes the most relevant branch instead of a generic "Invalid input", for example `map.layers.base.options.source: "options.source" is reserved for a source description ({type, options}). Name the style source of a MapboxVectorLayer with "options.sourceId" instead.` or `map.layers.base.options.source.type: Invalid input: expected string, received undefined`. Validation outcomes are unchanged; only the messages are more specific.
+
+Development builds also warn about probable mistakes that the schema accepts, because the same config could be right for a
+host with its own controllers or OpenLayers types:
+
+- misspelled keys, for example `featureSource` instead of `featureSources`
+- a layer, a combined source or a list that refers to a feature source that does not exist
+- a remote source without a URL, and values of the wrong type in `map.view`, `featureSelections` and the options of known
+  sources
+- options that a layer, source, view or interaction does not support, and unknown types
+- a map center in degrees instead of metres
 
 ---
 

@@ -1,10 +1,9 @@
 {
 	"name": "@mapsight/lib-redux",
 	"description": "Mapsight Redux Library",
-	"version": "2.4.1",
+	"version": "2.4.3",
 	"type": "module",
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@reduxjs/toolkit": "catalog:",
 		"lodash": "catalog:"
 	},

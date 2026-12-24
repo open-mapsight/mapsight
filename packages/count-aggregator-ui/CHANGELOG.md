@@ -1,5 +1,15 @@
 # @mapsight/count-aggregator-ui
 
+## 3.3.2
+
+### Patch Changes
+
+- 0867b4a: Fix URL path segment encoding and calendar-rollover datetime validation in `@mapsight/count-aggregator-api`, and fix failed station-type display cache eviction, `ChartTypeSelect` default/option alignment, wizard state resets on `appId` change, accessible loading/error feedback, and wizard accessibility (`aria-current="step"`, step focus management, and unique `useId()` IDs) in `@mapsight/count-aggregator-ui`.
+- Updated dependencies [`2ce68fe`, `0867b4a`, `3cf3338`, `e1bc736`, `b29563b`, `3817457`, `fa66ef5`, `44114bf`, `57f74cd`, `aa08cc1`, `333c2c8`, `c0fcb30`, `f7d2165`, `3aacf89`, `1dda914`, `abb6c68`, `6cd3ca8`, `cb008ef`, `7ec2352`]:
+    - `@mapsight/ui@7.19.0 → 7.20.0` (minor)
+    - `@mapsight/count-aggregator-api@1.5.2 → 1.5.3` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+
 ## 3.3.1
 
 ### Patch Changes

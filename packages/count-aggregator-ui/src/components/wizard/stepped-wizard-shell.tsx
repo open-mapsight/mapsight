@@ -3,6 +3,9 @@ import {
 	type ReactElement,
 	type ReactNode,
 	useCallback,
+	useEffect,
+	useId,
+	useRef,
 } from "react";
 
 import {useCountAggregatorI18n} from "../../context/count-aggregator-provider.js";
@@ -12,11 +15,13 @@ const stepChevronClass =
 	"msca:relative msca:z-10 msca:[clip-path:polygon(0_0,calc(100%-14px)_0,100%_50%,calc(100%-14px)_100%,0_100%)]";
 
 function WizardStep({
+	id,
 	label,
 	isActive,
 	isClickable,
 	onClick,
 }: {
+	id: string;
 	label: string;
 	isActive: boolean;
 	isClickable: boolean;
@@ -34,13 +39,27 @@ function WizardStep({
 
 	if (isClickable && onClick !== undefined) {
 		return (
-			<button type="button" className={className} onClick={onClick}>
+			<button
+				id={id}
+				type="button"
+				className={className}
+				aria-current={isActive ? "step" : undefined}
+				onClick={onClick}
+			>
 				{label}
 			</button>
 		);
 	}
 
-	return <span className={className}>{label}</span>;
+	return (
+		<span
+			id={id}
+			className={className}
+			aria-current={isActive ? "step" : undefined}
+		>
+			{label}
+		</span>
+	);
 }
 
 export function SteppedWizardShell({
@@ -55,17 +74,34 @@ export function SteppedWizardShell({
 	children: ReactNode;
 }): ReactElement {
 	const {t} = useCountAggregatorI18n();
+	const selectionStepId = useId();
+	const chartStepId = useId();
+	const formRef = useRef<HTMLFormElement>(null);
+	const previousStepRef = useRef<0 | 1>(step);
+
+	useEffect(() => {
+		if (previousStepRef.current === step) {
+			return;
+		}
+
+		previousStepRef.current = step;
+		formRef.current?.focus();
+	}, [step]);
+
 	const handleSelectionClick = useCallback(() => {
 		if (step > 0) {
 			onStepChange(0);
 		}
 	}, [onStepChange, step]);
 
+	const activeStepId = step === 0 ? selectionStepId : chartStepId;
+
 	return (
 		<div className="msca:bg-(--msca-color-surface)">
 			<ol className="msca:flex msca:w-full msca:list-none msca:border-b msca:border-(--msca-color-border)">
 				<li className="msca:flex msca:min-w-0 msca:flex-1">
 					<WizardStep
+						id={selectionStepId}
 						label={t("step.selection")}
 						isActive={step === 0}
 						isClickable={step > 0}
@@ -74,6 +110,7 @@ export function SteppedWizardShell({
 				</li>
 				<li className="msca:flex msca:min-w-0 msca:flex-1">
 					<WizardStep
+						id={chartStepId}
 						label={t("step.chart")}
 						isActive={step === 1}
 						isClickable={false}
@@ -81,7 +118,13 @@ export function SteppedWizardShell({
 				</li>
 			</ol>
 
-			<form className="msca:p-6" onSubmit={onSubmit}>
+			<form
+				ref={formRef}
+				tabIndex={-1}
+				aria-labelledby={activeStepId}
+				className="msca:p-6 msca:focus:outline-none"
+				onSubmit={onSubmit}
+			>
 				{children}
 			</form>
 		</div>

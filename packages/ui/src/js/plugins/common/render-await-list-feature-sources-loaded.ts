@@ -10,13 +10,12 @@ import {
 import {hasFeatureSourceLoadError} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 
-import get from "@mapsight/lib-js/object/getPath";
-
 import {
 	FEATURE_LIST,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
 import createActionWatcher from "../../helpers/create-action-watcher";
+import get from "../../helpers/get-path";
 import type {MapsightUiContext, PluginInstance} from "../../types";
 
 const defaultLoadOptions: LoadOptions = {};
@@ -105,8 +104,7 @@ function waitForFeatureSourceLoads(
 	featureSourceIds: string[],
 	loadOptions: LoadOptions,
 ): Promise<void> {
-	const sources = context.store?.getState()[FEATURE_SOURCES] as
-		FeatureSourcesState | undefined;
+	const sources = context.store?.getState()[FEATURE_SOURCES];
 	const loadableIds = featureSourceIds.filter((id) => {
 		if (!sources || !Object.hasOwn(sources, id)) return false;
 		const source = sources[id];
@@ -175,8 +173,7 @@ function getCombinedMemberIds(
 	listFeatureSourceId: string,
 ): string[] {
 	const sources =
-		(context.store?.getState()?.[FEATURE_SOURCES] as
-			FeatureSourcesState | undefined) ??
+		context.store?.getState()?.[FEATURE_SOURCES] ??
 		(get(context.baseMapsightConfig, ["featureSources"]) as
 			FeatureSourcesState | undefined);
 

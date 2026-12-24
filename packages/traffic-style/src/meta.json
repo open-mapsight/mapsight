@@ -413,6 +413,15 @@
 			"groups": ["poi", "poi-services"],
 			"render": "composable"
 		},
+		"fa-beer-mug-empty": {
+			"label": {
+				"de": "Kneipe",
+				"en": "Pub"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
+			"render": "composable"
+		},
 		"fa-bicycle": {
 			"label": {
 				"de": "Fahrrad",
@@ -449,6 +458,15 @@
 			"groups": ["poi", "poi-services"],
 			"render": "composable"
 		},
+		"fa-bread-slice": {
+			"label": {
+				"de": "Frühstück",
+				"en": "Breakfast"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
+			"render": "composable"
+		},
 		"fa-bridge-water": {
 			"label": {
 				"de": "Brücke",
@@ -465,6 +483,15 @@
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-generic"],
+			"render": "composable"
+		},
+		"fa-burger": {
+			"label": {
+				"de": "Imbiss",
+				"en": "Snack bar"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
 			"render": "composable"
 		},
 		"fa-bus": {
@@ -512,6 +539,15 @@
 			"groups": ["smart-city"],
 			"render": "composable"
 		},
+		"fa-carrot": {
+			"label": {
+				"de": "Vegetarisch",
+				"en": "Vegetarian"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
+			"render": "composable"
+		},
 		"fa-chair": {
 			"label": {
 				"de": "Sitzplatz",
@@ -528,6 +564,15 @@
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-services"],
+			"render": "composable"
+		},
+		"fa-child-reaching": {
+			"label": {
+				"de": "Kinder",
+				"en": "Children"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
 			"render": "composable"
 		},
 		"fa-cloud-rain": {
@@ -555,6 +600,15 @@
 			},
 			"aliases": [],
 			"groups": ["smart-city"],
+			"render": "composable"
+		},
+		"fa-credit-card": {
+			"label": {
+				"de": "Kartenzahlung",
+				"en": "Card payment"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-services"],
 			"render": "composable"
 		},
 		"fa-crow": {
@@ -674,6 +728,15 @@
 			"groups": ["poi", "poi-services"],
 			"render": "composable"
 		},
+		"fa-ice-cream": {
+			"label": {
+				"de": "Eis",
+				"en": "Ice cream"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
+			"render": "composable"
+		},
 		"fa-info": {
 			"label": {
 				"de": "KFZ-Verkehr",
@@ -721,6 +784,15 @@
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-generic"],
+			"render": "composable"
+		},
+		"fa-martini-glass-citrus": {
+			"label": {
+				"de": "Bar",
+				"en": "Bar"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
 			"render": "composable"
 		},
 		"fa-person-biking": {
@@ -944,6 +1016,15 @@
 			},
 			"aliases": [],
 			"groups": ["poi", "poi-generic"],
+			"render": "composable"
+		},
+		"fa-umbrella-beach": {
+			"label": {
+				"de": "Außensitzplätze",
+				"en": "Outdoor seating"
+			},
+			"aliases": [],
+			"groups": ["poi", "poi-leisure"],
 			"render": "composable"
 		},
 		"fa-users": {

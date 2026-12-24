@@ -1,5 +1,7 @@
 import type {ReactNode} from "react";
-import {Provider} from "react-redux";
+import {useEffect, useRef, useState} from "react";
+import {OverlayProvider} from "react-aria";
+import {Provider, useSelector} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {
@@ -21,8 +23,11 @@ import {
 } from "../../config/constants/app";
 import {announceStatus} from "../../helpers/announce-status";
 import {setDocumentLanguage} from "../../helpers/i18n";
+import {configureReactModalAppElement} from "../../react-modal-app-element";
 import {SET_VIEW} from "../../store/actions";
 import BottomSheet from "../bottom-sheet/BottomSheet";
+import FilterToggleControl from "../filter-toggle-control/FilterToggleControl";
+import Modal from "../modal";
 import AppWrapper from "./wrapper";
 
 vi.mock("../../helpers/announce-status", () => ({
@@ -42,7 +47,7 @@ function createStore(view: View) {
 				if (action.type === SET_VIEW) {
 					return {
 						...state,
-						view: (action as {value: View}).value,
+						view: (action as unknown as {value: View}).value,
 					};
 				}
 				return state;
@@ -193,7 +198,6 @@ describe("AppWrapper overlay chrome", () => {
 			store.dispatch({type: SET_VIEW, value: VIEW_FULLSCREEN});
 		});
 
-		// focus-trap delays initial focus, so onPostActivate runs async.
 		await waitFor(() => {
 			expect(announceStatus).toHaveBeenCalledWith(
 				"Fullscreen map. Press Escape to exit",
@@ -273,6 +277,415 @@ describe("AppWrapper overlay chrome", () => {
 			key: "Escape",
 		});
 		expect(dismiss).toHaveBeenCalledOnce();
+		expect(store.getState().app.view).toBe(VIEW_FULLSCREEN);
+	});
+
+	it("restores focus to an outside opener when exiting overlay chrome", () => {
+		const opener = document.createElement("button");
+		opener.type = "button";
+		opener.textContent = "open map";
+		const {store} = renderWrapper(VIEW_DESKTOP, undefined, opener);
+		opener.focus();
+		expect(document.activeElement).toBe(opener);
+
+		act(() => {
+			store.dispatch({type: SET_VIEW, value: VIEW_FULLSCREEN});
+		});
+
+		const dialog = screen.getByRole("dialog", {name: "Fullscreen map"});
+		expect(opener.hasAttribute("inert")).toBe(true);
+		expect(dialog.contains(document.activeElement)).toBe(true);
+
+		fireEvent.keyDown(dialog, {key: "Escape"});
+
+		expect(store.getState().app.view).toBe(VIEW_DESKTOP);
+		expect(opener.hasAttribute("inert")).toBe(false);
+		expect(document.activeElement).toBe(opener);
+	});
+
+	describe("with a list that the overlay view unmounts", () => {
+		function Details() {
+			const ref = useRef<HTMLDivElement>(null);
+			useEffect(() => ref.current?.focus(), []);
+			return <div ref={ref} tabIndex={-1} data-testid="details" />;
+		}
+
+		function List({rows}: {rows: string[]}) {
+			const view = useSelector(
+				(state: {app: AppSlice}) => state.app.view,
+			);
+			return view === VIEW_MAP_ONLY ? (
+				<Details />
+			) : (
+				rows.map((id, index) => (
+					<button
+						key={id}
+						type="button"
+						data-ms3-list-nav={id}
+						tabIndex={index === 0 ? 0 : -1}
+					>
+						{id}
+					</button>
+				))
+			);
+		}
+
+		const openAndClose = (
+			store: ReturnType<typeof createStore>,
+			whileOpen = () => {},
+		) => {
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MAP_ONLY});
+			});
+			expect(document.activeElement).toBe(screen.getByTestId("details"));
+			whileOpen();
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MOBILE});
+			});
+		};
+
+		it("returns focus to the row that opened the details", () => {
+			const {store} = renderWrapper(
+				VIEW_MOBILE,
+				<List rows={["a", "b", "c"]} />,
+			);
+			const row = screen.getByRole("button", {name: "b"});
+			row.focus();
+
+			openAndClose(store);
+
+			expect(row.isConnected).toBe(false);
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "b"}),
+			);
+		});
+
+		it("returns to a clicked row in browsers that do not focus it", () => {
+			const {store} = renderWrapper(
+				VIEW_MOBILE,
+				<List rows={["a", "b", "c"]} />,
+			);
+			screen.getByRole("button", {name: "a"}).focus();
+			fireEvent.click(screen.getByRole("button", {name: "c"}));
+
+			openAndClose(store);
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "c"}),
+			);
+		});
+
+		it("falls back to the first row if the opener is gone", () => {
+			const {store, rerender} = renderWrapper(
+				VIEW_MOBILE,
+				<List rows={["a", "b"]} />,
+			);
+			screen.getByRole("button", {name: "b"}).focus();
+
+			openAndClose(store, () =>
+				rerender(
+					<Provider store={store}>
+						<AppWrapper>
+							<List rows={["a"]} />
+						</AppWrapper>
+					</Provider>,
+				),
+			);
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "a"}),
+			);
+		});
+
+		it("treats a custom row with an empty data-ms3-list-nav as a list row", () => {
+			function CustomList() {
+				const view = useSelector(
+					(state: {app: AppSlice}) => state.app.view,
+				);
+				return view === VIEW_MAP_ONLY ? (
+					<div tabIndex={-1} data-testid="details" />
+				) : (
+					<>
+						<button type="button" data-ms3-list-nav="" tabIndex={0}>
+							first
+						</button>
+						<button
+							type="button"
+							data-ms3-list-nav=""
+							tabIndex={-1}
+						>
+							second
+						</button>
+					</>
+				);
+			}
+			const {store} = renderWrapper(VIEW_MOBILE, <CustomList />);
+			screen.getByRole("button", {name: "second"}).focus();
+
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MAP_ONLY});
+			});
+			expect(document.activeElement).toBe(screen.getByRole("dialog"));
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_MOBILE});
+			});
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "first"}),
+			);
+		});
+
+		it("falls back to the first focusable row when none has tabIndex 0", () => {
+			function RovingList({rows}: {rows: string[]}) {
+				const view = useSelector(
+					(state: {app: AppSlice}) => state.app.view,
+				);
+				return view === VIEW_MAP_ONLY ? (
+					<Details />
+				) : (
+					rows.map((id) => (
+						<button
+							key={id}
+							type="button"
+							data-ms3-list-nav={id}
+							tabIndex={-1}
+						>
+							{id}
+						</button>
+					))
+				);
+			}
+			const {store, rerender} = renderWrapper(
+				VIEW_MOBILE,
+				<RovingList rows={["a", "b"]} />,
+			);
+			screen.getByRole("button", {name: "b"}).focus();
+
+			openAndClose(store, () =>
+				rerender(
+					<Provider store={store}>
+						<AppWrapper>
+							<RovingList rows={["a"]} />
+						</AppWrapper>
+					</Provider>,
+				),
+			);
+
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", {name: "a"}),
+			);
+		});
+	});
+
+	it("takes focus from a control that the overlay view hides", () => {
+		const {store} = renderWrapper(VIEW_MOBILE);
+		const toggle = screen.getByTestId("inside");
+		let isHidden = false;
+		toggle.checkVisibility = () => !isHidden;
+		toggle.focus();
+
+		isHidden = true;
+		act(() => {
+			store.dispatch({type: SET_VIEW, value: VIEW_MAP_ONLY});
+		});
+		expect(document.activeElement).toBe(screen.getByRole("dialog"));
+
+		isHidden = false;
+		act(() => {
+			store.dispatch({type: SET_VIEW, value: VIEW_MOBILE});
+		});
+		expect(document.activeElement).toBe(toggle);
+	});
+
+	it("pauses focus containment while a nested platform modal is open", () => {
+		renderWrapper(
+			VIEW_FULLSCREEN,
+			<>
+				<button type="button">inside first</button>
+				<button type="button">inside last</button>
+			</>,
+		);
+
+		const nested = document.createElement("dialog");
+		nested.setAttribute("open", "");
+		const nestedButton = document.createElement("button");
+		nestedButton.type = "button";
+		nestedButton.textContent = "nested modal button";
+		nested.append(nestedButton);
+		document.body.append(nested);
+
+		nestedButton.focus();
+		expect(document.activeElement).toBe(nestedButton);
+	});
+
+	it("does not exit fullscreen when Escape closes an inner FilterToggleControl", () => {
+		const {store} = renderWrapper(
+			VIEW_FULLSCREEN,
+			<FilterToggleControl
+				buttonClassName="closed"
+				buttonActiveClassName="open"
+				title="Filter by tags …"
+			>
+				<button type="button">tag option</button>
+			</FilterToggleControl>,
+		);
+
+		fireEvent.click(screen.getByRole("button", {name: "Filter by tags …"}));
+		const tagOption = screen.getByRole("button", {name: "tag option"});
+		fireEvent.keyDown(tagOption, {key: "Escape"});
+
+		expect(
+			screen.queryByRole("dialog", {name: "Filter by tags …"}),
+		).toBeNull();
+		expect(store.getState().app.view).toBe(VIEW_FULLSCREEN);
+	});
+
+	it("returns stray focus outside overlay chrome when no nested modal is open", () => {
+		const outside = document.createElement("button");
+		outside.type = "button";
+		outside.textContent = "host nav";
+		renderWrapper(VIEW_FULLSCREEN, undefined, outside);
+
+		const inside = screen.getByTestId("inside");
+		inside.focus();
+		expect(document.activeElement).toBe(inside);
+
+		outside.focus();
+		expect(document.activeElement).toBe(inside);
+	});
+
+	it("lets a nested react-modal take focus and restores it on close without exiting fullscreen", async () => {
+		function ModalOpener() {
+			const [open, setOpen] = useState(false);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						open modal
+					</button>
+					<Modal
+						isOpen={open}
+						contentLabel="nested"
+						headline="nested"
+						onRequestClose={() => setOpen(false)}
+					>
+						<button type="button">in modal</button>
+					</Modal>
+				</>
+			);
+		}
+
+		const {container, store} = renderWrapper(
+			VIEW_FULLSCREEN,
+			<ModalOpener />,
+		);
+		configureReactModalAppElement(container);
+
+		const opener = screen.getByRole("button", {name: "open modal"});
+		opener.focus();
+		fireEvent.click(opener);
+
+		const modal = document.querySelector(".ReactModal__Content");
+		expect(modal).toBeTruthy();
+		await waitFor(() => {
+			expect(modal?.contains(document.activeElement)).toBe(true);
+		});
+
+		fireEvent.keyDown(modal as HTMLElement, {
+			key: "Escape",
+			code: "Escape",
+		});
+		await waitFor(() => {
+			expect(document.querySelector(".ReactModal__Content")).toBeNull();
+			expect(document.activeElement).toBe(opener);
+		});
+		expect(store.getState().app.view).toBe(VIEW_FULLSCREEN);
+	});
+
+	it("restores focus without throwing when unmounting fullscreen with an external opener", () => {
+		const onError = vi.fn();
+		window.addEventListener("error", onError);
+		try {
+			const opener = document.createElement("button");
+			opener.type = "button";
+			opener.textContent = "open map";
+			document.body.append(opener);
+			opener.focus();
+			expect(document.activeElement).toBe(opener);
+
+			const {store, unmount} = renderWrapper(VIEW_DESKTOP);
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_FULLSCREEN});
+			});
+
+			const dialog = screen.getByRole("dialog", {name: "Fullscreen map"});
+			expect(opener.hasAttribute("inert")).toBe(true);
+			expect(dialog.contains(document.activeElement)).toBe(true);
+
+			expect(() => unmount()).not.toThrow();
+			expect(onError).not.toHaveBeenCalled();
+			expect(opener.hasAttribute("inert")).toBe(false);
+			expect(document.activeElement).toBe(opener);
+		} finally {
+			window.removeEventListener("error", onError);
+		}
+	});
+
+	it("restores focus cleanly when toggling fullscreen off programmatically", () => {
+		const onError = vi.fn();
+		window.addEventListener("error", onError);
+		try {
+			const opener = document.createElement("button");
+			opener.type = "button";
+			opener.textContent = "open map";
+			document.body.append(opener);
+			opener.focus();
+
+			const {store} = renderWrapper(VIEW_FULLSCREEN);
+			expect(opener.hasAttribute("inert")).toBe(true);
+
+			act(() => {
+				store.dispatch({type: SET_VIEW, value: VIEW_DESKTOP});
+			});
+
+			expect(onError).not.toHaveBeenCalled();
+			expect(screen.queryByRole("dialog")).toBeNull();
+			expect(opener.hasAttribute("inert")).toBe(false);
+			expect(document.activeElement).toBe(opener);
+		} finally {
+			window.removeEventListener("error", onError);
+		}
+	});
+
+	it("lets FilterToggleControl dismiss on outside pointerDown inside an enclosing OverlayProvider", () => {
+		const store = createStore(VIEW_FULLSCREEN);
+		render(
+			<Provider store={store}>
+				<OverlayProvider>
+					<AppWrapper>
+						<button type="button">map surface</button>
+						<FilterToggleControl
+							buttonClassName="closed"
+							buttonActiveClassName="open"
+							title="Filter by tags …"
+						>
+							<button type="button">tag option</button>
+						</FilterToggleControl>
+					</AppWrapper>
+				</OverlayProvider>
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", {name: "Filter by tags …"}));
+		expect(
+			screen.getByRole("dialog", {name: "Filter by tags …"}),
+		).toBeTruthy();
+
+		fireEvent.pointerDown(
+			screen.getByRole("button", {name: "map surface"}),
+		);
+		expect(
+			screen.queryByRole("dialog", {name: "Filter by tags …"}),
+		).toBeNull();
 		expect(store.getState().app.view).toBe(VIEW_FULLSCREEN);
 	});
 });

@@ -2,20 +2,23 @@ import type {ElementType, ReactNode} from "react";
 import {Fragment, memo} from "react";
 
 import {
+	STATUS_ACTIVE,
+	STATUS_INACTIVE,
+	type SwitcherEntryStatus,
+} from "@mapsight/ui-headless/config/constants/switcher";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
+import {
 	type FeatureSourceStatus,
 	STATUS_ERROR,
 	STATUS_LOADING,
 	STATUS_OK,
 } from "@mapsight/core/lib/feature-sources/selectors";
 
-import {translate} from "../../helpers/i18n";
 import SwitcherButton from "./SwitcherButton";
 import SwitcherStatusIcon from "./SwitcherStatusIcon";
 
-type SwitcherEntryStatus = "active" | "inactive" | "error" | "loading";
-
-export const STATUS_ACTIVE = "active";
-export const STATUS_INACTIVE = "inactive";
+export {STATUS_ACTIVE, STATUS_INACTIVE};
 
 const mapStatusClassName = (status: SwitcherEntryStatus) =>
 	({
@@ -25,11 +28,8 @@ const mapStatusClassName = (status: SwitcherEntryStatus) =>
 		[STATUS_INACTIVE]: "inactive",
 	})[status];
 
-const mapStatusLabel = (status: string) =>
-	translate("ui.switcher.entry.label" + status);
-
 const determineDisplayStatus = (
-	status?: FeatureSourceStatus,
+	status?: FeatureSourceStatus | null,
 	active: boolean = false,
 ): SwitcherEntryStatus => {
 	if (!status || status === STATUS_OK) {
@@ -51,7 +51,7 @@ export type SwitcherEntryProps = {
 	active?: boolean;
 	activeCheckbox?: boolean;
 	activeText?: boolean;
-	status?: FeatureSourceStatus;
+	status?: FeatureSourceStatus | null;
 	locked?: boolean;
 	/**
 	 * Exclusive choice (e.g. split-switcher base layers): exactly one stays
@@ -83,6 +83,10 @@ function SwitcherEntry({
 	end,
 	...attributes
 }: SwitcherEntryProps) {
+	const translate = useTranslate();
+	const mapStatusLabel = (status: string) =>
+		translate("ui.switcher.entry.label" + status);
+
 	// `toggleActive` manages the "split" mode. If `toggleActive` isn't set we switch to the
 	// "split" mode, it's enabling split active statuses and toggle handlers for the checkbox and
 	// text.

@@ -41,12 +41,7 @@
 			display: block;
 			width: 21px;
 			height: 21px;
-			$circle: if(
-				surface.$themed,
-				var(--ms3-background-color-offset),
-				#eee
-			);
-			background: $circle;
+			background: var(--ms3-background-color-offset);
 			border-radius: 50%;
 			margin-top: 3px;
 		}

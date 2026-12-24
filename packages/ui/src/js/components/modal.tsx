@@ -35,6 +35,8 @@ const Modal = ({
 			className="ms3-modal"
 			overlayClassName="ms3-app-overlay"
 			shouldCloseOnOverlayClick={true}
+			// Return focus to the opener without scrolling the page to it.
+			preventScroll={true}
 			{...props}
 		>
 			<HeadingLevel level={2}>

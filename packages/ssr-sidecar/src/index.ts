@@ -1,6 +1,10 @@
 export {
 	defaultRenderModulePath,
+	installShutdownHandlers,
+	isExecutedAsCli,
+	parseSsrPort,
 	startSsrSidecar,
+	type ShutdownSignalOptions,
 	type SsrSidecarListen,
 	type SsrSidecarOptions,
 } from "./server.ts";
@@ -21,4 +25,5 @@ export {
 	installHttpsOriginRewrite,
 	proxyUrlFromEnv,
 	rewriteHttpsToHttpOrigin,
+	uninstallHttpsOriginRewrite,
 } from "./proxy.ts";

@@ -139,4 +139,28 @@ describe("resolveBucketValue", () => {
 			),
 		).toBe(42.4);
 	});
+
+	it("does not pass off the default metric as a missing one", async () => {
+		const {resolveBucketValue} = await import("../lib/bucket-metrics.js");
+		const point = {
+			datetime: "2026-06-01 00:00:00",
+			mean: 12.5,
+			max: null,
+			value: 12.5,
+		};
+
+		expect(resolveBucketValue(point, "max")).toBeNull();
+		expect(resolveBucketValue(point, "min")).toBeNull();
+	});
+
+	it("uses value for points without named metrics", async () => {
+		const {resolveBucketValue} = await import("../lib/bucket-metrics.js");
+
+		expect(
+			resolveBucketValue(
+				{datetime: "2026-06-01 00:00:00", value: 7},
+				"sum",
+			),
+		).toBe(7);
+	});
 });

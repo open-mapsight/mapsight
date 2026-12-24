@@ -36,14 +36,15 @@ export async function finalizeAppStylesheet(
 		throw new Error("Embed build did not emit an app stylesheet.");
 	}
 
+	const appStylesheet = config.appStylesheet.trim();
 	const prefix = config.appStylesheetPrefix;
 	const hashedStylesheet =
 		(prefix
 			? cssFiles.find((name) => name.startsWith(prefix))
 			: undefined) ?? cssFiles[0]!;
-	const stablePath = path.join(assetsDir, config.appStylesheet);
+	const stablePath = path.join(assetsDir, appStylesheet);
 
-	if (hashedStylesheet !== config.appStylesheet) {
+	if (hashedStylesheet !== appStylesheet) {
 		await fs.rm(stablePath, {force: true});
 		await fs.writeFile(
 			stablePath,
@@ -53,7 +54,7 @@ export async function finalizeAppStylesheet(
 	}
 
 	for (const extra of cssFiles) {
-		if (extra !== hashedStylesheet && extra !== config.appStylesheet) {
+		if (extra !== hashedStylesheet && extra !== appStylesheet) {
 			await fs.rm(path.join(assetsDir, extra), {force: true});
 		}
 	}
@@ -63,12 +64,18 @@ export async function finalizeEntryModules(
 	assetsDir: string,
 	config: HostEmbedConfig,
 ): Promise<void> {
+	const runtimeEntry = config.runtimeEntry.trim();
 	const entryNames = [
-		config.runtimeEntry,
-		...Object.keys(config.embedTypeEntries),
+		...new Set(
+			[runtimeEntry, ...Object.keys(config.embedTypeEntries)]
+				.map((name) => name.trim())
+				.filter((name) => name.length > 0),
+		),
 	];
 	const defaultEntryExports = new Set(
-		config.defaultEntryExports ?? [config.runtimeEntry],
+		(config.defaultEntryExports ?? [runtimeEntry])
+			.map((name) => name.trim())
+			.filter((name) => name.length > 0),
 	);
 
 	for (const entryName of entryNames) {

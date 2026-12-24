@@ -1,0 +1,28 @@
+#coverage {
+	.footprint {
+		image-type: circle;
+		circle-radius: calc(attr(mapRadius) / attr(--env-resolution));
+		circle-fill-color: rgba(14, 165, 233, 0.2);
+		circle-stroke-color: #0369a1;
+		circle-stroke-width: 2;
+		zIndex: 1;
+	}
+
+	.mast {
+		image-type: circle;
+		circle-radius: 6;
+		circle-fill-color: #0c4a6e;
+		circle-stroke-color: #fff;
+		circle-stroke-width: 2;
+		zIndex: 2;
+	}
+
+	[|js="env.zoom >= 13"] .mast {
+		text-text: "attr(radiusMeters) m";
+		text-offsetY: -16;
+		text-font: bold 12px sans-serif;
+		text-fill-color: #0c4a6e;
+		text-stroke-color: #fff;
+		text-stroke-width: 3;
+	}
+}

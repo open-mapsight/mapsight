@@ -202,6 +202,27 @@ body {
 	min-height: 0;
 }
 
+/*
+ * With the list below the map, the page scrolls as a whole on phones: the footer
+ * does not take room from the list, and the map button stops above it.
+ */
+@media (max-width: 767.98px) {
+	.demos--fixed-height:has(.ms3-viewport-button) {
+		height: auto;
+		min-height: 100%;
+	}
+
+	.demos__main--embed:has(.ms3-viewport-button),
+	.ui-demo-embed:has(.ms3-viewport-button) {
+		height: auto;
+		overflow: visible;
+	}
+
+	.ui-demo-embed__frame:has(.ms3-viewport-button) {
+		height: auto;
+	}
+}
+
 .surfaces-demo h1 {
 	margin: 0 0 0.5rem;
 	font-size: 1.5rem;

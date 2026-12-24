@@ -1,0 +1,34 @@
+#campus {
+	$height: calc(attr(floors) * 14);
+	geometry: extrusionRoof;
+	extrusion-height: $height;
+	fill-color: attr(roofColor);
+	stroke-color: #312e81;
+	stroke-width: 1;
+	zIndex: 2;
+
+	[state="highlight"], [state="select"] {
+		stroke-widthOffset: 2;
+	}
+
+	.lit {
+		geometry: extrusionLitWalls;
+		extrusion-height: $height;
+		fill-color: attr(roofColor);
+		zIndex: 0;
+	}
+
+	.shaded {
+		geometry: extrusionShadedWalls;
+		extrusion-height: $height;
+		fill-color: attr(roofColor);
+		zIndex: 0;
+	}
+
+	.tint {
+		geometry: extrusionShadedWalls;
+		extrusion-height: $height;
+		fill-color: rgba(15, 23, 42, 0.4);
+		zIndex: 1;
+	}
+}

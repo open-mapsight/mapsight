@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"extends": "./tsconfig.json",
+	"exclude": [
+		"src/js/**/*.test.ts",
+		"src/js/**/*.test.tsx",
+		"src/js/**/__tests__/**"
+	],
+	"compilerOptions": {
+		"noEmit": false,
+		"outDir": "dist"
+	}
+}

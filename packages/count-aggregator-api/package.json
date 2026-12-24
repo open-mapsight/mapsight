@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/count-aggregator-api",
 	"description": "OpenAPI contract, Zod schemas, and typed client for Mapsight count aggregator",
-	"version": "1.5.2",
+	"version": "1.5.4",
 	"type": "module",
 	"dependencies": {
 		"zod": "catalog:"
@@ -10,7 +10,7 @@
 		"@typescript/native": "catalog:",
 		"npm-run-all": "^4.1.5",
 		"openapi-zod-client": "^1.18.3",
-		"rimraf": "^6.1.4",
+		"rimraf": "^6.1.5",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
@@ -42,9 +42,7 @@
 		"sync-openapi": "node --env-file=.env scripts/sync-openapi.ts",
 		"test": "vitest run",
 		"test:smoke": "SMOKE_COUNT_AGGREGATOR_API=1 node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config vitest.smoke.config.ts",
-		"typecheck": "run-s typecheck:lib typecheck:test",
-		"typecheck:lib": "tsc --noEmit",
-		"typecheck:test": "tsc --noEmit -p tsconfig.test.json",
+		"typecheck": "tsc --noEmit",
 		"watch": "run-s build watch:build",
 		"watch:build": "tsc --project tsconfig.build.json --watch"
 	}

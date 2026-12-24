@@ -1,12 +1,11 @@
 {
 	"name": "@mapsight/vector-editor",
 	"description": "Mapsight Vector Editor",
-	"version": "1.2.13",
+	"version": "1.2.15",
 	"private": true,
 	"type": "module",
 	"dependencies": {
 		"@mapsight/core": "workspace:^",
-		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
 		"@mapsight/lib-redux": "workspace:^",
 		"@mapsight/traffic-style": "workspace:^",
@@ -31,11 +30,10 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@types/react-modal": "^3.16.3",
-		"@types/react-redux": "catalog:",
 		"autoprefixer": "^10.7.1",
 		"postcss-import": "^17.0.1",
 		"postcss-nested": "^9.0.1",
-		"vite": "^8.4.1"
+		"vite": "^8.4.4"
 	},
 	"license": "MIT",
 	"repository": {
@@ -53,6 +51,7 @@
 		"dev:app": "vite",
 		"lint": "eslint",
 		"start": "vite preview",
+		"test": "node --test \"src/js/**/*.test.ts\"",
 		"typecheck": "tsc --noEmit"
 	}
 }

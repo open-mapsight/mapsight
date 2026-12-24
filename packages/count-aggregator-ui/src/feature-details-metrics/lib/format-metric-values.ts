@@ -46,6 +46,9 @@ export function formatMetricAxisValueFromConfig(
 	);
 }
 
+// The API sends the local time of the station without an offset, and its dates
+// carry that in UTC fields. All labels must therefore format with `timeZone: "UTC"`.
+
 export function formatMetricDate(date: Date | null): string {
 	if (!date) {
 		return "–";
@@ -150,6 +153,7 @@ export function formatMetricAxisTime(
 	}
 
 	return new Intl.DateTimeFormat(locale, {
+		timeZone: "UTC",
 		hour: "2-digit",
 		minute: "2-digit",
 	}).format(date);
@@ -166,9 +170,8 @@ export function formatMetricTooltipTime(
 		resolution === "15min" ||
 		resolution === "hourly"
 	) {
-		// Clock tooltips follow the axis (browser local). Calendar labels stay
-		// on UTC so naive API datetimes do not slip a day.
 		return new Intl.DateTimeFormat(locale, {
+			timeZone: "UTC",
 			day: "2-digit",
 			month: "2-digit",
 			hour: "2-digit",

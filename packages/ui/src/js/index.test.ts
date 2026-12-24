@@ -1,9 +1,20 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {set, unset} from "@mapsight/core/lib/base/actions";
+import type {State} from "@mapsight/core/types";
 
+import {useAppChannelEventListener} from "./app-channel";
 import {create} from "./index";
-import type {MapsightUiRendererProps, PluginDefinition} from "./types";
+import {
+	createNoScrollHandler,
+	defaultNoScrollHandler,
+} from "./plugins/browser/no-scroll";
+import type {
+	CreateOptions,
+	HeadlessCreateOptions,
+	MapsightUiRendererProps,
+	PluginDefinition,
+} from "./types";
 
 const minimalConfig = {
 	map: {layers: {base: {type: "OSM" as const}}},
@@ -219,10 +230,15 @@ describe("unset", () => {
 	};
 
 	function createStore() {
-		const context = create(null, vi.fn(), config, {
-			renderer: vi.fn(),
-			validateConfig: false,
-		});
+		const context = create(
+			null,
+			vi.fn(() => undefined),
+			config,
+			{
+				renderer: vi.fn(),
+				validateConfig: false,
+			},
+		);
 		if (!context.store) {
 			throw new Error("store missing");
 		}
@@ -246,5 +262,36 @@ describe("unset", () => {
 
 		expect("cursor" in mapState(store)).toBe(true);
 		expect(mapState(store).cursor).toBeUndefined();
+	});
+});
+
+describe("strict exported type compatibility", () => {
+	it("preserves contextual custom reducer typing and headless compatibility", () => {
+		const options: CreateOptions = {
+			reducers: {
+				custom: (state, action) =>
+					typeof action.type === "string" ? (state ?? 0) : 0,
+			},
+		};
+		const headlessReducers: HeadlessCreateOptions["reducers"] =
+			options.reducers;
+		expect(headlessReducers?.custom).toBeTypeOf("function");
+	});
+
+	it("accepts core State in no-scroll handlers and CustomEvent in app channel listeners", () => {
+		const coreState: State = {app: {view: "desktop"}};
+		const customHandler = createNoScrollHandler(() => false);
+		expect(defaultNoScrollHandler(coreState, true)).toBe(false);
+		expect(customHandler(coreState, true)).toBe(false);
+
+		function useVerifyTypedListener() {
+			useAppChannelEventListener(
+				"custom",
+				(event: CustomEvent<string>) => {
+					void event.detail;
+				},
+			);
+		}
+		expect(useVerifyTypedListener).toBeTypeOf("function");
 	});
 });

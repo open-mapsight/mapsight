@@ -1,42 +1,76 @@
 import type {ComponentType, ElementType, HTMLAttributes} from "react";
 
 import type {
-	AnyAction,
-	Reducer,
-	Store,
-	StoreEnhancer,
-	ThunkAction,
-} from "@reduxjs/toolkit";
-import type {BatchAction} from "redux-batched-actions";
+	DeepPartial,
+	FullUiState,
+	MapsightUiFeatureProperty as HeadlessFeatureProperty,
+	MapsightConfig,
+	MapsightCoreAction,
+	MapsightCoreState,
+	MapsightRuntimeScope,
+	MapsightUiAppReducer,
+	MapsightUiReHydrationState,
+	MapsightUiStore,
+	PluginPhase,
+	SiteConfig,
+	UiState,
+} from "@mapsight/ui-headless";
+import type {SourceStatusHandler} from "@mapsight/ui-headless/source-status";
+import type {MapsightTrackingHandler} from "@mapsight/ui-headless/tracking";
+import type {Store, StoreEnhancer} from "@reduxjs/toolkit";
 
 import type {BaseController} from "@mapsight/core/lib/base/controller";
 import type {
 	CacheTtlPolicy,
 	FeatureSourceCache,
 } from "@mapsight/core/lib/feature-sources/cache";
-import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
-import type {EnhancedStore, Feature, State} from "@mapsight/core/types";
+import type {State} from "@mapsight/core/types";
 
 import type {MapsightStyleFunction} from "@mapsight/lib-ol/style/styleFunction";
 
 import type {FeatureListItemDistanceLabelProps} from "./components/feature-list-item/types";
-import type {MapsightUiPlacesData} from "./components/feature-list-sorting/feature-list-sorting";
-import type {View} from "./config/constants/app";
-import type {TAG_FILTER, TIME_FILTER} from "./config/constants/controllers";
-import type {MapsightConfig} from "./config/schema";
 import type {HeadingOptions} from "./headings";
 import type {MapsightUiComponents} from "./helpers/components";
-import type {FETCH_JSON_STATUS, FETCH_TEXT_STATUS} from "./store/actions";
-import type {RootStateSlice} from "./store/selectors";
 
-// helper type https://stackoverflow.com/a/61132308
-export type DeepPartial<T> = T extends object
-	? {
-			[P in keyof T]?: DeepPartial<T[P]>;
-		}
-	: T;
-
-export type MapsightUiStore = EnhancedStore<RootStateSlice>;
+export type {
+	CreateMapsightRuntimeScopeOptions,
+	DeepPartial,
+	FetchJsonState,
+	FetchTextState,
+	FullUiState,
+	HeadlessCreateOptions,
+	HeadlessPluginContext,
+	HeadlessPluginDefinition,
+	HeadlessPluginFunction,
+	HeadlessPluginInstance,
+	LayerSwitcherConfigState,
+	ListDefaultSortingConfig,
+	ListDefaultSortingConfigByFeatureSource,
+	MainPanelContentType,
+	MainPanelContextOptions,
+	MainPanelContextState,
+	MainPanelContextValue,
+	MainPanelPosition,
+	MapsightCoreAction,
+	MapsightRuntimeScope,
+	MapsightRuntimeScopeResolver,
+	MapsightSiteConfig,
+	MapsightUiAppReducer,
+	MapsightUiFeature,
+	MapsightUiFeatureId,
+	MapsightUiPlace,
+	MapsightUiPlaceGroup,
+	MapsightUiPlacesData,
+	MapsightUiReHydrationState,
+	MapsightUiStore,
+	MapsightUiView,
+	PluginPhase,
+	RegionState,
+	RegionsState,
+	SelectFeatureActionOptions,
+	SiteConfig,
+	UiState,
+} from "@mapsight/ui-headless";
 
 /**
  * We keep a context object for each mapsight ui instance holding all the information
@@ -100,9 +134,6 @@ export type PluginFunction = (
 ) => // TODO: return `Promise<unknown> | unknown`?
 Promise<unknown> | void;
 
-export type PluginPhase =
-	"afterInit" | "afterCreate" | "beforeRender" | "afterRender";
-
 /**
  * plugin instance
  */
@@ -127,7 +158,11 @@ export type InternalMapsightUiRendererProps = {
 	deferCommit?: () => () => void;
 	components: MapsightUiComponents;
 	appChannelListeners: AppChannelListenerDefinition[];
+	future?: FutureFlags;
 	headings?: HeadingOptions;
+	runtimeScope?: MapsightRuntimeScope;
+	/** False if the instance was created with `tracking: false`. */
+	isMatomoEnabled?: boolean;
 };
 
 export type ExternalMapsightUiRendererProps = {
@@ -166,224 +201,38 @@ export type MapsightUiAsyncRenderFunction<R> = (
 	rendererProps: ExternalMapsightUiRendererProps,
 ) => Promise<R>;
 
-export type MapsightUiView = View;
+/** Reserved for future behavior switches. No UI flags are active in v8. */
+export type FutureFlags = Record<string, never>;
 
-export type LayerSwitcherConfigState = {
-	setFeatureSourceId: string[] | true | undefined;
-	grouped: boolean;
-	layerIdsSelector: (state: object) => string[];
-	splitBaseLayers?: boolean;
-	/**
-	 * When true, overlay groups can collapse and show visible/total counts.
-	 * Only applies when `splitBaseLayers` is also enabled.
-	 */
-	collapsibleGroups?: boolean;
-};
-
-export type FetchTextState = {
-	url: string | null;
-	status: FETCH_TEXT_STATUS;
-	data: string | null;
-	error: string | null;
-	lastUpdate: number | null;
-};
-
-export type FetchJsonState<TData = unknown> = {
-	url: string | null;
-	status: FETCH_JSON_STATUS;
-	data: TData | null;
-	error: string | null;
-	lastUpdate: number | null;
-};
-
-export type RegionState = {
-	label: string;
-	bounds: [number, number, number, number];
-};
-
-export type RegionsState = Record<string, RegionState>;
-
-export type ListDefaultSortingConfig = {
-	place: string;
-	preferGeolocation?: boolean;
-};
-
-export type ListDefaultSortingConfigByFeatureSource = Record<
-	string,
-	ListDefaultSortingConfig
+export type MapsightUiFeatureProperty = Exclude<
+	HeadlessFeatureProperty,
+	"overrideListHtml" | "__overrideListHtmlProp"
 >;
-
-export type FullUiState = {
-	isFullscreen: boolean;
-
-	regions: RegionsState;
-	selectedRegion: string;
-
-	places: MapsightUiPlacesData;
-
-	embeddedMap: boolean;
-
-	title: string;
-
-	metaTags: Array<{
-		name: string | undefined;
-		property: string | undefined;
-		content: string;
-	}>;
-
-	searchInMap: boolean;
-	/** Set false for SSR-safe search embedding inside a host form. Defaults to true. */
-	searchRenderForm?: boolean;
-	/**
-	 * Skip links ("Skip to the map / list / search") at the start of the
-	 * instance, shown on keyboard focus. Default true; set false to disable.
-	 */
-	skipLinks?: boolean;
-	searchQuery: string;
-	searchResult: FeatureSourceState & {
-		status: "error" | "loading" | "success" | null;
-	};
-	searchResultSelectionFeatures: MapsightUiFeature[];
-
-	view: MapsightUiView;
-	viewDefaultDesktop: "desktop" | "fullscreen";
-	viewDefaultMobile: "mobile" | "mapOnly";
-	viewBreakpoints: MapsightUiView[];
-	mapIsOutOfViewport: boolean;
-
-	isOverlayModalVisible: boolean;
-
-	userPreferenceListVisible: boolean;
-	listSorting: string;
-	listDefaultSortingByFeatureSource?: ListDefaultSortingConfigByFeatureSource;
-	listQuery: string;
-	/** Bumps on every list-query write so empty resets still reach the field. */
-	listQueryEpoch?: number;
-	listPage: number;
-	lastListScrollPosition: number;
-
-	featureSelectionInfo: {
-		/** Opt in to trapping Tab focus in the non-modal details region. Default false. */
-		trapFocus?: boolean;
-		stuckHeaderHeight: number;
-		stickyHeader: boolean;
-		/**
-		 * Details presentation in the map-only view: `"panel"` (default) docks
-		 * a fixed-height panel below the map, `"bottomSheet"` shows a
-		 * resizable bottom sheet (`components/feature-selection-sheet`).
-		 */
-		mapOnlyPresentation?: "panel" | "bottomSheet";
-		/**
-		 * Bottom sheet heights as fractions (0–1] of the viewport height,
-		 * smallest first. The sheet opens at the smallest. Default `[0.5, 0.8]`.
-		 */
-		bottomSheetSnaps?: number[];
-	};
-	pageTitle: {
-		show: boolean;
-	};
-	list: {
-		show: boolean;
-		selectOnClick: true | false | "mainAndIcon";
-		showVaryingListInfoOnly: boolean;
-		cyclingControl: boolean;
-		deselectOnClick: boolean;
-		filterControl: boolean;
-		paginationControl: boolean;
-		selectionBehavior: {
-			desktop: "scrollToMap" | null;
-			mobile: "expandInList" | "scrollToMap" | "showInMapOnlyView" | null;
-		};
-		selectionBehaviorSelection: "select" | "preselect";
-		scrollToItemOnPreselect: boolean;
-		showSelectedOnly: boolean;
-		itemsPerPage: number;
-		stickyHeader: boolean;
-		highlightOnMouse: boolean;
-		/**
-		 * Show each item's distance to the user's geolocation once it is known.
-		 * Never requests the position. Default false. An explicit
-		 * `itemDistanceLabelAs` prop on `FeatureList` takes precedence.
-		 */
-		distanceLabel?: boolean;
-		sortControl: boolean;
-		layerSwitcherControl: boolean;
-		tagSwitcherControl: boolean;
-		detailsInList: boolean;
-		integratedList: boolean;
-		renderAs: string;
-		/** Falsy disables grouping; "auto" uses contextual headings. */
-		renderGroupAs: string;
-	};
-	viewToggle: {
-		show: boolean;
-		deselectFeaturesOnToggle: boolean;
-	};
-	layerSwitcher: {
-		show: {
-			internal: boolean;
-			external: boolean;
-		};
-		internal: LayerSwitcherConfigState;
-		external: LayerSwitcherConfigState;
-	};
-	tagSwitcher: {
-		show: boolean;
-		featureSourceId: string;
-		featureSourcesControllerName: string;
-		sortTags: boolean;
-		toggleableGroups: boolean;
-	};
-	map: {
-		show: boolean;
-	};
-	[TIME_FILTER]: {
-		show: boolean;
-	};
-	[TAG_FILTER]: {
-		show: boolean;
-		featureSourceId: string;
-	};
-	miniLegendLayer: string;
-};
-
-export type UiState = DeepPartial<FullUiState>;
 
 export type AppChannelListenerDefinition = [string, EventListener];
 
-export type SiteConfig = {
-	baseUrl: string;
-	imagesUrl: string;
-	searchUrl: string;
-	searchQueryParameter: string;
-	topOffsetForView: (view: string) => number;
-	lang?: string;
-};
-
-export type MapsightUiReHydrationState = {
-	app: UiState;
-	[x: string | number | symbol]: unknown; // TODO: add type defs in @mapsight/core for state
-};
-
-// TODO: Move these to @mapsight/core types
-export type MapsightCoreAction = AnyAction &
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	ThunkAction<any, any, any, any> &
-	BatchAction;
-
-export type MapsightUiAppReducer = Reducer<UiState, MapsightCoreAction>;
+type BivariantCoreReducer = {
+	bivarianceHack(
+		state: MapsightCoreState | undefined,
+		action: MapsightCoreAction,
+	): MapsightCoreState;
+}["bivarianceHack"];
 
 export type CreateOptions = {
 	/** Validate Mapsight config ingress in development (default: true in dev). */
 	validateConfig?: boolean;
 
+	/**
+	 * Opt into next-major behavior. See Decision 012.
+	 */
+	future?: FutureFlags;
 	/** Page-outline placement and exceptions. */
 	headings?: HeadingOptions;
 
 	// store
 	storeEnhancer?: StoreEnhancer;
 	reducers?: {
-		[x: string]: undefined | Reducer<any, MapsightCoreAction>;
+		[x: string]: undefined | BivariantCoreReducer;
 		app?: MapsightUiAppReducer;
 	};
 	uiState?: UiState;
@@ -396,7 +245,6 @@ export type CreateOptions = {
 	 * `createDefaultPlugins`. Prefer an explicit `plugins` list for new hosts.
 	 */
 	useDefaultPlugins?: boolean | Record<string, unknown>;
-
 	// rendering
 	components?: MapsightUiComponents;
 	renderer?: MapsightUiRenderer<any>;
@@ -416,52 +264,22 @@ export type CreateOptions = {
 	featureSourceRevision?: string;
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
+	/**
+	 * Receives tracking events such as searches (see `MapsightTrackingEvent`).
+	 * Defaults to sending them to Matomo (`window._paq`). Pass your own handler
+	 * to use another tool, or `false` to track nothing. Feature selections,
+	 * fullscreen and the time filter are not part of `MapsightTrackingEvent`
+	 * yet. They always go to Matomo, unless this is `false`.
+	 */
+	tracking?: MapsightTrackingHandler | false;
+	/** Optional load failure and recovery notifications, independent of search analytics. */
+	onSourceStatus?: SourceStatusHandler;
+	/**
+	 * Optional per-request / per-instance runtime scope isolating i18n,
+	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
+	 */
+	runtimeScope?: MapsightRuntimeScope;
 } & Partial<SiteConfig>;
-
-export type MapsightUiFeatureProperty =
-	| "title"
-	| "description"
-	| "listInformation"
-	| "detailsUrl"
-	| "group"
-	| "mapsightIconId"
-	| "listName"
-	| "name"
-	| "tooltip"
-	| "tagGroups"
-	| "permanentLink"
-	| "isIncompleteSuggest";
-
-export type MapsightUiFeatureId = string | number;
-
-export type MapsightUiFeature = Feature & {
-	id: MapsightUiFeatureId;
-	// TODO: Why are we using `object` here instead of the default `Geometry` type?
-	geometry: object;
-	properties: Record<MapsightUiFeatureProperty, any> & {
-		id: MapsightUiFeatureId;
-	};
-	bbox?: [number, number, number, number];
-};
-
-export type MainPanelPosition = "left" | "below";
-export type MainPanelContentType = "selectionInfo" | "list" | null;
-
-export type MainPanelContextOptions = {
-	showSelectionInfo: boolean;
-	showList: boolean;
-	collapsible: boolean;
-	panelPosition: MainPanelPosition;
-};
-
-export type MainPanelContextState = {
-	feature: MapsightUiFeature | null;
-	contentType: MainPanelContentType;
-	collapsed: boolean;
-};
-
-export type MainPanelContextValue = MainPanelContextOptions &
-	MainPanelContextState;
 
 export type FeatureListProps<T extends ElementType = "div"> = {
 	additionalClasses?: string | null;
@@ -481,6 +299,5 @@ export type FeatureListProps<T extends ElementType = "div"> = {
 	listControllerName?: string;
 };
 
-export type SelectFeatureActionOptions = {
-	keyboard?: boolean;
-};
+// Re-export PluginPhase reference to keep unused import lint clean
+export type {PluginPhase as MapsightUiPluginPhase};

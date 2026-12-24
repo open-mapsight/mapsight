@@ -11,7 +11,10 @@ import {deflateSync} from "node:zlib";
 
 import {afterAll, beforeAll, describe, expect, it} from "vitest";
 
-import {verifyPngDimensions} from "./worker-protocol.ts";
+import {
+	validateWorkerRenderRequest,
+	verifyPngDimensions,
+} from "./worker-protocol.ts";
 import {
 	MapBitmapWorkerError,
 	createMapBitmapWorkerPool,
@@ -230,6 +233,160 @@ describe("ol-bitmap worker pool", () => {
 		expect(pattern.test("/maps/30/1073741823/1073741823.png")).toBe(true);
 		expect(pattern.test("/maps/31/0/0.png")).toBe(false);
 		expect(pattern.test("/other/14/8622/5411.png")).toBe(false);
+
+		// TMS inverted Y (`{-y}`) and `{a-c}` / `{0-3}` subdomain range templates.
+		const tmsPattern = tilePathPatternForTemplate(
+			"https://tiles.example.tld/tms/{z}/{x}/{-y}.png",
+		);
+		expect(tmsPattern.test("/tms/14/8622/10972.png")).toBe(true);
+		expect(tmsPattern.test("/tms/14/8622/-1.png")).toBe(false);
+		expect(tmsPattern.test("/tms/31/0/0.png")).toBe(false);
+
+		const alphaSubdomainPattern = tilePathPatternForTemplate(
+			"https://{a-c}.tiles.example.tld/maps/{z}/{x}/{y}.png",
+		);
+		expect(alphaSubdomainPattern.test("/maps/14/8622/5411.png")).toBe(true);
+		expect(alphaSubdomainPattern.test("/maps/31/8622/5411.png")).toBe(
+			false,
+		);
+
+		const numericSubdomainTmsPattern = tilePathPatternForTemplate(
+			"https://tile-{0-3}.example.tld:8443/tms/{z}/{x}/{-y}.webp",
+		);
+		expect(numericSubdomainTmsPattern.test("/tms/0/0/0.webp")).toBe(true);
+		expect(numericSubdomainTmsPattern.test("/tms/14/12/34.png")).toBe(
+			false,
+		);
+
+		const pathRangePattern = tilePathPatternForTemplate(
+			"https://tiles.example.tld/{0-2}/{z}/{x}/{y}.png",
+		);
+		expect(pathRangePattern.test("/0/14/1/2.png")).toBe(true);
+		expect(pathRangePattern.test("/2/14/1/2.png")).toBe(true);
+		expect(pathRangePattern.test("/3/14/1/2.png")).toBe(false);
+
+		// Invalid template cases must throw cleanly.
+		for (const badTemplate of [
+			"https://tiles.example.tld/maps/{z}/{x}/y.png",
+			"https://tiles.example.tld/maps/{z}/{y}.png",
+			"https://tiles.example.tld/maps/{x}/{y}.png",
+			"https://{c-a}.tiles.example.tld/{z}/{x}/{y}.png",
+			"https://{3-1}.tiles.example.tld/{z}/{x}/{y}.png",
+			"https://{0-99}.tiles.example.tld/{z}/{x}/{y}.png",
+			"https://{a-c}.{0-1}.tiles.example.tld/{z}/{x}/{y}.png",
+			"https://{foo}.tiles.example.tld/{z}/{x}/{y}.png",
+			"https://user:pass@{a-c}.tiles.example.tld/{z}/{x}/{y}.png",
+			"https://{a-c}.tiles.example.tld/{z}/{x}/{y}.png?token=1",
+			"https://{a-c}.tiles.example.tld/{z}/{x}/{y}.png?",
+			"https://{a-c}.tiles.example.tld/{z}/{x}/{y}.png#frag",
+			"https://{a-c}.tiles.example.tld/{z}/{x}/{y}.png#",
+			"ftp://tiles.example.tld/{z}/{x}/{y}.png",
+			"https://{z}.tiles.example.tld/{x}/{y}.png",
+		]) {
+			expect(() => tilePathPatternForTemplate(badTemplate)).toThrow();
+		}
+
+		// Subdomain ranges and `{-y}` expand consistently in request origin validation.
+		const baseValidRequest = {
+			width: 64,
+			height: 64,
+			view: {center: [8.54, 47.37], zoom: 14},
+		};
+		expect(() =>
+			validateWorkerRenderRequest(
+				{
+					...baseValidRequest,
+					layers: [
+						{
+							type: "xyz",
+							url: "https://{a-c}.tiles.example.tld/tms/{z}/{x}/{-y}.png",
+						},
+					],
+				},
+				[
+					"https://a.tiles.example.tld",
+					"https://b.tiles.example.tld",
+					"https://c.tiles.example.tld",
+				],
+			),
+		).not.toThrow();
+
+		expect(() =>
+			validateWorkerRenderRequest(
+				{
+					...baseValidRequest,
+					layers: [
+						{
+							type: "xyz",
+							url: "https://{a-c}.tiles.example.tld/tms/{z}/{x}/{-y}.png",
+						},
+					],
+				},
+				["https://a.tiles.example.tld", "https://b.tiles.example.tld"],
+			),
+		).toThrow(/not in allowedTileOrigins/);
+
+		expect(() =>
+			validateWorkerRenderRequest(
+				{
+					...baseValidRequest,
+					layers: [
+						{
+							type: "xyz",
+							url: "https://tile-{0-3}.example.tld/{z}/{x}/{y}.png",
+						},
+					],
+				},
+				[
+					"https://tile-0.example.tld",
+					"https://tile-1.example.tld",
+					"https://tile-2.example.tld",
+					"https://tile-3.example.tld",
+				],
+			),
+		).not.toThrow();
+
+		expect(() =>
+			validateWorkerRenderRequest(
+				{
+					...baseValidRequest,
+					layers: [
+						{
+							type: "xyz",
+							url: "https://tile-{0-3}.example.tld/{z}/{x}/{y}.png#",
+						},
+					],
+				},
+				[
+					"https://tile-0.example.tld",
+					"https://tile-1.example.tld",
+					"https://tile-2.example.tld",
+					"https://tile-3.example.tld",
+				],
+			),
+		).toThrow(/without credentials, query, or fragment/);
+	});
+
+	it("renders TMS {-y} tiles through the worker pool with tilePathPatternForTemplate", async () => {
+		const template = `${tileOrigin}/tiles/{z}/{x}/{-y}.png`;
+		const pool = createMapBitmapWorkerPool({
+			allowedTileOrigins: [tileOrigin],
+			allowedTilePathPatterns: [tilePathPatternForTemplate(template)],
+			timeoutMs: 8000,
+		});
+		try {
+			const bitmap = await pool.render({
+				width: 96,
+				height: 96,
+				view: {center: [8.54, 47.37], zoom: 14},
+				layers: [{type: "xyz", url: template}],
+			});
+			expect(bitmap.width).toBe(96);
+			expect(bitmap.height).toBe(96);
+			expect(bitmap.buffer.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+		} finally {
+			await pool.close();
+		}
 	});
 
 	it("renders tiles and vector geometries without loading OL/canvas in the parent", async () => {
@@ -770,5 +927,300 @@ describe("ol-bitmap worker pool", () => {
 		expect(() =>
 			verifyPngDimensions(png.subarray(0, png.length - 1), 4, 3),
 		).toThrow(/not a valid PNG/);
+	});
+
+	it("retires a worker after maxJobsPerWorker and serves subsequent jobs on a fresh worker", async () => {
+		const pool = createMapBitmapWorkerPool({
+			poolSize: 1,
+			maxJobsPerWorker: 2,
+			timeoutMs: 8000,
+		});
+		const request = {
+			width: 64,
+			height: 64,
+			view: {center: [8.54, 47.37] as [number, number], zoom: 14},
+			layers: [],
+		};
+		try {
+			await pool.waitForReady();
+			const [firstPid] = pool.workerPids();
+			expect(firstPid).toBeGreaterThan(0);
+
+			await pool.render(request);
+			expect(pool.stats().completed).toBe(1);
+			expect(pool.stats().retired).toBe(0);
+			expect(pool.workerPids()).toEqual([firstPid]);
+
+			await pool.render(request);
+			expect(pool.stats().completed).toBe(2);
+			expect(pool.stats().retired).toBe(1);
+
+			await pool.waitForReady(8000);
+			const [secondPid] = pool.workerPids();
+			expect(secondPid).toBeGreaterThan(0);
+			expect(secondPid).not.toBe(firstPid);
+
+			const third = await pool.render(request);
+			expect(third.width).toBe(64);
+			expect(pool.stats().completed).toBe(3);
+			expect(pool.stats().spawned).toBeGreaterThanOrEqual(2);
+		} finally {
+			await pool.close();
+		}
+	});
+
+	it("rejects excess queued jobs with queue-full when maxQueue is exceeded", async () => {
+		const tilePng = solidPng(256, 256, 120, 160, 200);
+		let releaseGate!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			releaseGate = resolve;
+		});
+		const pendingResponses = new Set<ServerResponse>();
+		const gatedServer = createServer((_req, res) => {
+			pendingResponses.add(res);
+			res.on("close", () => pendingResponses.delete(res));
+			void gate.then(() => {
+				if (!res.writableEnded && !res.destroyed) {
+					res.writeHead(200, {"content-type": "image/png"});
+					res.end(tilePng);
+				}
+			});
+		});
+		await new Promise<void>((resolve) => {
+			gatedServer.listen(0, "127.0.0.1", resolve);
+		});
+		const port = (gatedServer.address() as {port: number}).port;
+		const gatedOrigin = `http://127.0.0.1:${port}`;
+		const template = `${gatedOrigin}/tiles/{z}/{x}/{y}.png`;
+
+		const pool = createMapBitmapWorkerPool({
+			poolSize: 1,
+			maxQueue: 2,
+			allowedTileOrigins: [gatedOrigin],
+			allowedTilePathPatterns: [tilePathPatternForTemplate(template)],
+			timeoutMs: 8000,
+		});
+		const request = {
+			width: 64,
+			height: 64,
+			view: {center: [8.54, 47.37] as [number, number], zoom: 14},
+			layers: [{type: "xyz" as const, url: template}],
+		};
+
+		const pendingJobs: Promise<unknown>[] = [];
+		try {
+			await pool.waitForReady();
+			// Job 1 occupies the sole worker; jobs 2 and 3 fill maxQueue=2.
+			const job1 = pool.render(request);
+			const job2 = pool.render(request);
+			const job3 = pool.render(request);
+			pendingJobs.push(job1, job2, job3);
+			expect(pool.stats().queue).toBe(2);
+
+			// Job 4 overflows maxQueue and must reject immediately with queue-full.
+			const overflowError = await pool
+				.render(request)
+				.catch((error: unknown) => error);
+			expect(overflowError).toBeInstanceOf(MapBitmapWorkerError);
+			expect(overflowError).toMatchObject({code: "queue-full"});
+			expect((overflowError as Error).message).toMatch(
+				/queue full \(2\)/,
+			);
+			expect(pool.stats().breaker.state).toBe("closed");
+
+			releaseGate();
+			const results = await Promise.all([job1, job2, job3]);
+			for (const bitmap of results) {
+				expect(bitmap.width).toBe(64);
+				expect(bitmap.height).toBe(64);
+			}
+			expect(pool.stats().completed).toBe(3);
+		} finally {
+			const settledJobs = Promise.allSettled(pendingJobs);
+			releaseGate();
+			for (const res of pendingResponses) {
+				res.destroy();
+			}
+			await pool.close();
+			await settledJobs;
+			await new Promise<void>((resolve, reject) => {
+				gatedServer.close((err) => (err ? reject(err) : resolve()));
+			});
+		}
+	});
+
+	it.runIf(process.platform === "linux")(
+		"recycles a worker when maxRssMb is exceeded",
+		async () => {
+			const pool = createMapBitmapWorkerPool({
+				poolSize: 1,
+				maxRssMb: 128,
+				breakerThreshold: 5,
+				timeoutMs: 10_000,
+			});
+
+			try {
+				await pool.waitForReady();
+				const [firstPid] = pool.workerPids();
+				expect(firstPid).toBeGreaterThan(0);
+
+				// A 3072x3072 composed render allocates two ~36MB RGBA buffers on
+				// top of the Node/OL/Skia baseline, pushing RSS cleanly over 128MB.
+				let caught: unknown = null;
+				try {
+					await pool.render({
+						width: 3072,
+						height: 3072,
+						background: "#ffffff",
+						view: {center: [8.54, 47.37], zoom: 14},
+						layers: [],
+					});
+				} catch (error) {
+					caught = error;
+				}
+
+				const stats = pool.stats();
+				if (caught !== null) {
+					expect(caught).toMatchObject({
+						name: "MapBitmapWorkerError",
+						code: "memory",
+					});
+					expect(stats.memoryKills).toBeGreaterThanOrEqual(1);
+				} else {
+					expect(stats.retired).toBeGreaterThanOrEqual(1);
+				}
+
+				await pool.waitForReady(8000);
+				const [secondPid] = pool.workerPids();
+				expect(secondPid).toBeGreaterThan(0);
+				expect(secondPid).not.toBe(firstPid);
+
+				const small = await pool.render({
+					width: 64,
+					height: 64,
+					view: {center: [8.54, 47.37], zoom: 14},
+					layers: [],
+				});
+				expect(small.width).toBe(64);
+			} finally {
+				await pool.close();
+			}
+		},
+	);
+
+	it("executes concurrent renders across multiple workers when poolSize > 1", async () => {
+		const tilePng = solidPng(256, 256, 100, 180, 220);
+		const seenJobs = new Set<string>();
+		let releaseBarrier!: () => void;
+		const barrier = new Promise<void>((resolve) => {
+			releaseBarrier = resolve;
+		});
+		const pendingResponses = new Set<ServerResponse>();
+		const barrierServer = createServer((req, res) => {
+			pendingResponses.add(res);
+			res.on("close", () => pendingResponses.delete(res));
+			const match = /^\/(job[12])\//.exec(req.url ?? "");
+			if (match) {
+				seenJobs.add(match[1] as string);
+				if (seenJobs.has("job1") && seenJobs.has("job2")) {
+					releaseBarrier();
+				}
+			}
+			void barrier.then(() => {
+				if (!res.writableEnded && !res.destroyed) {
+					res.writeHead(200, {"content-type": "image/png"});
+					res.end(tilePng);
+				}
+			});
+		});
+		await new Promise<void>((resolve) => {
+			barrierServer.listen(0, "127.0.0.1", resolve);
+		});
+		const port = (barrierServer.address() as {port: number}).port;
+		const barrierOrigin = `http://127.0.0.1:${port}`;
+		const template1 = `${barrierOrigin}/job1/{z}/{x}/{y}.png`;
+		const template2 = `${barrierOrigin}/job2/{z}/{x}/{y}.png`;
+
+		const pool = createMapBitmapWorkerPool({
+			poolSize: 2,
+			allowedTileOrigins: [barrierOrigin],
+			allowedTilePathPatterns: [
+				tilePathPatternForTemplate(template1),
+				tilePathPatternForTemplate(template2),
+			],
+			timeoutMs: 8000,
+		});
+
+		try {
+			await pool.waitForReady(10_000);
+			const pids = pool.workerPids();
+			expect(pids).toHaveLength(2);
+			expect(new Set(pids).size).toBe(2);
+			expect(pool.stats().readyWorkers).toBe(2);
+
+			// Both jobs must hit the server simultaneously for the barrier to release.
+			const [first, second] = await Promise.all([
+				pool.render({
+					width: 64,
+					height: 64,
+					view: {center: [8.54, 47.37], zoom: 14},
+					layers: [{type: "xyz", url: template1}],
+				}),
+				pool.render({
+					width: 64,
+					height: 64,
+					view: {center: [8.54, 47.37], zoom: 14},
+					layers: [{type: "xyz", url: template2}],
+				}),
+			]);
+
+			expect(seenJobs).toEqual(new Set(["job1", "job2"]));
+			expect(first.width).toBe(64);
+			expect(second.width).toBe(64);
+			expect(pool.stats().completed).toBe(2);
+		} finally {
+			releaseBarrier();
+			for (const res of pendingResponses) {
+				res.destroy();
+			}
+			await pool.close();
+			await new Promise<void>((resolve, reject) => {
+				barrierServer.close((err) => (err ? reject(err) : resolve()));
+			});
+		}
+	});
+
+	it("scales worker PNG dimensions by pixelRatio and enforces MAX_RENDER_DIMENSION on scaled output", async () => {
+		const pool = createMapBitmapWorkerPool({timeoutMs: 8000});
+		try {
+			const scaled = await pool.render({
+				width: 120,
+				height: 80,
+				pixelRatio: 2,
+				background: "#e2e8f0",
+				view: {center: [8.54, 47.37], zoom: 14},
+				layers: [],
+			});
+			expect(scaled.width).toBe(240);
+			expect(scaled.height).toBe(160);
+			expect(scaled.buffer.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+			expect(scaled.buffer.readUInt32BE(16)).toBe(240);
+			expect(scaled.buffer.readUInt32BE(20)).toBe(160);
+
+			await expect(
+				pool.render({
+					width: 2049,
+					height: 64,
+					pixelRatio: 2,
+					view: {center: [8.54, 47.37], zoom: 14},
+					layers: [],
+				}),
+			).rejects.toMatchObject({
+				name: "MapBitmapWorkerError",
+				code: "invalid-request",
+			});
+		} finally {
+			await pool.close();
+		}
 	});
 });

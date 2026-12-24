@@ -139,7 +139,6 @@ export default function FeatureSelectionInfo({
 			{isOpen ? (
 				<FocusScope
 					key={feature.id}
-					autoFocus={enableKeyboardControl}
 					restoreFocus={restoreFocus}
 					contain={enableKeyboardControl && trapFocus}
 				>

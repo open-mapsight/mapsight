@@ -15,8 +15,9 @@ import {
 } from "react";
 import {FocusScope, useFocusManager, useObjectRef} from "react-aria";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {Heading, HeadingContent, useHeadingElement} from "../../headings";
-import {translate} from "../../helpers/i18n";
 import useFocusScopeTarget from "../../hooks/useFocusScopeTarget";
 import useOverlayDismiss, {
 	type EscapeDismissMode,
@@ -122,7 +123,7 @@ const BottomSheet = forwardRef<HTMLDivElement, BottomSheetProps>(
 			onHeightChange,
 			scrollFromSnapIndex,
 			label,
-			resizeLabel = translate("ui.bottom-sheet.resize"),
+			resizeLabel,
 			snapValueText,
 			onDismiss,
 			dismissOnEscape = "within",
@@ -141,6 +142,9 @@ const BottomSheet = forwardRef<HTMLDivElement, BottomSheetProps>(
 		}: BottomSheetProps,
 		forwardedRef,
 	): ReactElement | null {
+		const translate = useTranslate();
+		const resolvedResizeLabel =
+			resizeLabel ?? translate("ui.bottom-sheet.resize");
 		const Headline = useHeadingElement("sheetTitle", headlineAs);
 		const bodyId = useId();
 		const titleId = useId();
@@ -441,7 +445,7 @@ const BottomSheet = forwardRef<HTMLDivElement, BottomSheetProps>(
 							aria-valuemax={maxH}
 							aria-valuenow={height}
 							aria-valuetext={valueText}
-							aria-label={resizeLabel}
+							aria-label={resolvedResizeLabel}
 							tabIndex={0}
 							onPointerDown={onMovePointerDown}
 							onPointerMove={onMovePointerMove}

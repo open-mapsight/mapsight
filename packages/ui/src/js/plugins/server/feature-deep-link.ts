@@ -1,10 +1,9 @@
 import {selectExclusively} from "@mapsight/core/lib/feature-selections/actions";
 
-import getQueryStringParameter from "@mapsight/lib-js/string/get-query-string-parameter";
-
 import {VIEW_MAP_ONLY} from "../../config/constants/app";
 import * as c from "../../config/constants/controllers";
 import {FEATURE_SELECTION_SELECT} from "../../config/feature/selections";
+import {getQueryStringParameter} from "../../helpers/query-string";
 import {setView} from "../../store/actions";
 import {isViewMobile, viewSelector} from "../../store/selectors";
 import type {

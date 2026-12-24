@@ -1,5 +1,54 @@
 # @mapsight/traffic-style
 
+## 5.10.1
+
+### Patch Changes
+
+- 99ba63d: Add food and drink pictograms to the optional Font Awesome pack
+
+## 5.10.0
+
+### Minor Changes
+
+- 957b8ee: Add the opt-in `showExpansion` option to `clusterFeaturesOptions`. A selected cluster is replaced with its features at once, so that the zoom pulls them apart. The area they cover appears below them and fades out shortly after the zoom. With `prefers-reduced-motion`, and while the map has visible keyboard focus, the area stays until the user zooms or selects something else.
+
+    `features/cluster` styles the area. Set `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR` and `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR` to change its colors. Vector styles that do not use `@mapsight/traffic-style` need a rule for `[clusterExpansionArea]`.
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `chokidar` `^6.0.0` → `^6.0.1` (patch)
+    - `lru-cache` `^11.5.4` → `^11.6.0` (minor)
+
+- Updated dependencies [`26ff2c3`]:
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 5.9.0
+
+### Minor Changes
+
+- c0fcb30: Add an opt-in Simplestyle paint mixin for GeoJSON lines and polygons. The mixin reads stroke, width, fill and opacity properties, including explicit zero values.
+
+### Patch Changes
+
+- b29563b: Fix style runtime and compiler bugs:
+
+    - `@mapsight/traffic-style`: stop triggering infinite map re-renders when runtime icons resolve to `null`/`undefined`, deduplicate concurrent in-flight lookups per `(cache, cacheKey)`, catch rejected `cache.get()` calls cleanly, and clean up pending feature registrations on failure.
+    - `@mapsight/lib-ol`: preserve valid falsy feature properties (`0`, `false`, `""`, `null`) in `createPropsFilter`, include `"regularShape"` in `IMAGE_TYPES` to avoid constructing duplicate `RegularShape` instances, and coerce numeric/array CSS style values cleanly while guarding `NaN`.
+    - `@mapsight/vector-style-compiler`: preserve `.group` selectors following pseudo-states in `mapSelector`, insert special `$` sequences literally in `Replacer`, and fix `regularShape-*` casing in the README example.
+
+- Updated dependencies [`3cf3338`, `b29563b`]:
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+
+## 5.8.3
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+- Updated dependencies [`3e1f85c`]:
+    - `@mapsight/lib-ol@4.4.2 → 4.4.3` (patch)
+
 ## 5.8.2
 
 ### Patch Changes

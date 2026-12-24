@@ -105,7 +105,7 @@ describe("share position keyboard drawing", () => {
 	it("shares the current centre with custom source, name and marker configuration", () => {
 		const context = create(
 			null,
-			vi.fn(),
+			vi.fn(() => undefined),
 			{map: {layers: {}}},
 			{
 				renderer: vi.fn(),

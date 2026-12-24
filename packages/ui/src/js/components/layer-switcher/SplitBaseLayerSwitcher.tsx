@@ -9,6 +9,7 @@ import {
 } from "react";
 import {useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 import {createSelector} from "@reduxjs/toolkit";
 
 import type {MapState} from "@mapsight/core/lib/map/types";
@@ -16,7 +17,6 @@ import type {State} from "@mapsight/core/types";
 
 import {MAP} from "../../config/constants/controllers";
 import {Heading, HeadingContent, useHeadingElement} from "../../headings";
-import {translate} from "../../helpers/i18n";
 import SwitcherRadioGroup from "../switcher/SwitcherRadioGroup";
 
 type LayerGroup = {
@@ -96,6 +96,7 @@ const CollapsibleOverlayGroup = memo(function CollapsibleOverlayGroup({
 	onToggle: (group: string, collapsed: boolean) => void;
 	renderEntry: (id: string, group?: string | null) => ReactNode;
 }) {
+	const translate = useTranslate();
 	const panelId = useId();
 	const total = layerIds.length;
 	const countLabel = `${visibleCount}/${total}`;
@@ -165,6 +166,7 @@ function SplitBaseLayerSwitcher({
 	headlineAs,
 	groupHeadlineAs,
 }: SplitBaseLayerSwitcherOwnProps) {
+	const translate = useTranslate();
 	// Memoize per instance while the selector inputs are stable. `sameSplit`
 	// also skips renders when a custom layerIdsSelector returns fresh arrays
 	// with the same ids, or when layer changes leave the split unchanged.

@@ -35,11 +35,14 @@ export const createPropsFilter = (
 		? (props: MapsightStyleFunctionProps) => props
 		: function filterProps(props: MapsightStyleFunctionProps) {
 				const filteredProps: MapsightStyleFunctionProps = {};
-				allowedProps
-					.filter((key) => props[key])
-					.forEach((key) => {
+				for (const key of allowedProps) {
+					if (
+						Object.prototype.hasOwnProperty.call(props, key) &&
+						props[key] !== undefined
+					) {
 						filteredProps[key] = props[key];
-					});
+					}
+				}
 
 				return filteredProps;
 			};

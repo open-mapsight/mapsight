@@ -1,0 +1,65 @@
+@use "../mixins/button";
+
+// Tag filter with `tagSwitcher.display: "chips"`.
+
+.ms3-tag-chips {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	&__header {
+		margin: 0 0 8px;
+	}
+
+	&__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+}
+
+.ms3-tag-chip {
+	@include button.secondary;
+	border-radius: 9999px;
+	touch-action: manipulation;
+
+	&__icon {
+		display: block;
+		flex: none;
+	}
+
+	&__count {
+		margin-inline-start: 0.15em;
+		font-size: 0.875em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	// An inner ring instead of a wider border or bolder text, so chips keep their size.
+	&[aria-pressed="true"] {
+		border-color: var(--ms3-theme-color-a);
+		background: var(--ms3-background-highlight-color);
+		box-shadow: inset 0 0 0 1px var(--ms3-theme-color-a);
+
+		@media (forced-colors: active) {
+			&,
+			&:hover {
+				forced-color-adjust: none;
+				border-color: Highlight;
+				background: Highlight;
+				box-shadow: none;
+				color: HighlightText;
+			}
+		}
+	}
+
+	&[aria-disabled="true"] &__icon {
+		opacity: 0.45;
+	}
+
+	&--more {
+		border-style: dashed;
+	}
+}

@@ -1,5 +1,43 @@
 # @mapsight/demos
 
+## 0.3.1
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `fflate` `^0.8.3` → `^0.8.4` (patch)
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `11b91f6`, `26ff2c3`, `684df07`, `ace76c6`]:
+    - `@mapsight/core@14.10.0 → 14.11.0` (minor)
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/ui@7.20.0 → 7.20.1` (patch)
+    - `@mapsight/count-aggregator-api@1.5.3 → 1.5.4` (patch)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 0.3.0
+
+### Minor Changes
+
+- d89549c: Add a searchable gallery of 120 runnable Mapsight examples with live previews, source inspection, and downloadable project scaffolds.
+
+### Patch Changes
+
+- 5000d15: Fix the Vite vendor chunk regex (`/node_modules\/(react|redux|reselect)/`) so React, Redux, and Reselect are grouped into the dedicated `react-redux` chunk as intended. Also tighten Turborepo build input exclusions across emitting packages to omit test/fixture files and include `packages/ui-headless/*` in starter CI path classification.
+- Updated dependencies [`2ce68fe`, `3d34589`, `0867b4a`, `3cf3338`, `e1bc736`, `b29563b`, `3817457`, `fa66ef5`, `44114bf`, `333c2c8`, `57f74cd`, `aa08cc1`, `c0fcb30`, `06f3249`, `f7d2165`, `3aacf89`, `1dda914`, `abb6c68`, `6cd3ca8`, `cb008ef`, `7ec2352`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/ui@7.19.0 → 7.20.0` (minor)
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+    - `@mapsight/count-aggregator-api@1.5.2 → 1.5.3` (patch)
+    - `@mapsight/count-aggregator-ui@3.3.1 → 3.3.2` (patch)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+
 ## 0.2.3
 
 ### Patch Changes

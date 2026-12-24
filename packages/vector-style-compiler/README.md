@@ -12,6 +12,29 @@ transforming a subset of CSS.
 `@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md), [
 `@mapsight/core`](https://github.com/open-mapsight/mapsight/blob/main/packages/core/README.md)
 
+## Command line
+
+```sh
+vector-style-compiler styles.scss --name styles --output src/generated
+```
+
+The command writes the CSS (`<name>.css`) and the JavaScript module (`<name>.js`) to the output folder. The input is a
+`.scss`, `.sass` or `.css` file.
+
+| Option            | Default                      | Description                                                                            |
+| ----------------- | ---------------------------- | -------------------------------------------------------------------------------------- |
+| `-o`, `--output`  | `tmp/mapsight-vector-styles` | Output folder                                                                          |
+| `-n`, `--name`    | `default`                    | Name of the two output files                                                           |
+| `-i`, `--include` | `node_modules`               | Folders in which Sass looks for imports, separated by commas                           |
+| `--declarations`  | off                          | Write [renderer-independent output](#renderer-independent-output)                      |
+| `--watch`         | off                          | Compile again when the input file changes. Changes in files it imports are not noticed |
+
+## Renderer-independent output
+
+Use `vector-style-compiler styles.scss --declarations --name styles --output src/generated` to generate an ES module for [MapLibre on web and native](https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#shared-vector-styles). The programmatic equivalent, `compileStyleDeclarations(css, {onWarning})`, returns the source text of that module. The default compiler and CLI output continue to create OpenLayers styles.
+
+Import the generated default export and call `declarations(env, properties, geometryType, styleName)` to obtain the grouped declarations for one feature. It uses the same selectors, expressions and cascade as the OpenLayers compiler. Provide any runtime icon functions used by the stylesheet through `env`. The generated module has no imports. Compile only trusted build inputs because Mapsight expressions can include JavaScript.
+
 ## How it Works
 
 The package compiles a CSS subset into a JavaScript module providing an efficient OpenLayers `styleFunction` with
@@ -118,6 +141,17 @@ Since `@mapsight/vector-style-compiler` **13.3.0**, the small path and string-re
 /* @formatter:on */
 ```
 
+### Which rule wins
+
+If several rules set the same property for a feature, these are compared in order until one decides. It is not the specificity of CSS:
+
+1. A rule with a style name (`#roads`) wins over one without.
+2. A rule with a pseudo-state (`:selected`) wins over one without.
+3. A rule with conditions (`[x=1]`, `:not(…)`) wins over one without. The number of conditions does not matter.
+4. The later rule wins.
+
+Every selector in a comma-separated list counts as its own rule.
+
 ### Feature property paths
 
 Mapsight resolves **feature properties** (`props`) and **style environment** (`env`) separately from
@@ -179,10 +213,25 @@ Example (Simplestyle-style flat keys):
 /* @formatter:on */
 ```
 
+### Warnings
+
+The compiler reads selectors and values more simply than a browser. It warns about parts of a style sheet that it drops
+or that never have an effect, and names the selector. The generated module stays the same. The CLI prints the warnings;
+`compile(css, {onWarning})` passes them to a callback. Common causes:
+
+| Style sheet                     | Why it has no effect                                                        |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `#places[state="select"]`       | Parts of a selector need a space between them: `#places [state="select"]`   |
+| `[name^="a"]`, `[zoom>5]`       | `=` is the only operator. Use `[\|js="env.zoom > 5"]` for other comparisons |
+| `@media`, `@supports`, `@layer` | At-rules are dropped with their content                                     |
+| `text-align: center`            | Unknown property. Names follow OpenLayers: `text-textAlign`                 |
+| `icon: circle`                  | `icon`, `circle`, `text` etc. only take `none` or `unset`. Use `image-type` |
+| `fill-color: var(--brand)`      | CSS variables are not available. Use Sass variables                         |
+
 ### Property Examples
 
 <!-- markdownlint-disable MD013 -->
-
+<!-- prettier-ignore -->
 ```css
 /* @formatter:off */
 /* MapBox-like custom properties */
@@ -206,19 +255,19 @@ text-text: attr("env-prop|title"); /* literal env key — quote in SCSS */
 /* Complex nested properties */
 image-type: icon;
 icon-src: "path/to/icon.png";
-icon-sizex: 32;
-icon-sizey: 32;
-icon-offsetx: attr(offsetX);
+icon-sizeX: 32;
+icon-sizeY: 32;
+icon-offsetX: attr(offsetX);
 
 /* Runtime icons (async-loaded, cache-aware) */
 icon-src: calc(mapsightRuntimeIcon(attr(mapsightIconId), "default"));
 
 /* Regular polygons, stars, crosses and rotated line arrowheads */
 image-type: regularShape;
-regularshape-points: 3;
-regularshape-radius: 6;
-regularshape-angle: 0;
-regularshape-fill-color: #0071ad;
+regularShape-points: 3;
+regularShape-radius: 6;
+regularShape-angle: 0;
+regularShape-fill-color: #0071ad;
 /* @formatter:on */
 ```
 

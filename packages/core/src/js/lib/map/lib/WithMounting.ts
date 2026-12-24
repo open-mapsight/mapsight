@@ -1,6 +1,7 @@
 import Control from "ol/control/Control";
 
 import WithMap from "./WithMap";
+import reportMissingMap from "./reportMissingMap";
 
 export default class WithMounting extends WithMap {
 	private _childrenContainer: HTMLDivElement | undefined;
@@ -8,7 +9,7 @@ export default class WithMounting extends WithMap {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error("Could not initialize WithMounting: map is not set");
+			reportMissingMap("WithMounting");
 			return;
 		}
 

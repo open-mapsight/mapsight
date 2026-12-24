@@ -93,13 +93,16 @@ describe("initial data in feature source config", () => {
 		expect(source.data?.features).toEqual([]);
 	});
 
-	it("ends in the error state `no data` for an empty noop source", async () => {
-		vi.spyOn(console, "warn").mockImplementation(() => undefined);
+	it("ends in the error state `no data` for an empty noop source, without a warning", async () => {
+		const warn = vi
+			.spyOn(console, "warn")
+			.mockImplementation(() => undefined);
 		const store = createStore({type: "noop"});
 
 		store.dispatch(load(controllerName, "plain") as never);
 		await settle(store);
 
 		expect(sources(store).plain?.error).toBe("no data");
+		expect(warn).not.toHaveBeenCalled();
 	});
 });
