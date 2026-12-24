@@ -1,76 +1,117 @@
+import "../t01/places.css";
+
 import {type ReactElement, useEffect, useState} from "react";
 
 import App from "@mapsight/ui/components/app";
 import AppContext from "@mapsight/ui/components/helping/app-context";
+import ShareViewButton from "@mapsight/ui/components/map-overlay/share-view-button";
 import * as config from "@mapsight/ui/config";
-import {plain} from "@mapsight/ui/config/feature/sources";
-import {features, metaData} from "@mapsight/ui/config/map/layers";
+import {
+	TAG_FILTER,
+	plain,
+	withFilter,
+} from "@mapsight/ui/config/feature/sources";
+import {
+	features,
+	interactiveFeatures,
+	metaData,
+} from "@mapsight/ui/config/map/layers";
 import {validateMapsightConfig} from "@mapsight/ui/config/schema/validate";
 import {create} from "@mapsight/ui/index";
+import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 import createViewPermalinkPlugin from "@mapsight/ui/plugins/browser/view-permalink";
-import createMapPlugins from "@mapsight/ui/plugins/map-defaults";
 
 import {baseOsmLayer, bsView, fc, pt} from "../../shared/geo.ts";
 import {examplesStyle} from "../../shared/styles.ts";
+
+const HIDE = "fa-crow/#4338ca";
+const POND = "fa-frog/#047857";
+
+const places = [
+	["Elm hide", 10.518, 52.271, HIDE, ["Kingfisher", "Heron"], ["Step-free"]],
+	["Ash hide", 10.524, 52.273, HIDE, ["Heron", "Owl"], []],
+	["Willow hide", 10.531, 52.268, HIDE, ["Kingfisher"], ["Benches"]],
+	[
+		"Reed pond",
+		10.524,
+		52.255,
+		POND,
+		["Tree frog", "Heron"],
+		["Step-free", "Benches"],
+	],
+	["Lily pond", 10.53, 52.257, POND, ["Tree frog", "Newt"], ["Benches"]],
+	["Moss pond", 10.514, 52.259, POND, ["Newt"], ["Step-free"]],
+] as const;
 
 const baseMapsightConfig = {
 	...config.map(
 		{
 			osm: baseOsmLayer(),
-			birds: features(
-				"birds",
+			places: interactiveFeatures(
+				"places",
 				true,
-				false,
-				metaData("Bird hides", null, true),
+				metaData("Hides and ponds", null, true),
 			),
-			frogs: features(
-				"frogs",
+			stops: features(
+				"stops",
 				true,
 				false,
-				metaData("Frog ponds", null, true),
+				metaData("Bus stops", null, true),
 			),
 		},
 		bsView(14, 11, 18, [10.526, 52.264]),
 	),
 	...config.features({
-		birds: plain(
-			fc([
-				pt("elm", 10.518, 52.271, {
-					markerCaption: "Elm hide",
-					mapsightIconId: "fa-crow/#4338ca",
-				}),
-				pt("ash", 10.524, 52.273, {
-					markerCaption: "Ash hide",
-					mapsightIconId: "fa-crow/#4338ca",
-				}),
-			]),
+		places: withFilter(
+			plain(
+				fc(
+					places.map(([name, lon, lat, icon, species, access]) =>
+						pt(name, lon, lat, {
+							name,
+							mapsightIconId: icon,
+							listInformation: species.join(" · "),
+							tagGroups: {
+								Species: {tags: species},
+								// Both must apply to a place.
+								Access: {andJunction: true, tags: access},
+							},
+						}),
+					),
+				),
+			),
+			TAG_FILTER,
 		),
-		frogs: plain(
+		stops: plain(
 			fc([
-				pt("reed", 10.524, 52.255, {
-					markerCaption: "Reed pond",
-					mapsightIconId: "fa-frog/#047857",
+				pt("north", 10.521, 52.2665, {
+					mapsightIconId: "fa-bus/#475569",
 				}),
-				pt("lily", 10.53, 52.257, {
-					markerCaption: "Lily pond",
-					mapsightIconId: "fa-frog/#047857",
+				pt("south", 10.527, 52.2605, {
+					mapsightIconId: "fa-bus/#475569",
 				}),
 			]),
 		),
 	}),
+	...config.featureList("places", true),
 };
 
 const bookmarks = [
-	["Both habitats", "#map=14/52.264/10.526&layers=birds,frogs"],
-	["Bird hides", "#map=16/52.272/10.521&layers=birds"],
-	["Frog ponds", "#map=16/52.256/10.527&layers=frogs"],
+	["Whole reserve", "#map=14/52.264/10.526&layers=places,stops"],
+	["Herons", "#map=14/52.264/10.522&layers=places&tags=Species:Heron"],
+	[
+		"Step-free ponds with frogs",
+		"#map=15/52.256/10.527&layers=places,stops&tags=Access:Step-free;Species:Tree+frog",
+	],
+	["Search for “hide”", "#map=15/52.27/10.524&layers=places&search=hide"],
 ];
 
 export default function WildlifePermalinkDemo() {
 	const [map, setMap] = useState<ReactElement>();
 	useEffect(() => {
 		const permalink = createViewPermalinkPlugin({
-			trackedLayers: ["birds", "frogs"],
+			trackedLayers: ["places", "stops"],
+			filtersParameter: "tags",
+			listQueryParameter: "search",
 		});
 		const ui = create(
 			null,
@@ -79,12 +120,22 @@ export default function WildlifePermalinkDemo() {
 			{
 				imagesUrl: "/img/",
 				lang: "en",
-				plugins: [...createMapPlugins(), ["permalink", permalink]],
+				plugins: [...createDefaultPlugins(), ["permalink", permalink]],
+				components: {MapOverlayTopLeft: () => <ShareViewButton />},
 				uiState: {
-					view: "desktop",
 					map: {show: true},
 					searchInMap: false,
 					pageTitle: {show: false},
+					tagSwitcher: {
+						show: true,
+						featureSourceId: "places",
+						display: "chips",
+					},
+					list: {
+						show: true,
+						sortControl: false,
+						showActiveFilter: true,
+					},
 				},
 				renderer: (_, props) =>
 					setMap(
@@ -99,9 +150,9 @@ export default function WildlifePermalinkDemo() {
 	}, []);
 
 	return (
-		<>
+		<div className="t01-places">
 			<nav
-				aria-label="Habitat bookmarks"
+				aria-label="Wildlife bookmarks"
 				className="flex flex-wrap items-center gap-2 bg-emerald-950 px-4 py-3 text-sm text-white"
 			>
 				<strong className="mr-2">Field notes</strong>
@@ -115,10 +166,10 @@ export default function WildlifePermalinkDemo() {
 					</a>
 				))}
 				<span className="ml-auto text-emerald-100">
-					Pan or zoom, then copy the page address.
+					Move the map or choose tags, then share the view.
 				</span>
 			</nav>
 			{map}
-		</>
+		</div>
 	);
 }
