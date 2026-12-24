@@ -134,6 +134,7 @@ const loadDemoFeaturesPlugin: PluginDefinition = [
 ];
 
 export const createOptions: CreateOptions = {
+	imagesUrl: "/img/",
 	plugins: [...createDefaultPlugins(), loadDemoFeaturesPlugin],
 	uiState: {
 		map: {
