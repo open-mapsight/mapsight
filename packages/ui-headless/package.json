@@ -7,7 +7,6 @@
 		"@mapsight/core": "workspace:^",
 		"@mapsight/lib-redux": "workspace:^",
 		"@reduxjs/toolkit": "catalog:",
-		"@types/react-redux": "catalog:",
 		"lodash": "catalog:",
 		"react-redux": "catalog:",
 		"redux-batched-actions": "catalog:",
