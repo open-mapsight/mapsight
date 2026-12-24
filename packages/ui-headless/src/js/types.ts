@@ -448,8 +448,8 @@ export type HeadlessCreateOptions = {
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
 	/**
-	 * Receives tracking events such as searches. Without a handler nothing is
-	 * tracked. See `MapsightTrackingEvent`.
+	 * Receives tracking events such as searches and broken feature sources.
+	 * Without a handler nothing is tracked. See `MapsightTrackingEvent`.
 	 */
 	tracking?: MapsightTrackingHandler;
 	/**

@@ -268,7 +268,8 @@ export type CreateOptions = {
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
 	/**
-	 * Receives tracking events such as searches (see `MapsightTrackingEvent`).
+	 * Receives tracking events such as searches and broken feature sources (see
+	 * `MapsightTrackingEvent`).
 	 * Defaults to sending them to Matomo (`window._paq`). Pass your own handler
 	 * to use another tool, or `false` to track nothing. Feature selections,
 	 * fullscreen and the time filter are not part of `MapsightTrackingEvent`

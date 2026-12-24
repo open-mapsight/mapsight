@@ -145,3 +145,31 @@ removes the abort listener when it finishes. `combined` sources have data once t
 controller has filled them, whether or not their members have loaded; wait for
 the members to know about those. In React, `useFeatureSourceLoadState(id)` from
 `@mapsight/ui/hooks/useFeatureSourceLoadState` returns the same classification.
+
+## Noticing broken sources
+
+If a feed stops working, only the visitors see it. Pass a `tracking` handler to send such errors to your monitoring:
+
+```typescript
+import {matomoTracking} from "@mapsight/ui/helpers/matomo-tracking";
+
+const createOptions = {
+	tracking(event) {
+		if (event.type === "sourceError" || event.type === "sourceRecovered") {
+			navigator.sendBeacon("/mapsight-status", JSON.stringify(event));
+		} else {
+			matomoTracking(event); // the default for searches
+		}
+	},
+};
+```
+
+- `{type: "sourceError", sourceId: "places", httpStatus: 503}` is sent when a source with a URL (`xhr-json`) fails.
+  `httpStatus` is missing if there was no answer, for example because of CORS, or if the data could not be read.
+- `{type: "sourceRecovered", sourceId: "places"}` is sent when the same source loads again.
+
+Each visitor's browser sends one event per change, not one per retry. The events do not contain the URL, because it can
+include a key. If the document cache answers with stale data, no event is sent.
+
+With server rendering, the handler also runs on the server for the sources that are loaded there. `navigator.sendBeacon`
+does not exist there, so write to your log instead.
