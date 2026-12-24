@@ -17,6 +17,6 @@ New for this, both opt-in:
 - `uiState.list.showActiveFilter: true` shows a line above the list while a filter is active, with a button that resets the search text, tags and dates.
 - `ShareViewButton` (`@mapsight/ui/components/map-overlay/share-view-button`) shares or copies the current address.
 
-For plugin authors: on hydrated pages, `context.restoredState` holds what the local storage plugin is about to restore after the first render.
+For plugin authors: on hydrated pages, `context.restoredState` holds what the local storage plugin is about to restore after the first render. On other pages, `context.stateBeforeRestore` holds the initial state without it.
 
 `replaceTagFilter()` in `@mapsight/ui-headless/store/actions` sets all chosen tags and tag groups at once.

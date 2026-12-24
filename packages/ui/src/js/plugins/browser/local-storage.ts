@@ -1,3 +1,4 @@
+import cloneDeep from "lodash/cloneDeep";
 import merge from "lodash/merge";
 
 import {mergeAll} from "@mapsight/core/lib/base/actions";
@@ -53,6 +54,7 @@ export default function createPlugin({
 					restoredState,
 				);
 			} else {
+				context.stateBeforeRestore ??= cloneDeep(context.initialState);
 				merge(context.initialState, restoredState);
 			}
 		},

@@ -690,9 +690,11 @@ export default function createPlugin(
 	// Serialisations last observed in the state (change detection for writes).
 	let last = NO_VALUES;
 	const filters: Partial<Record<FilterPart, AddressFilter>> = {};
-	// Texts of the filters before the address was applied. An address leaves them
-	// out, so a missing parameter stands for them.
+	// Texts of the filters before the address was applied. A missing parameter
+	// stands for them.
 	const start: Partial<Record<FilterPart, string | null>> = {};
+	// The same without what this browser has stored: what everyone else gets.
+	const defaults: typeof start = {};
 	// Keep the last settled state while the adapter has a write in flight, so a
 	// later change to one parameter does not forget the other unwritten changes.
 	let pending: {baseline: typeof last; retry: boolean} | undefined;
@@ -882,9 +884,12 @@ export default function createPlugin(
 		};
 	}
 
-	/** Filters are only written if they differ from the start state. */
+	/**
+	 * A filter is left out if everyone who opens the address gets it anyway. One
+	 * that this browser has stored is written, so that a shared link has it.
+	 */
 	function filterValue(part: FilterPart, text: string | null) {
-		if (text === start[part]) {
+		if (text === start[part] && text === defaults[part]) {
 			return null;
 		}
 		return text === null
@@ -1029,6 +1034,7 @@ export default function createPlugin(
 			seen = readValues(address);
 
 			const isRestoring = context.restoredState !== undefined;
+			const defaultState = context.stateBeforeRestore ?? store.getState();
 			const addFilter = (
 				part: FilterPart,
 				paths: string[][],
@@ -1038,6 +1044,7 @@ export default function createPlugin(
 				const filter = createFilter(startState);
 				filters[part] = filter;
 				start[part] = filter.read(startState);
+				defaults[part] = filter.read(defaultState);
 				if (isRestoring) {
 					filter.reset();
 				}
@@ -1081,6 +1088,19 @@ export default function createPlugin(
 			}
 
 			last = serialise(store);
+			// Without waiting for a change, since the address can be shared before.
+			const stored = isAnchor(address)
+				? []
+				: FILTER_PARTS.filter(
+						(part) => seen[part] === null && last[part] != null,
+					);
+			if (stored.length > 0) {
+				last = {
+					...last,
+					...Object.fromEntries(stored.map((part) => [part, null])),
+				};
+				schedule(store);
+			}
 
 			const map =
 				viewParameter === false

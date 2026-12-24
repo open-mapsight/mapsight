@@ -77,13 +77,14 @@ https://example.org/page#map=…&layers=…&tags=type:fast,slow&q=station&time=2
 > `location: "search"` into the logs of the server. Visitors can type names or other personal data. Only
 > turn it on where that is acceptable.
 
+- **Start state.** This is what the filter is without the address: what the local storage plugin has stored
+  in the browser, otherwise the state from the server or your configuration. A link beats both. The order
+  of the two plugins does not matter, and it is the same on a hydrated page.
 - **Only what differs.** A filter gets into the address when it differs from the start state, and
   leaves it when it is back there. If the start state has a filter and the visitor turns it off, the
   parameter is empty (`tags=`).
-- **Start state.** This is what the filter is without the address: what the local storage plugin has stored
-  in the browser, otherwise the state from the server or your configuration. A link beats both. A stored
-  filter is therefore not in a link until the visitor changes it. The order of the two plugins does not
-  matter, and it is the same on a hydrated page.
+- **Stored filters.** A filter that comes from the visitor's browser is in the address right from the start,
+  because nobody else has it. A shared link therefore shows what the visitor sees.
 - **A missing parameter** stands for the start state. A link without `tags` on the same page, and Back
   and Forward, therefore reset the tags. The same goes for a value that is malformed or too long. Plain
   anchors, which are a hash without a `=` such as `#content`, leave the filters as they are, even if an

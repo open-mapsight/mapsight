@@ -1050,10 +1050,10 @@ describe("filters that the browser has stored", () => {
 	);
 
 	it.each(cases)(
-		"only get into the address by a change (storage $storage, hydrated: $isHydrated)",
+		"get into the address, so that a shared link has them (storage $storage, hydrated: $isHydrated)",
 		(options) => {
+			const STORED = "&tags=type:fast,server&q=stored&time=2026-03-01/";
 			const s = setupStored("/page", options);
-			s.view.setZoom(9);
 			settle();
 			s.context.render!({});
 			settle();
@@ -1062,7 +1062,9 @@ describe("filters that the browser has stored", () => {
 				"stored",
 				"2026-03-01",
 			]);
-			expect(window.location.hash).toBe("#map=9/52/10&layers=poi");
+			expect(decodeURIComponent(window.location.hash)).toBe(
+				`#map=8/52/10&layers=poi${STORED}`,
+			);
 
 			goTo(`/page${LINK}`);
 			expect(s.state()).toEqual([["slow"], "park", "2026-05-01"]);
@@ -1076,10 +1078,39 @@ describe("filters that the browser has stored", () => {
 			s.toggle("type", "server", false);
 			settle();
 			expect(parameter("tags")).toBe("type:fast");
-			expect(parameter("q")).toBeNull();
-			expect(parameter("time")).toBeNull();
+			s.toggle("type", "fast", false);
+			settle();
+			// Without a value, Back would bring the stored choice back.
+			expect(parameter("tags")).toBe("");
 		},
 	);
+
+	it("stay in the address after a reload", () => {
+		const options: Options = {tagFilterParameter: "tags"};
+		const first = setup({storage: "after", options});
+		first.toggle("type", "fast");
+		settle();
+		first.plugin.destroy();
+		const url = `/page${window.location.hash}`;
+		expect(parameter("tags")).toBe("type:fast");
+
+		const second = setup({url, storage: "after", options});
+		second.view.setZoom(9);
+		settle();
+		expect(parameter("tags")).toBe("type:fast");
+		second.toggle("type", "fast", false);
+		settle();
+		expect(parameter("tags")).toBe("");
+	});
+
+	it("leave a plain anchor alone until something changes", () => {
+		const s = setupStored("/page#content", cases[0]!);
+		settle();
+		expect(window.location.hash).toBe("#content");
+		s.view.setZoom(9);
+		settle();
+		expect(parameter("q")).toBe("stored");
+	});
 
 	it("are still restored if the address leaves them alone", () => {
 		browserStorage().setItem(

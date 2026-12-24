@@ -109,6 +109,11 @@ export type MapsightUiContext = {
 	 * render. Plugins that set a part of it earlier take that part out.
 	 */
 	restoredState?: Record<string, unknown>;
+	/**
+	 * The initial state without what such a plugin has restored, if it did so
+	 * before the first render (available after init).
+	 */
+	stateBeforeRestore?: Partial<State>;
 	/** map of controllers (available after init) */
 	controllers?: Record<string, BaseController>;
 	/** redux store enhancer (available after create) */
