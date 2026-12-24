@@ -133,12 +133,21 @@ it("can be used in the full map view", async () => {
 	fireEvent.contextMenu(mapTarget, {clientX: 40, clientY: 50});
 
 	await act(() => vi.dynamicImportSettled());
-	const menu = screen.getByRole("menu");
 	// the full map view reacts to new elements of the page
-	await act(() => new Promise((resolve) => setTimeout(resolve)));
-	expect(menu.isConnected).toBe(true);
+	const settle = () =>
+		act(() => new Promise((resolve) => setTimeout(resolve)));
+	await settle();
+	const menu = screen.getByRole("menu");
 	expect(menu.closest("[inert]")).toBeNull();
 	expect(menu.contains(document.activeElement)).toBe(true);
+
+	for (const name of ["Von hier…", "Nach hier…"]) {
+		fireEvent.click(screen.getByRole("menuitem", {name}));
+		await settle();
+		const submenu = screen.getByRole("menu", {name});
+		expect(submenu.closest("[inert]")).toBeNull();
+		expect(menu.closest("[inert]")).toBeNull();
+	}
 });
 
 it("opens for the first keyboard request and for the first long press", async () => {

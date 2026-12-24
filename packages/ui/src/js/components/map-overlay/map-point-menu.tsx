@@ -1,5 +1,9 @@
-import type {Key} from "react";
-import {OverlayContainer, OverlayProvider} from "react-aria";
+import {type Key, useState} from "react";
+import {
+	OverlayContainer,
+	OverlayProvider,
+	UNSAFE_PortalProvider as PortalProvider,
+} from "react-aria";
 import {
 	Button,
 	Menu,
@@ -34,8 +38,8 @@ export type MapPointMenuProps = {
 /**
  * The menu of `MapPointContextMenu`, which loads it when it opens first.
  *
- * The popovers are children of the `body`. `data-ms3-portal` tells the full map
- * view, which keeps the focus inside, that the focus may go there.
+ * Its popovers would be children of the `body`, which the full map view makes
+ * inert. In the marked container they stay usable, like everything else there.
  */
 export default function MapPointMenu({
 	x,
@@ -50,10 +54,12 @@ export default function MapPointMenu({
 	onAction,
 }: MapPointMenuProps) {
 	const translate = useTranslate();
+	const [container, setContainer] = useState<HTMLElement | null>(null);
 
 	return (
 		<OverlayProvider>
 			<OverlayContainer data-ms3-portal="">
+				<div ref={setContainer} />
 				{showCrosshair ? (
 					<div
 						className="ms3-map-point-menu__crosshair"
@@ -61,110 +67,115 @@ export default function MapPointMenu({
 						aria-hidden="true"
 					/>
 				) : null}
-				<MenuTrigger
-					key={menuKey}
-					isOpen={isOpen}
-					onOpenChange={onOpenChange}
-				>
-					<Button
-						className="ms3-map-point-menu__anchor"
-						style={{
-							left: x + MENU_OFFSET_X,
-							top: y + MENU_OFFSET_Y,
-						}}
-						aria-label={translate("ui.map-point.menu")}
-					/>
-					<Popover
-						placement="bottom start"
-						offset={12}
-						className="ms3-map-point-menu__popover"
-						data-ms3-portal=""
-						shouldCloseOnInteractOutside={
-							shouldCloseOnInteractOutside
-						}
-					>
-						<Menu
-							aria-label={translate("ui.map-point.menu")}
-							className="ms3-map-point-menu"
-							onAction={onAction}
+				{container ? (
+					<PortalProvider getContainer={() => container}>
+						<MenuTrigger
+							key={menuKey}
+							isOpen={isOpen}
+							onOpenChange={onOpenChange}
 						>
-							<MenuItem
-								id="copy-coords"
-								className="ms3-map-point-menu__item"
+							<Button
+								className="ms3-map-point-menu__anchor"
+								style={{
+									left: x + MENU_OFFSET_X,
+									top: y + MENU_OFFSET_Y,
+								}}
+								aria-label={translate("ui.map-point.menu")}
+							/>
+							<Popover
+								placement="bottom start"
+								offset={12}
+								className="ms3-map-point-menu__popover"
+								shouldCloseOnInteractOutside={
+									shouldCloseOnInteractOutside
+								}
 							>
-								{translate("ui.map-point.copy-coords")}
-							</MenuItem>
-							{fromTargets.length > 0 ? (
-								<SubmenuTrigger>
+								<Menu
+									aria-label={translate("ui.map-point.menu")}
+									className="ms3-map-point-menu"
+									onAction={onAction}
+								>
 									<MenuItem
-										id="from-here"
+										id="copy-coords"
 										className="ms3-map-point-menu__item"
 									>
-										{translate("ui.map-point.from-here")}
+										{translate("ui.map-point.copy-coords")}
 									</MenuItem>
-									<Popover
-										className="ms3-map-point-menu__popover"
-										data-ms3-portal=""
-									>
-										<Menu
-											aria-label={translate(
-												"ui.map-point.from-here",
-											)}
-											className="ms3-map-point-menu"
-										>
-											{fromTargets.map((target) => (
-												<MenuItem
-													key={target.id}
-													id={`from:${target.id}`}
-													href={target.href}
-													target="_blank"
-													rel="noreferrer"
-													className="ms3-map-point-menu__item"
+									{fromTargets.length > 0 ? (
+										<SubmenuTrigger>
+											<MenuItem
+												id="from-here"
+												className="ms3-map-point-menu__item"
+											>
+												{translate(
+													"ui.map-point.from-here",
+												)}
+											</MenuItem>
+											<Popover className="ms3-map-point-menu__popover">
+												<Menu
+													aria-label={translate(
+														"ui.map-point.from-here",
+													)}
+													className="ms3-map-point-menu"
 												>
-													{target.label}
-												</MenuItem>
-											))}
-										</Menu>
-									</Popover>
-								</SubmenuTrigger>
-							) : null}
-							{toTargets.length > 0 ? (
-								<SubmenuTrigger>
-									<MenuItem
-										id="to-here"
-										className="ms3-map-point-menu__item"
-									>
-										{translate("ui.map-point.to-here")}
-									</MenuItem>
-									<Popover
-										className="ms3-map-point-menu__popover"
-										data-ms3-portal=""
-									>
-										<Menu
-											aria-label={translate(
-												"ui.map-point.to-here",
-											)}
-											className="ms3-map-point-menu"
-										>
-											{toTargets.map((target) => (
-												<MenuItem
-													key={target.id}
-													id={`to:${target.id}`}
-													href={target.href}
-													target="_blank"
-													rel="noreferrer"
-													className="ms3-map-point-menu__item"
+													{fromTargets.map(
+														(target) => (
+															<MenuItem
+																key={target.id}
+																id={`from:${target.id}`}
+																href={
+																	target.href
+																}
+																target="_blank"
+																rel="noreferrer"
+																className="ms3-map-point-menu__item"
+															>
+																{target.label}
+															</MenuItem>
+														),
+													)}
+												</Menu>
+											</Popover>
+										</SubmenuTrigger>
+									) : null}
+									{toTargets.length > 0 ? (
+										<SubmenuTrigger>
+											<MenuItem
+												id="to-here"
+												className="ms3-map-point-menu__item"
+											>
+												{translate(
+													"ui.map-point.to-here",
+												)}
+											</MenuItem>
+											<Popover className="ms3-map-point-menu__popover">
+												<Menu
+													aria-label={translate(
+														"ui.map-point.to-here",
+													)}
+													className="ms3-map-point-menu"
 												>
-													{target.label}
-												</MenuItem>
-											))}
-										</Menu>
-									</Popover>
-								</SubmenuTrigger>
-							) : null}
-						</Menu>
-					</Popover>
-				</MenuTrigger>
+													{toTargets.map((target) => (
+														<MenuItem
+															key={target.id}
+															id={`to:${target.id}`}
+															href={target.href}
+															target="_blank"
+															rel="noreferrer"
+															className="ms3-map-point-menu__item"
+														>
+															{target.label}
+														</MenuItem>
+													))}
+												</Menu>
+											</Popover>
+										</SubmenuTrigger>
+									) : null}
+								</Menu>
+							</Popover>
+						</MenuTrigger>
+					</PortalProvider>
+				) : null}
 			</OverlayContainer>
 		</OverlayProvider>
 	);
