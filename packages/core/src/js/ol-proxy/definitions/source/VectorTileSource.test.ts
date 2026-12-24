@@ -292,4 +292,46 @@ describe("refreshing vector tiles", () => {
 		await wait(2.5);
 		expect(map.requests).toEqual([0, 1, 1.2, 3.3]);
 	});
+
+	it("does not count tiles of an earlier address", async () => {
+		const map = createMap();
+		map.latencyMs = 600;
+		map.configure({timer: 1000, doRefresh: true});
+		await wait(0.3);
+		map.latencyMs = 0;
+		map.isTileMissing = () => true;
+		map.configure({
+			url: "https://new.example/{z}/{x}/{y}.pbf",
+			timer: 1000,
+			doRefresh: true,
+		});
+		await wait(2.5);
+		// The next request follows the wait after a first failure, although tiles
+		// of the old address have arrived in the meantime.
+		expect(map.requests).toEqual([0, 0.4, 2.4]);
+	});
+
+	it("can refresh a source that has only a `tileUrlFunction`", () => {
+		const map = createMap();
+		map.configure({
+			url: undefined,
+			tileUrlFunction: (() =>
+				"https://tiles.example/1.pbf") as unknown as OptionValue,
+		});
+
+		// The renderer of OpenLayers takes 0 for "not drawn yet".
+		expect(map.getSource()!.getRevision()).toBeGreaterThan(0);
+	});
+
+	it("does not wait longer when the clock is set back", async () => {
+		const map = createMap();
+		map.configure({timer: 1000, doRefresh: true});
+		await wait(0.5);
+		const refresh = vi.spyOn(map.getSource()!, "refresh");
+
+		vi.setSystemTime(Date.now() - 60 * 60_000);
+		new VectorTileLayer({source: map.getSource()!});
+		await wait(1.1);
+		expect(refresh).toHaveBeenCalledOnce();
+	});
 });

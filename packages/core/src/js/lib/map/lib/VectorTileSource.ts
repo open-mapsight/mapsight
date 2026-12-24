@@ -31,8 +31,8 @@ export default class VectorTileSource extends OlVectorTileSource {
 	/** Tiles requested since the last refresh. Older ones can still arrive. */
 	private _tiles = new WeakSet<Tile>();
 	private _hasLoadedTile = false;
-	/** When to refresh after no tile could be loaded since the last refresh. */
-	private _retryAt: number | null = null;
+	/** The wait after no tile could be loaded since the last refresh. */
+	private _retry: {since: number; waitMs: number} | null = null;
 	/** Refreshes in a row after which no tile could be loaded. */
 	private _failures = 0;
 	private _refreshTimeout?: ReturnType<typeof setTimeout>;
@@ -45,6 +45,9 @@ export default class VectorTileSource extends OlVectorTileSource {
 		super(options);
 		this._timer = timer;
 		this._doRefresh = doRefresh;
+		// OpenLayers takes revision 0 for a source that was never drawn, and would
+		// keep the tiles at the first refresh. Only `url` and `urls` raise it.
+		this.changed();
 		this.on("tileloadstart", ({tile}) => this._tiles.add(tile));
 		this.on("tileloadend", ({tile}) => this._handleTileLoaded(tile));
 		this.on("tileloaderror", ({tile}) => this._handleTileFailed(tile));
@@ -72,13 +75,25 @@ export default class VectorTileSource extends OlVectorTileSource {
 	}
 
 	override refresh() {
-		this._requestedAt = null;
-		this._retryAt = null;
-		this._hasLoadedTile = false;
-		this._tiles = new WeakSet();
-		this._updateRefreshing();
+		this._startRound();
 		this.clear();
 		this.changed();
+	}
+
+	override setUrls(
+		...args: Parameters<typeof OlVectorTileSource.prototype.setUrls>
+	) {
+		this._startRoundAtNewAddress();
+		super.setUrls(...args);
+	}
+
+	override setTileUrlFunction(
+		...args: Parameters<
+			typeof OlVectorTileSource.prototype.setTileUrlFunction
+		>
+	) {
+		this._startRoundAtNewAddress();
+		super.setTileUrlFunction(...args);
 	}
 
 	// Each layer that uses the source listens to its changes, also if several
@@ -106,6 +121,21 @@ export default class VectorTileSource extends OlVectorTileSource {
 		this._updateRefreshing();
 	}
 
+	/** The interval starts when the map asks for the first tile of the round. */
+	private _startRound() {
+		this._requestedAt = null;
+		this._retry = null;
+		this._hasLoadedTile = false;
+		this._tiles = new WeakSet();
+		this._updateRefreshing();
+	}
+
+	/** What the old address answered says nothing about the new one. */
+	private _startRoundAtNewAddress() {
+		this._failures = 0;
+		this._startRound();
+	}
+
 	/** Starts the timer of the next refresh again, or stops it. */
 	_updateRefreshing() {
 		clearTimeout(this._refreshTimeout);
@@ -116,10 +146,15 @@ export default class VectorTileSource extends OlVectorTileSource {
 			this._requestedAt !== null &&
 			this.hasListener("change")
 		) {
-			const dueAt = this._retryAt ?? this._requestedAt + this._timer;
+			const {since, waitMs} = this._retry ?? {
+				since: this._requestedAt,
+				waitMs: this._timer,
+			};
+			// A clock that was set back must not make the wait longer than planned.
+			const passedMs = Math.max(0, Date.now() - since);
 			this._refreshTimeout = setTimeout(
 				() => this._handleDue(),
-				Math.max(0, dueAt - Date.now()),
+				Math.max(0, waitMs - passedMs),
 			);
 		}
 	}
@@ -127,7 +162,7 @@ export default class VectorTileSource extends OlVectorTileSource {
 	private _handleDue() {
 		if (isDeviceOffline()) {
 			// A refresh would only remove the tiles that are still shown.
-			this._retryAt = Date.now() + this._timer;
+			this._retry = {since: Date.now(), waitMs: this._timer};
 			this._updateRefreshing();
 			return;
 		}
@@ -140,8 +175,8 @@ export default class VectorTileSource extends OlVectorTileSource {
 		}
 		this._hasLoadedTile = true;
 		this._failures = 0;
-		if (this._retryAt !== null) {
-			this._retryAt = null;
+		if (this._retry) {
+			this._retry = null;
 			this._updateRefreshing();
 		}
 	}
@@ -151,13 +186,16 @@ export default class VectorTileSource extends OlVectorTileSource {
 		if (
 			!this._tiles.has(tile) ||
 			this._hasLoadedTile ||
-			this._retryAt !== null ||
+			this._retry ||
 			isDeviceOffline()
 		) {
 			return;
 		}
 		this._failures++;
-		this._retryAt = Date.now() + getRetryDelay(this._timer, this._failures);
+		this._retry = {
+			since: Date.now(),
+			waitMs: getRetryDelay(this._timer, this._failures),
+		};
 		this._updateRefreshing();
 	}
 }

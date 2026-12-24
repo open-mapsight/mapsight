@@ -55,7 +55,8 @@ Changes of the refresh settings take effect at once. A new `timer` applies to
 the running wait. Without `doRefresh` or `timer`, the source has no timer; when
 it is switched on again, a refresh that is due by then starts right away. If
 something loaded the source while it was switched off, it refreshes only after
-the next `load`.
+the next `load`. A `set` that replaces a whole source also removes its request
+number, so the source refreshes only after the next `load`, too.
 `pauseRefreshUntilNextLoad` ends the refreshing until something calls `load`.
 
 `loadedAt` is the time at which the data was fetched, or confirmed by the server

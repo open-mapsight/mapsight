@@ -110,7 +110,8 @@ tiles. If all tiles fail, the waits grow as above, but browsers do not tell Maps
 `suspendRefresh()` has no effect on tiles.
 
 OpenLayers removes the shown tiles when it reloads them. Such a layer can flicker, or stay empty while its server is
-down.
+down. If your own code uses one source object for several layers, hide and show them together, because OpenLayers can
+otherwise keep the old tiles.
 
 ---
 
