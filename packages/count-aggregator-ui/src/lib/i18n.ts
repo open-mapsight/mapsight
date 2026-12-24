@@ -378,10 +378,14 @@ export function getCountAggregatorDictionary(
 	return DICTIONARIES[locale];
 }
 
-export type CountAggregatorTranslate = (
-	key: CountAggregatorTranslationKey,
-	values?: Readonly<Record<string, string>>,
-) => string;
+export interface CountAggregatorTranslate {
+	(
+		key: CountAggregatorTranslationKey,
+		values: Readonly<Record<string, string>>,
+	): string;
+	/** Last, so that `keys.map(t)` uses this signature. */
+	(key: CountAggregatorTranslationKey): string;
+}
 
 /** Look up texts, with overrides first, and fill in `{name}` placeholders. */
 export function createTranslate(
@@ -390,7 +394,10 @@ export function createTranslate(
 ): CountAggregatorTranslate {
 	const dictionary = getCountAggregatorDictionary(locale);
 
-	return (key, values) => {
+	return (
+		key: CountAggregatorTranslationKey,
+		values?: Readonly<Record<string, string>>,
+	) => {
 		const text = overrides[key] ?? dictionary[key] ?? key;
 		return values === undefined
 			? text

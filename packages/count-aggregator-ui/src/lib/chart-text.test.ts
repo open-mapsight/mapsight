@@ -1,7 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import {describeSubject, formatPeriod} from "./chart-text.js";
-import {createTranslate} from "./i18n.js";
+import {
+	type CountAggregatorTranslate,
+	type CountAggregatorTranslationKey,
+	createTranslate,
+} from "./i18n.js";
 
 const en = createTranslate("en");
 const de = createTranslate("de");
@@ -79,6 +83,26 @@ describe("describeSubject", () => {
 		expect(describeSubject({...subject, locale: "de", t: de})).toBe(
 			"A, B, C und 2 weitere",
 		);
+	});
+});
+
+describe("CountAggregatorTranslate", () => {
+	it("fits wherever a function of the key alone is expected", () => {
+		const t = createTranslate("en");
+		const keys: CountAggregatorTranslationKey[] = [
+			"table.time",
+			"chart.name",
+		];
+		const texts: string[] = keys.map(t);
+		const translate: (key: CountAggregatorTranslationKey) => string = t;
+		const parameters: Parameters<typeof t> = ["table.time"];
+		const ownTranslate: CountAggregatorTranslate = (
+			key: CountAggregatorTranslationKey,
+		) => key;
+
+		expect(texts).toEqual(["Time", "Chart: {subject}"]);
+		expect(translate(...parameters)).toBe("Time");
+		expect(ownTranslate("table.time")).toBe("table.time");
 	});
 });
 
