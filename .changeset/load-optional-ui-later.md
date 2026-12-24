@@ -1,0 +1,13 @@
+---
+"@mapsight/ui": minor
+---
+
+Pages with a map download about 50 to 60 KB less JavaScript (gzipped) at the start. Dialogs, the menu of a right click or long press on the map, and the Flatpickr calendars of the time filter now load when they are needed for the first time. With `v8_nativeTimeFilter`, Flatpickr does not load at all.
+
+What a host may notice:
+
+- The first dialog, map menu and calendar appear as soon as their code has arrived, no longer in the same moment. Tests of a host have to wait for them.
+- The build has a few more files. Deploy them with the others, and keep those of the previous version for a while, because pages that are still open ask for them. If a file is missing, the map keeps working and logs one error: the browser shows its own context menu, the time filter takes typed dates, and a dialog closes again, so that the next click can retry.
+- If your bundler config groups vendor code, as in a copied starter, add `tags: ["$initial"]` to the group that matches `react`. Otherwise `react-modal` and `react-aria` stay in the first load, and the page saves only about 15 KB. Hosts that build a single file save nothing, but keep working as before.
+
+`configureReactModalAppElement()` works as before, also before the first dialog opens.

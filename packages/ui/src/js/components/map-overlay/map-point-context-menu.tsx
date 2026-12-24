@@ -1,13 +1,4 @@
 import {type Key, useCallback, useEffect, useRef, useState} from "react";
-import {OverlayContainer, OverlayProvider} from "react-aria";
-import {
-	Button,
-	Menu,
-	MenuItem,
-	MenuTrigger,
-	Popover,
-	SubmenuTrigger,
-} from "react-aria-components";
 import {useDispatch, useStore} from "react-redux";
 
 import type OlMap from "ol/Map";
@@ -20,7 +11,9 @@ import type {EnhancedStore} from "@mapsight/core/types";
 import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {makeReplaceableComponent} from "../../helpers/components";
+import {createLazyModule} from "../../helpers/lazy-module";
 import {fetchNearestAddress} from "../../helpers/nearest-address";
+import useLazyModule from "../../hooks/useLazyModule";
 import {
 	DEFAULT_MARKED_POINT_PLUGIN,
 	createMarkedPointFeature,
@@ -41,8 +34,26 @@ import type {
 } from "../place-actions/types";
 
 const LONG_PRESS_MS = 500;
-const MENU_OFFSET_X = 16;
-const MENU_OFFSET_Y = 12;
+/** Pressed alone, they do not mean that the visitor went on. */
+const MODIFIER_KEYS = ["Alt", "Control", "Meta", "Shift"];
+
+/** The menu is big and most visitors never open it. */
+const mapPointMenu = createLazyModule(
+	"context menu of the map",
+	() => import("./map-point-menu"),
+);
+
+/**
+ * Without the code of the menu, the browser's own menu is better than nothing.
+ * It may be there for the next request.
+ */
+function leaveToBrowser(): boolean {
+	if (!mapPointMenu.hasFailed()) {
+		return false;
+	}
+	void mapPointMenu.load();
+	return true;
+}
 
 type MapPoint = {
 	x: number;
@@ -194,6 +205,13 @@ function MapPointContextMenu({
 		setPoint(null);
 	}, []);
 
+	const MapPointMenu = useLazyModule(
+		mapPointMenu,
+		point !== null,
+		closeMenu,
+	)?.default;
+	const isWaiting = point !== null && !MapPointMenu;
+
 	const dropPin = useCallback(
 		(next: MapPoint) => {
 			dispatch(
@@ -334,7 +352,8 @@ function MapPointContextMenu({
 					!shouldOpenMapContextMenu(start, {
 						x: current.x,
 						y: current.y,
-					})
+					}) ||
+					leaveToBrowser()
 				) {
 					return;
 				}
@@ -384,7 +403,7 @@ function MapPointContextMenu({
 				return;
 			}
 			const lonLat = lonLatFromEvent(map, event);
-			if (!lonLat) {
+			if (!lonLat || leaveToBrowser()) {
 				return;
 			}
 			event.preventDefault();
@@ -408,7 +427,8 @@ function MapPointContextMenu({
 			if (
 				!map ||
 				!mapTarget ||
-				!eventTargetIsInMap(document.activeElement, mapTarget)
+				!eventTargetIsInMap(document.activeElement, mapTarget) ||
+				leaveToBrowser()
 			) {
 				return;
 			}
@@ -450,8 +470,35 @@ function MapPointContextMenu({
 	}, [clearLongPress, mapControllerName, openAt, store]);
 
 	useEffect(() => {
-		relocatingRef.current = false;
-	}, [menuKey, point]);
+		if (!isWaiting) {
+			relocatingRef.current = false;
+		}
+	}, [isWaiting, menuKey, point]);
+
+	useEffect(() => {
+		if (!isWaiting) {
+			return;
+		}
+		// Do not open the menu late, when the visitor already went on or the
+		// map moved away from its place.
+		const cancel = () => {
+			setOpen(false);
+			setPoint(null);
+		};
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (!MODIFIER_KEYS.includes(event.key)) {
+				cancel();
+			}
+		};
+		document.addEventListener("pointerdown", cancel, true);
+		document.addEventListener("wheel", cancel, true);
+		document.addEventListener("keydown", onKeyDown, true);
+		return () => {
+			document.removeEventListener("pointerdown", cancel, true);
+			document.removeEventListener("wheel", cancel, true);
+			document.removeEventListener("keydown", onKeyDown, true);
+		};
+	}, [isWaiting]);
 
 	const onOpenChange = useCallback(
 		(nextOpen: boolean) => {
@@ -479,7 +526,7 @@ function MapPointContextMenu({
 		[point, translate],
 	);
 
-	if (!point) {
+	if (!point || !MapPointMenu) {
 		return null;
 	}
 
@@ -489,137 +536,33 @@ function MapPointContextMenu({
 		navigation,
 		translate,
 	);
-	const fromTargets = fromHereTargets(point.lon, point.lat, toTargets);
 
-	// The popovers are children of the `body`. `data-ms3-portal` tells the full map
-	// view, which keeps the focus inside, that the focus may go there.
 	return (
-		<OverlayProvider>
-			<OverlayContainer data-ms3-portal="">
-				{point.showCrosshair ? (
-					<div
-						className="ms3-map-point-menu__crosshair"
-						style={{left: point.x, top: point.y}}
-						aria-hidden="true"
-					/>
-				) : null}
-				<MenuTrigger
-					key={menuKey}
-					isOpen={open}
-					onOpenChange={onOpenChange}
-				>
-					<Button
-						className="ms3-map-point-menu__anchor"
-						style={{
-							left: point.x + MENU_OFFSET_X,
-							top: point.y + MENU_OFFSET_Y,
-						}}
-						aria-label={translate("ui.map-point.menu")}
-					/>
-					<Popover
-						placement="bottom start"
-						offset={12}
-						className="ms3-map-point-menu__popover"
-						data-ms3-portal=""
-						shouldCloseOnInteractOutside={() => {
-							if (lastPointerButtonRef.current !== 2) {
-								return true;
-							}
-							const map = getOlMap(store, mapControllerName);
-							const point = lastPointerClientRef.current;
-							return (
-								!point ||
-								!eventPointIsOverMap(
-									point,
-									map?.getTargetElement() ?? null,
-								)
-							);
-						}}
-					>
-						<Menu
-							aria-label={translate("ui.map-point.menu")}
-							className="ms3-map-point-menu"
-							onAction={onAction}
-						>
-							<MenuItem
-								id="copy-coords"
-								className="ms3-map-point-menu__item"
-							>
-								{translate("ui.map-point.copy-coords")}
-							</MenuItem>
-							{fromTargets.length > 0 ? (
-								<SubmenuTrigger>
-									<MenuItem
-										id="from-here"
-										className="ms3-map-point-menu__item"
-									>
-										{translate("ui.map-point.from-here")}
-									</MenuItem>
-									<Popover
-										className="ms3-map-point-menu__popover"
-										data-ms3-portal=""
-									>
-										<Menu
-											aria-label={translate(
-												"ui.map-point.from-here",
-											)}
-											className="ms3-map-point-menu"
-										>
-											{fromTargets.map((target) => (
-												<MenuItem
-													key={target.id}
-													id={`from:${target.id}`}
-													href={target.href}
-													target="_blank"
-													rel="noreferrer"
-													className="ms3-map-point-menu__item"
-												>
-													{target.label}
-												</MenuItem>
-											))}
-										</Menu>
-									</Popover>
-								</SubmenuTrigger>
-							) : null}
-							{toTargets.length > 0 ? (
-								<SubmenuTrigger>
-									<MenuItem
-										id="to-here"
-										className="ms3-map-point-menu__item"
-									>
-										{translate("ui.map-point.to-here")}
-									</MenuItem>
-									<Popover
-										className="ms3-map-point-menu__popover"
-										data-ms3-portal=""
-									>
-										<Menu
-											aria-label={translate(
-												"ui.map-point.to-here",
-											)}
-											className="ms3-map-point-menu"
-										>
-											{toTargets.map((target) => (
-												<MenuItem
-													key={target.id}
-													id={`to:${target.id}`}
-													href={target.href}
-													target="_blank"
-													rel="noreferrer"
-													className="ms3-map-point-menu__item"
-												>
-													{target.label}
-												</MenuItem>
-											))}
-										</Menu>
-									</Popover>
-								</SubmenuTrigger>
-							) : null}
-						</Menu>
-					</Popover>
-				</MenuTrigger>
-			</OverlayContainer>
-		</OverlayProvider>
+		<MapPointMenu
+			x={point.x}
+			y={point.y}
+			showCrosshair={point.showCrosshair}
+			fromTargets={fromHereTargets(point.lon, point.lat, toTargets)}
+			toTargets={toTargets}
+			menuKey={menuKey}
+			isOpen={open}
+			onOpenChange={onOpenChange}
+			shouldCloseOnInteractOutside={() => {
+				if (lastPointerButtonRef.current !== 2) {
+					return true;
+				}
+				const map = getOlMap(store, mapControllerName);
+				const client = lastPointerClientRef.current;
+				return (
+					!client ||
+					!eventPointIsOverMap(
+						client,
+						map?.getTargetElement() ?? null,
+					)
+				);
+			}}
+			onAction={onAction}
+		/>
 	);
 }
 

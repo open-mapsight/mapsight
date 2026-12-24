@@ -148,7 +148,7 @@ it("parses and hydrates SearchOverlay inside a CMS form without replacing its SS
 	expect(submissions[0]!.get("position")).toBe("10.52,52.27");
 });
 
-it("passes the configured formless mode into the mobile overlay search", () => {
+it("passes the configured formless mode into the mobile overlay search", async () => {
 	const store = runtime("mobile");
 	const {container} = render(
 		<Provider store={store}>
@@ -157,9 +157,8 @@ it("passes the configured formless mode into the mobile overlay search", () => {
 	);
 	ReactModal.setAppElement(container);
 	fireEvent.click(screen.getByRole("button", {name: "Suche öffnen"}));
-	expect(screen.getByRole("searchbox").closest(".ms3-search")!.tagName).toBe(
-		"DIV",
-	);
+	const input = await screen.findByRole("searchbox");
+	expect(input.closest(".ms3-search")!.tagName).toBe("DIV");
 });
 
 it("keeps form rendering as Search's default and supports direct opt-in", () => {

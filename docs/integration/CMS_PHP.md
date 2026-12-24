@@ -101,6 +101,16 @@ Shared dependencies (OpenLayers, React/Redux, vector styles) land in **content-h
 If a stable wrapper should support default imports, list its basename in `defaultEntryExports`; otherwise wrappers only
 re-export named exports.
 
+Dialogs, the menu of a right click or long press on the map, and the calendars of the time filter have chunks of their
+own, which load when a visitor needs them for the first time:
+
+- **Keep the chunks of the previous deployment for a while.** A page that is still open asks for them. If one is
+  missing, the map keeps working and the console says what is missing: the browser shows its own context menu, the time
+  filter takes typed dates, and a dialog does not open.
+- **A vendor group must not pull them back into the first load.** Rolldown's `codeSplitting.groups` with a pattern such
+  as `/node_modules\/(react|redux)/` also match `react-modal` and `react-aria`. Give the group `tags: ["$initial"]`, as
+  in the [host starter](../../starters/mapsight-host-starter/vite.config.mts).
+
 ### 3. Asset paths are configurable at the call site
 
 Icon and image URLs (`imagesUrl`) must be set in the snippet — not baked at build time — so the same build works across

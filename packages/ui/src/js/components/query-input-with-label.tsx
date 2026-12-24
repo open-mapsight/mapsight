@@ -1,6 +1,5 @@
 import type {ChangeEvent, KeyboardEvent, ReactNode} from "react";
-import {useCallback, useLayoutEffect, useRef, useState} from "react";
-import {useId} from "react-aria";
+import {useCallback, useId, useLayoutEffect, useRef, useState} from "react";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
