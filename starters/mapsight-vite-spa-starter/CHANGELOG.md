@@ -1,5 +1,13 @@
 # mapsight-vite-spa-starter
 
+## 0.1.16
+
+### Patch Changes
+
+- 6e1dc8f: Dialogs and menus stay out of the first load. The vendor group in the Vite config also matched `react-modal` and `react-aria`; with `tags: ["$initial"]` it only takes what the page needs at the start. If you copied a starter earlier, add that line, too. It needs Vite 8.1 or newer.
+- Updated dependencies [`0676308`, `6e1dc8f`, `9b33f7b`, `0ec80ef`]:
+    - `@mapsight/ui@7.22.0 → 7.23.0` (minor)
+
 ## 0.1.15
 
 ### Patch Changes

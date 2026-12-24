@@ -1,5 +1,29 @@
 # @mapsight/core
 
+## 14.13.0
+
+### Minor Changes
+
+- 0676308: Calmer live data for feature sources with `doRefresh` and `timer`:
+
+    - **Longer waits after errors.** After each failed refresh, a source waits twice as long as before, up to eight times the interval but at most five minutes (or one interval, if that is longer), plus a random part of up to 20 percent. It follows `Retry-After` for the status codes 429 and 503. The first success brings back the normal interval. This needs no setting. A source can therefore recover later than before, at most by five minutes and the random part unless the server asks for more. `load(…, {forceRefresh: true})` still asks at once.
+    - **Changes take effect at once.** A new `timer` applies to the running wait, and a new URL no longer waits for the answer of the old one. A source that is switched off with `doRefresh: false` continues when it is switched on again, also after a long time. As before, it needs a new `load()` if something loaded it in between.
+    - **Pause in hidden pages.** Set `pauseWhenHidden: true` on a source to stop refreshing in background tabs. If a refresh is due when the visitor comes back, it starts at once. Without the setting, sources keep refreshing as before.
+    - **Age of the data.** Set `staleAfter` (milliseconds) on a source to show a small line on the map: "Data loaded: 14:05", and "Data may be out of date" once the last successful load is older than that. Screen readers announce only the change between the two. Replace the line with the component slot `MapOverlayDataAge`, or build your own with the hook `useDataAge()`.
+
+    `xhrJsonRefreshing(url, timer, {pauseWhenHidden, staleAfter})` accepts the new settings. The state of a source has a new field `loadedAt`. Unlike `lastUpdate`, it does not change with edits. Development builds warn about settings that have no effect.
+
+### Patch Changes
+
+- 9b33f7b: - The search field of the list no longer clears a search text that was set before the field appeared, for example on server-rendered pages. It also no longer reports such a text to analytics as a search of the visitor.
+    - A dialog that opens from a control on the map reacts to clicks.
+    - The tag filter and the counts of the tag switcher no longer fail for groups and tags with names such as `constructor`.
+    - The options of the list also offer to reset the filters if the chosen tags belong to another source than that of the tag switcher.
+    - If the link to a place cannot be copied, the dialog says so. Before, only screen readers got the message.
+- 0676308: The options `timer` and `doRefresh` of a `VectorTileSource` now work. Before, they were ignored if they came from the layer configuration, so the tiles were loaded only once. **If your configuration contains both, the map now requests its visible tiles again in that interval.** OpenLayers removes the shown tiles when it reloads them, so such a layer can flicker, or stay empty while its server is down. Remove the two options if you do not want that.
+
+    The interval starts when the map asks for tiles. Hidden pages, hidden layers and unmounted maps request nothing. The source waits longer if all tiles fail, and keeps the shown tiles while the browser is offline. It stops when `timer` or `doRefresh` is switched off or removed, or when no layer uses it any more.
+
 ## 14.12.0
 
 ### Minor Changes

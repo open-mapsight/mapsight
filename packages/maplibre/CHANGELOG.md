@@ -1,5 +1,13 @@
 # @mapsight/maplibre
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [`0676308`, `9b33f7b`, `6e1dc8f`, `0ec80ef`]:
+    - `@mapsight/core@14.12.0 → 14.13.0` (minor)
+    - `@mapsight/ui-headless@0.4.0 → 0.5.0` (minor)
+
 ## 0.2.0
 
 ### Minor Changes

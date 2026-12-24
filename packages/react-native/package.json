@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/react-native",
 	"description": "React Native maps and feature lists for headless Mapsight stores",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"type": "module",
 	"dependencies": {
 		"@mapsight/maplibre": "workspace:^",
