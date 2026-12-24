@@ -75,6 +75,8 @@ export default class FeatureClusterManager {
 	private _expansionResolution: number | null = null;
 	private _active = false;
 	private _needsRefresh = true;
+	/** Whether the last run merged features into the cached clusters. */
+	private _isClustered = false;
 	private _layer: Layer | null = null;
 	private _mapController: MapController | null = null;
 
@@ -279,6 +281,40 @@ export default class FeatureClusterManager {
 		this._mapController = getControllerForLayer(layer) ?? null;
 	}
 
+	/**
+	 * The current cluster features that contain any of the given features.
+	 * `undefined` if the clusters themselves have to be computed again.
+	 */
+	getClustersAffectedBy(
+		featureIds: ReadonlySet<string>,
+	): Array<OlFeature> | undefined {
+		if (
+			this._needsRefresh ||
+			!this._isClustered ||
+			// the source shows clusters of two resolutions, the cache holds one
+			this.expansion.isOpening()
+		) {
+			return undefined;
+		}
+		const affectedClusters: Array<OlFeature> = [];
+		for (const [clusterId, cluster] of this._clusterCache) {
+			if (featureIds.has(clusterId)) {
+				// The properties function may depend on the cluster's own state.
+				return undefined;
+			}
+			if (
+				cluster.clusterFeature &&
+				cluster.features.some((feature) => {
+					const id = getOlFeatureId(feature);
+					return id !== undefined && featureIds.has(id);
+				})
+			) {
+				affectedClusters.push(cluster.clusterFeature);
+			}
+		}
+		return affectedClusters;
+	}
+
 	needsRefresh() {
 		return this._active && this._needsRefresh;
 	}
@@ -299,6 +335,7 @@ export default class FeatureClusterManager {
 		getFeaturesInExtent: GetFeatureInExtent,
 	): Array<OlFeature> {
 		this._needsRefresh = false;
+		this._isClustered = false;
 
 		if (!this._active) {
 			return features;
@@ -422,6 +459,8 @@ export default class FeatureClusterManager {
 
 		const previousCache = new Map(this._clusterCache);
 		this._clusterCache.clear();
+
+		this._isClustered = true;
 
 		// actually cluster
 		return clusterFeatures(

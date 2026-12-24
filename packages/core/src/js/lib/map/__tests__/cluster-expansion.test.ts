@@ -100,6 +100,11 @@ function setup(clusterFeaturesOptions: Record<string, unknown>) {
 		store.dispatch(selectExclusively("featureSelections", "select", id));
 		zoomTo(resolution);
 	};
+	/** What the source itself does a moment after the cluster was selected. */
+	const deselectCluster = () =>
+		store.dispatch(set(["featureSelections", "select"], {features: []}));
+	const highlight = (id: string) =>
+		store.dispatch(selectExclusively("featureSelections", "highlight", id));
 	let resolution = FAR;
 	store.dispatch(setData("featureSources", "pois", places));
 	zoomTo(FAR);
@@ -107,6 +112,8 @@ function setup(clusterFeaturesOptions: Record<string, unknown>) {
 	return {
 		source,
 		select,
+		deselectCluster,
+		highlight,
 		zoom(next: number) {
 			resolution = next;
 			zoomTo(next);
@@ -203,6 +210,12 @@ describe("opening a cluster", () => {
 		const opening = ids(clustered);
 		expect(opening).toContain("cluster||a||b");
 		expect(opening).toContain("c");
+		clustered.deselectCluster();
+		clustered.highlight("other");
+		clustered.highlight("a");
+		expect(
+			clustered.source.getFeatureById("cluster||a||b")!.get("state"),
+		).toBe("clusterHighlight");
 		clustered.zoom(4);
 		expect(ids(clustered)).toEqual(opening);
 
@@ -347,6 +360,13 @@ describe("ending the expansion", () => {
 	it("ends when the user selects another feature", () => {
 		const map = opened();
 		map.select("other");
+
+		expect(map.area()).toBeUndefined();
+	});
+
+	it("ends when the user selects a feature of another layer", () => {
+		const map = opened();
+		map.select("elsewhere");
 
 		expect(map.area()).toBeUndefined();
 	});
