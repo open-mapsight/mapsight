@@ -33,7 +33,7 @@
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/maplibre#readme",
 	"license": "MIT",
 	"peerDependencies": {
-		"maplibre-gl": "^6.22.0"
+		"maplibre-gl": "^6.0.0"
 	},
 	"peerDependenciesMeta": {
 		"maplibre-gl": {

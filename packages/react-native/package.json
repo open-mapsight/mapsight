@@ -39,9 +39,9 @@
 	"license": "MIT",
 	"peerDependencies": {
 		"@maplibre/maplibre-react-native": "^11.5.2",
-		"react": "^19.3.0",
-		"react-native": "^0.88.2",
-		"react-redux": "catalog:"
+		"react": "^19.1.0",
+		"react-native": ">=0.80.0 <1.0.0",
+		"react-redux": "^9.2.0"
 	},
 	"peerDependenciesMeta": {
 		"@maplibre/maplibre-react-native": {
