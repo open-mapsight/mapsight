@@ -106,6 +106,13 @@ try {
 		["install", "--ignore-scripts", "--no-audit", "--no-fund"],
 		options,
 	);
+	const hermes = join(
+		app,
+		"node_modules/hermes-compiler/hermesc",
+		{darwin: "osx-bin", win32: "win64-bin"}[process.platform as string] ??
+			"linux64-bin",
+		process.platform === "win32" ? "hermesc.exe" : "hermesc",
+	);
 	for (const platform of ["android", "ios"]) {
 		const output = platform + ".js";
 		execFileSync(
@@ -115,6 +122,12 @@ try {
 		);
 		if (!statSync(join(app, output)).size)
 			throw new Error("Empty " + platform + " bundle");
+		// Metro accepts syntax that the engine of the app rejects.
+		execFileSync(
+			hermes,
+			["-w", "-emit-binary", "-O", "-out", platform + ".hbc", output],
+			options,
+		);
 	}
 } finally {
 	rmSync(app, {recursive: true, force: true});
