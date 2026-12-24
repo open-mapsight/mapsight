@@ -59,8 +59,12 @@ export function buildTableRows(
 				continue;
 			}
 			const column = metrics.indexOf(entry.metric);
+			const occurrences = new Map<string, number>();
 			for (const {date, value, isRepeated} of getMeasurements(entry)) {
-				const key = `${date}/${isRepeated}`;
+				const pass = `${date}/${isRepeated}`;
+				const occurrence = occurrences.get(pass) ?? 0;
+				occurrences.set(pass, occurrence + 1);
+				const key = `${pass}/${occurrence}`;
 				let item = rows.get(key);
 				if (item === undefined) {
 					const values = metrics.map(() => null);

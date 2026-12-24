@@ -169,6 +169,22 @@ describe("buildTableRows", () => {
 		).toEqual([1, 2, 3, 4]);
 	});
 
+	it("keeps readings with the same time without a clock change", () => {
+		const hours = [10, 10, 10, 10.25, 10.25, 10.5, 11];
+		expect(
+			buildTableRows([
+				series(
+					1,
+					"mean",
+					...hours.map((hour, index): [number, number] => [
+						hour,
+						index,
+					]),
+				),
+			]).map(({values}) => values[0]),
+		).toEqual([0, 1, 2, 3, 4, 5, 6]);
+	});
+
 	it("adds no rows for gaps", () => {
 		expect(
 			buildTableRows([series(1, "sum", [0, 1], [5, 2])]).map(
