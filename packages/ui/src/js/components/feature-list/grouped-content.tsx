@@ -6,7 +6,9 @@ import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {async} from "@mapsight/core/lib/base/actions";
 import {load} from "@mapsight/core/lib/feature-sources/actions";
-import type {State} from "@mapsight/core/types";
+import {hasFeatureSourceLoadError} from "@mapsight/core/lib/feature-sources/selectors";
+import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
+import type {State, ThunkAction} from "@mapsight/core/types";
 
 import {FEATURE_SOURCES} from "../../config/constants/controllers";
 import {Heading, HeadingContent, useHeadingElement} from "../../headings";
@@ -40,6 +42,31 @@ function featureListStatusFromPhase(
 	}
 	return undefined;
 }
+
+/**
+ * Loads the sources with an error again. A source that is loading already, or
+ * was loaded in the meantime, needs no second request: its failure could
+ * replace the data that the first one brings.
+ */
+const retryFailedSources = (ids: string[]) => {
+	const retry: ThunkAction = (dispatch, getState, extraArgument) => {
+		for (const id of ids) {
+			const source = (getState()[FEATURE_SOURCES] as FeatureSourcesState)[
+				id
+			];
+			if (hasFeatureSourceLoadError(source) && !source?.isLoading) {
+				// Without the force, `load()` skips a source with an error. Called
+				// directly, it marks the source as loading before the next click.
+				void load(FEATURE_SOURCES, id, {forceRefresh: true})(
+					dispatch,
+					getState,
+					extraArgument,
+				);
+			}
+		}
+	};
+	return async(retry);
+};
 
 function FeatureListGroupedContent(
 	{
@@ -94,26 +121,15 @@ function FeatureListGroupedContent(
 				enabled: hasSource,
 				memberSources,
 				refetch: hasSource
-					? () => {
-							// A combined source only collects what its members have loaded.
-							const failedMemberIds = (
-								featureSource?.featureSourceNames ?? []
-							).filter(
-								(_, index) => memberSources?.[index]?.error,
-							);
-							for (const id of failedMemberIds.length
-								? failedMemberIds
-								: [featureSourceId]) {
-								// Without the force, `load()` skips a source with an error.
-								dispatch(
-									async(
-										load(FEATURE_SOURCES, id, {
-											forceRefresh: true,
-										}),
-									),
-								);
-							}
-						}
+					? () =>
+							dispatch(
+								retryFailedSources([
+									// A combined source only collects what its members have loaded.
+									...(featureSource?.featureSourceNames ??
+										[]),
+									featureSourceId,
+								]),
+							)
 					: undefined,
 			}),
 		[dispatch, featureSource, featureSourceId, hasSource, memberSources],

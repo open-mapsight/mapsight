@@ -48,50 +48,114 @@ function List({featureSourceId}: {featureSourceId: string}) {
 	);
 }
 
+/** Time until an answer arrives, or until it fails with `isDown`. */
+type Answer = {latency?: number; isDown?: boolean};
+
+/** A store whose parks could not be loaded, and a server to try it again. */
+async function setup(list: string) {
+	const server = {
+		requests: [] as string[],
+		/** Answers to the next requests, otherwise the server is fine. */
+		answers: [] as Answer[],
+	};
+	vi.stubGlobal("fetch", async (url: string) => {
+		const {pathname} = new URL(url);
+		server.requests.push(pathname);
+		const {latency = 0, isDown = false} = server.answers.shift() ?? {};
+		await new Promise((resolve) => setTimeout(resolve, latency));
+		return isDown
+			? new Response(null, {status: 503})
+			: Response.json({type: "FeatureCollection", features: []});
+	});
+	const store = createMapsightStore(
+		{[FEATURE_SOURCES]: new FeatureSourcesController(FEATURE_SOURCES)},
+		{},
+		{
+			[FEATURE_SOURCES]: {
+				parks: xhrJson("/parks.json"),
+				cafes: xhrJson("/cafes.json"),
+				pools: xhrJson("/pools.json"),
+				all: combinedFeatureSource(["parks", "cafes", "parks"]),
+				both: combinedFeatureSource(["parks", "pools"]),
+			},
+		},
+	);
+	server.answers = [{isDown: true}, {}, {isDown: true}];
+	for (const id of ["parks", "cafes", "pools"]) {
+		store.dispatch(load(FEATURE_SOURCES, id));
+	}
+	render(
+		<Provider store={store}>
+			<List featureSourceId={list} />
+		</Provider>,
+	);
+	await wait(1000);
+	server.requests = [];
+	return {store, server};
+}
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const getButton = () => screen.queryByRole("button", {name: "Try again"});
+
 it.each([
 	{list: "parks", retried: ["/parks.json"]},
 	// Only the member that failed, the other one has its data.
 	{list: "all", retried: ["/parks.json"]},
-])(
-	"loads the failed source again for the list $list",
-	async ({list, retried}) => {
-		let isDown = true;
-		const requests: string[] = [];
-		vi.stubGlobal("fetch", (url: string) => {
-			const {pathname} = new URL(url);
-			requests.push(pathname);
-			return Promise.resolve(
-				isDown && pathname === "/parks.json"
-					? new Response(null, {status: 503})
-					: Response.json({type: "FeatureCollection", features: []}),
-			);
-		});
-		const store = createMapsightStore(
-			{[FEATURE_SOURCES]: new FeatureSourcesController(FEATURE_SOURCES)},
-			{},
-			{
-				[FEATURE_SOURCES]: {
-					parks: xhrJson("/parks.json"),
-					cafes: xhrJson("/cafes.json"),
-					all: combinedFeatureSource(["parks", "cafes"]),
-				},
-			},
-		);
-		store.dispatch(load(FEATURE_SOURCES, "parks"));
-		store.dispatch(load(FEATURE_SOURCES, "cafes"));
-		render(
-			<Provider store={store}>
-				<List featureSourceId={list} />
-			</Provider>,
-		);
-		const wait = () => act(() => vi.advanceTimersByTimeAsync(1000));
-		await wait();
+	{list: "both", retried: ["/parks.json", "/pools.json"]},
+])("loads what failed again for the list $list", async ({list, retried}) => {
+	const {server} = await setup(list);
+	fireEvent.click(getButton()!);
+	await wait(1000);
+	expect(server.requests).toEqual(retried);
+	expect(getButton()).toBeNull();
+});
 
-		isDown = false;
-		requests.length = 0;
-		fireEvent.click(screen.getByRole("button", {name: "Try again"}));
-		await wait();
-		expect(requests).toEqual(retried);
-		expect(screen.queryByRole("button", {name: "Try again"})).toBeNull();
+it.each(["parks", "all"])(
+	"sends one request for several clicks in the list %s",
+	async (list) => {
+		const {store, server} = await setup(list);
+		// A second request would fail, after the first one brought the data.
+		server.answers = [{latency: 500}, {latency: 600, isDown: true}];
+		const button = getButton()!;
+		button.focus();
+		fireEvent.click(button);
+		fireEvent.click(button);
+		await wait(100);
+		fireEvent.click(button);
+		await wait(100);
+		expect(server.requests).toEqual(["/parks.json"]);
+		// The button stays where it is, with the focus.
+		expect(getButton()).toBe(button);
+		expect(document.activeElement).toBe(button);
+
+		await wait(1000);
+		expect(server.requests).toEqual(["/parks.json"]);
+		expect(getButton()).toBeNull();
+		const {parks} = store.getState()[
+			FEATURE_SOURCES
+		] as FeatureSourcesState;
+		expect(parks!.error).toBeUndefined();
+		expect(parks!.data).toBeTruthy();
 	},
 );
+
+it("does not repeat a request of the host that is still running", async () => {
+	const {store, server} = await setup("both");
+	server.answers = [{latency: 500}];
+	store.dispatch(load(FEATURE_SOURCES, "parks", {forceRefresh: true}));
+	await wait(100);
+	fireEvent.click(getButton()!);
+	await wait(1000);
+	expect(server.requests).toEqual(["/parks.json", "/pools.json"]);
+});
+
+it("can try again after another failure", async () => {
+	const {server} = await setup("parks");
+	server.answers = [{isDown: true}];
+	fireEvent.click(getButton()!);
+	await wait(1000);
+	fireEvent.click(getButton()!);
+	await wait(1000);
+	expect(server.requests).toEqual(["/parks.json", "/parks.json"]);
+	expect(getButton()).toBeNull();
+});
