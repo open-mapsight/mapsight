@@ -40,6 +40,12 @@ it("names the option that a type does not support, once", () => {
 	]);
 });
 
+it("ignores the overlay layer, which gets the options of another layer", () => {
+	vi.stubEnv("NODE_ENV", "development");
+	expect(create("VectorOverlayLayer", {webglStyle: {}})).toHaveLength(1);
+	expect(warn).not.toHaveBeenCalled();
+});
+
 it("does not warn about options in production", () => {
 	vi.stubEnv("NODE_ENV", "production");
 	create("TileLayer", {opacty: 0.5});

@@ -247,11 +247,12 @@ const reportedOptions = new Set<string>();
 
 /** Options that no definition knows have no effect. Tell the developer once. */
 function warnAboutUnknownOptions(definition: Definition, options: Options) {
-	if (!isDevelopment()) {
+	const {type, optionMap, initialOptionMap = {}} = definition;
+	// The map creates this layer itself, with all options of another layer.
+	if (!isDevelopment() || type === "VectorOverlayLayer") {
 		return;
 	}
 
-	const {type, optionMap, initialOptionMap = {}} = definition;
 	for (const [name, value] of Object.entries(options)) {
 		const key = `${type}.${name}`;
 		if (
