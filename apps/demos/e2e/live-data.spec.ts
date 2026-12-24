@@ -10,6 +10,14 @@ test.beforeEach(async ({page}) => {
 	await page.clock.install({time: START});
 	await page.goto("/ui/live-data");
 	await expect(page.locator(".ms3-data-age")).toHaveText(/Data loaded: /);
+	// OpenLayers measures the canvas once while the page is idle, in a loop that
+	// ends by `performance.now()`. That stands still during `runFor()`, and the
+	// page would hang. So let every call move it a little.
+	await page.evaluate(() => {
+		const now = performance.now.bind(performance);
+		let calls = 0;
+		performance.now = () => now() + ++calls * 0.1;
+	});
 });
 
 test("waits longer while the server is down and says that the data is old", async ({
