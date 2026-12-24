@@ -160,13 +160,16 @@ describe("a changed selection", () => {
 		expect(refresh).not.toHaveBeenCalled();
 	});
 
-	it("leaves a source alone that has none of the features", () => {
+	it("invalidates cross-layer styles without rebuilding the source", () => {
 		const map = setup();
+		const refresh = vi.spyOn(map.source, "refresh");
 		const onChange = vi.fn();
 		map.source.on("change", onChange);
 
 		map.select("highlight", ["elsewhere"]);
-		expect(onChange).not.toHaveBeenCalled();
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(refresh).not.toHaveBeenCalled();
+		onChange.mockClear();
 		map.select("highlight", ["p1"]);
 		expect(onChange).toHaveBeenCalled();
 	});

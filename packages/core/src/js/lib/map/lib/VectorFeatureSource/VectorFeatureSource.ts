@@ -211,8 +211,8 @@ export default class VectorFeatureSource extends VectorSource {
 
 	/**
 	 * A changed selection (every hover is one) concerns a handful of features.
-	 * Update only those, and leave sources that do not contain any of them
-	 * alone, so that their layers are not rendered again.
+	 * Only update their state. A style can still depend on selections in
+	 * another layer, so invalidate the drawing even without a local match.
 	 */
 	private _handleSelectionChange() {
 		if (!this._active || this.disposed) {
@@ -244,6 +244,7 @@ export default class VectorFeatureSource extends VectorSource {
 			}
 		}
 		if (!features.size) {
+			super.changed();
 			return;
 		}
 
