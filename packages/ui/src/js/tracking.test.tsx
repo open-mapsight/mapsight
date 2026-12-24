@@ -62,7 +62,7 @@ function runTrackedActions(tracking?: CreateOptions["tracking"]) {
 	);
 	const reset = screen
 		.getAllByRole("button")
-		.find((button) => button.getAttribute("type") === "button")!;
+		.find((button) => button.getAttribute("type") !== "submit")!;
 	fireEvent.submit(reset.closest("form")!);
 	fireEvent.click(reset);
 	unmount();
