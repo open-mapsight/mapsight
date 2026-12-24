@@ -493,6 +493,27 @@ describe("accessible chart", () => {
 		await expectAnnouncement(/^[^.]+\. no value$/);
 	});
 
+	it("announces one of two readings with the same time as a whole", async () => {
+		const metric = (
+			name: "min" | "max",
+			...values: Array<[row: number, value: number]>
+		): ChartSeries => ({
+			key: `station_1_${name}`,
+			stationId: 1,
+			metric: name,
+			values: values.map(([row, value]) => ({date: at(2), value, row})),
+		});
+		renderChart({
+			selectedMetrics: ["min", "max"],
+			chartSeries: [metric("min", [2, 1]), metric("max", [2, 5], [3, 7])],
+		});
+
+		focusChart();
+		await expectAnnouncement(
+			/2 AM\. Gauge 1 \(Minimum\): no value; Gauge 1 \(Maximum\): 7\.00 mNN$/,
+		);
+	});
+
 	it("does not announce the value under the pointer", async () => {
 		renderChart();
 

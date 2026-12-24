@@ -180,8 +180,9 @@ step in local time.
 
 The built-in charts show station time in every visitor's time zone.
 Standalone `TimeSeriesChart` keeps using browser-local dates by default. Pass `dateFields="utc"`
-when supplying data from this package's hooks and mappers. These times carry no offset, so the two readings of the hour that repeats when
-clocks go back in autumn cannot be told apart: a chart shows only the later one.
+when supplying data from this package's hooks and mappers. These times carry no offset, so both readings of the hour that
+repeats when clocks go back in autumn have the same time. A chart shows only the later one, with all its metrics; the
+[table](#charts-as-text) lists both.
 Gap expansion is limited to 5,000 rows plus one break marker for each remaining gap, so long outages
 stay bounded while lines still break. Raw values have no fixed step, so the wizard keeps connecting
 them; pass `breakAtGaps={false}` to `TimeSeriesChart` for other irregular series.
@@ -211,7 +212,11 @@ The wizard and the overview charts also show:
   has all rows in one file.
 
 Both use all measurements, even if the chart itself is cut off at 5,000 points. They show the same local
-times as the axis. When clocks go back in autumn, the table lists both readings of the repeated hour.
+times as the axis.
+
+When clocks go back in autumn, the table lists every reading of the repeated hour once, in the order of the
+CSV export: 02:00, 02:30, and then 02:00 again. The mappers of this package keep that order in `StationValue.row`.
+Set it for your own data too if one of several metrics can miss a value in that hour.
 
 They are on by default. Turn them off per app:
 

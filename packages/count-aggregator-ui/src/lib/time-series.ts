@@ -14,8 +14,10 @@ export function mapDataValuePointsToChartPoints(
 	mapValue: (value: number) => number = (value) => value,
 ): StationValue[] {
 	const values: StationValue[] = [];
+	const hasRepeatedTimes =
+		new Set(points.map(({datetime}) => datetime)).size < points.length;
 
-	for (const point of points) {
+	for (const [row, point] of points.entries()) {
 		const rawValue = resolveBucketValue(point, metric);
 		if (rawValue === null) {
 			continue;
@@ -24,6 +26,7 @@ export function mapDataValuePointsToChartPoints(
 		values.push({
 			date: parseLocalDateTime(point.datetime),
 			value: mapValue(rawValue),
+			...(hasRepeatedTimes ? {row} : {}),
 		});
 	}
 

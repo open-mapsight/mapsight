@@ -94,6 +94,34 @@ describe("mapTimeSeriesMap", () => {
 		expect(station?.valuesByMetric.max?.[0]?.value).toBe(58);
 	});
 
+	it("numbers the values only if a time occurs more than once", () => {
+		const map = (...datetimes: string[]) =>
+			mapTimeSeriesMap(
+				{
+					"140": {
+						id: 140,
+						fromDateTime: datetimes[0]!,
+						toDateTime: datetimes.at(-1)!,
+						lastDateTime: datetimes.at(-1)!,
+						resolution: "hourly",
+						stationId: "102977",
+						values: datetimes.map((datetime, index) => ({
+							datetime,
+							min: index === 0 ? null : index,
+						})),
+					},
+				},
+				["min"],
+			).stationsById.get(140)?.values;
+
+		expect(map("2026-10-25 01:00:00", "2026-10-25 02:00:00")).toEqual([
+			{date: new Date(Date.UTC(2026, 9, 25, 2)), value: 1},
+		]);
+		expect(map("2026-10-25 02:00:00", "2026-10-25 02:00:00")).toEqual([
+			{date: new Date(Date.UTC(2026, 9, 25, 2)), value: 1, row: 1},
+		]);
+	});
+
 	it("handles empty maps", () => {
 		expect(mapTimeSeriesMap({}, ["sum"]).stationsById.size).toBe(0);
 	});

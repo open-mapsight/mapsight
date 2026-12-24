@@ -27,6 +27,12 @@ export interface Station {
 export interface StationValue {
 	date: Date;
 	value: number;
+	/**
+	 * Position in the API response. The mappers set it if a time occurs more than once, as in the
+	 * hour that repeats when clocks go back. Values of several metrics with the same position belong
+	 * together.
+	 */
+	row?: number;
 }
 
 export interface ChartSeries {

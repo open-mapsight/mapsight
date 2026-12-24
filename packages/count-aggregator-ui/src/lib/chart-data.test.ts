@@ -241,4 +241,32 @@ describe("mergeSeriesData", () => {
 		expect(rows[second + 1]?.a).toBeNull();
 		expect(rows.at(-1)?.a).toBe(20);
 	});
+
+	it("shows the later reading of a repeated time with all its metrics", () => {
+		const first = new Date(Date.UTC(2026, 9, 25, 2));
+		const metric = (
+			name: "min" | "max",
+			...values: Array<[row: number, value: number]>
+		): ChartSeries => ({
+			key: name,
+			stationId: 1,
+			metric: name,
+			values: values.map(([row, value]) => ({date: first, value, row})),
+		});
+		const other: ChartSeries = {
+			...series("other", [first]),
+			stationId: 2,
+		};
+		const min = metric("min", [2, 1]);
+		const max = metric("max", [2, 5], [3, 7]);
+
+		for (const input of [
+			[min, max, other],
+			[max, min, other],
+		]) {
+			expect(mergeSeriesData(input, "hourly")).toEqual([
+				{date: first.getTime(), min: null, max: 7, other: 0},
+			]);
+		}
+	});
 });
