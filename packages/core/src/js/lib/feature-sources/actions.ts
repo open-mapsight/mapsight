@@ -454,7 +454,10 @@ export const load = (
 				},
 			)
 			.catch(function handleLoadException(error) {
-				console.warn("Feature source load exception: ", error);
+				console.warn(
+					`[mapsight] The feature source "${id}" could not be loaded:`,
+					error,
+				);
 			});
 
 		if (isRefreshing(currentState)) {
