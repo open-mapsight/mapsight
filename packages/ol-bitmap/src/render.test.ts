@@ -1,5 +1,7 @@
 import {type IncomingMessage, type Server, createServer} from "node:http";
 
+import Feature from "ol/Feature.js";
+import Point from "ol/geom/Point.js";
 import {WORKER_OFFSCREEN_CANVAS} from "ol/has.js";
 import VectorLayer from "ol/layer/Vector.js";
 import {fromLonLat} from "ol/proj.js";
@@ -647,6 +649,106 @@ describe("ol-bitmap", () => {
 			expect(afterOverride.buffer.equals(expectedMercator.buffer)).toBe(
 				true,
 			);
+		} finally {
+			renderer.dispose();
+		}
+	});
+
+	it.each([
+		["EPSG:3857", [1_000_000, 6_800_000]],
+		["epsg:3857", [1_000_000, 6_800_000]],
+		["EPSG:32632", [498_843.4, 5_760_961.2]],
+		["EPSG:4326", [8.983_153, 51.999_306]],
+		[undefined, [8.983_153, 51.999_306]],
+	] as const)(
+		"reads view.center in the projection %s",
+		async (projection, center) => {
+			const renderer = await createMapBitmapRenderer({
+				width: 40,
+				height: 40,
+				view: {center: [...center], projection, resolution: 10},
+				layers: [
+					{
+						type: "vector",
+						features: [
+							new Feature(new Point([1_000_000, 6_800_000])),
+						],
+						style: new Style({
+							image: new CircleStyle({
+								radius: 8,
+								fill: new Fill({color: "#ff0000"}),
+							}),
+						}),
+					},
+				],
+			});
+			try {
+				const {buffer} = await renderer.render();
+				const image = await loadImage(buffer);
+				const ctx = createCanvas(40, 40).getContext("2d");
+				ctx.drawImage(image, 0, 0);
+				expect([...ctx.getImageData(20, 20, 1, 1).data]).toEqual([
+					255, 0, 0, 255,
+				]);
+			} finally {
+				renderer.dispose();
+			}
+		},
+	);
+
+	it("rejects unknown projections and impossible centers", async () => {
+		const create = (view: {
+			center: [number, number];
+			projection?: string;
+		}) =>
+			createMapBitmapRenderer({
+				width: 40,
+				height: 40,
+				view: {...view, zoom: 5},
+				layers: [],
+			});
+
+		await expect(
+			create({center: [400_000, 5_700_000], projection: "EPSG:99999"}),
+		).rejects.toThrow('unknown view.projection "EPSG:99999"');
+		await expect(create({center: [400_000, 5_700_000]})).rejects.toThrow(
+			"is not a valid EPSG:4326 coordinate",
+		);
+
+		const renderer = await create({center: [10, 52]});
+		try {
+			await expect(
+				renderer.render({center: [400_000, 5_700_000]}),
+			).rejects.toThrow("is not a valid EPSG:4326 coordinate");
+			await expect(renderer.render()).resolves.toMatchObject({width: 40});
+		} finally {
+			renderer.dispose();
+		}
+	});
+
+	it("rejects the render when a style function throws", async () => {
+		let isBroken = true;
+		const renderer = await createMapBitmapRenderer({
+			width: 40,
+			height: 40,
+			view: {center: [0, 0], zoom: 5},
+			layers: [
+				{
+					type: "vector",
+					features: [new Feature(new Point([0, 0]))],
+					style: () => {
+						if (isBroken) {
+							throw new Error("broken style");
+						}
+						return new Style();
+					},
+				},
+			],
+		});
+		try {
+			await expect(renderer.render()).rejects.toThrow("broken style");
+			isBroken = false;
+			await expect(renderer.render()).resolves.toMatchObject({width: 40});
 		} finally {
 			renderer.dispose();
 		}
