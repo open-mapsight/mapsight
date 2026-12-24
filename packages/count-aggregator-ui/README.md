@@ -209,7 +209,7 @@ The wizard and the overview charts also show:
 - **"Show as table" below the chart**: the rows of the CSV export, station by station in the selected order.
   Rows exist only while the table is open, 500 at a time with buttons for the next and previous rows. A year
   of hourly values has 8,760 rows per station, too many to render at once on a phone. The CSV download still
-  has all rows in one file.
+  has all rows in one file. A new selection starts at the first row again.
 
 Both use all measurements, even if the chart itself is cut off at 5,000 points, so the table can name a longer
 period than the chart. They show the same local times as the axis, with seconds if two values fall

@@ -1,4 +1,14 @@
-import {type ReactElement, useId, useMemo, useRef, useState} from "react";
+import {
+	type ReactElement,
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import {useCountAggregatorI18n} from "../../context/count-aggregator-provider.js";
 import {buildTableRows, getSeriesMetrics} from "../../lib/series-table.js";
@@ -20,13 +30,54 @@ const valueCellClassName = cn(
 	"msca:text-right msca:whitespace-nowrap msca:tabular-nums",
 );
 const headerClassName =
-	"msca:sticky msca:top-0 msca:bg-(--msca-color-surface-muted) msca:px-2 msca:py-2 msca:font-bold";
+	"msca:sticky msca:top-0 msca:bg-(--msca-color-surface-muted,#f9fafb) msca:px-2 msca:py-2 msca:font-bold";
+
+/** Buttons that hand the focus to the table when they disappear with it. */
+function Paging({
+	tableRef,
+	children,
+}: {
+	tableRef: RefObject<HTMLElement | null>;
+	children: ReactNode;
+}): ReactElement {
+	const pagingRef = useRef<HTMLDivElement>(null);
+
+	useLayoutEffect(() => {
+		const paging = pagingRef.current;
+		const table = tableRef.current;
+		return () => {
+			if (paging?.contains(document.activeElement)) {
+				table?.focus();
+			}
+		};
+	}, [tableRef]);
+
+	return (
+		<div
+			ref={pagingRef}
+			className="msca:mt-2 msca:flex msca:flex-wrap msca:items-center msca:gap-2"
+		>
+			{children}
+		</div>
+	);
+}
 
 function TableContent(props: TimeSeriesTextProps): ReactElement {
-	const {chartSeries = []} = props;
+	const {chartSeries = [], resolution, startDate, endDate, rawValues} = props;
 	const captionId = useId();
 	const scrollRef = useRef<HTMLDivElement>(null);
-	const [requestedPage, setRequestedPage] = useState(0);
+	// New values for the same selection, such as after a refresh, keep the page.
+	const selection = JSON.stringify([
+		chartSeries.map(({stationId, metric}) => [stationId, metric]),
+		resolution,
+		rawValues,
+		startDate?.getTime(),
+		endDate?.getTime(),
+	]);
+	const [position, setPosition] = useState({selection, page: 0});
+	if (position.selection !== selection) {
+		setPosition({selection, page: 0});
+	}
 	const {
 		t,
 		labels,
@@ -42,17 +93,19 @@ function TableContent(props: TimeSeriesTextProps): ReactElement {
 		[chartSeries, metrics],
 	);
 	const lastPage = Math.max(0, Math.ceil(rows.length / ROWS_PER_PAGE) - 1);
-	const page = Math.min(requestedPage, lastPage);
+	const page = Math.min(position.page, lastPage);
 	const start = page * ROWS_PER_PAGE;
 	const visibleRows = rows.slice(start, start + ROWS_PER_PAGE);
 
 	const goToPage = (nextPage: number) => {
-		if (nextPage < 0 || nextPage > lastPage) {
-			return;
+		if (nextPage >= 0 && nextPage <= lastPage) {
+			setPosition({selection, page: nextPage});
 		}
-		setRequestedPage(nextPage);
-		scrollRef.current?.scrollTo?.({top: 0});
 	};
+
+	useEffect(() => {
+		scrollRef.current?.scrollTo?.({top: 0});
+	}, [page, selection]);
 
 	return (
 		<>
@@ -119,7 +172,7 @@ function TableContent(props: TimeSeriesTextProps): ReactElement {
 			</div>
 			{/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
 			{lastPage > 0 ? (
-				<div className="msca:mt-2 msca:flex msca:flex-wrap msca:items-center msca:gap-2">
+				<Paging tableRef={scrollRef}>
 					{/* `aria-disabled` keeps the focus on the button at the first and last page. */}
 					<WizardButton
 						className="msca:aria-disabled:cursor-default msca:aria-disabled:text-(--msca-color-muted-foreground)"
@@ -146,7 +199,7 @@ function TableContent(props: TimeSeriesTextProps): ReactElement {
 							count: formatCount(rows.length),
 						})}
 					</span>
-				</div>
+				</Paging>
 			) : null}
 		</>
 	);
@@ -165,7 +218,11 @@ export function TimeSeriesTable(
 	const [isOpen, setIsOpen] = useState(false);
 	const {t} = useCountAggregatorI18n();
 
-	if (!chartSeries?.some(({values}) => values.length > 0)) {
+	if (
+		!chartSeries?.some(({values}) =>
+			values.some(({date}) => Number.isFinite(date.getTime())),
+		)
+	) {
 		return null;
 	}
 

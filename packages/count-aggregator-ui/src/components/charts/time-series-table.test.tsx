@@ -5,7 +5,7 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
 import type {
@@ -49,14 +49,14 @@ function hourlySeries(
 	};
 }
 
-function renderTable(
+function createTable(
 	chartSeries: ChartSeries[] | undefined,
 	{
 		resolution = "hourly",
 		...configOverride
 	}: Partial<CountAggregatorConfig> & {resolution?: Resolution} = {},
 ) {
-	return render(
+	return (
 		<CountAggregatorProvider
 			config={{
 				locale: "en",
@@ -89,9 +89,12 @@ function renderTable(
 				stationsById={stationsById}
 				dateFields="utc"
 			/>
-		</CountAggregatorProvider>,
+		</CountAggregatorProvider>
 	);
 }
+
+const renderTable = (...parameters: Parameters<typeof createTable>) =>
+	render(createTable(...parameters));
 
 /** Cells of the rows in the table body. */
 const bodyRows = () =>
@@ -183,6 +186,84 @@ describe("TimeSeriesTable", () => {
 		expect(bodyRows()).toHaveLength(1);
 	});
 
+	describe("after a change of the values", () => {
+		const count = (stationId: number, length: number, first = 0) =>
+			hourlySeries(
+				stationId,
+				"min",
+				start,
+				Array.from({length}, (_, index) => first + index),
+			);
+		const openSecondPage = () => {
+			const {rerender} = renderTable([count(1, 1200)]);
+			fireEvent.click(
+				screen.getByRole("button", {name: "Show as table"}),
+			);
+			const next = screen.getByRole("button", {name: "Next rows"});
+			next.focus();
+			fireEvent.click(next);
+			expect(bodyRows()[0]?.[2]).toBe("500.0 cm");
+			const scrollBox = screen.getByRole("region");
+			scrollBox.scrollTo = vi.fn();
+			return {next, rerender, scrollBox};
+		};
+
+		it("starts from the top for another selection", () => {
+			const {rerender, scrollBox} = openSecondPage();
+
+			rerender(createTable([count(2, 1200)]));
+			expect(bodyRows()[0]).toEqual([
+				"Saturday, 03/28/2026, 12 AM",
+				"Gauge 2",
+				"0.0 cm",
+			]);
+			expect(scrollBox.scrollTo).toHaveBeenCalledWith({top: 0});
+
+			// The page of the first selection does not come back either.
+			rerender(createTable([count(1, 1200)]));
+			fireEvent.click(screen.getByRole("button", {name: "Next rows"}));
+			expect(bodyRows()[0]?.[2]).toBe("500.0 cm");
+		});
+
+		it("keeps the page when values of the same selection are loaded again", () => {
+			const {next, rerender, scrollBox} = openSecondPage();
+
+			rerender(createTable([count(1, 1200, 1)]));
+			expect(bodyRows()[0]?.[2]).toBe("501.0 cm");
+			expect(scrollBox.scrollTo).not.toHaveBeenCalled();
+			expect(document.activeElement).toBe(next);
+		});
+
+		it("moves the focus to the table when the paging buttons disappear", () => {
+			const {rerender, scrollBox} = openSecondPage();
+
+			rerender(createTable([count(2, 20)]));
+			expect(
+				screen.queryByRole("button", {name: "Next rows"}),
+			).toBeNull();
+			expect(document.activeElement).toBe(scrollBox);
+		});
+
+		it("does not take the focus otherwise", () => {
+			const {next, rerender} = openSecondPage();
+			next.blur();
+
+			rerender(createTable([count(2, 20)]));
+			expect(document.activeElement).toBe(document.body);
+		});
+
+		it("scrolls up on the first page, too", () => {
+			const {rerender, scrollBox} = openSecondPage();
+			fireEvent.click(
+				screen.getByRole("button", {name: "Previous rows"}),
+			);
+			vi.mocked(scrollBox.scrollTo).mockClear();
+
+			rerender(createTable([count(2, 1200)]));
+			expect(scrollBox.scrollTo).toHaveBeenCalledWith({top: 0});
+		});
+	});
+
 	it("names the period of its rows, not that of the chart", () => {
 		renderTable([
 			hourlySeries(
@@ -232,11 +313,13 @@ describe("TimeSeriesTable", () => {
 		).toEqual(["Zeitpunkt", "Pegel", "Minimum"]);
 	});
 
-	it.each([[undefined], [[]], [[hourlySeries(1, "min", start, [])]]])(
-		"renders nothing without measurements (%#)",
-		(chartSeries) => {
-			renderTable(chartSeries);
-			expect(screen.queryByRole("button")).toBeNull();
-		},
-	);
+	it.each([
+		[undefined],
+		[[]],
+		[[hourlySeries(1, "min", start, [])]],
+		[[hourlySeries(1, "min", new Date(Number.NaN), [1])]],
+	])("renders nothing without measurements (%#)", (chartSeries) => {
+		renderTable(chartSeries);
+		expect(screen.queryByRole("button")).toBeNull();
+	});
 });
