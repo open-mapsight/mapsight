@@ -206,6 +206,30 @@ it.each([
 	},
 );
 
+it("only cancels the menu with Escape and returns the focus to the map", async () => {
+	const arrive = holdMenu();
+	await renderMap();
+	mapTarget.focus();
+	fireEvent.keyDown(mapTarget, {key: "F10", shiftKey: true});
+	// as the info panel of the marked point does
+	const infoPanel = document.createElement("div");
+	infoPanel.tabIndex = -1;
+	document.body.append(infoPanel);
+	infoPanel.focus();
+
+	const onKeyDown = vi.fn();
+	document.addEventListener("keydown", onKeyDown);
+	fireEvent.keyDown(infoPanel, {key: "Escape"});
+	document.removeEventListener("keydown", onKeyDown);
+	infoPanel.remove();
+	// the full map view would close, too
+	expect(onKeyDown).not.toHaveBeenCalled();
+	expect(document.activeElement).toBe(mapTarget);
+
+	await arrive();
+	expect(screen.queryByRole("menu")).toBeNull();
+});
+
 it("does not open late when the finger of the long press drags the map", async () => {
 	const longPress = () => {
 		vi.useFakeTimers();

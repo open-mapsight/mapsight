@@ -128,6 +128,83 @@ it("returns the focus to the button if it moved on in the meantime", async () =>
 	expect(document.activeElement).toBe(button);
 });
 
+it.each([
+	[
+		"types elsewhere",
+		(input: HTMLElement) => fireEvent.keyDown(input, {key: "a"}),
+	],
+	[
+		"goes on with Tab",
+		() =>
+			fireEvent.keyDown(screen.getByRole("button", {name: "Layers"}), {
+				key: "Tab",
+			}),
+	],
+	["clicks elsewhere", (input: HTMLElement) => fireEvent.pointerDown(input)],
+])("does not open late when the visitor %s", async (_name, goOn) => {
+	const arrive = holdReactModal();
+	await renderDialogs();
+	const button = click("Layers");
+	// pressing the button again does not mean something else
+	fireEvent.pointerDown(button);
+	fireEvent.keyDown(button, {key: "Enter"});
+	fireEvent.keyDown(button, {key: "Shift"});
+	expect(onRequestClose).not.toHaveBeenCalled();
+
+	const input = screen.getByLabelText("Filter");
+	goOn(input);
+	input.focus();
+	expect(onRequestClose).toHaveBeenCalledOnce();
+	await arrive();
+	expect(screen.queryByRole("dialog")).toBeNull();
+	expect(document.activeElement).toBe(input);
+});
+
+it("tells the host about the close even if the page stops all clicks", async () => {
+	holdReactModal();
+	await renderDialogs();
+	const button = click("Layers");
+	const stopClick = vi.fn((event: Event) => event.stopPropagation());
+	document.addEventListener("click", stopClick, true);
+	fireEvent.keyDown(button, {key: "Escape"});
+	document.removeEventListener("click", stopClick, true);
+	expect(stopClick).not.toHaveBeenCalled();
+	expect(onRequestClose).toHaveBeenCalledOnce();
+});
+
+it("leaves the app element of the dialogs of the host alone", async () => {
+	const arrive = holdReactModal();
+	await renderDialogs();
+	const page = document.createElement("div");
+	document.body.append(page);
+	click("Layers");
+	await arrive();
+	const {default: ReactModal} = await import("react-modal");
+	fireEvent.keyDown(screen.getByRole("dialog"), {
+		key: "Escape",
+		code: "Escape",
+	});
+
+	ReactModal.setAppElement(page);
+	click("Layers");
+	expect(appRoot.getAttribute("aria-hidden")).toBe("true");
+	expect(page.hasAttribute("aria-hidden")).toBe(false);
+	fireEvent.keyDown(screen.getByRole("dialog"), {
+		key: "Escape",
+		code: "Escape",
+	});
+
+	const host = render(
+		<ReactModal isOpen contentLabel="Host">
+			text
+		</ReactModal>,
+	);
+	expect(page.getAttribute("aria-hidden")).toBe("true");
+	expect(appRoot.hasAttribute("aria-hidden")).toBe(false);
+	host.unmount();
+	page.remove();
+});
+
 it("opens only the last of two dialogs", async () => {
 	const arrive = holdReactModal();
 	await renderDialogs();

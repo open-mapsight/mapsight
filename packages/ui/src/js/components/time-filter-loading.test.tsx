@@ -3,17 +3,20 @@ import {Provider} from "react-redux";
 import {act, cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, expect, it, vi} from "vitest";
 
+import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
+
 import {TIME_FILTER} from "../config/constants/controllers";
 
 const calendars = () => document.querySelectorAll(".flatpickr-calendar");
 const field = (name: "von" | "bis") =>
 	screen.getByRole<HTMLInputElement>("textbox", {name});
 const type = (name: "von" | "bis", value: string) =>
-	fireEvent.change(field(name), {target: {value}});
+	fireEvent.input(field(name), {target: {value}});
 
 /** The filter as on a fresh page, before its calendars are loaded. */
 async function renderFilter({
 	fromDate = null as string | null,
+	toDate = null as string | null,
 	native = false,
 } = {}) {
 	vi.resetModules();
@@ -25,7 +28,7 @@ async function renderFilter({
 	const store = createMapsightStore(
 		{[TIME_FILTER]: new FilterController(TIME_FILTER, (all) => all)},
 		{},
-		{[TIME_FILTER]: {options: {fromDate, toDate: null}}},
+		{[TIME_FILTER]: {options: {fromDate, toDate}}},
 	);
 	render(
 		<Provider store={store}>
@@ -34,9 +37,14 @@ async function renderFilter({
 			</FutureFlagsContext.Provider>
 		</Provider>,
 	);
-	return () =>
+	const options = () =>
 		(store.getState() as Record<string, {options: unknown}>)[TIME_FILTER]!
 			.options;
+	const setDates = (dates: {fromDate?: string; toDate?: string}) =>
+		act(() => {
+			store.dispatch(mergeFilterOptions(TIME_FILTER, dates));
+		});
+	return Object.assign(options, {setDates});
 }
 
 /** Holds the code of the calendars back until `arrive` is called. */
@@ -164,6 +172,45 @@ it("filters with typed dates if the calendars cannot be loaded", async () => {
 	fireEvent.click(screen.getByRole("button", {name: "zurücksetzen"}));
 	expect(field("von").value).toBe("");
 	expect(log).toHaveBeenCalledOnce();
+});
+
+it.each([
+	["incomplete", "von", "11.03.20", "Bitte geben Sie ein Datum"],
+	["no real day", "von", "31.02.2026", "Bitte geben Sie ein Datum"],
+	["after the end", "bis", "25.03.2026", "Das Ende"],
+] as const)(
+	"does not filter with a start that is %s",
+	async (_name, wrongField, value, message) => {
+		const {arrive} = holdCalendars();
+		const options = await renderFilter({
+			fromDate: "2026-03-01T00:00:00.000Z",
+			toDate: "2026-03-19T00:00:00.000Z",
+		});
+		const before = options();
+		type("von", value);
+		await arrive();
+		const button = screen.getByRole("button", {name: "anzeigen"});
+		fireEvent.click(button);
+		expect(options()).toBe(before);
+		expect(field("von").value).toBe(value);
+		expect(field(wrongField).validationMessage).toContain(message);
+
+		type("von", "11.03.2026");
+		fireEvent.click(button);
+		expect(options()).toEqual({
+			fromDate: "2026-03-11T00:00:00.000Z",
+			toDate: "2026-03-19T00:00:00.000Z",
+		});
+	},
+);
+
+it("keeps a date that is typed while the host sets the other one", async () => {
+	holdCalendars();
+	const {setDates} = await renderFilter();
+	type("von", "11.03.20");
+	setDates({toDate: "2026-03-19T00:00:00.000Z"});
+	expect(field("von").value).toBe("11.03.20");
+	expect(field("bis").value).toBe("19.03.2026");
 });
 
 it("does not load the calendars with v8_nativeTimeFilter", async () => {

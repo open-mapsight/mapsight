@@ -242,10 +242,9 @@ function LegacyTimeFilter({headlineAs}: Props) {
 	useEffect(() => {
 		// The fields start with these dates. A visitor may have changed them
 		// since, also in the HTML of the server before this code was there.
-		if (
-			shownDatesRef.current.fromDate === fromDate &&
-			shownDatesRef.current.toDate === toDate
-		) {
+		const isFromNew = shownDatesRef.current.fromDate !== fromDate;
+		const isToNew = shownDatesRef.current.toDate !== toDate;
+		if (!isFromNew && !isToNew) {
 			return;
 		}
 		shownDatesRef.current = {fromDate, toDate};
@@ -258,10 +257,14 @@ function LegacyTimeFilter({headlineAs}: Props) {
 			);
 			return;
 		}
-		if (fromInputRef.current && toInputRef.current) {
+		if (fromInputRef.current && isFromNew) {
 			fromInputRef.current.value = formatDate(fromDate);
+		}
+		if (toInputRef.current && isToNew) {
 			toInputRef.current.value = formatDate(toDate);
 		}
+		fromInputRef.current?.setCustomValidity("");
+		toInputRef.current?.setCustomValidity("");
 	}, [fromDate, toDate]);
 
 	const isMatomoEnabled = useContext(MatomoEnabledContext);
@@ -269,9 +272,35 @@ function LegacyTimeFilter({headlineAs}: Props) {
 		(e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
 
+			const fromInput = fromInputRef.current;
+			const toInput = toInputRef.current;
+			if (!fromInput || !toInput) {
+				return;
+			}
+
 			// get values
-			const myFromDate = parseDate(fromInputRef.current?.value ?? "");
-			const myToDate = parseDate(toInputRef.current?.value ?? "");
+			const myFromDate = parseDate(fromInput.value);
+			const myToDate = parseDate(toInput.value);
+
+			// Only typed dates can be wrong. The browser shows the message until
+			// the visitor types again.
+			const wrongInput = [fromInput, toInput].find(
+				({value}) => value.trim() !== "" && !parseDate(value),
+			);
+			if (wrongInput) {
+				wrongInput.setCustomValidity(
+					translate("ui.time-filter.invalid-date"),
+				);
+				wrongInput.reportValidity();
+				return;
+			}
+			if (myFromDate && myToDate && myFromDate > myToDate) {
+				toInput.setCustomValidity(
+					translate("ui.time-filter.invalid-range"),
+				);
+				toInput.reportValidity();
+				return;
+			}
 
 			dispatch(
 				mergeFilterOptions(TIME_FILTER, {
@@ -284,8 +313,13 @@ function LegacyTimeFilter({headlineAs}: Props) {
 				trackEvent("Mapsight", "Filtered");
 			}
 		},
-		[dispatch, isMatomoEnabled],
+		[dispatch, isMatomoEnabled, translate],
 	);
+
+	const clearValidity = () => {
+		fromInputRef.current?.setCustomValidity("");
+		toInputRef.current?.setCustomValidity("");
+	};
 
 	const onReset = useCallback(
 		(_e: MouseEvent<HTMLButtonElement>) => {
@@ -294,6 +328,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 					return;
 				}
 				element.value = "";
+				element.setCustomValidity("");
 				element._flatpickr?.clear();
 				element._flatpickr?.set("minDate", undefined);
 				element._flatpickr?.set("maxDate", undefined);
@@ -325,6 +360,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						id={fromId}
 						name={NAME_FROM}
 						defaultValue={formatDate(fromDate)}
+						onInput={clearValidity}
 						ref={fromInputRef}
 					/>
 				</label>
@@ -339,6 +375,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						id={toId}
 						name={NAME_TO}
 						defaultValue={formatDate(toDate)}
+						onInput={clearValidity}
 						ref={toInputRef}
 					/>
 				</label>

@@ -1,7 +1,9 @@
 import {createElement, useCallback, useEffect, useRef, useState} from "react";
+import type {MouseEvent as ReactMouseEvent} from "react";
 import type {Props} from "react-modal";
 
-import {reactModal} from "../helpers/react-modal";
+import {MODIFIER_KEYS} from "../helpers/modifier-keys";
+import {getReactModalAppElement, reactModal} from "../helpers/react-modal";
 import useLazyModule from "../hooks/useLazyModule";
 
 /** Closes the dialog that waits for react-modal. */
@@ -10,20 +12,21 @@ let closeWaitingDialog: (() => void) | undefined;
 /**
  * react-modal, loaded when a dialog opens for the first time.
  *
- * Until it is there, Escape closes the dialog, and so does another dialog that
- * opens. If it cannot be loaded, the dialog asks to be closed as well, so that
- * the next click can try again.
+ * Until it is there, Escape closes the dialog, and so does everything else that
+ * the visitor does away from the button, such as typing or a click. If it
+ * cannot be loaded, the dialog asks to be closed as well, so that the next
+ * click can try again.
  */
 export default function LazyReactModal(props: Props) {
 	const {isOpen, shouldCloseOnEsc = true} = props;
 	const openerRef = useRef<Element | null>(null);
 	const [isMounted, setIsMounted] = useState(false);
 
-	// `onRequestClose` gets an event of React, as it does from react-modal. The
-	// click does not bubble, so that no parent takes it for one of its own.
-	const closerRef = useRef<HTMLSpanElement>(null);
+	// `onRequestClose` gets an event of React, as it does from react-modal. It is
+	// one that no host listens to, so that nobody takes it for a real click.
+	const closerRef = useRef<HTMLDialogElement>(null);
 	const requestClose = useCallback(() => {
-		closerRef.current?.dispatchEvent(new MouseEvent("click"));
+		closerRef.current?.dispatchEvent(new Event("cancel"));
 	}, []);
 
 	const ReactModal = useLazyModule(reactModal, isOpen, requestClose);
@@ -44,17 +47,35 @@ export default function LazyReactModal(props: Props) {
 	}, [isWaiting, requestClose]);
 
 	useEffect(() => {
-		if (!isWaiting || !shouldCloseOnEsc) {
+		if (!isWaiting) {
 			return;
 		}
+		const isAtOpener = ({target}: Event) =>
+			target instanceof Node && !!openerRef.current?.contains(target);
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
-				event.stopPropagation();
+				if (shouldCloseOnEsc) {
+					event.stopPropagation();
+					requestClose();
+				}
+			} else if (
+				!MODIFIER_KEYS.includes(event.key) &&
+				!(["Enter", " "].includes(event.key) && isAtOpener(event))
+			) {
+				requestClose();
+			}
+		};
+		const onPointerDown = (event: PointerEvent) => {
+			if (!isAtOpener(event)) {
 				requestClose();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown, true);
-		return () => window.removeEventListener("keydown", onKeyDown, true);
+		window.addEventListener("pointerdown", onPointerDown, true);
+		return () => {
+			window.removeEventListener("keydown", onKeyDown, true);
+			window.removeEventListener("pointerdown", onPointerDown, true);
+		};
 	}, [isWaiting, requestClose, shouldCloseOnEsc]);
 
 	// react-modal has to be there before it opens. It does not clean up after a
@@ -72,12 +93,17 @@ export default function LazyReactModal(props: Props) {
 
 	if (!ReactModal) {
 		return isOpen ? (
-			<span
+			<dialog
 				ref={closerRef}
-				hidden
-				onClickCapture={(event) => props.onRequestClose?.(event)}
+				onCancel={(event) =>
+					props.onRequestClose?.(event as unknown as ReactMouseEvent)
+				}
 			/>
 		) : null;
 	}
-	return createElement(ReactModal, {...props, isOpen: isOpen && isMounted});
+	return createElement(ReactModal, {
+		appElement: getReactModalAppElement(),
+		...props,
+		isOpen: isOpen && isMounted,
+	});
 }

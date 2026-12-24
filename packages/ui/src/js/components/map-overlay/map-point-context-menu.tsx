@@ -19,6 +19,7 @@ import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {makeReplaceableComponent} from "../../helpers/components";
 import {createLazyModule} from "../../helpers/lazy-module";
+import {MODIFIER_KEYS} from "../../helpers/modifier-keys";
 import {fetchNearestAddress} from "../../helpers/nearest-address";
 import useLazyModule from "../../hooks/useLazyModule";
 import {
@@ -42,7 +43,6 @@ import type {
 
 const LONG_PRESS_MS = 500;
 /** Pressed alone, they do not mean that the visitor went on. */
-const MODIFIER_KEYS = ["Alt", "Control", "Meta", "Shift"];
 
 /** The menu is big and most visitors never open it. */
 const mapPointMenu = createLazyModule(
@@ -507,6 +507,13 @@ function MapPointContextMenu({
 			setPoint(null);
 		};
 		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				// As with the open menu, nothing else closes with it.
+				event.stopPropagation();
+				if (openerRef.current instanceof HTMLElement) {
+					openerRef.current.focus({preventScroll: true});
+				}
+			}
 			if (!MODIFIER_KEYS.includes(event.key)) {
 				cancel();
 			}

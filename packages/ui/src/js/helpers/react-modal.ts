@@ -5,30 +5,33 @@ type AppElement = HTMLElement | NodeListOf<Element>;
 let appElement: AppElement | undefined;
 
 /** react-modal comes with the first dialog that opens. */
-export const reactModal = createLazyModule("dialog", async () => {
-	const {default: ReactModal} = await import("react-modal");
-	if (appElement) {
-		// The types do not know that it takes a list as well.
-		ReactModal.setAppElement(appElement as HTMLElement);
-	}
-	return ReactModal;
-});
+export const reactModal = createLazyModule(
+	"dialog",
+	async () => (await import("react-modal")).default,
+);
 
-/** `ReactModal.setAppElement`, also before react-modal is there. */
+/**
+ * The app element of the Mapsight dialogs. They get it as a prop, because the
+ * global one of react-modal belongs to the host: changing it while a dialog of
+ * the host is open would leave the page behind it hidden.
+ */
+export const getReactModalAppElement = () =>
+	// The types do not know that react-modal takes a list as well.
+	appElement as HTMLElement | undefined;
+
 export function setReactModalAppElement(element: HTMLElement | string) {
 	if (typeof document === "undefined") {
 		return;
 	}
-	if (typeof element === "string") {
-		const elements = document.querySelectorAll(element);
-		if (elements.length === 0) {
-			throw new Error(
-				`react-modal: No elements were found for selector ${element}.`,
-			);
-		}
-		appElement = elements;
-	} else {
+	if (typeof element !== "string") {
 		appElement = element;
+		return;
 	}
-	reactModal.get()?.setAppElement(appElement as HTMLElement);
+	const elements = document.querySelectorAll(element);
+	if (elements.length === 0) {
+		throw new Error(
+			`react-modal: No elements were found for selector ${element}.`,
+		);
+	}
+	appElement = elements;
 }
