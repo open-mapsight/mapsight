@@ -44,7 +44,9 @@ See [CMS_PHP](CMS_PHP.md).
 | `tagFilter`         | Tag-based feature filtering  |
 | `timeFilter`        | Date range feature filtering |
 | `userGeolocation`   | Browser geolocation          |
-| `app`               | UI State                     |
+
+The state of the interface, such as which parts are visible, is not part of this config. Set it with
+`createOptions.uiState`.
 
 ---
 
@@ -139,16 +141,21 @@ not wanted) in `VectorFeatureSource` options.
 
 | API                                                  | Package export               | Role                                                        |
 | ---------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
-| `create(container, styleFunction, config, options?)` | `@mapsight/ui`               | Full UI mount — SPAs and custom hosts                       |
+| `create(container, styleFunction, config, options?)` | `@mapsight/ui`               | Creates the store and returns `{render}`, see below         |
 | `browserEmbed(container, options)`                   | `@mapsight/ui/embed/browser` | CMS embed bootstrap; reads optional `data-dehydrated-state` |
+
+`create()` alone shows nothing. `browserEmbed()` calls it, sets `createOptions.renderer` to
+`@mapsight/ui/renderer/browser-dom` and calls `render({})`. Both need `createOptions.plugins`, for example
+`createDefaultPlugins()` from `@mapsight/ui/plugins/browser-defaults`. In a React app, use
+[`<Instance>`](REACT_SPA.md) instead.
 
 `browserEmbed` options shape:
 
 ```ts
 {
 	styleFunction: MapsightStyleFunction;
-	baseMapsightConfig: object;
-	createOptions ? : CreateOptions;
+	baseMapsightConfig?: Partial<MapsightConfig>;
+	createOptions?: CreateOptions;
 }
 ```
 
@@ -264,11 +271,13 @@ instance. The default is planned to become `true` in v8.
 
 ## Validation (Zod)
 
-| Export            | Path                                                                         |
-| ----------------- | ---------------------------------------------------------------------------- |
-| Full UI schema    | `packages/ui/src/js/config/schema/index.ts` → `mapsightConfigSchema`         |
-| Per-slice schemas | `mapsightConfigSchemas` (same file)                                          |
-| Runtime validate  | `validateMapsightConfig()` in `packages/ui/src/js/config/schema/validate.ts` |
+| Export                     | Import from                           |
+| -------------------------- | ------------------------------------- |
+| `mapsightConfigSchema`     | `@mapsight/ui/config/schema/index`    |
+| `mapsightConfigSchemas`    | `@mapsight/ui/config/schema/index`    |
+| `validateMapsightConfig()` | `@mapsight/ui/config/schema/validate` |
+
+`mapsightConfigSchemas` holds one schema for each slice.
 
 In development, invalid config logs a Zod warning; production behaviour is host-defined.
 

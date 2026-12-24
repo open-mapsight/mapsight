@@ -61,7 +61,7 @@ jobs:
                 # Workspace install / Playwright tooling — not copy-out's npm installs.
                 starters_e2e=true
                 ;;
-              e2e/starters/*)
+              e2e/starters/*|docs/getting-started.md)
                 starters_e2e=true
                 ;;
               scripts/smoke-starter-copy-out.mts)
