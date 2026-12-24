@@ -6,6 +6,7 @@ import {type Description, di, updateProxyObject} from "@/ol-proxy";
 
 import WithMap from "./WithMap";
 import proxyPassOpenLayersEventsToMapController from "./proxyPassOpenLayersEventsToMapController";
+import reportMissingMap from "./reportMissingMap";
 
 type InteractionDefinition = Description;
 
@@ -34,9 +35,7 @@ export default class WithInteractions extends WithMap {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error(
-				"Could not initialize WithInteractions mixin. Map is not defined.",
-			);
+			reportMissingMap("WithInteractions");
 			return;
 		}
 

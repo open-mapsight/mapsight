@@ -25,6 +25,7 @@ import {
 	type FeatureInteractionName,
 	FeatureInteractionNames,
 } from "./featureInteractionNames";
+import reportMissingMap from "./reportMissingMap";
 import {getIdForLayer} from "./tagLayer";
 import {warmUpHitDetection} from "./warmUpHitDetection";
 
@@ -535,9 +536,7 @@ export default class WithFeatureInteractions extends WithMap {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error(
-				"Could not initialize WithFeatureInteractions: no map",
-			);
+			reportMissingMap("WithFeatureInteractions");
 			return;
 		}
 

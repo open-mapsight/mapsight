@@ -8,6 +8,7 @@ import {async, controlled, set} from "@/lib/base/actions";
 
 import {isNonNullable} from "../../../internal/nonNullable";
 import WithMap from "./WithMap";
+import reportMissingMap from "./reportMissingMap";
 import {getIdForLayer} from "./tagLayer";
 import throttleDispatch from "./throttleDispatch";
 
@@ -15,9 +16,7 @@ export default class WithVisibleLayers extends WithMap {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error(
-				"Could not initialize WithVisibleLayers mixin: map is not defined",
-			);
+			reportMissingMap("WithVisibleLayers");
 			return;
 		}
 

@@ -18,6 +18,7 @@ import centerViewOnFeatures from "@mapsight/lib-ol/view/centerOnFeatures";
 
 import {ANIMATE} from "../actions";
 import WithSize from "./WithSize";
+import reportMissingMap from "./reportMissingMap";
 import runWithMotionPreference from "./runWithMotionPreference";
 
 type AnimationFunction = (reducedMotion: boolean) => void;
@@ -58,9 +59,7 @@ export default class WithAnimations extends WithSize {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error(
-				"Could not initialize WithAnimations mixin: map is not defined",
-			);
+			reportMissingMap("WithAnimations");
 			return;
 		}
 

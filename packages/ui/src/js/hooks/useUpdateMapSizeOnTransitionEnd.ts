@@ -29,7 +29,6 @@ export default function useUpdateMapSizeOnTransitionEnd(
 
 		const handleTransitionEnd = (e: Event) => {
 			if (e.target === element) {
-				console.log("UPDATE MAP SIZE ON TRANSITION END");
 				updateMapSize();
 			}
 		};
