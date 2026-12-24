@@ -3,7 +3,7 @@ import {fromLonLat} from "ol/proj";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {set} from "@mapsight/core/lib/base/actions";
-import {setData} from "@mapsight/core/lib/feature-sources/actions";
+import {setData, setError} from "@mapsight/core/lib/feature-sources/actions";
 import {createFilteredFeatureSourceSelector} from "@mapsight/core/lib/feature-sources/selectors";
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 import {setLayerVisibility} from "@mapsight/core/lib/map/actions";
@@ -19,6 +19,7 @@ import {
 } from "../../store/actions";
 import type {CreateOptions} from "../../types";
 import createOlProxyPlugin from "../common/ol-proxy";
+import createLocalStoragePlugin from "./local-storage";
 import createViewPermalinkPlugin, {
 	type Options,
 	type ViewPermalinkPlugin,
@@ -181,12 +182,37 @@ describe("time ranges as a text", () => {
 		"tomorrow/",
 		"2026-07-01T10:00/",
 		"2026-07-01/2026-07-02/2026-07-03",
+		// days that do not exist
+		"2026-02-30T10:00Z/",
+		"/2026-06-31T00:00:00+02:00",
+		"2026-13-01T10:00Z/",
+		// years that cannot be written back
+		"9999-12-31T23:59-02:00/",
+		"0000-01-01T00:00+02:00/",
+		// the end before the start
+		"2026-07-02/2026-07-01",
+		"2026-07-01T10:00Z/2026-07-01T11:59+02:00",
 	])("ignores %s", (text) => {
 		expect(parseTimeRange(text)).toBeNull();
 	});
 
-	it("does not represent invalid dates", () => {
+	it.each([
+		"2028-02-29/2028-02-29",
+		"2026-07-01T10:00:00.000Z/2026-07-01T10:00:00.000Z",
+		"0000-01-01/9999-12-31",
+	])("accepts %s", (text) => {
+		const range = parseTimeRange(text)!;
+		expect(formatTimeRange(range.fromDate, range.toDate)).toBe(text);
+	});
+
+	it("does not represent dates that a link would ignore", () => {
 		expect(formatTimeRange("someday", null)).toBeNull();
+		expect(
+			formatTimeRange(
+				"2026-07-02T00:00:00.000Z",
+				"2026-07-01T23:59:59.999Z",
+			),
+		).toBeNull();
 	});
 });
 
@@ -226,27 +252,49 @@ type State = {
 	timeFilter: {options?: {fromDate?: string; toDate?: string}};
 };
 
+const STORAGE_KEY = "mapsight-test-permalink-filters";
+const browserStorage = () => Reflect.get(window, "localStorage");
+
 function setup({
 	url = "/page",
 	options = {tagFilterParameter: "tags"},
-	moreOptions = [],
+	storage,
 	config = {},
 	data = collection(),
 	createOptions = {},
 }: {
 	url?: string;
 	options?: Options;
-	/** Options of further permalink plugins. */
-	moreOptions?: Options[];
+	/** Adds the plugin that stores the filters, before or after the permalink. */
+	storage?: "before" | "after";
 	config?: Record<string, unknown>;
-	data?: ReturnType<typeof collection> | undefined;
+	/** `null` for a source that is not loaded yet. */
+	data?: ReturnType<typeof collection> | null;
 	createOptions?: CreateOptions;
 } = {}) {
 	window.history.replaceState(null, "", url);
-	const plugins = [options, ...moreOptions].map((pluginOptions) =>
-		createViewPermalinkPlugin({debounceMs: DEBOUNCE, ...pluginOptions}),
-	);
-	instances.push(...plugins);
+	const plugin = createViewPermalinkPlugin({
+		debounceMs: DEBOUNCE,
+		...options,
+	});
+	instances.push(plugin);
+	const plugins: CreateOptions["plugins"] = [
+		["olProxy", createOlProxyPlugin()],
+		["permalink", plugin],
+	];
+	if (storage) {
+		plugins.splice(storage === "before" ? 0 : 2, 0, [
+			"localStorage",
+			createLocalStoragePlugin({
+				localStorageKey: STORAGE_KEY,
+				localStoragePaths: [
+					["tagFilter"],
+					["app", "listQuery"],
+					["timeFilter", "options"],
+				],
+			}),
+		]);
+	}
 	const context = create(
 		null,
 		vi.fn(() => undefined),
@@ -265,7 +313,11 @@ function setup({
 				},
 			},
 			featureSources: {
-				places: {type: "noop", data, filters: ["tagFilter"]},
+				places: {
+					type: "noop",
+					filters: ["tagFilter"],
+					...(data && {data}),
+				},
 			},
 			...config,
 		} as unknown as Partial<MapsightConfig>,
@@ -273,12 +325,7 @@ function setup({
 			renderer: vi.fn(),
 			validateConfig: false,
 			tracking: false,
-			plugins: [
-				["olProxy", createOlProxyPlugin()],
-				...plugins.map(
-					(plugin, index) => [`permalink${index}`, plugin] as const,
-				),
-			] as CreateOptions["plugins"],
+			plugins,
 			uiState: {tagSwitcher: {show: true, featureSourceId: "places"}},
 			...createOptions,
 		},
@@ -292,7 +339,7 @@ function setup({
 	return {
 		context,
 		store,
-		plugin: plugins[0]!,
+		plugin,
 		getState,
 		view: (store.getController("map") as MapController).getMap()!.getView(),
 		shown: () =>
@@ -324,6 +371,7 @@ afterEach(() => {
 	}
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+	browserStorage().removeItem(STORAGE_KEY);
 	window.history.replaceState(null, "", "/");
 });
 
@@ -492,25 +540,29 @@ describe("tags in the address", () => {
 	});
 
 	it("are kept apart for several instances on a page", () => {
-		const first = setup({
-			options: {
-				tagFilterParameter: "a",
-				viewParameter: false,
-				layersParameter: false,
-			},
-		});
-		window.history.replaceState(null, "", "/page#a=type:fast");
-		const second = createViewPermalinkPlugin({
-			debounceMs: DEBOUNCE,
-			tagFilterParameter: "b",
-			viewParameter: false,
-			layersParameter: false,
-		});
-		instances.push(second);
-		void second.afterCreate!(first.context);
-		first.toggle("type", "slow");
+		const url = "/page#a=type:fast&b=type:slow";
+		const [first, second] = ["a", "b"].map((tagFilterParameter) =>
+			setup({
+				url,
+				options: {
+					tagFilterParameter,
+					viewParameter: false,
+					layersParameter: false,
+				},
+			}),
+		) as [ReturnType<typeof setup>, ReturnType<typeof setup>];
+		expect(first.shown()).toEqual(["a"]);
+		expect(second.shown()).toEqual(["b", "c"]);
+
+		first.toggle("access", "free");
+		second.toggle("type", "slow", false);
 		settle();
-		expect(window.location.hash).toBe("#a=type:slow&b=type:slow");
+		expect(window.location.hash).toBe("#a=access:free;type:fast");
+		expect(second.shown()).toHaveLength(3);
+
+		goTo("/page#b=type:fast");
+		expect(first.shown()).toHaveLength(3);
+		expect(second.shown()).toEqual(["a"]);
 	});
 
 	it("are no longer written after destroy", () => {
@@ -549,7 +601,10 @@ describe("unknown tags in a link", () => {
 	it("are ignored once the features arrive", () => {
 		const s = setup({
 			url: "/page#tags=type:slow,gone;gone:x;constructor:*",
-			data: undefined,
+			data: null,
+		});
+		expect(s.chosen()).toEqual({
+			places: {type: {slow: true, gone: true}, gone: {x: true}},
 		});
 		s.store.dispatch(
 			setData("featureSources", "places", collection()) as never,
@@ -580,7 +635,7 @@ describe("unknown tags in a link", () => {
 	});
 
 	it("do not undo what the visitor chose in the meantime", () => {
-		const s = setup({url: "/page#tags=type:slow,gone", data: undefined});
+		const s = setup({url: "/page#tags=type:slow,gone", data: null});
 		s.toggle("type", "slow", false);
 		s.toggle("access", "free");
 		s.store.dispatch(
@@ -618,10 +673,83 @@ describe("unknown tags in a link", () => {
 		expect(s.shown()).toEqual(["b"]);
 	});
 
+	describe("with combined sources", () => {
+		const slow = collection([places[1]!]);
+		const chosen = {places: {type: {slow: true, gone: true}}};
+		const combined = (featureSourceNames: string[]) => ({
+			type: "combined",
+			featureSourceNames,
+			filters: ["tagFilter"],
+		});
+		const setupSources = (
+			featureSources: Record<string, unknown>,
+			tags = "type:slow,gone",
+		) =>
+			setup({
+				url: `/page#tags=${tags}`,
+				config: {
+					featureSources: {
+						one: {type: "noop", data: collection([places[0]!])},
+						...featureSources,
+					},
+				},
+			});
+
+		it("waits for the members of members", () => {
+			const s = setupSources({
+				places: combined(["inner"]),
+				inner: combined(["one", "two"]),
+				two: {type: "xhr-json", url: "/two.json"},
+			});
+			settle();
+			expect(s.chosen()).toEqual(chosen);
+			s.store.dispatch(setData("featureSources", "two", slow) as never);
+			settle();
+			expect(s.chosen()).toEqual({places: {type: {slow: true}}});
+			expect(s.shown()).toEqual(["b"]);
+		});
+
+		it("does not wait for a member that failed or has no features", () => {
+			const s = setupSources({
+				places: combined(["one", "empty", "two"]),
+				empty: {type: "noop", data: collection([])},
+				two: {type: "xhr-json", url: "/two.json"},
+			});
+			settle();
+			expect(s.chosen()).toEqual(chosen);
+			s.store.dispatch(
+				setError("featureSources", "two", "offline") as never,
+			);
+			expect(s.chosen()).toEqual({});
+			expect(s.shown()).toEqual(["a"]);
+		});
+
+		it("waits for a member that is added later", () => {
+			const s = setupSources({places: combined(["one", "two"])});
+			settle();
+			expect(s.chosen()).toEqual(chosen);
+			s.store.dispatch(
+				set(["featureSources", "two"], {type: "noop", data: slow}),
+			);
+			expect(s.chosen()).toEqual({places: {type: {slow: true}}});
+		});
+
+		it("copes with sources that contain each other", () => {
+			const s = setupSources(
+				{
+					places: combined(["inner", "one", "places"]),
+					inner: combined(["places", "one"]),
+				},
+				"type:fast,gone",
+			);
+			expect(s.chosen()).toEqual({places: {type: {fast: true}}});
+		});
+	});
+
 	it("cannot change the prototype of objects", () => {
 		setup({
 			url: "/page#tags=__proto__/polluted:x;__proto__:polluted;places/__proto__:*",
-			data: undefined,
+			data: null,
 		});
 		expect(({} as Record<string, unknown>).polluted).toBeUndefined();
 	});
@@ -666,14 +794,82 @@ describe("following the address", () => {
 		});
 	});
 
-	it.each(["#content", "#"])(
+	it.each(["#tags=type", "#tags=%ZZ", `#tags=type:${"x".repeat(5000)}`])(
+		"returns to the start state if a value is broken or too long (%#)",
+		(hash) => {
+			const s = setup({
+				url: "/page#tags=type:slow",
+				config: {
+					tagFilter: {visibleTags: {places: {type: {fast: true}}}},
+				},
+			});
+			goTo(`/page${hash}`);
+			expect(s.shown()).toEqual(["a"]);
+			settle();
+			expect(window.location.hash).toBe(hash);
+		},
+	);
+
+	it("returns to a start state that is too long for an address", () => {
+		const long = "x".repeat(5000);
+		const s = setup({
+			url: "/page#q=park",
+			options: {listQueryParameter: "q"},
+			createOptions: {uiState: {listQuery: long}},
+		});
+		goTo("/page");
+		expect(s.getState().app.listQuery).toBe(long);
+
+		s.store.dispatch(filterListQuery("elm") as never);
+		settle();
+		expect(parameter("q")).toBe("elm");
+		s.store.dispatch(filterListQuery(long) as never);
+		settle();
+		expect(parameter("q")).toBeNull();
+	});
+
+	it.each(["#content", "#", "#tags"])(
 		"keeps the filter when a visitor follows an anchor (%s)",
 		(hash) => {
 			const s = setup({url: "/page#tags=type:slow"});
 			goTo(`/page${hash}`);
 			expect(s.shown()).toEqual(["b", "c"]);
+			settle();
+			expect(window.location.href.endsWith(hash)).toBe(true);
+			goTo("/page#tags=type:slow");
+			expect(s.shown()).toEqual(["b", "c"]);
 		},
 	);
+
+	it("starts with the start state at an anchor called like a parameter", () => {
+		const s = setup({
+			url: "/page#tags",
+			config: {
+				tagFilter: {visibleTags: {places: {type: {fast: true}}}},
+			},
+		});
+		expect(s.shown()).toEqual(["a"]);
+	});
+
+	it("knows an anchor from the address of an adapter", () => {
+		let hash = "#tags=type:slow";
+		const s = setup({
+			// Not the address that counts here.
+			url: "/page#",
+			options: {
+				tagFilterParameter: "tags",
+				adapter: {read: () => hash, write: vi.fn()},
+			},
+		});
+		const follow = (next: string) => {
+			hash = next;
+			window.dispatchEvent(new PopStateEvent("popstate"));
+			return s.shown();
+		};
+		expect(follow("#")).toEqual(["b", "c"]);
+		expect(follow("#tags")).toEqual(["b", "c"]);
+		expect(follow("")).toHaveLength(3);
+	});
 
 	it("drops a pending write when the address changes", () => {
 		const s = setup();
@@ -709,6 +905,17 @@ describe("the list search in the address", () => {
 		s.store.dispatch(filterListQuery("") as never);
 		settle();
 		expect(parameter("q")).toBeNull();
+	});
+
+	it("has no spaces around it", () => {
+		const s = setup({
+			options,
+			url: "/page#q=%20pond%20",
+			createOptions: {uiState: {listQuery: "park"}},
+		});
+		expect(s.getState().app.listQuery).toBe("pond");
+		goTo("/page#q=%20%20");
+		expect(s.getState().app.listQuery).toBe("");
 	});
 
 	it("does not count as a search of the visitor", () => {
@@ -767,6 +974,126 @@ describe("the time filter in the address", () => {
 		settle();
 		expect(window.location.hash).toBe(
 			"#time=2026-07-01/&map=8/52/10&layers=",
+		);
+	});
+});
+
+describe("filters that the browser has stored", () => {
+	const options: Options = {
+		tagFilterParameter: "tags",
+		listQueryParameter: "q",
+		timeFilterParameter: "time",
+	};
+	const LINK = "#tags=type:slow&q=park&time=2026-05-01/2026-05-31";
+	const filters = (type: string, listQuery: string, fromDate: string) => ({
+		tagFilter: {visibleTags: {places: {type: {[type]: true}}}},
+		app: {listQuery},
+		timeFilter: {options: {fromDate: `${fromDate}T00:00:00.000Z`}},
+	});
+	const cases = (["before", "after"] as const).flatMap((storage) =>
+		[true, false].map((isHydrated) => ({storage, isHydrated})),
+	);
+
+	function setupStored(
+		url: string,
+		{storage, isHydrated}: (typeof cases)[number],
+	) {
+		browserStorage().setItem(
+			STORAGE_KEY,
+			JSON.stringify(filters("fast", "stored", "2026-03-01")),
+		);
+		const server = filters("server", "server", "2026-01-01");
+		const {tagFilter, timeFilter, app} = server;
+		const s = setup({
+			url,
+			options,
+			storage,
+			config: isHydrated ? {} : {tagFilter, timeFilter},
+			createOptions: isHydrated
+				? {reHydratedState: server}
+				: {
+						uiState: {
+							tagSwitcher: {featureSourceId: "places"},
+							...app,
+						},
+					},
+		});
+		return {
+			...s,
+			state: () => {
+				const {app, timeFilter} = s.getState();
+				const {type} = (
+					s.chosen() as {places: {type: Record<string, boolean>}}
+				).places;
+				return [
+					Object.keys(type).filter((tag) => type[tag]),
+					app.listQuery,
+					timeFilter.options?.fromDate?.slice(0, 10),
+				];
+			},
+		};
+	}
+
+	it.each(cases)(
+		"give way to a link (storage $storage, hydrated: $isHydrated)",
+		(options) => {
+			const s = setupStored(`/page${LINK}`, options);
+			// The map can move before the page is rendered.
+			s.view.setZoom(9);
+			settle();
+			s.context.render!({});
+			s.context.render!({});
+			settle();
+			expect(s.state()).toEqual([["slow"], "park", "2026-05-01"]);
+			expect(window.location.hash).toBe(`${LINK}&map=9/52/10&layers=poi`);
+		},
+	);
+
+	it.each(cases)(
+		"only get into the address by a change (storage $storage, hydrated: $isHydrated)",
+		(options) => {
+			const s = setupStored("/page", options);
+			s.view.setZoom(9);
+			settle();
+			s.context.render!({});
+			settle();
+			expect(s.state()).toEqual([
+				["server", "fast"],
+				"stored",
+				"2026-03-01",
+			]);
+			expect(window.location.hash).toBe("#map=9/52/10&layers=poi");
+
+			goTo(`/page${LINK}`);
+			expect(s.state()).toEqual([["slow"], "park", "2026-05-01"]);
+			goTo("/page");
+			expect(s.state()).toEqual([
+				["server", "fast"],
+				"stored",
+				"2026-03-01",
+			]);
+
+			s.toggle("type", "server", false);
+			settle();
+			expect(parameter("tags")).toBe("type:fast");
+			expect(parameter("q")).toBeNull();
+			expect(parameter("time")).toBeNull();
+		},
+	);
+
+	it("are still restored if the address leaves them alone", () => {
+		browserStorage().setItem(
+			STORAGE_KEY,
+			JSON.stringify(filters("fast", "stored", "2026-03-01")),
+		);
+		const s = setup({
+			storage: "after",
+			options: {tagFilterParameter: "tags"},
+			createOptions: {reHydratedState: {app: {}}},
+		});
+		s.context.render!({});
+		expect(s.getState().timeFilter.options?.fromDate).toMatch(
+			/^2026-03-01/,
 		);
 	});
 });

@@ -78,16 +78,22 @@ https://example.org/page#map=…&layers=…&tags=type:fast,slow&q=station&time=2
 > turn it on where that is acceptable.
 
 - **Only what differs.** A filter gets into the address when it differs from the start state, and
-  leaves it when it is back there. The start state is what the filter is before the plugin reads
-  the address, including a choice that your page restores from storage. Such a choice is not in a
-  link. If the start state has a filter and the visitor turns it off, the parameter is empty (`tags=`).
+  leaves it when it is back there. If the start state has a filter and the visitor turns it off, the
+  parameter is empty (`tags=`).
+- **Start state.** This is what the filter is without the address: what the local storage plugin has stored
+  in the browser, otherwise the state from the server or your configuration. A link beats both. A stored
+  filter is therefore not in a link until the visitor changes it. The order of the two plugins does not
+  matter, and it is the same on a hydrated page.
 - **A missing parameter** stands for the start state. A link without `tags` on the same page, and Back
-  and Forward, therefore reset the tags. Plain anchors such as `#content` leave the filters as they are.
+  and Forward, therefore reset the tags. The same goes for a value that is malformed or too long. Plain
+  anchors, which are a hash without a `=` such as `#content`, leave the filters as they are, even if an
+  anchor has the name of a parameter.
 - **Visible filters.** Offer the control of each filter that you enable, so that visitors see what a link
   has set and can change it. `uiState.list.showActiveFilter: true` also shows a line above the list
   that says that a filter is active, with a button that resets all of them. This helps if a link leaves
   no entry in the list, or if the tag switcher is behind a button (`list.tagSwitcherControl`).
-- **Analytics.** A search text from a link does not count as a search.
+- **Search text.** It is read without spaces around it and does not count as a search in your analytics.
+  If a link, Back or a reset changes the filters, the search field drops what the visitor is still typing.
 
 ### Tags
 
@@ -101,13 +107,14 @@ escape the names first and then use `encodeURIComponent()`.
 - The groups belong to the source of the tag switcher (`tagSwitcher.featureSourceId`, otherwise the source of the
   tag filter or the list). Groups of another source start with its id: `events/type:music`.
 - Groups and tags that no feature has are ignored, because they would hide everything. If the features
-  load later, this is decided when they are there. The address stays as it is until the visitor
-  changes something.
+  load later, this is decided when they are there. For a combined source, that is when each of its
+  members has loaded or failed. The address stays as it is until the visitor changes something.
 
 ### Dates
 
 A date without a time means the whole day in UTC: `2026-07-01/2026-07-01` is one day. Otherwise, use
-ISO 8601 with a time zone (`2026-07-01T08:00Z/`). Values that are no dates are ignored.
+ISO 8601 with a time zone (`2026-07-01T08:00Z/`). Values that are no dates, such as `2026-02-30/`, are
+ignored, and so are ranges that end before they start. Neither gets into the address either.
 
 ## Share button
 
@@ -123,7 +130,7 @@ create(container, styleFunction, config, {
 });
 ```
 
-`className` replaces the look of a map button. `getUrl` returns another address, for example that of the
+`className` replaces the look of a map button; the label is then always visible. `getUrl` returns another address, for example that of the
 host page if the map is in an iframe.
 
 The button only shares what is in the address. Use it together with this plugin.

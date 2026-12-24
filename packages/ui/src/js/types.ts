@@ -103,6 +103,12 @@ export type MapsightUiContext = {
 	 * view alone then.
 	 */
 	initialViewFromAddress?: boolean;
+	/**
+	 * What a plugin such as the local storage plugin has restored for a hydrated
+	 * page (available after init). It is merged into the state after the first
+	 * render. Plugins that set a part of it earlier take that part out.
+	 */
+	restoredState?: Record<string, unknown>;
 	/** map of controllers (available after init) */
 	controllers?: Record<string, BaseController>;
 	/** redux store enhancer (available after create) */

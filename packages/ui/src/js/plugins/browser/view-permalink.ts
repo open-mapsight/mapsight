@@ -2,6 +2,8 @@ import type {ViewObjectEventTypes} from "ol/View";
 import {getUserProjection, transform} from "ol/proj";
 import type Projection from "ol/proj/Projection";
 
+import lodashMerge from "lodash/merge";
+import unset from "lodash/unset";
 import proj4 from "proj4";
 
 import {merge} from "@mapsight/core/lib/base/actions";
@@ -13,10 +15,15 @@ import type {EnhancedStore} from "@mapsight/core/types";
 import {observeState} from "@mapsight/lib-redux/observe-state";
 
 import {MAP} from "../../config/constants/controllers";
+import pickPaths from "../../helpers/pick-paths";
 import type {MapsightUiContext, PluginInstance} from "../../types";
 import {withAddressOnlyHistoryWrite} from "./feature-deep-link";
 import {
 	type AddressFilter,
+	type FilterState,
+	LIST_QUERY_PATHS,
+	TAG_FILTER_PATHS,
+	TIME_RANGE_PATHS,
 	createListQueryFilter,
 	createTagsFilter,
 	createTimeRangeFilter,
@@ -298,10 +305,7 @@ export function encodeFilterText(text: string): string | null {
  * parameters at all, unlike an address in which they are missing.
  */
 function isPlainAnchor(hash: string): boolean {
-	return (
-		!hash.includes("=") &&
-		(addressBody(hash) !== "" || window.location.href.endsWith("#"))
-	);
+	return hash !== "" && !hash.includes("=");
 }
 
 function addressBody(address: string): string {
@@ -512,8 +516,11 @@ const FILTER_PARTS = ["tags", "query", "time"] as const;
 const PARTS = ["view", "layers", ...FILTER_PARTS] as const;
 type FilterPart = (typeof FILTER_PARTS)[number];
 type Part = (typeof PARTS)[number];
-/** Parameter values, `null` for a missing one. */
-type Values = Record<Part, string | null>;
+/**
+ * Parameter values, `null` for a missing one. The state can also have a value
+ * that no address can represent (`undefined`).
+ */
+type Values = Record<Part, string | null | undefined>;
 
 const NO_VALUES: Values = {
 	view: null,
@@ -523,10 +530,36 @@ const NO_VALUES: Values = {
 	time: null,
 };
 
+/**
+ * The filter to start with. What the browser has stored beats the state, also
+ * on a hydrated page, where it would only arrive after the first render and
+ * then replace the filter of a link. So take it over from there.
+ */
+function takeStartState(
+	{store, restoredState}: MapsightUiContext,
+	paths: string[][],
+): FilterState {
+	const start = lodashMerge(
+		{},
+		pickPaths(store?.getState(), paths),
+		pickPaths(restoredState, paths),
+	);
+	for (const path of paths) {
+		unset(restoredState, path);
+	}
+	return start;
+}
+
 function createWindowAdapter(location: "hash" | "search"): AddressAdapter {
 	return {
-		read: () =>
-			location === "hash" ? window.location.hash : window.location.search,
+		read() {
+			const {hash, search, href} = window.location;
+			if (location === "search") {
+				return search;
+			}
+			// `hash` is also empty for the `#` of a link to the top.
+			return hash || (href.endsWith("#") ? "#" : "");
+		},
 		write(next) {
 			const {pathname, search, hash} = window.location;
 			const url =
@@ -657,9 +690,9 @@ export default function createPlugin(
 	// Serialisations last observed in the state (change detection for writes).
 	let last = NO_VALUES;
 	const filters: Partial<Record<FilterPart, AddressFilter>> = {};
-	// The filters before the address was applied. An address leaves them out, so
-	// a missing parameter stands for them.
-	let start = NO_VALUES;
+	// Texts of the filters before the address was applied. An address leaves them
+	// out, so a missing parameter stands for them.
+	const start: Partial<Record<FilterPart, string | null>> = {};
 	// Keep the last settled state while the adapter has a write in flight, so a
 	// later change to one parameter does not forget the other unwritten changes.
 	let pending: {baseline: typeof last; retry: boolean} | undefined;
@@ -668,15 +701,19 @@ export default function createPlugin(
 		name === false ? null : readAddressParameter(address, name);
 	const decoded = (raw: string | null) =>
 		raw === null ? null : (decodeParameterValue(raw) ?? raw);
+	const isAnchor = (address: string) =>
+		location === "hash" && isPlainAnchor(address);
 	const readValues = (address: string): Values => {
 		const read = (part: Part) =>
 			decoded(readParameter(parameterNames[part], address));
+		const readFilter = (part: FilterPart) =>
+			isAnchor(address) ? null : read(part);
 		return {
 			view: read("view"),
 			layers: read("layers"),
-			tags: read("tags"),
-			query: read("query"),
-			time: read("time"),
+			tags: readFilter("tags"),
+			query: readFilter("query"),
+			time: readFilter("time"),
 		};
 	};
 
@@ -699,17 +736,26 @@ export default function createPlugin(
 		}
 	}
 
-	/** Returns whether the address, or the start state, applies to the filter. */
-	function applyFilter(part: FilterPart, address: string): boolean {
-		const filter = filters[part];
-		const raw = readParameter(parameterNames[part], address);
-		const isLink = raw !== null;
-		const value = isLink ? raw : start[part];
-		if (!filter || value === null || value.length > MAX_VALUE_LENGTH) {
+	/**
+	 * Without a valid value in the address, the start state applies. An address
+	 * without any parameters says nothing about the filters. Returns whether
+	 * there was anything to apply.
+	 */
+	function applyFilters(address: string, parts: FilterPart[]): boolean {
+		if (isAnchor(address)) {
 			return false;
 		}
-		const text = decodeParameterValue(value);
-		return text !== null && filter.apply(text, isLink);
+		for (const part of parts) {
+			const raw = readParameter(parameterNames[part], address);
+			const text =
+				raw === null || raw.length > MAX_VALUE_LENGTH
+					? null
+					: decodeParameterValue(raw);
+			if (text === null || !filters[part]?.apply(text)) {
+				filters[part]?.reset();
+			}
+		}
+		return parts.length > 0;
 	}
 
 	/** Without animation, and effective immediately: no render is needed. */
@@ -758,7 +804,7 @@ export default function createPlugin(
 			addressRevision++;
 			pending = undefined;
 		}
-		if (view !== null && (traversed || view !== seen.view)) {
+		if (view != null && (traversed || view !== seen.view)) {
 			const parsed = parseViewParameter(decodeParameterValue(rawView!));
 			const olView = getOlView(store, mapControllerName);
 			const snapshot =
@@ -785,22 +831,18 @@ export default function createPlugin(
 				applied = true;
 			}
 		}
-		if (layers !== null && (traversed || layers !== seen.layers)) {
+		if (layers != null && (traversed || layers !== seen.layers)) {
 			const ids = parseLayersParameter(rawLayers);
 			if (ids) {
 				applyLayers(store, ids);
 				applied = true;
 			}
 		}
-		const isAnchor = location === "hash" && isPlainAnchor(address);
-		for (const part of FILTER_PARTS) {
-			if (
-				(traversed || values[part] !== seen[part]) &&
-				!(isAnchor && values[part] === null) &&
-				applyFilter(part, address)
-			) {
-				applied = true;
-			}
+		const changed = FILTER_PARTS.filter(
+			(part) => traversed || values[part] !== seen[part],
+		);
+		if (applyFilters(address, changed)) {
+			applied = true;
 		}
 		seen = values;
 		if (applied || traversed) {
@@ -812,12 +854,12 @@ export default function createPlugin(
 	}
 
 	function serialise(store: EnhancedStore): Values {
-		let view: string | null = null;
+		let view: string | null | undefined;
 		if (viewParameter !== false) {
 			const snapshot = snapshotView(store, mapControllerName);
-			view = snapshot ? formatViewParameter(snapshot, precision) : null;
+			view = snapshot && formatViewParameter(snapshot, precision);
 		}
-		let layers: string | null = null;
+		let layers: string | null | undefined;
 		if (layersParameter !== false) {
 			const mapState = store.getState()[mapControllerName] as
 				MapSlice | undefined;
@@ -828,13 +870,12 @@ export default function createPlugin(
 				),
 			);
 		}
-		const readFilter = (part: FilterPart) => {
-			const text = filters[part]?.read(store.getState()) ?? null;
-			return text === null ? null : encodeFilterText(text);
-		};
+		const readFilter = (part: FilterPart) =>
+			filters[part] &&
+			filterValue(part, filters[part].read(store.getState()));
 		return {
-			view,
-			layers,
+			view: view ?? undefined,
+			layers: layers ?? undefined,
 			tags: readFilter("tags"),
 			query: readFilter("query"),
 			time: readFilter("time"),
@@ -842,11 +883,14 @@ export default function createPlugin(
 	}
 
 	/** Filters are only written if they differ from the start state. */
-	const parameterValue = (part: Part, value: string | null) =>
-		(FILTER_PARTS as readonly Part[]).includes(part) &&
-		value === start[part]
-			? null
-			: value;
+	function filterValue(part: FilterPart, text: string | null) {
+		if (text === start[part]) {
+			return null;
+		}
+		return text === null
+			? undefined
+			: (encodeFilterText(text) ?? undefined);
+	}
 
 	function flush(store: EnhancedStore) {
 		timer = undefined;
@@ -866,20 +910,20 @@ export default function createPlugin(
 		const revision = ++addressRevision;
 		pending = undefined;
 
-		const nextIds =
-			next.layers === null ? null : parseLayersParameter(next.layers);
+		const nextIds = parseLayersParameter(next.layers);
 		const matches = (part: Part, address: string) => {
-			const raw = readParameter(parameterNames[part], address);
 			if (part === "layers") {
-				const ids = parseLayersParameter(raw);
+				const ids = parseLayersParameter(
+					readParameter(layersParameter, address),
+				);
 				return !!ids && !!nextIds && sameSet(ids, nextIds);
 			}
-			return decoded(raw) === decoded(parameterValue(part, next[part]));
+			return readValues(address)[part] === decoded(next[part] ?? null);
 		};
 		const address = adapter.read();
 		const stale = PARTS.filter(
 			(part) =>
-				next[part] !== null &&
+				next[part] !== undefined &&
 				next[part] !== baseline[part] &&
 				!matches(part, address),
 		);
@@ -891,8 +935,9 @@ export default function createPlugin(
 		const updates: Record<string, string | null> = {};
 		for (const part of PARTS) {
 			const name = parameterNames[part];
-			if (name !== false && next[part] !== null) {
-				updates[name] = parameterValue(part, next[part]);
+			const value = next[part];
+			if (name !== false && value !== undefined) {
+				updates[name] = value;
 			}
 		}
 		const runWrite = (write: () => void) => {
@@ -975,33 +1020,52 @@ export default function createPlugin(
 			}
 		},
 
-		afterCreate({store}: MapsightUiContext) {
+		afterCreate(context: MapsightUiContext) {
+			const {store} = context;
 			if (!store || destroyed) {
 				return;
 			}
 			const address = adapter.read();
 			seen = readValues(address);
 
+			const isRestoring = context.restoredState !== undefined;
+			const addFilter = (
+				part: FilterPart,
+				paths: string[][],
+				createFilter: (startState: FilterState) => AddressFilter,
+			) => {
+				const startState = takeStartState(context, paths);
+				const filter = createFilter(startState);
+				filters[part] = filter;
+				start[part] = filter.read(startState);
+				if (isRestoring) {
+					filter.reset();
+				}
+			};
 			if (tagFilterParameter !== false) {
-				filters.tags = createTagsFilter(store, (previousText) => {
-					// The link stays as it is until the visitor changes something.
-					if (encodeFilterText(previousText) === last.tags) {
-						last = {...last, tags: serialise(store).tags};
-					}
-				});
+				addFilter("tags", TAG_FILTER_PATHS, (startState) =>
+					createTagsFilter(store, startState, (previousText) => {
+						// The link stays as it is until the visitor changes something.
+						if (filterValue("tags", previousText) === last.tags) {
+							last = {...last, tags: serialise(store).tags};
+						}
+					}),
+				);
 			}
 			if (listQueryParameter !== false) {
-				filters.query = createListQueryFilter(store);
+				addFilter("query", LIST_QUERY_PATHS, (startState) =>
+					createListQueryFilter(store, startState),
+				);
 			}
 			if (timeFilterParameter !== false) {
-				filters.time = createTimeRangeFilter(store);
+				addFilter("time", TIME_RANGE_PATHS, (startState) =>
+					createTimeRangeFilter(store, startState),
+				);
 			}
-			start = {...serialise(store), view: null, layers: null};
-			for (const part of FILTER_PARTS) {
-				if (seen[part] !== null) {
-					applyFilter(part, address);
-				}
-			}
+			applyFilters(
+				address,
+				FILTER_PARTS.filter((part) => seen[part] !== null),
+			);
 
 			if (layersParameter !== false && seen.layers !== null) {
 				const ids = parseLayersParameter(

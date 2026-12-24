@@ -2,6 +2,7 @@
  * The filters of the view permalink plugin. Each one reads and applies its part
  * of the state as a text, which the plugin percent-encodes as a whole.
  */
+import {getFeatureSourceLoadState} from "@mapsight/core/lib/feature-sources/load-state";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 import {featureSourceIdSelector} from "@mapsight/core/lib/list/selectors";
@@ -24,15 +25,25 @@ import type {UiState} from "../../types";
 export type AddressFilter = {
 	/** Empty while the filter is off, `null` if no text can represent it. */
 	read(state: unknown): string | null;
-	/**
-	 * Returns `false`, without a change, if the text is malformed. `isLink`
-	 * marks a text that may name things which do not exist (any more).
-	 */
-	apply(text: string, isLink: boolean): boolean;
+	/** Applies a link. Returns `false`, without a change, if it is malformed. */
+	apply(text: string): boolean;
+	/** Goes back to the start state. */
+	reset(): void;
 	destroy?: () => void;
 };
 
-type FilterState = {
+/** What a filter consists of in the state. */
+export const TAG_FILTER_PATHS = [
+	[TAG_FILTER, "visibleTags"],
+	[TAG_FILTER, "visibleTagGroups"],
+];
+export const LIST_QUERY_PATHS = [["app", "listQuery"]];
+export const TIME_RANGE_PATHS = [
+	[TIME_FILTER, "options", "fromDate"],
+	[TIME_FILTER, "options", "toDate"],
+];
+
+export type FilterState = {
 	app?: UiState;
 	[TAG_FILTER]?: TagFilterState;
 	[TIME_FILTER]?: TimeFilterState;
@@ -196,29 +207,36 @@ function toTagFilterState(choices: TagChoice[]) {
 
 /**
  * `null` while features may still arrive. A combined source is filled after its
- * members and in steps, so ask the members.
+ * members and in steps, so ask the members, which can be combined themselves.
  */
 function getLoadedFeatures(
 	sources: FeatureSourcesState,
 	featureSourceId: string,
 ): Feature[] | null {
-	if (!Object.hasOwn(sources, featureSourceId)) {
+	const collected: Feature[][] = [];
+	const visited = new Set<string>();
+	const collect = (id: string): boolean => {
+		if (visited.has(id)) {
+			return true;
+		}
+		visited.add(id);
+		const source = Object.hasOwn(sources, id) ? sources[id] : undefined;
+		if (source?.type === "combined") {
+			return (source.featureSourceNames ?? []).every(collect);
+		}
+		collected.push(source?.data?.features ?? []);
+		const loadState = getFeatureSourceLoadState(source);
+		return (
+			id === featureSourceId ||
+			loadState === "ok" ||
+			loadState === "error"
+		);
+	};
+	if (!collect(featureSourceId)) {
 		return null;
 	}
-	const source = sources[featureSourceId];
-	const members =
-		source?.type === "combined"
-			? (source.featureSourceNames ?? []).flatMap(
-					(id) => sources[id] ?? [],
-				)
-			: [source];
-	const isWaiting =
-		source?.type === "combined" &&
-		members.some(
-			(member) => !member?.error && (member?.isLoading || !member?.data),
-		);
-	const features = members.flatMap((member) => member?.data?.features ?? []);
-	return isWaiting || !features.length ? null : features;
+	const features = collected.flat();
+	return features.length ? features : null;
 }
 
 function getTagsOfGroup(feature: Feature, group: string): unknown[] {
@@ -256,6 +274,7 @@ function dropUnknownTags(
  */
 export function createTagsFilter(
 	store: EnhancedStore,
+	start: FilterState,
 	onDrop: (previousText: string) => void,
 ): AddressFilter {
 	const getState = () => store.getState() as FilterState;
@@ -265,11 +284,11 @@ export function createTagsFilter(
 				FEATURE_SOURCES
 		] ?? {}) as FeatureSourcesState;
 
-	const startState = getState();
+	const {app, [FEATURE_LIST]: list} = getState();
 	const defaultSourceId =
-		startState.app?.tagSwitcher?.featureSourceId ??
-		startState.app?.tagFilter?.featureSourceId ??
-		featureSourceIdSelector(startState[FEATURE_LIST]);
+		app?.tagSwitcher?.featureSourceId ??
+		app?.tagFilter?.featureSourceId ??
+		featureSourceIdSelector(list);
 
 	// Choices of the current link whose features are not there yet.
 	let waiting: TagChoice[] = [];
@@ -288,10 +307,13 @@ export function createTagsFilter(
 		return lastText;
 	};
 
-	const write = (choices: TagChoice[]) => {
+	const write = (
+		choices: TagChoice[],
+		filter: TagFilterState = toTagFilterState(choices),
+	) => {
 		const text = formatTagChoices(choices, defaultSourceId);
 		if (text !== read(getState())) {
-			store.dispatch(replaceTagFilter(toTagFilterState(choices)));
+			store.dispatch(replaceTagFilter(filter));
 		}
 	};
 
@@ -334,15 +356,15 @@ export function createTagsFilter(
 
 	return {
 		read,
-		apply(text, isLink) {
-			let choices = parseTagChoices(text, defaultSourceId);
+		apply(text) {
+			const choices = parseTagChoices(text, defaultSourceId);
 			if (!choices) {
 				return false;
 			}
 			waiting = [];
-			if (isLink) {
-				const sources = getSources(getState());
-				choices = choices.flatMap((choice) => {
+			const sources = getSources(getState());
+			write(
+				choices.flatMap((choice) => {
 					const {featureSourceId} = choice;
 					const features = getLoadedFeatures(
 						sources,
@@ -360,10 +382,13 @@ export function createTagsFilter(
 					}
 					waiting.push(choice);
 					return choice;
-				});
-			}
-			write(choices);
+				}),
+			);
 			return true;
+		},
+		reset() {
+			waiting = [];
+			write(readTagChoices(start[TAG_FILTER]), start[TAG_FILTER] ?? {});
 		},
 		destroy: stopObserving,
 	};
@@ -374,17 +399,22 @@ export function createTagsFilter(
 // ---------------------------------------------------------------------------
 
 /** The text in the search field of the list. */
-export function createListQueryFilter(store: EnhancedStore): AddressFilter {
-	const read = (state: unknown) =>
-		((state as FilterState).app?.listQuery ?? "").trim();
+export function createListQueryFilter(
+	store: EnhancedStore,
+	start: FilterState,
+): AddressFilter {
+	// Not `filterListQuery`, which reports a search to analytics. Also without a
+	// change of the text, since the search field then drops what is not sent yet.
+	const write = (query: string) =>
+		store.dispatch({type: FILTER_LIST_QUERY, query});
 	return {
-		read,
+		read: (state) => ((state as FilterState).app?.listQuery ?? "").trim(),
 		apply(text) {
-			if (text.trim() !== read(store.getState())) {
-				// Not `filterListQuery`, which reports a search to analytics.
-				store.dispatch({type: FILTER_LIST_QUERY, query: text});
-			}
+			write(text.trim());
 			return true;
+		},
+		reset() {
+			write(start.app?.listQuery ?? "");
 		},
 	};
 }
@@ -399,6 +429,16 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME_PATTERN =
 	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
+/** `null` for an invalid date and for a year without exactly four digits. */
+function toIsoString(date: string): string | null {
+	const value = new Date(date);
+	if (Number.isNaN(value.getTime())) {
+		return null;
+	}
+	const text = value.toISOString();
+	return /^\d{4}-/.test(text) ? text : null;
+}
+
 function formatDate(
 	date: string | null | undefined,
 	timeOfDay: string,
@@ -406,16 +446,12 @@ function formatDate(
 	if (!date) {
 		return "";
 	}
-	const value = new Date(date);
-	if (Number.isNaN(value.getTime())) {
-		return null;
-	}
-	const text = value.toISOString();
-	if (!/^\d{4}-/.test(text)) {
-		return null;
-	}
-	return text.endsWith(timeOfDay) ? text.slice(0, -timeOfDay.length) : text;
+	const text = toIsoString(date);
+	return text?.endsWith(timeOfDay) ? text.slice(0, -timeOfDay.length) : text;
 }
+
+const isReversed = (from: string | null, to: string | null) =>
+	!!from && !!to && new Date(from) > new Date(to);
 
 /** `null` for an open end, `undefined` if malformed. */
 function parseDate(text: string, timeOfDay: string): string | null | undefined {
@@ -426,13 +462,12 @@ function parseDate(text: string, timeOfDay: string): string | null | undefined {
 	if (!isDate && !DATE_TIME_PATTERN.test(text)) {
 		return undefined;
 	}
-	const value = new Date(isDate ? text + timeOfDay : text);
-	if (Number.isNaN(value.getTime())) {
+	// Do not turn 31 June into 1 July.
+	const day = text.slice(0, 10);
+	if (toIsoString(day + START_OF_DAY)?.slice(0, 10) !== day) {
 		return undefined;
 	}
-	const date = value.toISOString();
-	// Do not turn 31 June into 1 July.
-	return isDate && !date.startsWith(text) ? undefined : date;
+	return toIsoString(isDate ? text + timeOfDay : text) ?? undefined;
 }
 
 /**
@@ -445,7 +480,11 @@ export function formatTimeRange(
 ): string | null {
 	const fromText = formatDate(from, START_OF_DAY);
 	const toText = formatDate(to, END_OF_DAY);
-	if (fromText === null || toText === null) {
+	if (
+		fromText === null ||
+		toText === null ||
+		isReversed(from ?? null, to ?? null)
+	) {
 		return null;
 	}
 	return fromText || toText ? `${fromText}/${toText}` : "";
@@ -464,36 +503,51 @@ export function parseTimeRange(
 	}
 	const fromDate = parseDate(from, START_OF_DAY);
 	const toDate = parseDate(to, END_OF_DAY);
-	return fromDate === undefined || toDate === undefined
+	return fromDate === undefined ||
+		toDate === undefined ||
+		isReversed(fromDate, toDate)
 		? null
 		: {fromDate, toDate};
 }
 
 /** The dates of the time filter. */
-export function createTimeRangeFilter(store: EnhancedStore): AddressFilter {
-	const read = (state: unknown) => {
+export function createTimeRangeFilter(
+	store: EnhancedStore,
+	start: FilterState,
+): AddressFilter {
+	const getRange = (state: unknown) => {
 		// The date fields of the UI set `null` to clear a date.
-		const {fromDate, toDate} = ((state as FilterState)[TIME_FILTER]
-			?.options ?? {}) as {
+		const {fromDate = null, toDate = null} = ((state as FilterState)[
+			TIME_FILTER
+		]?.options ?? {}) as {
 			fromDate?: string | null;
 			toDate?: string | null;
 		};
-		return formatTimeRange(fromDate, toDate);
+		return {fromDate, toDate};
+	};
+	const write = (range: ReturnType<typeof getRange>) => {
+		const current = getRange(store.getState());
+		if (
+			range.fromDate !== current.fromDate ||
+			range.toDate !== current.toDate
+		) {
+			store.dispatch(mergeFilterOptions(TIME_FILTER, range));
+		}
 	};
 	return {
-		read,
+		read(state) {
+			const {fromDate, toDate} = getRange(state);
+			return formatTimeRange(fromDate, toDate);
+		},
 		apply(text) {
 			const range = parseTimeRange(text);
-			if (!range) {
-				return false;
+			if (range) {
+				write(range);
 			}
-			if (
-				formatTimeRange(range.fromDate, range.toDate) !==
-				read(store.getState())
-			) {
-				store.dispatch(mergeFilterOptions(TIME_FILTER, range));
-			}
-			return true;
+			return range !== null;
+		},
+		reset() {
+			write(getRange(start));
 		},
 	};
 }

@@ -1,7 +1,6 @@
 import merge from "lodash/merge";
 
 import {mergeAll} from "@mapsight/core/lib/base/actions";
-import type {State} from "@mapsight/core/types";
 
 import {createStorage} from "@mapsight/lib-redux/local-storage";
 
@@ -32,20 +31,15 @@ export default function createPlugin({
 		console.error("This plugin will only work as intended in the browser!");
 	}
 
-	let restoredState: Partial<State>;
-	let isRestored = false;
 	let storage: ReturnType<typeof createStorage>;
 
 	return {
-		afterInit: function localStorageInitPlugin({
-			initialState,
-			isStateReHydrated,
-		}) {
+		afterInit: function localStorageInitPlugin(context) {
 			storage = createStorage(localStorageKey);
 
 			// override initial state from local storage
 			const savedState = storage.getLocalStorageState();
-			restoredState = pickPaths(savedState, localStoragePaths);
+			const restoredState = pickPaths(savedState, localStoragePaths);
 
 			// We cannot change the state before we have not at least rendered the
 			// dehydrated html at least once to prevent a mixed up DOM when server-side
@@ -53,9 +47,13 @@ export default function createPlugin({
 			// since page load. If the app is not re-hydrated but initially rendered
 			// in the client we can omit the additional render and set the restored
 			// state on creation (before render).
-			if (!isStateReHydrated) {
-				isRestored = true;
-				merge(initialState, restoredState);
+			if (context.isStateReHydrated) {
+				context.restoredState = merge(
+					context.restoredState ?? {},
+					restoredState,
+				);
+			} else {
+				merge(context.initialState, restoredState);
 			}
 		},
 		afterCreate: function localStorageCreatePlugin({store}) {
@@ -67,9 +65,10 @@ export default function createPlugin({
 				);
 			}
 		},
-		afterRender: function localStorageAfterRenderPlugin({store}) {
-			if (store && !isRestored) {
-				isRestored = true;
+		afterRender: function localStorageAfterRenderPlugin(context) {
+			const {store, restoredState} = context;
+			if (store && restoredState) {
+				context.restoredState = undefined;
 				store.dispatch(mergeAll(restoredState));
 			}
 		},
