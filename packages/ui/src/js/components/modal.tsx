@@ -1,6 +1,5 @@
 import type {ElementType, KeyboardEvent, MouseEvent, ReactNode} from "react";
 import type {Props as ReactModalProps} from "react-modal";
-import ReactModal from "react-modal";
 
 import {
 	Heading,
@@ -9,6 +8,7 @@ import {
 	useHeadingElement,
 } from "../headings";
 import CloseOverlayButton from "./close-overlay-button";
+import ReactModal from "./lazy-react-modal";
 
 export type Props = ReactModalProps & {
 	closeLabel?: string;

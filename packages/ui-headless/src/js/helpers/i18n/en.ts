@@ -123,6 +123,8 @@ const en: Record<string, string> = {
 	"ui.feature-list.query-input.placeholder": "search in list …",
 
 	"ui.time-filter.span": "set preview period", // FIXME prüfen
+	"ui.time-filter.invalid-date": "Please enter a date like 31.12.2026.",
+	"ui.time-filter.invalid-range": "The end must not be before the start.",
 
 	"ui.search.send": "search",
 

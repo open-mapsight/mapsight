@@ -3,11 +3,6 @@ import {memo, useCallback, useContext, useEffect, useId, useRef} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
-// TODO: Make optional to reduce bundle size
-import flatpickr from "flatpickr";
-// TODO: Make optional to reduce bundle size
-// TODO: Support other languages
-import {German as flatpickrGermanLocale} from "flatpickr/dist/l10n/de";
 import type {Instance} from "flatpickr/dist/types/instance";
 
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
@@ -15,10 +10,13 @@ import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 import {TIME_FILTER} from "../config/constants/controllers";
 import {useFutureFlag} from "../future/context";
 import {Heading, useHeadingElement} from "../headings";
+import {createLazyModule} from "../helpers/lazy-module";
 import {MatomoEnabledContext} from "../helpers/matomo-context";
 // TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
 import {trackEvent} from "../helpers/piwik";
+import useLazyModule from "../hooks/useLazyModule";
 import NativeTimeFilter from "./native-time-filter";
+import type {DatePickers} from "./time-filter-date-pickers";
 
 type TimeFilterDateOptions = {
 	fromDate?: string | null;
@@ -34,11 +32,10 @@ type TimeFilterRootState = {
 const NAME_FROM = "ms3-timefilter__from";
 const NAME_TO = "ms3-timefilter__to";
 
-const DATEPICKER_OPTIONS = {
-	// TODO: Support other languages
-	locale: flatpickrGermanLocale,
-	dateFormat: "d.m.Y", // TODO: i18n
-};
+const datePickersModule = createLazyModule(
+	"calendars of the time filter",
+	() => import("./time-filter-date-pickers"),
+);
 
 const parseDate = (str: string) => {
 	const parts = str
@@ -102,6 +99,34 @@ const toLocalCalendarDate = (date: string | null | undefined) => {
 	);
 };
 
+/** Whether a visitor is still busy with the date in a text field. */
+const isBeingTyped = (input: HTMLInputElement) =>
+	(input === document.activeElement && input.value !== input.defaultValue) ||
+	(input.value.trim() !== "" && !parseDate(input.value));
+
+function setPickerDates(
+	{from, to}: DatePickers,
+	localFrom: Date | null,
+	localTo: Date | null,
+) {
+	// Update constraints before setting dates so shifting the range outside
+	// previous minDate/maxDate bounds is never rejected by flatpickr.
+	to.set("minDate", localFrom ?? undefined);
+	from.set("maxDate", localTo ?? undefined);
+
+	if (localFrom) {
+		from.setDate(localFrom, false);
+	} else {
+		from.clear(false);
+	}
+
+	if (localTo) {
+		to.setDate(localTo, false);
+	} else {
+		to.clear(false);
+	}
+}
+
 function fromDateSelector(state: TimeFilterRootState) {
 	const slice = state[TIME_FILTER];
 	if (!slice) return undefined;
@@ -146,69 +171,99 @@ function LegacyTimeFilter({headlineAs}: Props) {
 		null,
 	);
 	const toInputRef = useRef<HTMLInputElement & {_flatpickr?: Instance}>(null);
-	const fromPickerRef = useRef<Instance | null>(null);
-	const toPickerRef = useRef<Instance | null>(null);
+	const pickersRef = useRef<DatePickers | null>(null);
+
+	// The dates can be typed until the calendars are there.
+	const attachDatePickers = useLazyModule(
+		datePickersModule,
+		true,
+	)?.attachDatePickers;
 
 	useEffect(() => {
 		const fromInput = fromInputRef.current;
 		const toInput = toInputRef.current;
-		if (!fromInput || !toInput) {
+		if (!attachDatePickers || !fromInput || !toInput) {
 			return;
 		}
 
-		// The change handlers run after both datepickers have been initialized.
-		const from = flatpickr(fromInput, {
-			...DATEPICKER_OPTIONS,
-			onChange: function onChange(selectedDates) {
-				to.set("minDate", selectedDates[0] ?? undefined);
-				to.redraw();
-			},
-		});
+		let pickers: DatePickers | undefined;
+		// A calendar only keeps dates that it understands and allows, and its
+		// field takes no more typing. Until then the fields stay as they are.
+		const attach = () => {
+			if (pickers || isBeingTyped(fromInput) || isBeingTyped(toInput)) {
+				return;
+			}
+			const from = parseDate(fromInput.value);
+			const to = parseDate(toInput.value);
+			if (from && to && from > to) {
+				return;
+			}
 
-		const to = flatpickr(toInput, {
-			...DATEPICKER_OPTIONS,
-			onChange: function onChange(selectedDates) {
-				from.set("maxDate", selectedDates[0] ?? undefined);
-				from.redraw();
-			},
-		});
+			const {activeElement} = document;
+			pickers = attachDatePickers(fromInput, toInput);
+			setPickerDates(
+				pickers,
+				toLocalCalendarDate(from?.toISOString()),
+				toLocalCalendarDate(to?.toISOString()),
+			);
+			pickersRef.current = pickers;
 
-		fromPickerRef.current = from;
-		toPickerRef.current = to;
+			if (activeElement === fromInput) {
+				pickers.from.open();
+			} else if (activeElement === toInput) {
+				pickers.to.open();
+			}
+		};
+		const onBlur = ({relatedTarget}: FocusEvent) => {
+			// Otherwise the other field is about to get the focus.
+			if (relatedTarget !== fromInput && relatedTarget !== toInput) {
+				attach();
+			}
+		};
+
+		attach();
+		for (const input of [fromInput, toInput]) {
+			input.addEventListener("focus", attach);
+			input.addEventListener("blur", onBlur);
+		}
 
 		return () => {
-			fromPickerRef.current = null;
-			toPickerRef.current = null;
-			from.destroy();
-			to.destroy();
+			for (const input of [fromInput, toInput]) {
+				input.removeEventListener("focus", attach);
+				input.removeEventListener("blur", onBlur);
+			}
+			pickersRef.current = null;
+			pickers?.from.destroy();
+			pickers?.to.destroy();
 		};
-	}, []);
+	}, [attachDatePickers]);
 
+	const shownDatesRef = useRef({fromDate, toDate});
 	useEffect(() => {
-		const from = fromPickerRef.current;
-		const to = toPickerRef.current;
-		if (!from || !to) {
+		// The fields start with these dates. A visitor may have changed them
+		// since, also in the HTML of the server before this code was there.
+		const isFromNew = shownDatesRef.current.fromDate !== fromDate;
+		const isToNew = shownDatesRef.current.toDate !== toDate;
+		if (!isFromNew && !isToNew) {
 			return;
 		}
+		shownDatesRef.current = {fromDate, toDate};
+		fromInputRef.current?.setCustomValidity("");
+		toInputRef.current?.setCustomValidity("");
 
-		const localFrom = toLocalCalendarDate(fromDate);
-		const localTo = toLocalCalendarDate(toDate);
-
-		// Update constraints before setting dates so shifting the range outside
-		// previous minDate/maxDate bounds is never rejected by flatpickr.
-		to.set("minDate", localFrom ?? undefined);
-		from.set("maxDate", localTo ?? undefined);
-
-		if (localFrom) {
-			from.setDate(localFrom, false);
-		} else {
-			from.clear(false);
+		if (pickersRef.current) {
+			setPickerDates(
+				pickersRef.current,
+				toLocalCalendarDate(fromDate),
+				toLocalCalendarDate(toDate),
+			);
+			return;
 		}
-
-		if (localTo) {
-			to.setDate(localTo, false);
-		} else {
-			to.clear(false);
+		if (fromInputRef.current && isFromNew) {
+			fromInputRef.current.value = formatDate(fromDate);
+		}
+		if (toInputRef.current && isToNew) {
+			toInputRef.current.value = formatDate(toDate);
 		}
 	}, [fromDate, toDate]);
 
@@ -217,9 +272,35 @@ function LegacyTimeFilter({headlineAs}: Props) {
 		(e: FormEvent<HTMLFormElement>) => {
 			e.preventDefault();
 
+			const fromInput = fromInputRef.current;
+			const toInput = toInputRef.current;
+			if (!fromInput || !toInput) {
+				return;
+			}
+
 			// get values
-			const myFromDate = parseDate(fromInputRef.current?.value ?? "");
-			const myToDate = parseDate(toInputRef.current?.value ?? "");
+			const myFromDate = parseDate(fromInput.value);
+			const myToDate = parseDate(toInput.value);
+
+			// Only typed dates can be wrong. The browser shows the message until
+			// the visitor types again.
+			const wrongInput = [fromInput, toInput].find(
+				({value}) => value.trim() !== "" && !parseDate(value),
+			);
+			if (wrongInput) {
+				wrongInput.setCustomValidity(
+					translate("ui.time-filter.invalid-date"),
+				);
+				wrongInput.reportValidity();
+				return;
+			}
+			if (myFromDate && myToDate && myFromDate > myToDate) {
+				toInput.setCustomValidity(
+					translate("ui.time-filter.invalid-range"),
+				);
+				toInput.reportValidity();
+				return;
+			}
 
 			dispatch(
 				mergeFilterOptions(TIME_FILTER, {
@@ -232,15 +313,25 @@ function LegacyTimeFilter({headlineAs}: Props) {
 				trackEvent("Mapsight", "Filtered");
 			}
 		},
-		[dispatch, isMatomoEnabled],
+		[dispatch, isMatomoEnabled, translate],
 	);
+
+	const clearValidity = () => {
+		fromInputRef.current?.setCustomValidity("");
+		toInputRef.current?.setCustomValidity("");
+	};
 
 	const onReset = useCallback(
 		(_e: MouseEvent<HTMLButtonElement>) => {
 			[fromInputRef.current, toInputRef.current].forEach((element) => {
-				element?._flatpickr?.clear();
-				element?._flatpickr?.set("minDate", undefined);
-				element?._flatpickr?.set("maxDate", undefined);
+				if (!element) {
+					return;
+				}
+				element.value = "";
+				element.setCustomValidity("");
+				element._flatpickr?.clear();
+				element._flatpickr?.set("minDate", undefined);
+				element._flatpickr?.set("maxDate", undefined);
 			});
 
 			dispatch(
@@ -269,6 +360,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						id={fromId}
 						name={NAME_FROM}
 						defaultValue={formatDate(fromDate)}
+						onChange={clearValidity}
 						ref={fromInputRef}
 					/>
 				</label>
@@ -283,6 +375,7 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						id={toId}
 						name={NAME_TO}
 						defaultValue={formatDate(toDate)}
+						onChange={clearValidity}
 						ref={toInputRef}
 					/>
 				</label>

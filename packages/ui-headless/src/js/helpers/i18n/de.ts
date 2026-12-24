@@ -125,6 +125,10 @@ const de: Record<string, string> = {
 	"ui.feature-list.query-input.placeholder": "In Liste suchen …",
 
 	"ui.time-filter.span": "Vorschauzeitraum festlegen",
+	"ui.time-filter.invalid-date":
+		"Bitte geben Sie ein Datum wie 31.12.2026 ein.",
+	"ui.time-filter.invalid-range":
+		"Das Ende darf nicht vor dem Anfang liegen.",
 
 	"ui.search.send": "Suchen",
 

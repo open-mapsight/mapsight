@@ -171,7 +171,7 @@ describe("FilterToggleControl", () => {
 		}
 	});
 
-	it("keeps initial focus inside a nested ReactModal without retries", () => {
+	it("keeps initial focus inside a nested ReactModal without retries", async () => {
 		function PanelWithModal() {
 			const [open, setOpen] = useState(false);
 			return (
@@ -199,9 +199,10 @@ describe("FilterToggleControl", () => {
 		opener.focus();
 		fireEvent.click(opener);
 
-		const modalContent = document.querySelector(".ReactModal__Content");
-		expect(modalContent).toBeTruthy();
-		expect(modalContent?.contains(document.activeElement)).toBe(true);
+		const modalContent = await screen.findByRole("dialog", {
+			name: "nested",
+		});
+		expect(modalContent.contains(document.activeElement)).toBe(true);
 
 		const modalButton = screen.getByRole("button", {name: "inside modal"});
 		modalButton.focus();
@@ -215,7 +216,7 @@ describe("FilterToggleControl", () => {
 			}),
 		).toBeTruthy();
 
-		fireEvent.keyDown(modalContent as HTMLElement, {
+		fireEvent.keyDown(modalContent, {
 			key: "Escape",
 			code: "Escape",
 		});

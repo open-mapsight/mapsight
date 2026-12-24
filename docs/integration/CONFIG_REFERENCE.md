@@ -213,7 +213,8 @@ Migration: move HTML attributions from `attribution` to `dangerouslySetAttributi
 
 `v8_nativeTimeFilter` uses browser date inputs. Submitting a range includes the full final UTC day
 (`23:59:59.999Z`). Omitted or `false` keeps Flatpickr and the midnight end bound. Both variants read
-existing ISO dates. The flag only changes dates submitted by the form.
+existing ISO dates. The flag only changes dates submitted by the form. With the flag, the page does not load
+Flatpickr at all; otherwise it loads when the time filter is shown.
 
 `v8_unsetRemovesKey` makes the `unset(path)` action delete the key from the Redux state when its parent is a plain
 object, instead of leaving it there with an `undefined` value. Array elements are still set to `undefined`, and a

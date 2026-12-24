@@ -40,6 +40,14 @@ function createTestStore(initialState: TestState = {}) {
 	});
 }
 
+function waitForCalendars() {
+	return vi.waitFor(() =>
+		expect(document.querySelectorAll(".flatpickr-calendar")).toHaveLength(
+			2,
+		),
+	);
+}
+
 afterEach(() => {
 	cleanup();
 	setDocumentLanguage("de");
@@ -100,7 +108,7 @@ describe("TimeFilter", () => {
 		).toBe("");
 	});
 
-	it("destroys both flatpickr instances on unmount", () => {
+	it("destroys both flatpickr instances on unmount", async () => {
 		const store = createTestStore();
 
 		const {unmount} = render(
@@ -108,6 +116,7 @@ describe("TimeFilter", () => {
 				<TimeFilter />
 			</Provider>,
 		);
+		await waitForCalendars();
 
 		const fromInput = screen.getByRole<FlatpickrInput>("textbox", {
 			name: "von",
@@ -118,8 +127,6 @@ describe("TimeFilter", () => {
 
 		expect(fromInput._flatpickr).toBeDefined();
 		expect(toInput._flatpickr).toBeDefined();
-		expect(document.querySelectorAll(".flatpickr-calendar").length).toBe(2);
-
 		const destroyFrom = vi.spyOn(fromInput._flatpickr!, "destroy");
 		const destroyTo = vi.spyOn(toInput._flatpickr!, "destroy");
 
@@ -235,7 +242,7 @@ describe("TimeFilter", () => {
 		});
 	});
 
-	it("initializes flatpickr minDate/maxDate constraints from initial Redux dates", () => {
+	it("initializes flatpickr minDate/maxDate constraints from initial Redux dates", async () => {
 		const store = createTestStore({
 			[TIME_FILTER]: {
 				options: {
@@ -250,6 +257,7 @@ describe("TimeFilter", () => {
 				<TimeFilter />
 			</Provider>,
 		);
+		await waitForCalendars();
 
 		const fromInput = screen.getByRole<FlatpickrInput>("textbox", {
 			name: "von",
@@ -270,7 +278,7 @@ describe("TimeFilter", () => {
 		expect(toMin?.getDate()).toBe(5);
 	});
 
-	it("synchronizes mounted inputs, flatpickr selections, and constraints on external Redux updates and resets", () => {
+	it("synchronizes mounted inputs, flatpickr selections, and constraints on external Redux updates and resets", async () => {
 		const store = createTestStore({
 			[TIME_FILTER]: {
 				options: {
@@ -285,6 +293,7 @@ describe("TimeFilter", () => {
 				<TimeFilter />
 			</Provider>,
 		);
+		await waitForCalendars();
 
 		const fromInput = screen.getByRole<FlatpickrInput>("textbox", {
 			name: "von",

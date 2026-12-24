@@ -1,12 +1,13 @@
 import type {ElementType, MouseEvent} from "react";
 import {memo, useId} from "react";
-import ReactModal from "react-modal";
+import type {Props as ReactModalProps} from "react-modal";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {Heading, useHeadingElement} from "../../headings";
 import getFeatureProperty from "../../helpers/get-feature-property";
 import type {MapsightUiFeature} from "../../types";
+import ReactModal from "../lazy-react-modal";
 
 const selectInputContent = (e: MouseEvent<HTMLInputElement>) =>
 	e.currentTarget.setSelectionRange(0, e.currentTarget.value.length);
@@ -19,7 +20,7 @@ function ShareFeatureLinkModal({
 	headlineAs,
 }: {
 	isOpen: boolean;
-	onRequestClose?: ReactModal.Props["onRequestClose"];
+	onRequestClose?: ReactModalProps["onRequestClose"];
 	feature: MapsightUiFeature;
 	headlineAs?: ElementType;
 }) {

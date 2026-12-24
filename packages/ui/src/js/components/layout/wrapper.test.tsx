@@ -584,13 +584,12 @@ describe("AppWrapper overlay chrome", () => {
 		opener.focus();
 		fireEvent.click(opener);
 
-		const modal = document.querySelector(".ReactModal__Content");
-		expect(modal).toBeTruthy();
+		const modal = await screen.findByRole("dialog", {name: "nested"});
 		await waitFor(() => {
-			expect(modal?.contains(document.activeElement)).toBe(true);
+			expect(modal.contains(document.activeElement)).toBe(true);
 		});
 
-		fireEvent.keyDown(modal as HTMLElement, {
+		fireEvent.keyDown(modal, {
 			key: "Escape",
 			code: "Escape",
 		});

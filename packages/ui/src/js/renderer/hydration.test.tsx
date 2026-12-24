@@ -163,6 +163,78 @@ describe("app hydration", () => {
 		},
 	);
 
+	it.each(["render", "renderAsync"] as const)(
+		"has a visible time filter in the HTML of %s() and keeps what is typed there",
+		async (method) => {
+			const errors = vi
+				.spyOn(console, "error")
+				.mockImplementation(() => {});
+			const styleFunction = vi.fn(() => undefined);
+			const server = nodeEmbed({
+				styleFunction,
+				baseMapsightConfig: {
+					...config,
+					timeFilter: {
+						options: {
+							fromDate: "2026-05-05T00:00:00.000Z",
+							toDate: null,
+						},
+					},
+				},
+				createOptions: {
+					uiState: {...uiState, timeFilter: {show: true}},
+					validateConfig: false,
+				},
+			});
+			await server[method]();
+			const fixture = document.createElement("div");
+			fixture.innerHTML = server.emitFragment({id: "time-filter"});
+			document.body.append(fixture);
+			const container = fixture.firstElementChild as HTMLElement;
+			const fields = Array.from(
+				container.querySelectorAll<HTMLInputElement>(
+					".ms3-timefilter input",
+				),
+			);
+			expect(fields.map(({value}) => value)).toEqual(["05.05.2026", ""]);
+			// a visitor is faster than the scripts
+			fields[1]!.value = "21.05.2026";
+
+			await act(async () => {
+				await Promise.resolve();
+				browserEmbed(container, {
+					styleFunction,
+					baseMapsightConfig: config,
+					createOptions: {
+						validateConfig: false,
+						renderer: (target, props, hydrate) => {
+							const root = browserDomRenderer(
+								target,
+								props,
+								hydrate,
+							);
+							roots.push(root!);
+							return root;
+						},
+					},
+				});
+			});
+			await vi.waitFor(() =>
+				expect(
+					document.querySelectorAll(".flatpickr-calendar"),
+				).toHaveLength(2),
+			);
+			expect(
+				Array.from(container.querySelectorAll(".ms3-timefilter input")),
+			).toEqual(fields);
+			expect(fields.map(({value}) => value)).toEqual([
+				"05.05.2026",
+				"21.05.2026",
+			]);
+			expect(errors).not.toHaveBeenCalled();
+		},
+	);
+
 	it.each(["default", "host"])(
 		"runs %s renderer plugins after commit and preserves the desktop nodes",
 		async (kind) => {
