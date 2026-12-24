@@ -7,8 +7,8 @@ import {
 
 import {
 	type CountAggregatorLocale,
-	type CountAggregatorTranslationKey,
-	getCountAggregatorDictionary,
+	type CountAggregatorTranslate,
+	createTranslate,
 	resolveCountAggregatorLocale,
 } from "../lib/i18n.js";
 import type {CountAggregatorAppConfig, CountAggregatorConfig} from "../types";
@@ -57,16 +57,10 @@ export function useAppConfig(appId: string): CountAggregatorAppConfig {
 
 export function useCountAggregatorI18n(): {
 	locale: CountAggregatorLocale;
-	t: (key: CountAggregatorTranslationKey) => string;
+	t: CountAggregatorTranslate;
 } {
 	const config = useCountAggregatorConfig();
 	const locale = resolveCountAggregatorLocale(config.locale);
-	const dictionary = getCountAggregatorDictionary(locale);
 
-	return {
-		locale,
-		t(key) {
-			return config.translations?.[key] ?? dictionary[key] ?? key;
-		},
-	};
+	return {locale, t: createTranslate(locale, config.translations)};
 }

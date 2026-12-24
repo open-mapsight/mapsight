@@ -102,6 +102,7 @@ function renderResultStep(
 describe("ResultStep", () => {
 	afterEach(() => {
 		cleanup();
+		document.documentElement.removeAttribute("lang");
 	});
 
 	it("shows validation messages and disables CSV when the selection is invalid", () => {
@@ -192,6 +193,85 @@ describe("ResultStep", () => {
 		expect(
 			screen.getByText(/Bitte nutzen Sie den Download-Link/),
 		).toBeTruthy();
+	});
+
+	it("sums up and lists all values of a chart that is capped", () => {
+		document.documentElement.lang = "en";
+		const values = Array.from({length: 5001}, (_, index) => ({
+			date: new Date(Date.UTC(2026, 5, 1, index)),
+			value: index,
+		}));
+		renderResultStep(
+			{data: createData(values), resolution: "hourly"},
+			{locale: "en"},
+		);
+
+		expect(
+			screen.getByText(
+				/^Example Counter A: 12,502,500 in total from 5,001 values, highest value 5,000 /,
+			),
+		).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", {name: "Show as table"}));
+		expect(screen.getByText("Rows 1 to 500 of 5,001")).toBeTruthy();
+	});
+
+	it("shows station time in the summary and the table", () => {
+		document.documentElement.lang = "en";
+		renderResultStep(
+			{
+				data: createData([
+					{date: new Date(Date.UTC(2026, 2, 29, 1)), value: 4},
+					{date: new Date(Date.UTC(2026, 2, 29, 3)), value: 9},
+				]),
+				resolution: "hourly",
+			},
+			{locale: "en"},
+		);
+
+		expect(
+			screen.getByText(
+				/highest value 9 \(Sunday, 03\/29\/2026, 3 AM\), lowest value 4 \(Sunday, 03\/29\/2026, 1 AM\)/,
+			),
+		).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", {name: "Show as table"}));
+		expect(
+			screen
+				.getAllByRole("rowheader", {name: /Sunday/})
+				.map(({textContent}) => textContent),
+		).toEqual(["Sunday, 03/29/2026, 1 AM", "Sunday, 03/29/2026, 3 AM"]);
+	});
+
+	it("does not add up raw values and names their column", () => {
+		renderResultStep({valuesMode: "raw"}, {locale: "en"});
+
+		expect(
+			screen.getByText(/^Example Counter A: one value, 12 /),
+		).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", {name: "Show as table"}));
+		expect(
+			screen.getByRole("columnheader", {name: "Raw values"}),
+		).toBeTruthy();
+	});
+
+	it("leaves out the summary and the table when their features are off", () => {
+		renderResultStep(
+			{},
+			{
+				locale: "en",
+				apps: {
+					[appId]: {
+						...config.apps[appId]!,
+						features: {chartSummary: false, chartTable: false},
+					},
+				},
+			},
+		);
+
+		expect(screen.getByTestId("time-series-chart")).toBeTruthy();
+		expect(screen.queryByText(/^Example Counter A:/)).toBeNull();
+		expect(
+			screen.queryByRole("button", {name: "Show as table"}),
+		).toBeNull();
 	});
 
 	it("renders an accessible loading status instead of a blank chart while fetching", () => {

@@ -1,4 +1,4 @@
-import {type ReactElement, useMemo} from "react";
+import {type ReactElement, useMemo, useRef} from "react";
 
 import {airQualityIndexBandColor} from "@mapsight/count-aggregator-api";
 import {
@@ -14,11 +14,16 @@ import {
 } from "recharts";
 
 import {
+	KeyboardAnnouncer,
+	KeyboardAnnouncerRegion,
+} from "../../components/charts/keyboard-announcer.js";
+import {
 	Y_AXIS_UNIT_LABEL_TOP_MARGIN,
 	createYAxisUnitLabel,
 } from "../../lib/chart-axis-label.js";
+import {describeSubject, formatPeriod} from "../../lib/chart-text.js";
 import {
-	getCountAggregatorDictionary,
+	type CountAggregatorTranslate,
 	resolveCountAggregatorLocale,
 } from "../../lib/i18n.js";
 import {getDocumentLocale} from "../../lib/utils.js";
@@ -47,7 +52,12 @@ const chartTickStyle = {
 type Props = {
 	points: MetricSeriesPoint[];
 	config: MetricWidgetConfig;
+	/** Name of the measurement, as shown above the chart. */
+	label: string;
+	t: CountAggregatorTranslate;
 };
+
+type ChartPoint = {timestamp: number; value: number};
 
 type TooltipPayloadItem = {
 	value?: number;
@@ -77,11 +87,7 @@ function MetricChartTooltip({
 	}
 
 	return (
-		<div
-			aria-live="polite"
-			className="ms3-smart-city-metric__tooltip"
-			role="tooltip"
-		>
+		<div className="ms3-smart-city-metric__tooltip">
 			{timestamp !== undefined ? (
 				<div className="ms3-smart-city-metric__tooltip-time">
 					{formatMetricTooltipTime(
@@ -97,7 +103,12 @@ function MetricChartTooltip({
 	);
 }
 
-export default function TimeSeriesMetricChart({points, config}: Props) {
+export default function TimeSeriesMetricChart({
+	points,
+	config,
+	label,
+	t,
+}: Props) {
 	const chartData = useMemo(
 		() =>
 			points.map(({date, value}) => ({
@@ -110,18 +121,20 @@ export default function TimeSeriesMetricChart({points, config}: Props) {
 		() => chartData.map((point) => point.timestamp),
 		[chartData],
 	);
-	const latestValue = points.at(-1)?.value;
+	const announcerRegionRef = useRef<HTMLDivElement>(null);
+	const firstPoint = points[0];
+	const latestPoint = points.at(-1);
 	const locale = resolveCountAggregatorLocale(getDocumentLocale());
 
-	if (chartData.length === 0 || latestValue === undefined) {
-		const dictionary = getCountAggregatorDictionary(locale);
-
+	if (firstPoint === undefined || latestPoint === undefined) {
 		return (
 			<div className="ms3-smart-city-metric__empty">
-				{dictionary["metrics.emptySeries"]}
+				{t("metrics.emptySeries")}
 			</div>
 		);
 	}
+
+	const latestValue = latestPoint.value;
 
 	if (config.variant === "windDirection") {
 		return <WindDirectionDisplay degrees={latestValue} locale={locale} />;
@@ -136,6 +149,17 @@ export default function TimeSeriesMetricChart({points, config}: Props) {
 	const ChartComponent = config.chartType === "line" ? LineChart : AreaChart;
 	const showUnitAxis =
 		Boolean(config.unit) && config.variant !== "airQualityIndex";
+	const subject = describeSubject({
+		stationLabels: [label],
+		period: formatPeriod(firstPoint.date, latestPoint.date, {
+			resolution: config.resolution,
+			dateFields: "utc",
+			locale: getDocumentLocale(),
+			t,
+		}),
+		locale: getDocumentLocale(),
+		t,
+	});
 
 	return (
 		<div className="ms3-smart-city-metric__chart-stack">
@@ -146,6 +170,8 @@ export default function TimeSeriesMetricChart({points, config}: Props) {
 				<ResponsiveContainer width="100%" height={METRIC_CHART_HEIGHT}>
 					<ChartComponent
 						data={chartData}
+						aria-label={t("chart.name", {subject})}
+						desc={t("chart.keyboardHint")}
 						margin={{
 							top: showUnitAxis
 								? Y_AXIS_UNIT_LABEL_TOP_MARGIN
@@ -236,8 +262,18 @@ export default function TimeSeriesMetricChart({points, config}: Props) {
 								isAnimationActive={false}
 							/>
 						)}
+						<KeyboardAnnouncer<ChartPoint>
+							regionRef={announcerRegionRef}
+							describe={({timestamp, value}) =>
+								`${formatMetricTooltipTime(
+									new Date(timestamp),
+									config.resolution,
+								)}: ${formatMetricTooltipValue(value, config)}`
+							}
+						/>
 					</ChartComponent>
 				</ResponsiveContainer>
+				<KeyboardAnnouncerRegion ref={announcerRegionRef} />
 			</div>
 		</div>
 	);

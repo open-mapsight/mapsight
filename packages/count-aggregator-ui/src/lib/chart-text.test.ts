@@ -1,0 +1,99 @@
+import {describe, expect, it} from "vitest";
+
+import {describeSubject, formatPeriod} from "./chart-text.js";
+import {createTranslate} from "./i18n.js";
+
+const en = createTranslate("en");
+const de = createTranslate("de");
+const utc = (month: number, day: number, hour = 0) =>
+	new Date(Date.UTC(2026, month, day, hour));
+
+describe("formatPeriod", () => {
+	const options = {dateFields: "utc", locale: "en", t: en} as const;
+
+	it("names the first and the last day in station time", () => {
+		expect(
+			formatPeriod(utc(5, 1), utc(5, 30, 23), {
+				...options,
+				resolution: "hourly",
+			}),
+		).toBe("June 1, 2026 to June 30, 2026");
+		expect(
+			formatPeriod(utc(5, 1), utc(5, 30, 23), {
+				...options,
+				locale: "de",
+				t: de,
+				resolution: "hourly",
+			}),
+		).toBe("1. Juni 2026 bis 30. Juni 2026");
+	});
+
+	it.each([
+		["daily", "June 1, 2026"],
+		["monthly", "June 2026"],
+		["yearly", "2026"],
+	] as const)(
+		"names a period within one %s bucket once",
+		(resolution, expected) => {
+			expect(
+				formatPeriod(utc(5, 1), utc(5, 1, 23), {
+					...options,
+					resolution,
+				}),
+			).toBe(expected);
+		},
+	);
+
+	it("returns nothing for invalid dates", () => {
+		expect(
+			formatPeriod(new Date(Number.NaN), utc(5, 1), {
+				...options,
+				resolution: "daily",
+			}),
+		).toBeUndefined();
+	});
+});
+
+describe("describeSubject", () => {
+	it("joins stations, metrics and period", () => {
+		expect(
+			describeSubject({
+				stationLabels: ["A", "B"],
+				metricNames: ["Minimum", "Maximum"],
+				period: "2026",
+				locale: "en",
+				t: en,
+			}),
+		).toBe("A, B; Minimum, Maximum; 2026");
+	});
+
+	it("counts the stations beyond the third", () => {
+		const subject = {
+			stationLabels: ["A", "B", "C", "D", "E"],
+			period: undefined,
+		};
+
+		expect(describeSubject({...subject, locale: "en", t: en})).toBe(
+			"A, B, C and 2 more",
+		);
+		expect(describeSubject({...subject, locale: "de", t: de})).toBe(
+			"A, B, C und 2 weitere",
+		);
+	});
+});
+
+describe("createTranslate", () => {
+	it("prefers overrides and fills in placeholders", () => {
+		const t = createTranslate("en", {"chart.period": "{end} ← {start}"});
+
+		expect(t("chart.period", {start: "A", end: "B"})).toBe("B ← A");
+		expect(t("chart.name", {subject: "$& {end}"})).toBe("Chart: $& {end}");
+	});
+
+	it("leaves unknown placeholders and texts without values alone", () => {
+		const t = createTranslate("en", {"chart.name": "{unknown} {subject}"});
+
+		expect(t("chart.name", {subject: "A"})).toBe("{unknown} A");
+		expect(t("chart.name")).toBe("{unknown} {subject}");
+	});
+});

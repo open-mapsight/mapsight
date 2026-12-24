@@ -118,6 +118,10 @@ export interface CountAggregatorFeatures {
 	export?: boolean;
 	presets?: boolean;
 	events?: boolean;
+	/** Sentences with total, highest and lowest value before each chart. On unless `false`. */
+	chartSummary?: boolean;
+	/** "Show as table" button below each chart. On unless `false`. */
+	chartTable?: boolean;
 }
 
 export interface CountAggregatorAppConfig {
@@ -172,8 +176,29 @@ export interface TimeSeriesChartProps {
 	 * in the browser's time zone.
 	 */
 	dateFields?: "utc" | "local";
+	/**
+	 * The values are single readings instead of buckets. Texts then name them "Raw values" instead of
+	 * the metric and do not add them up.
+	 */
+	rawValues?: boolean;
 	className?: string;
 	emptyMessage?: string;
 }
+
+/** Props of `TimeSeriesSummary` and `TimeSeriesTable`: those of the chart they belong to. */
+export type TimeSeriesTextProps = Pick<
+	TimeSeriesChartProps,
+	| "appId"
+	| "selectedStationIds"
+	| "selectedMetrics"
+	| "chartSeries"
+	| "resolution"
+	| "startDate"
+	| "endDate"
+	| "stationsById"
+	| "dateFields"
+	| "rawValues"
+	| "className"
+>;
 
 export type {BucketMetric, Resolution, StationType};

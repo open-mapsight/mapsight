@@ -228,6 +228,7 @@
 }
 
 .ms3-smart-city-metric__chart {
+	position: relative;
 	height: 140px;
 	min-height: 140px;
 	width: 100%;

@@ -11,7 +11,12 @@ export type CountAggregatorTranslationKey =
 	| "calendar.start"
 	| "chart.empty"
 	| "chart.error"
+	| "chart.keyboardHint"
 	| "chart.loading"
+	| "chart.moreStations"
+	| "chart.name"
+	| "chart.noValue"
+	| "chart.period"
 	| "chartType.area"
 	| "chartType.column"
 	| "chartType.line"
@@ -83,15 +88,46 @@ export type CountAggregatorTranslationKey =
 	| "station.sectionBicycle"
 	| "step.chart"
 	| "step.selection"
+	| "summary.empty"
+	| "summary.range"
+	| "summary.repeated"
+	| "summary.showAll"
+	| "summary.single"
+	| "summary.total"
+	| "table.caption"
+	| "table.next"
+	| "table.previous"
+	| "table.rows"
+	| "table.show"
+	| "table.station"
+	| "table.time"
 	| "wizard.next";
 
 type OptionalCountAggregatorTranslationKey =
 	| "action.retry"
 	| "chart.error"
+	| "chart.keyboardHint"
 	| "chart.loading"
+	| "chart.moreStations"
+	| "chart.name"
+	| "chart.noValue"
+	| "chart.period"
 	| "chartType.line"
 	| "station.error"
-	| "station.loading";
+	| "station.loading"
+	| "summary.empty"
+	| "summary.range"
+	| "summary.repeated"
+	| "summary.showAll"
+	| "summary.single"
+	| "summary.total"
+	| "table.caption"
+	| "table.next"
+	| "table.previous"
+	| "table.rows"
+	| "table.show"
+	| "table.station"
+	| "table.time";
 
 type RequiredCountAggregatorTranslationKey = Exclude<
 	CountAggregatorTranslationKey,
@@ -116,7 +152,13 @@ const de: CompleteCountAggregatorTranslations = {
 	"calendar.start": "Zum Kalender (Startdatum)",
 	"chart.empty": "Für die aktuelle Auswahl sind keine Messwerte verfügbar.",
 	"chart.error": "Die Messwerte konnten nicht geladen werden.",
+	"chart.keyboardHint":
+		"Mit den Pfeiltasten links und rechts von Wert zu Wert wechseln.",
 	"chart.loading": "Lade Messwerte …",
+	"chart.moreStations": "{stations} und {count} weitere",
+	"chart.name": "Diagramm: {subject}",
+	"chart.noValue": "kein Wert",
+	"chart.period": "{start} bis {end}",
 	"chartType.area": "Flächendiagramm",
 	"chartType.column": "Balkendiagramm",
 	"chartType.line": "Liniendiagramm",
@@ -193,6 +235,21 @@ const de: CompleteCountAggregatorTranslations = {
 	"station.sectionBicycle": "Radzählstationen",
 	"step.chart": "2. Diagramm & Download",
 	"step.selection": "1. Auswahl",
+	"summary.empty": "{series}: keine Messwerte.",
+	"summary.range":
+		"{series}: {count} Werte, höchster Wert {max} ({maxTime}), niedrigster Wert {min} ({minTime}).",
+	"summary.repeated": "{count}-mal, zuerst {time}",
+	"summary.showAll": "Alle {count} Zusammenfassungen anzeigen",
+	"summary.single": "{series}: ein Wert, {value} ({time}).",
+	"summary.total":
+		"{series}: insgesamt {total} aus {count} Werten, höchster Wert {max} ({maxTime}), niedrigster Wert {min} ({minTime}).",
+	"table.caption": "Messwerte: {subject}",
+	"table.next": "Nächste Zeilen",
+	"table.previous": "Vorherige Zeilen",
+	"table.rows": "Zeilen {start} bis {end} von {count}",
+	"table.show": "Als Tabelle anzeigen",
+	"table.station": "Messstelle",
+	"table.time": "Zeitpunkt",
 	"wizard.next": "Weiter",
 };
 
@@ -203,7 +260,13 @@ const en: CompleteCountAggregatorTranslations = {
 	"calendar.start": "Open calendar (start date)",
 	"chart.empty": "No measurements are available for the current selection.",
 	"chart.error": "Measurements could not be loaded.",
+	"chart.keyboardHint":
+		"Use the left and right arrow keys to move from value to value.",
 	"chart.loading": "Loading measurements …",
+	"chart.moreStations": "{stations} and {count} more",
+	"chart.name": "Chart: {subject}",
+	"chart.noValue": "no value",
+	"chart.period": "{start} to {end}",
 	"chartType.area": "Area chart",
 	"chartType.column": "Bar chart",
 	"chartType.line": "Line chart",
@@ -279,6 +342,21 @@ const en: CompleteCountAggregatorTranslations = {
 	"station.sectionBicycle": "Bicycle count stations",
 	"step.chart": "2. Chart & download",
 	"step.selection": "1. Selection",
+	"summary.empty": "{series}: no measurements.",
+	"summary.range":
+		"{series}: {count} values, highest value {max} ({maxTime}), lowest value {min} ({minTime}).",
+	"summary.repeated": "{count} times, first {time}",
+	"summary.showAll": "Show all {count} summaries",
+	"summary.single": "{series}: one value, {value} ({time}).",
+	"summary.total":
+		"{series}: {total} in total from {count} values, highest value {max} ({maxTime}), lowest value {min} ({minTime}).",
+	"table.caption": "Measurements: {subject}",
+	"table.next": "Next rows",
+	"table.previous": "Previous rows",
+	"table.rows": "Rows {start} to {end} of {count}",
+	"table.show": "Show as table",
+	"table.station": "Station",
+	"table.time": "Time",
 	"wizard.next": "Next",
 };
 
@@ -298,6 +376,29 @@ export function getCountAggregatorDictionary(
 	locale: CountAggregatorLocale,
 ): CompleteCountAggregatorTranslations {
 	return DICTIONARIES[locale];
+}
+
+export type CountAggregatorTranslate = (
+	key: CountAggregatorTranslationKey,
+	values?: Readonly<Record<string, string>>,
+) => string;
+
+/** Look up texts, with overrides first, and fill in `{name}` placeholders. */
+export function createTranslate(
+	locale: CountAggregatorLocale,
+	overrides: Partial<Record<CountAggregatorTranslationKey, string>> = {},
+): CountAggregatorTranslate {
+	const dictionary = getCountAggregatorDictionary(locale);
+
+	return (key, values) => {
+		const text = overrides[key] ?? dictionary[key] ?? key;
+		return values === undefined
+			? text
+			: text.replace(
+					/\{(\w+)\}/g,
+					(placeholder, name: string) => values[name] ?? placeholder,
+				);
+	};
 }
 
 export function getResolutionLabels(

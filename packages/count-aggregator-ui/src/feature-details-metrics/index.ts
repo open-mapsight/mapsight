@@ -80,6 +80,7 @@ export function mountSmartCityMetrics(
 				dataViewLabel: options.dataViewLabel,
 				getDownloadWizardHref: options.getDownloadWizardHref,
 				downloadWizardLabel: options.downloadWizardLabel,
+				translations: options.translations,
 			}),
 		);
 	}

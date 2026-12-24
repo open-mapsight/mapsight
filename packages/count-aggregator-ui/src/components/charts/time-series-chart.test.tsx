@@ -1,8 +1,15 @@
 import {type ReactElement, cloneElement, createElement} from "react";
 
-import {cleanup, fireEvent, render, screen} from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import type * as Recharts from "recharts";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
 import type {
@@ -319,5 +326,181 @@ describe("comparison chart rendering", () => {
 		expect(paths).toHaveLength(2);
 		for (const path of paths)
 			expect(path.getAttribute("d")?.match(/M/g)).toHaveLength(1);
+	});
+});
+
+describe("accessible chart", () => {
+	beforeEach(() => {
+		document.documentElement.lang = "en";
+	});
+	afterEach(() => {
+		document.documentElement.removeAttribute("lang");
+	});
+
+	const at = (hour: number, day = 1) =>
+		new Date(Date.UTC(2026, 0, day, hour));
+
+	function renderChart({
+		locale = "en",
+		translations,
+		values = [
+			[
+				[0, 1.5],
+				[1, 2],
+			],
+			[
+				[0, 3],
+				[1, 4],
+			],
+		],
+		...props
+	}: Pick<CountAggregatorConfig, "locale" | "translations"> & {
+		/** Hour and value of each measurement, by station. */
+		values?: Array<Array<[hour: number, value: number]>>;
+	} & Partial<Parameters<typeof TimeSeriesChart>[0]> = {}) {
+		const ids = values.map((_, index) => index + 1);
+
+		return render(
+			<CountAggregatorProvider config={{...config, locale, translations}}>
+				<TimeSeriesChart
+					appId="waterLevelSurface"
+					type="line"
+					selectedStationIds={ids}
+					selectedMetrics={["mean"]}
+					chartSeries={ids.map((id, index) => ({
+						key: `station_${id}_mean`,
+						stationId: id,
+						metric: "mean",
+						values: values[index]!.map(([hour, value]) => ({
+							date: at(hour),
+							value,
+						})),
+					}))}
+					resolution="hourly"
+					startDate={at(0)}
+					endDate={at(23, 2)}
+					stationsById={
+						new Map(
+							ids.map((id) => [
+								id,
+								{
+									id,
+									label: `Gauge ${id}`,
+									originId: `sensor-${id}`,
+									typeName: "Level",
+									status: null,
+								},
+							]),
+						)
+					}
+					dateFields="utc"
+					{...props}
+				/>
+			</CountAggregatorProvider>,
+		);
+	}
+
+	const press = (key: string) =>
+		fireEvent.keyDown(screen.getByRole("application"), {key});
+	const focusChart = () => act(() => screen.getByRole("application").focus());
+	const announced = (container: HTMLElement) =>
+		container.querySelector("[aria-live='polite']")?.textContent;
+
+	it("names the stations, the metric and the period", () => {
+		renderChart();
+		const chart = screen.getByRole("application", {
+			name: "Chart: Gauge 1, Gauge 2; Average; January 1, 2026 to January 2, 2026",
+		});
+
+		expect(chart.querySelector(":scope > desc")?.textContent).toBe(
+			"Use the left and right arrow keys to move from value to value.",
+		);
+	});
+
+	it("names raw values as such and uses overridden texts", () => {
+		renderChart({
+			rawValues: true,
+			translations: {"chart.name": "Levels – {subject}"},
+		});
+
+		expect(
+			screen.getByRole("application", {
+				name: /^Levels – Gauge 1, Gauge 2; Raw values; January 1/,
+			}),
+		).toBeTruthy();
+	});
+
+	it("announces date, series and value once per key press", async () => {
+		const {container} = renderChart();
+		const texts: Array<string | null> = [];
+		const region = container.querySelector("[aria-live='polite']")!;
+		const observer = new MutationObserver(() =>
+			texts.push(region.textContent),
+		);
+		observer.observe(region, {childList: true, subtree: true});
+
+		expect(region.textContent).toBe("");
+		focusChart();
+		await waitFor(() => expect(texts).toHaveLength(1));
+		press("ArrowRight");
+		await waitFor(() => expect(texts).toHaveLength(2));
+		press("ArrowLeft");
+		await waitFor(() => expect(texts).toHaveLength(3));
+		observer.disconnect();
+
+		const first =
+			"Thursday, 01/01/2026, 12 AM. Gauge 1: 1.50 mNN; Gauge 2: 3.00 mNN";
+		expect(texts).toEqual([
+			first,
+			"Thursday, 01/01/2026, 1 AM. Gauge 1: 2.00 mNN; Gauge 2: 4.00 mNN",
+			first,
+		]);
+	});
+
+	it("says which station has no value, and names an empty time once", async () => {
+		const {container} = renderChart({
+			values: [
+				[
+					[0, 1],
+					[1, 2],
+					[4, 5],
+				],
+				[
+					[0, 3],
+					[4, 6],
+				],
+			],
+		});
+
+		focusChart();
+		press("ArrowRight");
+		await waitFor(() =>
+			expect(announced(container)).toBe(
+				"Thursday, 01/01/2026, 1 AM. Gauge 1: 2.00 mNN; Gauge 2: no value",
+			),
+		);
+		press("ArrowRight");
+		await waitFor(() =>
+			expect(announced(container)).toMatch(/^[^.]+\. no value$/),
+		);
+	});
+
+	it("does not announce the value under the pointer", async () => {
+		const {container} = renderChart();
+		const chart = screen.getByRole("application");
+
+		focusChart();
+		await waitFor(() => expect(announced(container)).not.toBe(""));
+		fireEvent.pointerMove(chart, {clientX: 300, clientY: 100});
+		await waitFor(() => expect(announced(container)).toBe(""));
+	});
+
+	it("falls silent when the focus leaves the chart", async () => {
+		const {container} = renderChart();
+
+		focusChart();
+		await waitFor(() => expect(announced(container)).not.toBe(""));
+		act(() => screen.getByRole("application").blur());
+		await waitFor(() => expect(announced(container)).toBe(""));
 	});
 });
