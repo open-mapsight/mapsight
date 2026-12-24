@@ -1,12 +1,8 @@
+/** Like `isDevelopment` in `@mapsight/core`, without `import.meta` for Hermes. */
 export function isDevelopment(): boolean {
-	if (typeof process !== "undefined" && process.env.NODE_ENV) {
+	try {
 		return process.env.NODE_ENV === "development";
+	} catch {
+		return false;
 	}
-
-	if (typeof import.meta !== "undefined") {
-		const env = (import.meta as ImportMeta & {env?: {DEV?: boolean}}).env;
-		return env?.DEV === true;
-	}
-
-	return false;
 }
