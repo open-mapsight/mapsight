@@ -109,7 +109,7 @@ own, which load when a visitor needs them for the first time:
   filter takes typed dates, and a dialog does not open.
 - **A vendor group must not pull them back into the first load.** Rolldown's `codeSplitting.groups` with a pattern such
   as `/node_modules\/(react|redux)/` also match `react-modal` and `react-aria`. Give the group `tags: ["$initial"]`, as
-  in the [host starter](../../starters/mapsight-host-starter/vite.config.mts).
+  in the [host starter](../../starters/mapsight-host-starter/vite.config.mts). This needs Vite 8.1 or newer.
 
 ### 3. Asset paths are configurable at the call site
 
