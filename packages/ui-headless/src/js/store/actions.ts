@@ -36,6 +36,7 @@ import {
 	listUiOptionSelectionSelectionSelector,
 	regionsSelector,
 } from "./selectors";
+import {getServerDetailsLoader} from "./server-details";
 
 function ensureFullUrl(url: string) {
 	let requestUrl = url.trim();
@@ -426,8 +427,14 @@ export const FETCH_TEXT_STATUS_LOADING = "loading";
 export const FETCH_TEXT_STATUS_ERROR = "error";
 export const FETCH_TEXT_STATUS_SUCCESS = "success";
 
+/**
+ * Loads a text document into the `app` state slot `key`. On the server, feature
+ * details only come from the origins that the host allows. If a limit keeps
+ * the server from loading them, the slot stays empty, so that the browser loads
+ * them after hydration.
+ */
 export function fetchText(key: string, url: string): ThunkAction {
-	return function (dispatch, getState) {
+	return function (dispatch, getState, extraArgument) {
 		const selectState = () =>
 			((getState() as RootStateSlice).app as FetchStateSlots)[key] as
 				FetchTextState | undefined;
@@ -447,17 +454,28 @@ export function fetchText(key: string, url: string): ThunkAction {
 			return;
 		}
 
-		dispatch(fetchTextRequest(key, safeUrl));
+		const serverDetails =
+			key === DETAILS_CONTENT_STATE_KEY
+				? getServerDetailsLoader(extraArgument)
+				: undefined;
+		const load = serverDetails
+			? serverDetails(safeUrl)
+			: // TODO: Fix this magic!
+				() => fetch(ensureFullUrl(safeUrl)).then(readOkResponseText);
+		if (!load) {
+			if (state?.url) {
+				dispatch(fetchTextReset(key));
+			}
+			return;
+		}
 
-		// TODO: Fix this magic!
-		const requestUrl = ensureFullUrl(safeUrl);
+		dispatch(fetchTextRequest(key, safeUrl));
 
 		// Do not dispatch from a catch, because that will also catch
 		// any errors in the dispatch and resulting render,
 		// causing a loop of 'Unexpected batch number' errors.
 		// https://github.com/facebook/react/issues/6895
-		fetch(requestUrl)
-			.then(readOkResponseText)
+		load()
 			.then(
 				(data) => {
 					// discard response if url changed
@@ -465,7 +483,11 @@ export function fetchText(key: string, url: string): ThunkAction {
 						return;
 					}
 
-					dispatch(fetchTextSuccess(key, data));
+					dispatch(
+						data === undefined
+							? fetchTextReset(key)
+							: fetchTextSuccess(key, data),
+					);
 				},
 				(error: unknown) => {
 					// discard response if url changed

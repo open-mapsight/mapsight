@@ -169,6 +169,65 @@ export function renderEmbed(
 for code that runs after an `await`, such as an asynchronous `beforeRender` plugin that calls `translate()`. The
 OpenLayers definitions that the `olProxy` plugin registers stay shared by the whole process.
 
+### What a server render loads
+
+With `renderAsync()` and the default server plugins, the server also loads the details of the feature that the page
+address names (`?feature=…`), so that they are part of the page. The address of the details (`detailsUrl`) comes from
+the feature data. The server therefore only loads details from the origin of `createOptions.baseUrl`. List other origins
+in `createOptions.detailsUrlOrigins`:
+
+```ts
+import nodeEmbed from "@mapsight/ui/embed/node";
+import createDefaultServerPlugins from "@mapsight/ui/plugins/server-defaults";
+
+const embed = nodeEmbed({
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		baseUrl: "https://www.example.org",
+		detailsUrlOrigins: ["https://data.example.org"],
+		plugins: createDefaultServerPlugins(),
+	},
+});
+await embed.renderAsync({requestUrlSearch: "?feature=town-hall"});
+```
+
+| Limit         | Value                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| **Origin**    | Scheme, host and port have to match. Wildcards and paths are not supported                               |
+| **Redirects** | At most 5, and each target has to be allowed too                                                         |
+| **Size**      | 1 MB after decompression                                                                                 |
+| **Time**      | 10 seconds for the complete answer                                                                       |
+| **Address**   | Starts with `https://`, `http://` or `/`. The server puts `baseUrl` before addresses that start with `/` |
+
+If a limit applies, the page renders without the details, and the browser loads them after hydration. The browser has
+none of these limits, but another origin has to allow the request with CORS headers. The server logs each reason and
+origin once.
+
+If you control the data of all feature sources, `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin,
+including internal ones. The other limits stay.
+
+The limits apply if there is no `window`, and always in `nodeEmbed`. If your server simulates `window` and calls
+`create()` itself, pass `true` as the last argument.
+
+The addresses of feature sources come from your config, so they have no such limits, and the server follows their
+redirects. If others run these services, also limit the outgoing connections of the render process in your network.
+
+### How long `renderAsync()` waits
+
+The two plugins that wait for data stop after 60 seconds. The page then renders with the data that is there, and the
+browser loads the rest after hydration. Set `awaitTimeoutMs` on both to fit the timeout of your CMS or proxy. `0` waits
+without a limit:
+
+```ts
+const awaitTimeoutMs = 2000;
+
+createDefaultServerPlugins({
+	renderAwaitListFeatureSourcesLoaded: {awaitTimeoutMs},
+	renderAwaitFeatureDetailsLoaded: {awaitTimeoutMs},
+});
+```
+
 ---
 
 ## Graceful degradation (required)
@@ -325,6 +384,7 @@ Same snippet imports `browserEmbed` — it reads `data-dehydrated-state` automat
 | Topic      | Guidance                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------ |
 | Network    | Sidecar on loopback or internal VLAN — not public internet                                                   |
+| Data       | List the origins of feature details, see [What a server render loads](#what-a-server-render-loads)           |
 | Auth       | CMS→sidecar only; no anonymous public POST                                                                   |
 | Secrets    | Never serialize API keys into dehydrated state                                                               |
 | Rate limit | Per-page-type or per-IP limits on render endpoint                                                            |

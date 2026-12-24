@@ -2,6 +2,7 @@ import type {ComponentType, ElementType, HTMLAttributes} from "react";
 
 import type {
 	DeepPartial,
+	DetailsUrlOptions,
 	FullUiState,
 	FutureFlags,
 	MapsightConfig,
@@ -35,6 +36,7 @@ import type {MapsightUiComponents} from "./helpers/components";
 export type {
 	CreateMapsightRuntimeScopeOptions,
 	DeepPartial,
+	DetailsUrlOptions,
 	FetchJsonState,
 	FetchTextState,
 	FullUiState,
@@ -283,7 +285,8 @@ export type CreateOptions = {
 	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
 	 */
 	runtimeScope?: MapsightRuntimeScope;
-} & Partial<SiteConfig>;
+} & Partial<SiteConfig> &
+	DetailsUrlOptions;
 
 export type FeatureListProps<T extends ElementType = "div"> = {
 	additionalClasses?: string | null;

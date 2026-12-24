@@ -5,10 +5,11 @@ import {
 } from "@mapsight/ui-headless/runtime/ssr-context";
 import {createSourceStatusMiddleware} from "@mapsight/ui-headless/source-status";
 import {defaultHeadlessUiState} from "@mapsight/ui-headless/store/default-ui-state";
+import {createServerThunkArgument} from "@mapsight/ui-headless/store/server-details";
 import {createTrackingMiddleware} from "@mapsight/ui-headless/tracking";
 import {type Reducer, applyMiddleware, compose} from "@reduxjs/toolkit";
 import merge from "lodash/merge";
-import {thunk} from "redux-thunk";
+import {thunk, withExtraArgument} from "redux-thunk";
 
 import {createMapsightStore} from "@mapsight/core";
 import {async} from "@mapsight/core/lib/base/actions";
@@ -122,6 +123,8 @@ const defaultCreateOptions: CreateOptions = {
  * @param styleFunction the mapsight core vector style function (see @mapsight/core)
  * @param [baseMapsightConfig] base mapsight configuration TODO: document further
  * @param [createOptions] ui creation options TODO: document further
+ * @param [isServer] whether the limits for server renders apply, see
+ *     `createOptions.detailsUrlOrigins`. Pass `true` if a server simulates `window`.
  * @returns mapsight ui instance
  */
 export function create(
@@ -129,6 +132,7 @@ export function create(
 	styleFunction: MapsightStyleFunction,
 	baseMapsightConfig: Partial<MapsightConfig> = {},
 	createOptions: CreateOptions = {},
+	isServer = typeof window === "undefined",
 ): MapsightUiContext {
 	const mergedCreateOptions = mergeCreateOptions(
 		defaultCreateOptions,
@@ -209,7 +213,11 @@ export function create(
 		const tracking = context.createOptions.tracking ?? matomoTracking;
 		const {onSourceStatus} = context.createOptions;
 		const uiStoreEnhancer = applyMiddleware(
-			thunk,
+			isServer
+				? withExtraArgument(
+						createServerThunkArgument(context.createOptions),
+					)
+				: thunk,
 			...(tracking ? [createTrackingMiddleware(tracking)] : []),
 			...(onSourceStatus
 				? [createSourceStatusMiddleware(onSourceStatus)]

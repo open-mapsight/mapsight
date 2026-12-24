@@ -5,12 +5,14 @@ import {
 	LOAD_FEATURE_SOURCE_ERROR,
 	LOAD_FEATURE_SOURCE_SUCCESS,
 } from "@mapsight/core/lib/feature-sources/actions";
+import {createMemoryFeatureSourceCache} from "@mapsight/core/lib/feature-sources/cache/memory-cache";
 
 import {DETAILS_CONTENT_STATE_KEY} from "../../config/constants/app";
 import {
 	FEATURE_SELECTIONS,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
+import browserEmbed from "../../embed/browser";
 import nodeEmbed from "../../embed/node";
 import {
 	FETCH_TEXT_REQUEST,
@@ -18,7 +20,9 @@ import {
 	FETCH_TEXT_STATUS_SUCCESS,
 	FETCH_TEXT_SUCCESS,
 } from "../../store/actions";
-import type {MapsightUiContext} from "../../types";
+import type {CreateOptions, MapsightUiContext} from "../../types";
+import createDefaultServerPlugins from "../server-defaults";
+import createFeatureDetailsUrlPlugin from "./feature-selection-details-url";
 import createFeatureDetailsLoadedPlugin from "./render-await-feature-details-loaded";
 import createAwaitListPlugin from "./render-await-list-feature-sources-loaded";
 
@@ -197,11 +201,13 @@ describe("deep-linked feature details during SSR", () => {
 		vi.clearAllTimers();
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
 	});
 
-	function stubFetch() {
-		const fetch = vi.fn((url: string) =>
-			Promise.resolve({
+	function stubFetch(isPending = (_url: string) => false) {
+		const fetch = vi.fn((url: string) => {
+			if (isPending(url)) return new Promise(() => {});
+			return Promise.resolve({
 				ok: true,
 				status: 200,
 				headers: {get: () => null},
@@ -224,11 +230,32 @@ describe("deep-linked feature details during SSR", () => {
 					Promise.resolve(
 						String(url) === detailsUrl ? "<p>Open daily</p>" : "",
 					),
-			}),
-		);
+			});
+		});
 		vi.stubGlobal("fetch", fetch);
 		return fetch;
 	}
+
+	const embedOptions = (
+		selectedId: string,
+		createOptions: CreateOptions,
+	) => ({
+		styleFunction: vi.fn(() => undefined),
+		baseMapsightConfig: {
+			map: {layers: {}},
+			list: {featureSource: "pois"},
+			featureSources: {
+				pois: {type: "xhr-json" as const, url: sourceUrl},
+			},
+			featureSelections: {select: {features: [selectedId]}},
+		},
+		createOptions: {
+			validateConfig: false,
+			uiState: {map: {show: false}, list: {show: false}},
+			renderer: () => "<p>ready</p>",
+			...createOptions,
+		},
+	});
 
 	function embedFor(selectedId: string, order: "listFirst" | "detailsFirst") {
 		const list = ["awaitList", createAwaitListPlugin()] as const;
@@ -236,24 +263,15 @@ describe("deep-linked feature details during SSR", () => {
 			"awaitDetails",
 			createFeatureDetailsLoadedPlugin(),
 		] as const;
-		return nodeEmbed({
-			styleFunction: vi.fn(() => undefined),
-			baseMapsightConfig: {
-				map: {layers: {}},
-				list: {featureSource: "pois"},
-				featureSources: {pois: {type: "xhr-json", url: sourceUrl}},
-				featureSelections: {select: {features: [selectedId]}},
-			},
-			createOptions: {
-				validateConfig: false,
-				uiState: {map: {show: false}, list: {show: false}},
-				renderer: () => "<p>ready</p>",
+		return nodeEmbed(
+			embedOptions(selectedId, {
+				baseUrl: "https://example.org",
 				plugins:
 					order === "listFirst"
 						? [[...list], [...details]]
 						: [[...details], [...list]],
-			},
-		});
+			}),
+		);
 	}
 
 	async function render(embed: ReturnType<typeof embedFor>) {
@@ -287,5 +305,132 @@ describe("deep-linked feature details during SSR", () => {
 		const fetch = stubFetch();
 		await render(embedFor("missing-id", "listFirst"));
 		expect(fetch).toHaveBeenCalledOnce();
+	});
+
+	it("leaves other origins to the browser, which loads them after hydration", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const fetch = stubFetch();
+		const server = nodeEmbed(
+			embedOptions("poi", {
+				baseUrl: "https://host.example",
+				plugins: createDefaultServerPlugins(),
+			}),
+		);
+
+		expect(await render(server)).toBeUndefined();
+		expect(fetch.mock.calls.map(([url]) => url)).toEqual([sourceUrl]);
+		expect(warn).toHaveBeenCalledOnce();
+		expect(warn).toHaveBeenCalledWith(
+			expect.stringMatching(
+				/https:\/\/example\.org,.*createOptions\.detailsUrlOrigins/,
+			),
+		);
+
+		const page = document.createElement("div");
+		page.innerHTML = server.emitFragment({id: "embed"});
+		browserEmbed(
+			page.firstElementChild as HTMLElement,
+			embedOptions("poi", {
+				renderer: vi.fn(),
+				plugins: [["featureDetails", createFeatureDetailsUrlPlugin()]],
+			}),
+		);
+		expect(fetch).toHaveBeenLastCalledWith(detailsUrl);
+	});
+
+	it.each([
+		["", undefined],
+		[" with a document cache", createMemoryFeatureSourceCache()],
+	])(
+		"loads the details from a listed origin%s",
+		async (_name, featureSourceCache) => {
+			stubFetch();
+			const server = nodeEmbed(
+				embedOptions("poi", {
+					baseUrl: "https://host.example",
+					detailsUrlOrigins: ["https://example.org"],
+					featureSourceCache,
+					plugins: createDefaultServerPlugins(),
+				}),
+			);
+			expect(await render(server)).toMatchObject({
+				status: FETCH_TEXT_STATUS_SUCCESS,
+				data: "<p>Open daily</p>",
+			});
+		},
+	);
+
+	it.each([
+		["list source", sourceUrl, /list source "pois"/],
+		["details document", detailsUrl, /details of the selected feature/],
+	])(
+		"renders what is there if the %s does not load in time",
+		async (_name, pendingUrl, message) => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			stubFetch((url) => url === pendingUrl);
+			const awaitTimeoutMs = 2000;
+			const server = nodeEmbed(
+				embedOptions("poi", {
+					baseUrl: "https://example.org",
+					plugins: createDefaultServerPlugins({
+						renderAwaitListFeatureSourcesLoaded: {awaitTimeoutMs},
+						renderAwaitFeatureDetailsLoaded: {awaitTimeoutMs},
+					}),
+				}),
+			);
+			const rendered = vi.fn();
+			void server.renderAsync().then(rendered);
+
+			await vi.advanceTimersByTimeAsync(1999);
+			expect(rendered).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(1);
+			expect(rendered).toHaveBeenCalledWith("<p>ready</p>");
+			expect(warn).toHaveBeenCalledWith(expect.stringMatching(message));
+
+			const state = server.getDehydratedState() as {
+				app: Record<string, {url: string | null} | undefined>;
+			};
+			expect(
+				state.app[DETAILS_CONTENT_STATE_KEY]?.url ?? null,
+			).toBeNull();
+		},
+	);
+
+	it("waits a minute by default and leaves no timer behind", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		let isPending = true;
+		stubFetch((url) => isPending && url === sourceUrl);
+		const embed = () => embedFor("poi", "listFirst");
+		const rendered = vi.fn();
+		void embed().renderAsync().then(rendered);
+		await vi.advanceTimersByTimeAsync(59_999);
+		expect(rendered).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(rendered).toHaveBeenCalledOnce();
+
+		isPending = false;
+		await render(embed());
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it.each([
+		[0, false],
+		[Infinity, false],
+		[Number.NaN, true],
+	])("awaitTimeoutMs %s ends the wait: %s", async (awaitTimeoutMs, ends) => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		stubFetch(() => true);
+		const rendered = vi.fn();
+		void nodeEmbed(
+			embedOptions("poi", {
+				plugins: [
+					["awaitList", createAwaitListPlugin({awaitTimeoutMs})],
+				],
+			}),
+		)
+			.renderAsync()
+			.then(rendered);
+		await vi.advanceTimersByTimeAsync(3_600_000);
+		expect(rendered).toHaveBeenCalledTimes(ends ? 1 : 0);
 	});
 });

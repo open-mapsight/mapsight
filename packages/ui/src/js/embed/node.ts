@@ -51,7 +51,13 @@ export default function nodeEmbed(options: NodeEmbedOptions): Result {
 
 	createOptions.renderer = createOptions.renderer ?? serverStringRenderer;
 
-	const ctx = create(null, styleFunction, baseMapsightConfig, createOptions);
+	const ctx = create(
+		null,
+		styleFunction,
+		baseMapsightConfig,
+		createOptions,
+		true,
+	);
 	let lastHtml: string | undefined;
 
 	function captureHtml(value: unknown): string | undefined {

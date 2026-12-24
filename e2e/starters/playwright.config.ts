@@ -74,5 +74,11 @@ export default defineConfig({
 				baseURL: `http://127.0.0.1:${guidePort}`,
 			},
 		},
+		{
+			// Starts its own servers.
+			name: "server-details",
+			testMatch: "server-details.spec.ts",
+			use: devices["Desktop Chrome"],
+		},
 	],
 });

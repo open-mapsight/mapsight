@@ -17,6 +17,7 @@ import {
 import createActionWatcher from "../../helpers/create-action-watcher";
 import get from "../../helpers/get-path";
 import type {MapsightUiContext, PluginInstance} from "../../types";
+import {settleWithin} from "./await-deadline";
 
 const defaultLoadOptions: LoadOptions = {};
 const defaultListControllerName = FEATURE_LIST;
@@ -27,17 +28,20 @@ const defaultListControllerName = FEATURE_LIST;
  * @param [options] options
  * @param [options.loadOptions] options passed to the load function (depending on source type)
  * @param [options.listControllerName="list"] list controller name
+ * @param [options.awaitTimeoutMs=60000] render with the data that is there after this time, 0 for no limit
  * @returns plugin instance
  */
 export default function createPlugin(
 	options: {
 		loadOptions?: LoadOptions;
 		listControllerName?: string;
+		awaitTimeoutMs?: number;
 	} = {},
 ): PluginInstance {
 	const {
 		loadOptions = defaultLoadOptions,
 		listControllerName = defaultListControllerName,
+		awaitTimeoutMs,
 	} = options;
 
 	const actionWatcher = createActionWatcher();
@@ -78,7 +82,7 @@ export default function createPlugin(
 			const initialIds =
 				memberIds.length > 0 ? memberIds : [listFeatureSourceId];
 
-			return waitForFeatureSourceLoads(
+			const loads = waitForFeatureSourceLoads(
 				context,
 				actionWatcher,
 				initialIds,
@@ -92,6 +96,13 @@ export default function createPlugin(
 					actionWatcher,
 					[listFeatureSourceId],
 					{...loadOptions, forceRefresh: true},
+				);
+			});
+
+			return settleWithin(loads, awaitTimeoutMs, (timeoutMs) => {
+				actionWatcher.handler = null;
+				console.warn(
+					`[mapsight] The list source "${listFeatureSourceId}" did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for it.`,
 				);
 			});
 		},
