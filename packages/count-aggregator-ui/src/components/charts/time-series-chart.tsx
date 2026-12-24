@@ -366,6 +366,7 @@ export function TimeSeriesChart({
 						{seriesElements}
 						<KeyboardAnnouncer
 							regionRef={announcerRegionRef}
+							getId={({date}: ChartDataRow) => date}
 							describe={describePoint}
 						/>
 					</ChartComponent>

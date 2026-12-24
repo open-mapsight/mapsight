@@ -420,6 +420,15 @@ describe("accessible chart", () => {
 		);
 		return texts;
 	};
+	const getWrapper = () => getChart().closest(".recharts-wrapper")!;
+	/** Moves the pointer to the plot area and waits for the tooltip. */
+	const hoverChart = async () => {
+		const wrapper = getWrapper();
+		// The last value: the plot area ends at 640 px minus the right margin.
+		fireEvent.pointerMove(wrapper, {clientX: 600, clientY: 100});
+		fireEvent.mouseMove(wrapper, {clientX: 600, clientY: 100});
+		await waitFor(() => expect(getTooltip()).toContain(", 1 AM"));
+	};
 	const getTooltip = () =>
 		document.querySelector(".recharts-tooltip-wrapper")?.textContent;
 
@@ -619,13 +628,96 @@ describe("accessible chart", () => {
 		await expectAnnouncement(/12:00 AM\. Gauge 1: 5\.00 mNN$/);
 	});
 
-	it("does not announce the value under the pointer", async () => {
+	it("announces another value also if its text is the same", async () => {
+		const chartSeries: ChartSeries[] = [
+			{
+				key: "station_1_mean",
+				stationId: 1,
+				metric: "mean",
+				values: [0, 400, 800].map((millisecond) => ({
+					date: new Date(at(0).getTime() + millisecond),
+					value: 5,
+				})),
+			},
+		];
+		const props = {chartSeries, breakAtGaps: false};
+		const {rerender} = renderChart(props);
+		const texts = recordAnnouncements();
+
+		focusChart();
+		await waitFor(() => expect(texts).toHaveLength(1));
+		press("ArrowRight");
+		await waitFor(() => expect(texts).toHaveLength(2));
+		press("ArrowRight");
+		await waitFor(() => expect(texts).toHaveLength(3));
+		expect(texts[1]).not.toBe(texts[0]);
+		expect(texts[2]).not.toBe(texts[1]);
+		expect(new Set(texts.map((text) => text?.trim())).size).toBe(1);
+
+		// The same value again after a refresh is no news.
+		rerender(createChart({...props, chartSeries: [...chartSeries]}));
+		await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+		expect(texts).toHaveLength(3);
+	});
+
+	it("never announces the value under the pointer", async () => {
+		renderChart();
+		const texts = recordAnnouncements();
+		const settle = () =>
+			act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+		// The keyboard starts with the first value, not with the one under the pointer.
+		await hoverChart();
+		focusChart();
+		await expectAnnouncement(/, 12 AM\. /);
+		expect(getTooltip()).toContain(", 12 AM");
+
+		await hoverChart();
+		expect(getRegion().textContent).toBe("");
+		for (const [key, modifier] of [
+			["Shift"],
+			["Tab"],
+			["Escape"],
+			["Enter"],
+			["ArrowLeft", {altKey: true}],
+			["ArrowLeft", {ctrlKey: true}],
+			["ArrowLeft", {metaKey: true}],
+		] as const) {
+			press(key, modifier);
+			await settle();
+			expect(getTooltip()).toContain(", 1 AM");
+		}
+		expect(texts).toHaveLength(2);
+
+		press("ArrowRight");
+		await expectAnnouncement(/, 1 AM\. /);
+		expect(texts).toHaveLength(3);
+	});
+
+	it("lets the arrow keys continue after a tap", async () => {
+		renderChart();
+		const texts = recordAnnouncements();
+
+		fireEvent.mouseMove(getWrapper(), {clientX: 600, clientY: 100});
+		fireEvent(
+			getChart(),
+			new PointerEvent("click", {bubbles: true, pointerType: "touch"}),
+		);
+		await waitFor(() => expect(getTooltip()).toContain(", 1 AM"));
+		focusChart();
+		await expectAnnouncement(/, 12 AM\. /);
+		press("ArrowRight");
+		await expectAnnouncement(/, 1 AM\. /);
+		expect(texts).toHaveLength(2);
+	});
+
+	it("falls silent when the chart moves under the pointer", async () => {
 		renderChart();
 
 		focusChart();
 		await expectAnnouncement(/, 12 AM\. /);
-		fireEvent.pointerMove(getChart(), {clientX: 300, clientY: 100});
-		await waitFor(() => expect(getRegion().textContent).toBe(""));
+		fireEvent.mouseOver(getChart(), {relatedTarget: document.body});
+		expect(getRegion().textContent).toBe("");
 	});
 
 	it("falls silent when the focus leaves the chart", async () => {

@@ -92,6 +92,29 @@ describe("TimeSeriesMetricChart", () => {
 		expect(container.querySelectorAll("[aria-live]")).toHaveLength(1);
 	});
 
+	it("announces the second reading of a repeated hour", async () => {
+		const {container} = render(
+			<TimeSeriesMetricChart
+				config={{...config, resolution: "hourly"}}
+				label="Bicycles per hour"
+				points={[1, 2].map(() => ({
+					date: new Date(Date.UTC(2026, 9, 25, 2)),
+					value: 5,
+				}))}
+				t={createTranslate("en")}
+			/>,
+		);
+		const chart = screen.getByRole("application");
+		const region = container.querySelector("[aria-live]")!;
+
+		act(() => chart.focus());
+		await waitFor(() => expect(region.textContent).toMatch(/: 5$/));
+		const first = region.textContent;
+		fireEvent.keyDown(chart, {key: "ArrowRight"});
+		await waitFor(() => expect(region.textContent).not.toBe(first));
+		expect(region.textContent?.trim()).toBe(first);
+	});
+
 	it("uses overridden texts", () => {
 		const {rerender} = render(
 			<TimeSeriesMetricChart

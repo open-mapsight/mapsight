@@ -57,7 +57,7 @@ type Props = {
 	t: CountAggregatorTranslate;
 };
 
-type ChartPoint = {timestamp: number; value: number};
+type ChartPoint = {index: number; timestamp: number; value: number};
 
 type TooltipPayloadItem = {
 	value?: number;
@@ -111,7 +111,8 @@ export default function TimeSeriesMetricChart({
 }: Props) {
 	const chartData = useMemo(
 		() =>
-			points.map(({date, value}) => ({
+			points.map(({date, value}, index) => ({
+				index,
 				timestamp: date.getTime(),
 				value,
 			})),
@@ -264,6 +265,7 @@ export default function TimeSeriesMetricChart({
 						)}
 						<KeyboardAnnouncer<ChartPoint>
 							regionRef={announcerRegionRef}
+							getId={({index}) => index}
 							describe={({timestamp, value}) =>
 								`${formatMetricTooltipTime(
 									new Date(timestamp),
