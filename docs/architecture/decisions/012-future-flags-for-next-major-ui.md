@@ -70,6 +70,8 @@ key; a host that creates the core store itself uses the core key:
 Behavior that lives only in the SCSS uses a Sass variable with the same contract, configured with the other
 `@mapsight/ui` variables: `$ms3-future-v8-{behavior}: false !default`.
 
+- `$ms3-future-v8-independentTagCounts` lets the Entries option control tag entry counts separately from Groups.
+  Set both options to the same value to preserve group-only customizations.
 - `$ms3-future-v8-themedIcons`: UI chrome icons keep the colours baked into their SVG files by default; hosts set
   the flag to paint them as CSS masks filled from `--ms3-icon-color*` / `--ms3-theme-color-*`. See the
   [`@mapsight/ui` README](../../../packages/ui/README.md#themed-chrome-icons-ms3-future-v8-themedicons).
