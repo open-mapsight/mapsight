@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {after, before, beforeEach, describe, it} from "node:test";
 
-import {findDependencyBumps, parseCatalog} from "./dependency-bumps.mts";
+import {compareDependencyTrees, parseCatalog} from "./dependency-bumps.mts";
 
 describe("parseCatalog", () => {
 	it("reads only the catalog block", () => {
@@ -48,17 +48,12 @@ describe("findDependencyBumps", () => {
 			"pnpm-workspace.yaml",
 			`catalog:\n  "ol": "${ol}"\n  "vitest": "${vitest}"\n`,
 		);
-	const commit = () => {
+	const snapshot = () => {
 		git("add", "-A");
-		git(
-			...["-c", "user.name=test", "-c", "user.email=test@example.org"],
-			...["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"],
-			...["commit", "-qm", "test"],
-		);
-		return git("rev-parse", "HEAD");
+		return git("write-tree");
 	};
-	const bumps = (baseSha: string) =>
-		findDependencyBumps(baseSha, {cwd: repo});
+	const bumps = (baseTree: string) =>
+		compareDependencyTrees(repo, baseTree, snapshot());
 	let base = "";
 
 	before(() => {
@@ -73,8 +68,7 @@ describe("findDependencyBumps", () => {
 			devDependencies: {vitest: "catalog:", vite: "^8.4.1"},
 		});
 		writePackage("tool", {private: true, dependencies: {zod: "^4.6.6"}});
-		write("README.md", String(Math.random()));
-		base = commit();
+		base = snapshot();
 	});
 
 	it("finds changed ranges in every field of a package", () => {
@@ -83,7 +77,6 @@ describe("findDependencyBumps", () => {
 			devDependencies: {vitest: "catalog:", vite: "^9.0.0"},
 		});
 		writePackage("tool", {private: true, dependencies: {zod: "^4.6.7"}});
-		commit();
 
 		const none = "(none)";
 		assert.deepEqual(bumps(base), [
@@ -118,7 +111,6 @@ describe("findDependencyBumps", () => {
 
 	it("finds packages that need a changed catalog entry at runtime", () => {
 		writeCatalog("^10.12.0", "^5.2.0");
-		commit();
 
 		assert.deepEqual(bumps(base), [
 			{
@@ -138,7 +130,6 @@ describe("findDependencyBumps", () => {
 
 	it("ignores catalog entries that are only used for development", () => {
 		writeCatalog("^10.11.0", "^6.0.0");
-		commit();
 
 		assert.deepEqual(bumps(base), []);
 	});
@@ -148,13 +139,12 @@ describe("findDependencyBumps", () => {
 			peerDependencies: {react: "^19.0.0"},
 			devDependencies: {react: "catalog:"},
 		});
-		const uiBase = commit();
+		const uiBase = snapshot();
 
 		writePackage("ui", {
 			peerDependencies: {react: "^19.1.0"},
 			devDependencies: {react: "catalog:"},
 		});
-		commit();
 
 		assert.deepEqual(bumps(uiBase), [
 			{

@@ -122,7 +122,16 @@ export function findDependencyBumps(
 	{head = "HEAD", cwd = process.cwd()} = {},
 ): PackageBumps[] {
 	const mergeBase = git(cwd, "merge-base", baseSha, head).trim();
-	const [catalogBefore, catalogAfter] = [mergeBase, head].map((sha) =>
+	return compareDependencyTrees(cwd, mergeBase, head);
+}
+
+/** Compare snapshots after resolving the common ancestor. */
+export function compareDependencyTrees(
+	cwd: string,
+	base: string,
+	head: string,
+): PackageBumps[] {
+	const [catalogBefore, catalogAfter] = [base, head].map((sha) =>
 		parseCatalog(readFile(cwd, sha, "pnpm-workspace.yaml") ?? ""),
 	) as [Map<string, string>, Map<string, string>];
 	const packageJsonPaths = git(cwd, "ls-tree", "-r", "--name-only", head)
@@ -133,7 +142,7 @@ export function findDependencyBumps(
 
 	return packageJsonPaths.flatMap((file) => {
 		const before = JSON.parse(
-			readFile(cwd, mergeBase, file) ?? "{}",
+			readFile(cwd, base, file) ?? "{}",
 		) as PackageJson;
 		const after = JSON.parse(
 			readFile(cwd, head, file) ?? "{}",
