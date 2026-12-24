@@ -176,6 +176,11 @@ Gap rows exist only in the merged chart data; source measurements and exports re
 Daily, weekly, monthly and yearly steps follow calendar dates, so DST changes never add gap rows.
 API datetimes are parsed into UTC fields and step in UTC; `Date` values built from local fields
 step in local time.
+
+The built-in charts show station time in every visitor's time zone.
+Standalone `TimeSeriesChart` keeps using browser-local dates by default. Pass `dateFields="utc"`
+when supplying data from this package's hooks and mappers. These times carry no offset, so the two readings of the hour that repeats when
+clocks go back in autumn cannot be told apart: a chart shows only the later one.
 Gap expansion is limited to 5,000 rows plus one break marker for each remaining gap, so long outages
 stay bounded while lines still break. Raw values have no fixed step, so the wizard keeps connecting
 them; pass `breakAtGaps={false}` to `TimeSeriesChart` for other irregular series.

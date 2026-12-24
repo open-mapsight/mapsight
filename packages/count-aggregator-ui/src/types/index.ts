@@ -165,6 +165,13 @@ export interface TimeSeriesChartProps {
 	 * Disable for irregular measurements such as raw values. Defaults to `true`.
 	 */
 	breakAtGaps?: boolean;
+	/**
+	 * Which fields of the dates in `chartSeries`, `startDate` and `endDate` hold the time to show.
+	 * `"utc"` is right for data from this package's hooks and mappers: the API sends the
+	 * local time of the station, and its dates carry that in UTC fields. Use `"local"` (default) for dates
+	 * in the browser's time zone.
+	 */
+	dateFields?: "utc" | "local";
 	className?: string;
 	emptyMessage?: string;
 }
