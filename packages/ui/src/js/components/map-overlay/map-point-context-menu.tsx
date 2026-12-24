@@ -1,4 +1,11 @@
-import {type Key, useCallback, useEffect, useRef, useState} from "react";
+import {
+	type Key,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import {useDispatch, useStore} from "react-redux";
 
 import type OlMap from "ol/Map";
@@ -198,6 +205,7 @@ function MapPointContextMenu({
 	const longPressTimerRef = useRef<number | null>(null);
 	const geocodeAbortRef = useRef<AbortController | null>(null);
 	const dropGenerationRef = useRef(0);
+	const openerRef = useRef<Element | null>(null);
 
 	const closeMenu = useCallback(() => {
 		lastPointerRef.current = null;
@@ -281,6 +289,7 @@ function MapPointContextMenu({
 		(next: MapPoint) => {
 			lastPointerRef.current = next;
 			relocatingRef.current = true;
+			openerRef.current ??= document.activeElement;
 			setMenuKey((key) => key + 1);
 			setPoint(next);
 			setOpen(true);
@@ -475,6 +484,18 @@ function MapPointContextMenu({
 		}
 	}, [isWaiting, menuKey, point]);
 
+	// The info panel of the marked point may take the focus while the menu loads.
+	// The menu returns the focus to where it is when its popover opens.
+	useLayoutEffect(() => {
+		if (isWaiting) {
+			return;
+		}
+		if (open && openerRef.current instanceof HTMLElement) {
+			openerRef.current.focus({preventScroll: true});
+		}
+		openerRef.current = null;
+	}, [isWaiting, open]);
+
 	useEffect(() => {
 		if (!isWaiting) {
 			return;
@@ -490,11 +511,25 @@ function MapPointContextMenu({
 				cancel();
 			}
 		};
+		// The finger of the long press starts to drag the map.
+		const onPointerMove = (event: PointerEvent) => {
+			if (
+				event.buttons !== 0 &&
+				!shouldOpenMapContextMenu(pointerDownRef.current, {
+					x: event.clientX,
+					y: event.clientY,
+				})
+			) {
+				cancel();
+			}
+		};
 		document.addEventListener("pointerdown", cancel, true);
+		document.addEventListener("pointermove", onPointerMove, true);
 		document.addEventListener("wheel", cancel, true);
 		document.addEventListener("keydown", onKeyDown, true);
 		return () => {
 			document.removeEventListener("pointerdown", cancel, true);
+			document.removeEventListener("pointermove", onPointerMove, true);
 			document.removeEventListener("wheel", cancel, true);
 			document.removeEventListener("keydown", onKeyDown, true);
 		};

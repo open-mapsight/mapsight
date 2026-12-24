@@ -114,6 +114,11 @@ it("marks the point at once and opens the menu there when it has arrived", async
 	);
 	expect(dispatch).toHaveBeenCalled();
 	expect(screen.queryByRole("menu")).toBeNull();
+	// as the info panel of the marked point does
+	const infoPanel = document.createElement("div");
+	infoPanel.tabIndex = -1;
+	mapTarget.after(infoPanel);
+	infoPanel.focus();
 
 	await arrive();
 	const menu = screen.getByRole("menu");
@@ -125,6 +130,7 @@ it("marks the point at once and opens the menu there when it has arrived", async
 	fireEvent.keyDown(document.activeElement!, {key: "Escape"});
 	await waitFor(() => expect(document.activeElement).toBe(mapTarget));
 	expect(screen.queryByRole("menu")).toBeNull();
+	infoPanel.remove();
 });
 
 it("can be used in the full map view", async () => {
@@ -199,6 +205,34 @@ it.each([
 		expect(screen.getByRole("menu")).toBeTruthy();
 	},
 );
+
+it("does not open late when the finger of the long press drags the map", async () => {
+	const longPress = () => {
+		vi.useFakeTimers();
+		const finger = {pointerType: "touch", clientX: 10, buttons: 1};
+		fireEvent.pointerDown(mapTarget, {...finger, clientY: 20});
+		act(() => {
+			vi.advanceTimersByTime(500);
+		});
+		vi.useRealTimers();
+		return (clientY: number) =>
+			fireEvent.pointerMove(mapTarget, {...finger, clientY});
+	};
+
+	let arrive = holdMenu();
+	await renderMap();
+	longPress()(60);
+	await arrive();
+	expect(screen.queryByRole("menu")).toBeNull();
+
+	// a finger is never quite still
+	cleanup();
+	arrive = holdMenu();
+	await renderMap();
+	longPress()(22);
+	await arrive();
+	expect(screen.getByRole("menu")).toBeTruthy();
+});
 
 it("leaves the next requests to the browser until the menu can be loaded", async () => {
 	const log = vi.spyOn(console, "error").mockImplementation(() => {});
