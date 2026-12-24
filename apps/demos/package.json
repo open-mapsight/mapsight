@@ -21,7 +21,7 @@
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"react-redux": "catalog:",
-		"react-router-dom": "^7.18.7",
+		"react-router-dom": "^7.18.8",
 		"react-select": "^5.10.2",
 		"reselect": "catalog:",
 		"tailwindcss": "catalog:"
