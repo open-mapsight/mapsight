@@ -1,5 +1,25 @@
 # @mapsight/count-aggregator-ui
 
+## 3.4.0
+
+### Minor Changes
+
+- cf6513d: Charts now show the local time of the station, as the API sends it. Before, visitors in Germany saw times one hour late in winter and two hours late in summer, and visitors west of Greenwich saw days, months and years shifted back by one. Axis labels now follow the page language instead of the browser language.
+
+    Standalone `TimeSeriesChart` still uses browser-local dates by default. Set `dateFields="utc"` for dates from the package's hooks and mappers.
+
+    A missing minimum, maximum or average is no longer replaced by the station's default metric.
+
+### Patch Changes
+
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`75a6023`, `60c30a4`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `53c7738`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
 ## 3.3.2
 
 ### Patch Changes

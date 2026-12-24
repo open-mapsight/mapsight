@@ -1,5 +1,26 @@
 # @mapsight/vector-style-compiler
 
+## 13.5.0
+
+### Minor Changes
+
+- 0e37b19: Warn about parts of a style sheet that do not do what they seem to: selectors without spaces such as `#places[state="select"]`, unsupported operators, at-rules and nested rules, unknown properties with a suggestion, and values that do not compile. The generated modules do not change.
+
+### Patch Changes
+
+- 5d3a7b4: Fix two bugs in rules with comma-separated selectors:
+
+    - After `#a, #b {…}`, a later rule for `#b` also changed `#a`.
+    - `#a, #a [x=1] {…}` applied only if `x` was 1, although `#a` alone should always match.
+
+    Compile your style sheets again to get the fix. Check rules with comma-separated selectors, because their result can change. The styles that ship with Mapsight stay the same.
+
+    The README now explains which rule wins.
+
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `7227671`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+
 ## 13.4.1
 
 ### Patch Changes

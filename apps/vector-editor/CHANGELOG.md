@@ -1,5 +1,15 @@
 # @mapsight/vector-editor
 
+## 1.2.16
+
+### Patch Changes
+
+- 0e37b19: Keep the icon of a cluster in the demo while one of its places is highlighted, and remove style properties without an effect.
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `7227671`, `15a8b01`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
 ## 1.2.15
 
 ### Patch Changes

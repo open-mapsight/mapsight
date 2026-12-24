@@ -1,5 +1,47 @@
 # @mapsight/ui-headless
 
+## 0.4.0
+
+### Minor Changes
+
+- c4dc710: Development builds now explain common config mistakes that used to end in an empty map without a message: misspelled keys and option names, layers and lists that refer to a feature source that does not exist, remote sources without a URL, values of the wrong type, unknown OpenLayers types, missing plugins, and a map center in degrees. Messages suggest the right name. What a config does has not changed, and production builds only log what they logged before.
+
+    `validateMapsightConfig()` accepts `isPartial: true` for configs that update an existing state. `@mapsight/core/schema` exports `getConfigProblems()` and `formatConfigProblems()`.
+
+- 3c5f9ac: Set `createOptions.future.v8_stackedFilters` to `true` and rebuild the UI styles to place filters above the list on phones. Switching between mobile and desktop preserves the mounted inputs. The 7.x default layout is unchanged.
+- 25e138f: Set `createOptions.onSourceStatus` to receive `sourceError` and `sourceRecovered` notifications for remote feature sources. The callback is optional and independent of search tracking.
+- e6d547b: Set `createOptions.future.v8_nativeTimeFilter` to `true` for native date fields in the browser's locale. Submitting a range includes its entire last UTC day. The 7.x default keeps Flatpickr and submits midnight for both bounds.
+
+    In development, the time filter warns about date-times without a time zone.
+
+### Patch Changes
+
+- 75a6023: `projections` in the config now works. Each entry is `[code, definition]` with a proj4 string, for example `["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]`. Before, Mapsight ignored the setting, and hosts had to call `proj4.defs()` and `register()` themselves. That still works.
+
+    A code without a definition, such as `["EPSG:25832"]`, now logs a warning if proj4 does not know it.
+
+- 60c30a4: The list stays on a page that exists. Before, a list built with `createFeatureListSelector()` or `usePaginatedFilteredFeatures()` was empty if a filter left fewer pages than the current one.
+
+    If a visitor switches off the layer that fills the list, the list is now empty and shows "no list selected". Before, it kept the entries of that layer.
+
+- 58458f1: Long feature lists respond faster. Searching and filtering no longer render rows whose own data did not change, and sorting by distance measures each feature once instead of once per comparison.
+- 1278ac3: A tap on a MapLibre map in the browser now uses the `touch` selection of the layer, as on OpenLayers maps. Before, it used `mousedown`, and the tapped feature stayed highlighted. Layers without a `touch` selection still use `mousedown`.
+
+    The default style now also colors a clicked feature if `mousedown` and `touch` select under different names.
+
+    `bindMapRenderer()` removes the highlight of the pointer if its layer is hidden or the map is removed.
+
+- 5b98958: Install the type packages that the published types need: `@types/geojson`, `@types/lodash`, `@types/react-modal` and `@redux-devtools/extension` (types only, nothing of it ends up in your bundle). Without them, GeoJSON types silently became `any`, and TypeScript projects that check libraries (`skipLibCheck: false`) did not compile.
+
+    `@types/react-redux` is no longer installed, because `react-redux` 9 has its own types. If you installed `@redux-devtools/extension` only for `@mapsight/core`, you can remove it.
+
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `7227671`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,60 @@
 # @mapsight/ui
 
+## 7.22.0
+
+### Minor Changes
+
+- 3c5f9ac: Set `createOptions.future.v8_stackedFilters` to `true` and rebuild the UI styles to place filters above the list on phones. Switching between mobile and desktop preserves the mounted inputs. The 7.x default layout is unchanged.
+- 25e138f: Set `createOptions.onSourceStatus` to receive `sourceError` and `sourceRecovered` notifications for remote feature sources. The callback is optional and independent of search tracking.
+- 46e9206: Set `$ms3-future-v8-independentTagCounts: true` to let `$ms3-option-showFeatureCountsInTagSwitcherEntries` control tag entry counts. By default in 7.x, `$ms3-option-showFeatureCountsInTagSwitcherGroups` still controls both levels. To keep the same counts after opting in, set both options to the same value.
+- e6d547b: Set `createOptions.future.v8_nativeTimeFilter` to `true` for native date fields in the browser's locale. Submitting a range includes its entire last UTC day. The 7.x default keeps Flatpickr and submits midnight for both bounds.
+
+    In development, the time filter warns about date-times without a time zone.
+
+### Patch Changes
+
+- 75a6023: `projections` in the config now works. Each entry is `[code, definition]` with a proj4 string, for example `["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]`. Before, Mapsight ignored the setting, and hosts had to call `proj4.defs()` and `register()` themselves. That still works.
+
+    A code without a definition, such as `["EPSG:25832"]`, now logs a warning if proj4 does not know it.
+
+- 60c30a4: The list stays on a page that exists. Before, a list built with `createFeatureListSelector()` or `usePaginatedFilteredFeatures()` was empty if a filter left fewer pages than the current one.
+
+    If a visitor switches off the layer that fills the list, the list is now empty and shows "no list selected". Before, it kept the entries of that layer.
+
+- 2842584: Show the default marker in lists when the image of an icon is missing, as the map does, and name the icon once in a development warning.
+- 58458f1: Long feature lists respond faster. Searching and filtering no longer render rows whose own data did not change, and sorting by distance measures each feature once instead of once per comparison.
+- 5feacc1: On phones, the button that switches between list and map no longer covers the footer of the host page. It stays at the bottom of the screen while you scroll through the list and stops at the end of it.
+
+    If your page scrolls inside a container, make the new element `.ms3-viewport-button-end` sticky (`position: sticky; bottom: 0`) and the button in it absolute.
+
+- ffcf0a6: Keyboard focus no longer gets lost when a phone user switches between list and map. Returning to the list focuses the entry that opened the details, and opening the map with the toggle button focuses the map view.
+
+    `data-ms3-list-nav` on list entries now holds the feature id. Hosts that render their own entries can set it too; otherwise focus returns to the first entry.
+
+- 5b98958: Install the type packages that the published types need: `@types/geojson`, `@types/lodash`, `@types/react-modal` and `@redux-devtools/extension` (types only, nothing of it ends up in your bundle). Without them, GeoJSON types silently became `any`, and TypeScript projects that check libraries (`skipLibCheck: false`) did not compile.
+
+    `@types/react-redux` is no longer installed, because `react-redux` 9 has its own types. If you installed `@redux-devtools/extension` only for `@mapsight/core`, you can remove it.
+
+- 53c7738: Refreshing feature sources (`xhrJsonRefreshing`, `doRefresh` with `timer`) now fetch at the configured interval. Before, small sources fetched only every second time, larger ones often stopped after the first response, and sources whose responses took longer than the interval never showed data. **Expect at least twice as many requests as before**, and check that the configured intervals suit your server.
+
+    A refresh waits for a running request of its source, for at most a minute.
+
+    `<Instance>` stops the refreshing of its sources when it unmounts. New actions `suspendRefresh()` and `resumeRefresh()` do the same for stores that a host creates itself.
+
+- 7227671: Messages in the console now point to real problems. In development, a style name that the compiled style sheet does not have gets a warning with the names it has; so far such a layer often just stayed invisible. Server rendering and a normal start no longer log errors such as "Could not initialize WithInteractions" or "mount failed, no target", and debug output such as "UPDATE MAP SIZE ON RENDER" is gone.
+- 60b64d9: `createOptions.tracking: false` now turns off all Matomo events. Before, it only stopped searches: selected features, fullscreen changes and time filter use were still added to `window._paq`.
+- e6c9f4d: Keep `<Instance>` and `useMapSelector`/`useMapView` working in hosts that run React Compiler over `@mapsight/ui`: plugins run again when only the children change, and a rerender picks up a new OpenLayers user projection
+- 0c833bb: Stop reading refs during render. The map size now also updates after a panel's first transition, list cycling scrolls to the selected dot on mount, the sticky header follows height changes immediately, and tooltips no longer re-attach the trigger's ref on every render. List rows no longer preserve a `focus-visible` class added by the focus-visible polyfill; use the native `:focus-visible` selector.
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `58458f1`, `1278ac3`, `3c5f9ac`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `25e138f`, `7227671`, `e6d547b`, `15a8b01`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/ui-headless@0.3.0 → 0.4.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
 ## 7.21.1
 
 ### Patch Changes

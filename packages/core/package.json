@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/core",
 	"description": "Mapsight Core",
-	"version": "14.11.0",
+	"version": "14.12.0",
 	"type": "module",
 	"dependencies": {
 		"@mapsight/lib-ol": "workspace:^",
