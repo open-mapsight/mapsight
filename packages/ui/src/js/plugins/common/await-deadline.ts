@@ -9,12 +9,18 @@ type ActionWatcher = ReturnType<typeof createActionWatcher>;
  */
 const DEFAULT_AWAIT_TIMEOUT_MS = 60_000;
 
+/**
+ * Loads that a plugin requests with `async()` start after 10 ms. If the page was
+ * rendered before that, the browser would not know that it has to load them.
+ */
+const MIN_AWAIT_TIMEOUT_MS = 20;
+
 /** `setTimeout` runs longer delays at once. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 /**
- * Settles like `work`, but resolves after `timeoutMs` and warns. The watchers
- * that `work` waits with stop then, or when `renderAsync()` ends without it.
+ * Settles like `work`, but resolves after `timeoutMs` and warns, or when
+ * `renderAsync()` ends without it. The watchers that `work` waits with stop then.
  */
 export function settleWithin(
 	context: MapsightUiContext,
@@ -23,30 +29,31 @@ export function settleWithin(
 	timeoutMs: number | undefined,
 	getWarning: (timeoutMs: number) => string,
 ): Promise<void> {
-	const stopWatchers = () => {
-		for (const watcher of watchers) {
-			watcher.handler = null;
-		}
-	};
-	const signal = context.renderSignal;
-	signal?.addEventListener("abort", stopWatchers);
-
 	// `Number(process.env.SOME_TIMEOUT)` is NaN if the variable is not set.
 	const delay =
 		timeoutMs === undefined || Number.isNaN(timeoutMs)
 			? DEFAULT_AWAIT_TIMEOUT_MS
 			: timeoutMs;
-	if (delay <= 0 || delay > MAX_TIMER_MS) {
-		return work;
-	}
+
 	return new Promise((resolve, reject) => {
-		const timer = setTimeout(() => {
-			stopWatchers();
-			console.warn(`[mapsight] ${getWarning(delay)}`);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const stop = () => {
+			clearTimeout(timer);
+			for (const watcher of watchers) {
+				watcher.handler = null;
+			}
 			resolve();
-		}, delay);
-		const stopTimer = () => clearTimeout(timer);
-		signal?.addEventListener("abort", stopTimer);
-		void work.then(resolve, reject).finally(stopTimer);
+		};
+		if (delay > 0 && delay <= MAX_TIMER_MS) {
+			timer = setTimeout(
+				() => {
+					console.warn(`[mapsight] ${getWarning(delay)}`);
+					stop();
+				},
+				Math.max(delay, MIN_AWAIT_TIMEOUT_MS),
+			);
+		}
+		context.renderSignal?.addEventListener("abort", stop);
+		void work.then(resolve, reject).finally(() => clearTimeout(timer));
 	});
 }

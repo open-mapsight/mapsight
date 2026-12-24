@@ -213,6 +213,17 @@ export function create(
 			context.createOptions.controllers,
 		);
 
+		// The work for a render can start before it, for example in `afterCreate`.
+		let renderWork = new AbortController();
+		let isRenderWaiting = false;
+		context.renderSignal = renderWork.signal;
+		const renewRenderWork = () => {
+			if (renderWork.signal.aborted) {
+				renderWork = new AbortController();
+				context.renderSignal = renderWork.signal;
+			}
+		};
+
 		// store enhancer
 		const tracking = context.createOptions.tracking ?? matomoTracking;
 		const {onSourceStatus} = context.createOptions;
@@ -354,9 +365,7 @@ export function create(
 			return withRuntime(renderRuntimeScope, () => {
 				context.rendererProps = rendererProps;
 				context.canPluginsDelayRender = false;
-				if (context.renderSignal?.aborted) {
-					context.renderSignal = undefined;
-				}
+				renewRenderWork();
 
 				callAndForgetPlugins(context, "beforeRender");
 
@@ -372,15 +381,24 @@ export function create(
 				explicitRuntimeScope ?? getActiveMapsightRuntimeScope();
 			context.rendererProps = rendererProps;
 			context.canPluginsDelayRender = true;
-			const wait = new AbortController();
-			context.renderSignal = wait.signal;
+			if (isRenderWaiting) {
+				// Plugins can only wait for one render. The earlier one goes on with
+				// the data that is there.
+				renderWork.abort();
+			}
+			renewRenderWork();
+			isRenderWaiting = true;
+			const work = renderWork;
 
 			try {
 				await withRuntime(renderRuntimeScope, () =>
 					callAndAwaitPlugins(context, "beforeRender"),
 				);
 			} finally {
-				wait.abort();
+				if (work === renderWork) {
+					isRenderWaiting = false;
+				}
+				work.abort();
 			}
 
 			return internalRender(renderRuntimeScope);

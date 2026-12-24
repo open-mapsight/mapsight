@@ -233,6 +233,12 @@ When `renderAsync()` ends, the server aborts a running request for details and s
 Requests for feature sources continue. Call `emitFragment()` or `getDehydratedState()` directly after `renderAsync()`,
 because a source that answers later changes the state, which then no longer matches the HTML.
 
+Use one embed per page view. If you call `renderAsync()` again while an earlier call still waits, the earlier one stops
+waiting and returns the page with the data that is there.
+
+If you cache the HTML fragments, clear the cache when you update Mapsight. The dehydrated state in an old fragment can
+differ from what the new version in the browser expects. React then logs a hydration error and renders the page again.
+
 ---
 
 ## Graceful degradation (required)

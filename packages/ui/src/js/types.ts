@@ -128,8 +128,8 @@ export type MapsightUiContext = {
 	canPluginsDelayRender?: boolean;
 	/**
 	 * Aborts when `renderAsync()` stops waiting for plugins, also if one of them
-	 * failed (available before render). Plugins end the work then that they
-	 * started only for this render.
+	 * failed or another `renderAsync()` starts. Plugins end the work then that
+	 * they started only for this render. The next render gets a new signal.
 	 */
 	renderSignal?: AbortSignal;
 	/** props to be rendered (available after render) */

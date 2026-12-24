@@ -24,6 +24,7 @@ import {
 	FETCH_TEXT_STATUS_LOADING,
 	FETCH_TEXT_STATUS_SUCCESS,
 	FETCH_TEXT_SUCCESS,
+	setFeatureDetailsUrl,
 } from "../../store/actions";
 import type {
 	CreateOptions,
@@ -598,6 +599,88 @@ describe("deep-linked feature details during SSR", () => {
 				expect(warn).not.toHaveBeenCalled();
 			},
 		);
+
+		it.each<{
+			start: string;
+			plugins?: CreateOptions["plugins"];
+			before?: (embed: ReturnType<typeof serverEmbed>) => void;
+		}>([
+			{
+				start: "`afterCreate`",
+				plugins: [
+					[
+						"early",
+						{
+							afterCreate: ({store}) => {
+								store?.dispatch(
+									setFeatureDetailsUrl(detailsUrl) as never,
+								);
+							},
+						},
+					],
+				],
+			},
+			{
+				start: "`render()`",
+				before: (embed) => {
+					embed.store?.dispatch(
+						setFeatureDetailsUrl(detailsUrl) as never,
+					);
+					embed.render();
+				},
+			},
+		])(
+			"aborts a details request that started in $start",
+			async ({plugins, before}) => {
+				vi.spyOn(console, "warn").mockImplementation(() => {});
+				const fetch = stubFetch((url) => url === detailsUrl);
+				const embed = serverEmbed(500, {plugins});
+				before?.(embed);
+				expect(requestsOf(fetch)).toEqual([detailsUrl]);
+
+				const rendered = embed.renderAsync();
+				await vi.advanceTimersByTimeAsync(500);
+				await rendered;
+				expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+				expect(detailsOf(embed)).toMatchObject({
+					url: null,
+					status: null,
+				});
+				expect(vi.getTimerCount()).toBe(0);
+			},
+		);
+
+		it("lets an earlier render go when another one starts", async () => {
+			const fetch = stubFetch();
+			const embed = serverEmbed(0);
+			const first = embed.renderAsync();
+			const second = embed.renderAsync();
+			await vi.advanceTimersByTimeAsync(100);
+
+			await expect(Promise.all([first, second])).resolves.toEqual([
+				"<p>ready</p>",
+				"<p>ready</p>",
+			]);
+			expect(requestsOf(fetch)).toEqual([sourceUrl, detailsUrl]);
+			expect(detailsOf(embed)).toMatchObject(success);
+		});
+
+		it("tells the browser what to load, also with a very short limit", async () => {
+			vi.spyOn(console, "warn").mockImplementation(() => {});
+			stubFetch((url) => url === sourceUrl);
+			const embed = serverEmbed(1);
+			const snapshot = embed
+				.renderAsync()
+				.then(() => embed.getDehydratedState());
+			await vi.advanceTimersByTimeAsync(50);
+
+			const {featureSources} = (await snapshot) as {
+				featureSources: Record<string, {isLoading?: boolean}>;
+			};
+			expect(
+				Object.values(featureSources).map(({isLoading}) => isLoading),
+			).toEqual([true]);
+		});
 
 		it("does not abort requests in browsers", async () => {
 			vi.spyOn(console, "warn").mockImplementation(() => {});
