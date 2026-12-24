@@ -9,6 +9,7 @@ import {EMPTY_FUTURE_FLAGS, FutureFlagsContext} from "../../future/context";
 import {type HeadingOptions, HeadingsProvider} from "../../headings";
 import type {MapsightUiComponents} from "../../helpers/components";
 import {ComponentsContext} from "../../helpers/components";
+import {MatomoEnabledContext} from "../../helpers/matomo-context";
 import type {AppChannelListenerDefinition, FutureFlags} from "../../types";
 import ErrorBoundary from "../error-boundary";
 import {AppChannelProvider} from "./app-channel";
@@ -22,6 +23,7 @@ function AppContext({
 	future = EMPTY_FUTURE_FLAGS,
 	headings,
 	runtimeScope,
+	isMatomoEnabled = true,
 	children,
 }: {
 	store: Store;
@@ -32,6 +34,7 @@ function AppContext({
 	future?: FutureFlags;
 	headings?: HeadingOptions;
 	runtimeScope?: MapsightRuntimeScope;
+	isMatomoEnabled?: boolean;
 	children?: React.ReactNode;
 }) {
 	useEffect(() => {
@@ -47,9 +50,13 @@ function AppContext({
 							enabled={future.v8_automaticHeadings === true}
 							options={headings}
 						>
-							<ErrorBoundary variant="page">
-								{children}
-							</ErrorBoundary>
+							<MatomoEnabledContext.Provider
+								value={isMatomoEnabled}
+							>
+								<ErrorBoundary variant="page">
+									{children}
+								</ErrorBoundary>
+							</MatomoEnabledContext.Provider>
 						</HeadingsProvider>
 					</ComponentsContext.Provider>
 				</FutureFlagsContext.Provider>

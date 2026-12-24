@@ -9,10 +9,14 @@ This is **host documentation**, not legal advice. Your privacy policy and DSGVO 
 
 ## Mapsight framework
 
-| Data                                         | Leaves visitor browser?           |
-| -------------------------------------------- | --------------------------------- |
-| Mapsight npm runtime (JS/CSS from your host) | Loaded from **your origin** only  |
-| Mapsight telemetry                           | **None** built into the framework |
+| Data                                         | Leaves visitor browser?                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| Mapsight npm runtime (JS/CSS from your host) | Loaded from **your origin** only                                                |
+| Mapsight telemetry                           | **None** built into the framework                                               |
+| Usage events for **your own** Matomo         | Only if the host page runs Matomo. `createOptions.tracking: false` turns it off |
+
+By default, `@mapsight/ui` puts searches (with the search text), selected feature IDs, fullscreen changes and time filter
+use into the page's Matomo queue (`window._paq`). Nothing is sent unless the page loads a Matomo tracker.
 
 ---
 

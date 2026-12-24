@@ -299,6 +299,7 @@ export function create(
 					appChannelListeners: context.appChannelListeners,
 					future: context.createOptions.future,
 					headings: context.createOptions.headings,
+					isMatomoEnabled: context.createOptions.tracking !== false,
 					...(activeRuntimeScope
 						? {runtimeScope: activeRuntimeScope}
 						: {}),

@@ -45,8 +45,8 @@ export default function createPlugin(
 
 	return {
 		afterCreate: function piwikTrackFullscreenToggleEvent(context) {
-			const {store} = context;
-			if (!store) return;
+			const {store, createOptions} = context;
+			if (!store || createOptions.tracking === false) return;
 
 			observeState(
 				store,
