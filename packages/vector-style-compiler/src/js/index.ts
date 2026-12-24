@@ -1,4 +1,5 @@
 import cssToRules from "./cssToRules.ts";
+import findSourceWarnings from "./findSourceWarnings.ts";
 import findStyleWarnings from "./findStyleWarnings.ts";
 import rulesToTree from "./rulesToTree.ts";
 import defaultTemplate, {
@@ -12,9 +13,10 @@ export type Options = {
 	additionalData?: Record<string, string | number>;
 	baseIndent?: number;
 	/**
-	 * Called once per warning about the style source, for example a style
-	 * that sets `circle-*` properties without `image-type`. Warnings never
-	 * change the generated output. Without a callback they are dropped.
+	 * Called once per warning about the style source, for example a selector
+	 * that never matches, an unknown property, or a style that sets `circle-*`
+	 * properties without `image-type`. Warnings never change the generated
+	 * output. Without a callback they are dropped.
 	 */
 	onWarning?: (message: string) => void;
 };
@@ -30,7 +32,10 @@ export default function compileMapsightVectorStyle(
 ) {
 	const rules = cssToRules(content);
 	if (onWarning) {
-		findStyleWarnings(rules.rules).forEach((message) => onWarning(message));
+		[
+			...findStyleWarnings(rules.rules),
+			...findSourceWarnings(content),
+		].forEach((message) => onWarning(message));
 	}
 	const tree = rulesToTree(rules.rules);
 	return template({

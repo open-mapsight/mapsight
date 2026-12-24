@@ -1,0 +1,118 @@
+import {readFileSync} from "node:fs";
+
+import {describe, expect, it} from "vitest";
+
+import findSourceWarnings from "../src/js/findSourceWarnings.ts";
+import {STYLE_PROPERTIES} from "../src/js/helpers/styleProperties.ts";
+import compile from "../src/js/index.ts";
+
+describe("style sheets without mistakes", () => {
+	it.each([
+		`#places { image-type: circle; circle-radius: 6; circle-stroke: none; }`,
+		`#places [state="highlight"], #places [state="select"] { circle-radius: 9; cursor: pointer; }`,
+		`#places .label :selected { text-text: attr(name); text-font: bold 13px "Open Sans", sans-serif; }`,
+		`#places :not([state="select"]) [env|isActive] { zIndex: 5; }`,
+		`#places [geometry|type="Point"] [|js="env.zoom >= 16 && props.a.b === 'c'"] { display: none; }`,
+		`#places [prop|a.b="x > y"] { icon { src: "a.png?b=1,2"; anchorX: 0.5; } }`,
+		`* { stroke-color: rgba(1, 2, 3, 0.5); stroke-lineDash: 5, 15; stroke-width: calc(env.zoom / 2); }`,
+		`@charset "utf-8"; * { --brand: red; fill: none; }`,
+	])("gives no warning for %s", (css) => {
+		expect(findSourceWarnings(css)).toEqual([]);
+	});
+
+	it("knows every property of the editor metadata", () => {
+		const documented = JSON.parse(
+			readFileSync(
+				new URL(
+					"../src/data/custom-css-properties.json",
+					import.meta.url,
+				),
+				"utf8",
+			),
+		) as {name: string}[];
+		expect(
+			documented
+				.map(({name}) => name)
+				.filter((name) => !STYLE_PROPERTIES.has(name)),
+		).toEqual([]);
+	});
+});
+
+describe("selectors that never match", () => {
+	it.each([
+		[`#places[state="select"]`, `#places [state="select"]`],
+		[`#places.label`, `#places .label`],
+		[`#places:selected`, `#places :selected`],
+		[`#places [name^="a"]`, `"=" is the only operator`],
+		[`#places [zoom>5]`, `"=" is the only operator`],
+		[`#places [name="a" i]`, "flags are not supported"],
+		[`#places :not([a=1] [b=2])`, "a single attribute"],
+		[`#places > .label`, `">" is ignored`],
+		[`#places #roads`, "Only the first style counts, so #roads"],
+		[`#places .a .b`, "Only the first group counts, so .b"],
+		[`#places :a :b`, "Only the first state counts, so :b"],
+		[`#places [|js="env.zoom >"]`, "valid JavaScript expression"],
+	])("explains %s", (selector, message) => {
+		const warnings = findSourceWarnings(`${selector} { zIndex: 1; }`);
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0]).toContain(message);
+		expect(warnings[0]?.startsWith(`${selector}: `)).toBe(true);
+	});
+});
+
+describe("dropped rules", () => {
+	it("warns about at-rules", () => {
+		expect(
+			findSourceWarnings("@media print { #places { zIndex: 1; } }"),
+		).toEqual(["@media is not supported, so its content is dropped."]);
+	});
+
+	it("warns about nested rules", () => {
+		const [warning] = findSourceWarnings(
+			`#places { &:selected { zIndex: 1; } }`,
+		);
+		expect(warning).toContain(`The nested rule "&:selected" is dropped`);
+	});
+});
+
+describe("declarations without the intended effect", () => {
+	it.each([
+		["icon: circle", `Did you mean "image-type: circle"?`],
+		["fill: red", "The value can only be none or unset."],
+		["zIndex: 1 !important", "!important has no effect"],
+		["text-text: attr(name, none)", "attr() has no fallback value"],
+		["fill-color: var(--brand)", "Use a Sass variable"],
+		["stroke-width: calc(2px + 1px)", "not compile to valid JavaScript"],
+		["text-align: center", `Did you mean "text-textAlign"?`],
+		["z-index: 1", `Did you mean "zIndex"?`],
+		["anchorX: 1", `Did you mean "icon-anchorX"?`],
+		["foo: 1", `The property "foo" is unknown and has no effect.`],
+	])("explains %s", (declaration, message) => {
+		const warnings = findSourceWarnings(`#places { ${declaration}; }`);
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0]).toContain(message);
+	});
+
+	it("warns when a shorthand replaces a longer property", () => {
+		expect(
+			findSourceWarnings("#places { fill: none; fill-color: red; }"),
+		).toEqual([
+			`#places: "fill-color" has no effect, because the same rule sets "fill".`,
+		]);
+	});
+
+	it("reports an unknown property once per style sheet", () => {
+		expect(
+			findSourceWarnings("#a { foo: 1; } #b { foo: 2; } #c { bar: 3; }"),
+		).toHaveLength(2);
+	});
+});
+
+it("passes the warnings to onWarning without changing the output", () => {
+	const css = `#places[state="select"] { zIndex: 1; }`;
+	const warnings: string[] = [];
+	expect(compile(css, {onWarning: (text) => warnings.push(text)})).toBe(
+		compile(css),
+	);
+	expect(warnings).toEqual(findSourceWarnings(css));
+});
