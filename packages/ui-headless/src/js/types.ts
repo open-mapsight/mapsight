@@ -279,6 +279,8 @@ export type MapsightUiAppReducer = MapsightCoreReducer<UiState>;
  * Flags are removed when that major ships. See Decision 012.
  */
 export type FutureFlags = {
+	/** Stack filters before the list in the mobile view. Default false in 7.x. */
+	v8_stackedFilters?: boolean;
 	/**
 	 * Use the ARIA `Tooltip` for leftover hint.css call sites (RegionSelector).
 	 * Default `false` (hint.css). This will be the only behavior in v8.
