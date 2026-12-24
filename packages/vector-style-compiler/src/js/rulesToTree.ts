@@ -31,6 +31,8 @@ export default function rulesToTree(rules: Rules["rules"]) {
 			string,
 			Record<string, Array<Array<Check>>>
 		> = {};
+		// In a list like `#a, #a [x=1]`, the first selector always applies.
+		const unconditional = new Set<string>();
 
 		rule.conditions.forEach((condition) => {
 			const style = condition.style || "default";
@@ -41,6 +43,8 @@ export default function rulesToTree(rules: Rules["rules"]) {
 
 			if (condition.checks) {
 				ruleTree[style][state].push(condition.checks);
+			} else {
+				unconditional.add(JSON.stringify([style, state]));
 			}
 		});
 
@@ -66,7 +70,9 @@ export default function rulesToTree(rules: Rules["rules"]) {
 							rule.__meta.volatileCalcExpressions,
 					});
 					styleTree[state] = stateTree;
-					return;
+					if (!unconditional.has(JSON.stringify([style, state]))) {
+						return;
+					}
 				}
 				stateTree.stylePropExpressions = (
 					stateTree.stylePropExpressions || []
@@ -77,7 +83,8 @@ export default function rulesToTree(rules: Rules["rules"]) {
 
 				stateTree.declarations = deepExtend(
 					stateTree.declarations || {},
-					rule.declarations,
+					// Every style in the selector list merges later rules into its own copy.
+					structuredClone(rule.declarations),
 				);
 
 				styleTree[state] = stateTree;

@@ -124,6 +124,17 @@ Since `@mapsight/vector-style-compiler` **13.3.0**, the small path and string-re
 /* @formatter:on */
 ```
 
+### Which rule wins
+
+If several rules set the same property for a feature, these are compared in order until one decides. It is not the specificity of CSS:
+
+1. A rule with a style name (`#roads`) wins over one without.
+2. A rule with a pseudo-state (`:selected`) wins over one without.
+3. A rule with conditions (`[x=1]`, `:not(…)`) wins over one without. The number of conditions does not matter.
+4. The later rule wins.
+
+Every selector in a comma-separated list counts as its own rule.
+
 ### Feature property paths
 
 Mapsight resolves **feature properties** (`props`) and **style environment** (`env`) separately from
