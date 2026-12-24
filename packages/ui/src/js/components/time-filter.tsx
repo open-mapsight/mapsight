@@ -99,6 +99,11 @@ const toLocalCalendarDate = (date: string | null | undefined) => {
 	);
 };
 
+/** Whether a visitor is still busy with the date in a text field. */
+const isBeingTyped = (input: HTMLInputElement) =>
+	(input === document.activeElement && input.value !== input.defaultValue) ||
+	(input.value.trim() !== "" && !parseDate(input.value));
+
 function setPickerDates(
 	{from, to}: DatePickers,
 	localFrom: Date | null,
@@ -181,32 +186,70 @@ function LegacyTimeFilter({headlineAs}: Props) {
 			return;
 		}
 
-		const {activeElement} = document;
-		const localFrom = toLocalCalendarDate(
-			parseDate(fromInput.value)?.toISOString(),
-		);
-		const localTo = toLocalCalendarDate(
-			parseDate(toInput.value)?.toISOString(),
-		);
+		let pickers: DatePickers | undefined;
+		// A calendar only keeps dates that it understands and allows, and its
+		// field takes no more typing. Until then the fields stay as they are.
+		const attach = () => {
+			if (pickers || isBeingTyped(fromInput) || isBeingTyped(toInput)) {
+				return;
+			}
+			const from = parseDate(fromInput.value);
+			const to = parseDate(toInput.value);
+			if (from && to && from > to) {
+				return;
+			}
 
-		const pickers = attachDatePickers(fromInput, toInput);
-		setPickerDates(pickers, localFrom, localTo);
-		pickersRef.current = pickers;
+			const {activeElement} = document;
+			pickers = attachDatePickers(fromInput, toInput);
+			setPickerDates(
+				pickers,
+				toLocalCalendarDate(from?.toISOString()),
+				toLocalCalendarDate(to?.toISOString()),
+			);
+			pickersRef.current = pickers;
 
-		if (activeElement === fromInput) {
-			pickers.from.open();
-		} else if (activeElement === toInput) {
-			pickers.to.open();
+			if (activeElement === fromInput) {
+				pickers.from.open();
+			} else if (activeElement === toInput) {
+				pickers.to.open();
+			}
+		};
+		const onBlur = ({relatedTarget}: FocusEvent) => {
+			// Otherwise the other field is about to get the focus.
+			if (relatedTarget !== fromInput && relatedTarget !== toInput) {
+				attach();
+			}
+		};
+
+		attach();
+		for (const input of [fromInput, toInput]) {
+			input.addEventListener("focus", attach);
+			input.addEventListener("blur", onBlur);
 		}
 
 		return () => {
+			for (const input of [fromInput, toInput]) {
+				input.removeEventListener("focus", attach);
+				input.removeEventListener("blur", onBlur);
+			}
 			pickersRef.current = null;
-			pickers.from.destroy();
-			pickers.to.destroy();
+			pickers?.from.destroy();
+			pickers?.to.destroy();
 		};
 	}, [attachDatePickers]);
 
+	const shownDatesRef = useRef({fromDate, toDate});
 	useEffect(() => {
+		// The fields start with these dates. A visitor may have changed them
+		// since, also in the HTML of the server before this code was there.
+		if (
+			shownDatesRef.current.fromDate === fromDate &&
+			shownDatesRef.current.toDate === toDate
+		) {
+			return;
+		}
+		shownDatesRef.current = {fromDate, toDate};
+
 		if (pickersRef.current) {
 			setPickerDates(
 				pickersRef.current,

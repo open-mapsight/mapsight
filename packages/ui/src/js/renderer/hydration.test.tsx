@@ -162,7 +162,7 @@ describe("app hydration", () => {
 	);
 
 	it.each(["render", "renderAsync"] as const)(
-		"has a visible time filter in the HTML of %s() and keeps its fields",
+		"has a visible time filter in the HTML of %s() and keeps what is typed there",
 		async (method) => {
 			const errors = vi
 				.spyOn(console, "error")
@@ -195,6 +195,8 @@ describe("app hydration", () => {
 				),
 			);
 			expect(fields.map(({value}) => value)).toEqual(["05.05.2026", ""]);
+			// a visitor is faster than the scripts
+			fields[1]!.value = "21.05.2026";
 
 			await act(async () => {
 				await Promise.resolve();
@@ -223,7 +225,10 @@ describe("app hydration", () => {
 			expect(
 				Array.from(container.querySelectorAll(".ms3-timefilter input")),
 			).toEqual(fields);
-			expect(fields.map(({value}) => value)).toEqual(["05.05.2026", ""]);
+			expect(fields.map(({value}) => value)).toEqual([
+				"05.05.2026",
+				"21.05.2026",
+			]);
 			expect(errors).not.toHaveBeenCalled();
 		},
 	);

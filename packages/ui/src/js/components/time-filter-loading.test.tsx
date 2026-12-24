@@ -85,6 +85,49 @@ it("keeps dates typed before the calendars were there and limits them", async ()
 	});
 });
 
+it("leaves the fields alone while a date is typed", async () => {
+	const {arrive} = holdCalendars();
+	await renderFilter({fromDate: "2026-05-05T00:00:00.000Z"});
+	field("bis").focus();
+	type("bis", "21.05.20");
+	await arrive();
+	expect(field("bis").value).toBe("21.05.20");
+	expect(field("bis").readOnly).toBe(false);
+
+	// complete, but the visitor may still want to correct it
+	type("bis", "21.05.2026");
+	expect(calendars()).toHaveLength(0);
+
+	field("von").focus();
+	expect(calendars()).toHaveLength(2);
+	expect(field("von")).toHaveProperty("_flatpickr.isOpen", true);
+	expect(field("von").value).toBe("05.05.2026");
+	expect(field("bis").value).toBe("21.05.2026");
+});
+
+it.each([
+	["incomplete", "21.05.", "21.05.2026"],
+	["before the other one", "04.05.2026", "06.05.2026"],
+])(
+	"keeps a date that is %s and adds the calendars once it is right",
+	async (_name, wrong, right) => {
+		const {arrive} = holdCalendars();
+		await renderFilter({fromDate: "2026-05-05T00:00:00.000Z"});
+		field("bis").focus();
+		type("bis", wrong);
+		field("bis").blur();
+		await arrive();
+		expect(field("bis").value).toBe(wrong);
+		expect(calendars()).toHaveLength(0);
+
+		field("bis").focus();
+		type("bis", right);
+		field("bis").blur();
+		expect(calendars()).toHaveLength(2);
+		expect(field("bis").value).toBe(right);
+	},
+);
+
 it("opens the calendar of the field in use when it arrives", async () => {
 	const {arrive} = holdCalendars();
 	await renderFilter();
