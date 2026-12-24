@@ -110,7 +110,7 @@ export default function WildlifePermalinkDemo() {
 	useEffect(() => {
 		const permalink = createViewPermalinkPlugin({
 			trackedLayers: ["places", "stops"],
-			filtersParameter: "tags",
+			tagFilterParameter: "tags",
 			listQueryParameter: "search",
 		});
 		const ui = create(

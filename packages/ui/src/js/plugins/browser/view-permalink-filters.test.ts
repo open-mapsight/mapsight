@@ -228,7 +228,7 @@ type State = {
 
 function setup({
 	url = "/page",
-	options = {filtersParameter: "tags"},
+	options = {tagFilterParameter: "tags"},
 	moreOptions = [],
 	config = {},
 	data = collection(),
@@ -444,7 +444,7 @@ describe("tags in the address", () => {
 
 	it("work in the query string and keep the hash", () => {
 		const options: Options = {
-			filtersParameter: "tags",
+			tagFilterParameter: "tags",
 			location: "search",
 		};
 		const s = setup({
@@ -466,7 +466,7 @@ describe("tags in the address", () => {
 		let search = "";
 		const s = setup({
 			options: {
-				filtersParameter: "tags",
+				tagFilterParameter: "tags",
 				location: "search",
 				adapter: {
 					read: () => search,
@@ -494,7 +494,7 @@ describe("tags in the address", () => {
 	it("are kept apart for several instances on a page", () => {
 		const first = setup({
 			options: {
-				filtersParameter: "a",
+				tagFilterParameter: "a",
 				viewParameter: false,
 				layersParameter: false,
 			},
@@ -502,7 +502,7 @@ describe("tags in the address", () => {
 		window.history.replaceState(null, "", "/page#a=type:fast");
 		const second = createViewPermalinkPlugin({
 			debounceMs: DEBOUNCE,
-			filtersParameter: "b",
+			tagFilterParameter: "b",
 			viewParameter: false,
 			layersParameter: false,
 		});
@@ -646,7 +646,7 @@ describe("following the address", () => {
 		const s = setup({
 			url: "/page#tags=type:slow&q=b&time=2026-07-01/",
 			options: {
-				filtersParameter: "tags",
+				tagFilterParameter: "tags",
 				listQueryParameter: "q",
 				timeFilterParameter: "time",
 			},
@@ -686,7 +686,7 @@ describe("following the address", () => {
 
 	it("does not follow when disabled", () => {
 		const s = setup({
-			options: {filtersParameter: "tags", followAddressChanges: false},
+			options: {tagFilterParameter: "tags", followAddressChanges: false},
 		});
 		goTo("/page#tags=type:fast");
 		expect(s.shown()).toHaveLength(3);

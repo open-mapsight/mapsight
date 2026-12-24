@@ -120,7 +120,7 @@ export const t07Examples: readonly ExampleInfo[] = [
 		packages: ["@mapsight/ui", "@mapsight/traffic-style"],
 		apis: [
 			"createViewPermalinkPlugin",
-			"filtersParameter",
+			"tagFilterParameter",
 			"listQueryParameter",
 			"ShareViewButton",
 			"showActiveFilter",

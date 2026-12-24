@@ -68,7 +68,7 @@ export type Options = {
 	 * Parameter for the tag filter (`group:tag,tag;group:tag`), for example
 	 * `"tags"`. `false` disables it. @default false
 	 */
-	filtersParameter?: string | false;
+	tagFilterParameter?: string | false;
 	/**
 	 * Parameter for the text in the search field of the list, for example
 	 * `"q"`. Visitors can type personal data, which then ends up in the address
@@ -612,7 +612,7 @@ export default function createPlugin(
 		mapControllerName = MAP,
 		viewParameter = DEFAULT_VIEW_PARAMETER,
 		layersParameter = DEFAULT_LAYERS_PARAMETER,
-		filtersParameter = false,
+		tagFilterParameter = false,
 		listQueryParameter = false,
 		timeFilterParameter = false,
 		location = "hash",
@@ -630,7 +630,7 @@ export default function createPlugin(
 	const parameterNames: Record<Part, string | false> = {
 		view: viewParameter,
 		layers: layersParameter,
-		tags: filtersParameter,
+		tags: tagFilterParameter,
 		query: listQueryParameter,
 		time: timeFilterParameter,
 	};
@@ -982,7 +982,7 @@ export default function createPlugin(
 			const address = adapter.read();
 			seen = readValues(address);
 
-			if (filtersParameter !== false) {
+			if (tagFilterParameter !== false) {
 				filters.tags = createTagsFilter(store, (previousText) => {
 					// The link stays as it is until the visitor changes something.
 					if (encodeFilterText(previousText) === last.tags) {

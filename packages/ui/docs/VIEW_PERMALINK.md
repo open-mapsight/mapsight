@@ -56,7 +56,7 @@ Filters are not part of the address by default. Give a parameter a name to turn 
 
 ```ts
 createViewPermalinkPlugin({
-	filtersParameter: "tags",
+	tagFilterParameter: "tags",
 	listQueryParameter: "q",
 	timeFilterParameter: "time",
 });
@@ -68,7 +68,7 @@ https://example.org/page#map=…&layers=…&tags=type:fast,slow&q=station&time=2
 
 | Option                | Filter                                  | Value                                                |
 | --------------------- | --------------------------------------- | ---------------------------------------------------- |
-| `filtersParameter`    | Tags chosen in the tag switcher         | `group:tag,tag;group:tag`                            |
+| `tagFilterParameter`  | Tags chosen in the tag switcher         | `group:tag,tag;group:tag`                            |
 | `listQueryParameter`  | Text in the search field above the list | The text                                             |
 | `timeFilterParameter` | Dates of the time filter                | `from/to`. One of them can be missing: `2026-07-01/` |
 
@@ -188,7 +188,7 @@ All options are optional.
 | `mapControllerName`    | `"map"`                     | Map controller to read and drive.                                                                                                                                                                                                                    |
 | `viewParameter`        | `"map"`                     | Parameter name for the view. `false` disables the view.                                                                                                                                                                                              |
 | `layersParameter`      | `"layers"`                  | Parameter name for the layers. `false` disables the layers.                                                                                                                                                                                          |
-| `filtersParameter`     | `false`                     | Parameter name for the tag filter. See [Filters](#filters).                                                                                                                                                                                          |
+| `tagFilterParameter`   | `false`                     | Parameter name for the tag filter. See [Filters](#filters).                                                                                                                                                                                          |
 | `listQueryParameter`   | `false`                     | Parameter name for the search text of the list. Visitors can type personal data: see [Filters](#filters).                                                                                                                                            |
 | `timeFilterParameter`  | `false`                     | Parameter name for the dates of the time filter.                                                                                                                                                                                                     |
 | `location`             | `"hash"`                    | `"hash"` or `"search"`: where the parameters are stored.                                                                                                                                                                                             |

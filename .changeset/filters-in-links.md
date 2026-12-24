@@ -6,7 +6,7 @@
 
 The view permalink plugin can keep filters in the page address, so a shared link opens the list and the map with the same filters. Each filter is off until you name its parameter:
 
-- `filtersParameter: "tags"` for the chosen tags (`#tags=type:fast,slow`)
+- `tagFilterParameter: "tags"` for the chosen tags (`#tags=type:fast,slow`)
 - `listQueryParameter: "q"` for the search text of the list. Visitors can type personal data, which then is in the address and in shared links.
 - `timeFilterParameter: "time"` for the dates of the time filter
 
