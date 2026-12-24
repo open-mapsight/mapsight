@@ -124,8 +124,10 @@ and site config are shared by the whole process unless a request has
 
 Browser capability UI (native share), dialog portals, icon cache results, and viewport-dependent
 bottom-sheet snaps activate after hydration. Explicit bottom-sheet snap arrays must match on both sides; snap factories
-run after commit. Measurements and tag sorting use the configured UI locale. Time-filter values accept serialized ISO
-strings and display their UTC calendar date consistently across process timezones.
+run after commit. Measurements and tag sorting use the configured UI locale. Pass time-filter values as a date
+(`2026-06-01`) or as a date-time with `Z` or an offset (`2026-06-01T00:30:00+02:00`). The filter shows their UTC
+calendar date, so that every server and browser shows the same day. Without a zone, a date-time is read as local time,
+which can be a different day on the server than in the browser; development builds warn about it.
 
 The render-path audit and regression coverage are recorded in
 [the UI hydration audit](../../packages/ui/docs/HYDRATION_AUDIT.md).

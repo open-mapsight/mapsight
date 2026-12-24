@@ -822,9 +822,6 @@ importers:
       breakpoint-sass:
         specifier: ^3.0.0
         version: 3.0.0(sass@1.109.0)
-      flatpickr:
-        specifier: ^4.6.13
-        version: 4.6.13
       hint.css:
         specifier: ^3.0.0
         version: 3.0.0

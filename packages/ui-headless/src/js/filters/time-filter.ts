@@ -1,6 +1,7 @@
 import {z} from "zod";
 
 import type {FilterFunction} from "@mapsight/core/lib/filter/types";
+import {isDevelopment} from "@mapsight/core/lib/helpers/isDevelopment";
 
 export const timeFilterConfigSchema = z.looseObject({
 	options: z
@@ -24,6 +25,26 @@ const parseTimestamp = (value: string | null | undefined): number | null => {
 	const timestamp = Date.parse(value);
 	return Number.isFinite(timestamp) ? timestamp : null;
 };
+
+const warnedAbout = new Set<string>();
+
+/**
+ * JavaScript reads a date-time without a zone as local time: the server and
+ * each visitor would filter by, and show, different dates.
+ */
+function warnWithoutZone(value: string | null | undefined) {
+	if (
+		value &&
+		!warnedAbout.has(value) &&
+		/^\d{4}-\d{2}-\d{2}[T ][\d:.]+$/.test(value) &&
+		isDevelopment()
+	) {
+		warnedAbout.add(value);
+		console.warn(
+			`[mapsight] The time filter date "${value}" has no time zone. Add "Z" or an offset such as "+02:00", or pass only the date.`,
+		);
+	}
+}
 
 // TODO: document/collect magic property names
 export interface FeatureWithWhen {
@@ -52,6 +73,9 @@ const timeFilter: FilterFunction = (features, filterState) => {
 	if (!allowEmpty && !fromDate && !toDate) {
 		return features;
 	}
+
+	warnWithoutZone(fromDate);
+	warnWithoutZone(toDate);
 
 	const parsedFrom = parseTimestamp(fromDate);
 	const parsedTo = parseTimestamp(toDate);
