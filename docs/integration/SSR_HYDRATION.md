@@ -233,6 +233,10 @@ When `renderAsync()` ends, the server aborts a running request for details and s
 Requests for feature sources continue. Call `emitFragment()` or `getDehydratedState()` directly after `renderAsync()`,
 because a source that answers later changes the state, which then no longer matches the HTML.
 
+On the server, a feature source with `doRefresh` and `timer` loads once and does not refresh, also if the server
+simulates a `window`. If you call `create()` instead of `nodeEmbed()` there, pass `true` as its last argument,
+`isServer`.
+
 Use one embed per page view. If you call `renderAsync()` again while an earlier call still waits, the earlier one stops
 waiting and returns the page with the data that is there.
 

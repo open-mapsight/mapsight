@@ -1,5 +1,8 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {load, resumeRefresh} from "@mapsight/core/lib/feature-sources/actions";
+
+import * as c from "../config/constants/controllers";
 import browserEmbed from "./browser";
 import nodeEmbed from "./node";
 
@@ -130,5 +133,65 @@ describe("nodeEmbed SSR emit contract", () => {
 			true,
 		);
 		expect(state.featureSources.pois.isLoading).toBe(true);
+	});
+});
+
+// These tests have a `window`, like a server that simulates a browser.
+describe("nodeEmbed with a source that refreshes", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	async function renderRefreshingSource() {
+		vi.useFakeTimers();
+		const fetch = vi.fn(() =>
+			Promise.resolve(
+				Response.json({type: "FeatureCollection", features: []}),
+			),
+		);
+		vi.stubGlobal("fetch", fetch);
+		const embed = nodeEmbed({
+			styleFunction: () => undefined,
+			baseMapsightConfig: {
+				...minimalConfig,
+				featureSources: {
+					places: {
+						type: "xhr-json",
+						url: "https://data.example/places.json",
+						doRefresh: true,
+						timer: 1000,
+					},
+				},
+			},
+			createOptions: {
+				renderer: stubServerRenderer(),
+				plugins: [],
+				validateConfig: false,
+			},
+		});
+		embed.store?.dispatch(load(c.FEATURE_SOURCES, "places"));
+		await vi.advanceTimersByTimeAsync(100);
+		await embed.renderAsync();
+		return {embed, fetch};
+	}
+
+	it("requests its data once and leaves no timer behind", async () => {
+		const {embed, fetch} = await renderRefreshingSource();
+		await vi.advanceTimersByTimeAsync(5000);
+
+		expect(fetch).toHaveBeenCalledOnce();
+		expect(vi.getTimerCount()).toBe(0);
+		expect(embed.getDehydratedState()).toMatchObject({
+			featureSources: {places: {doRefresh: true, timer: 1000}},
+		});
+	});
+
+	it("refreshes if the host asks for it", async () => {
+		const {embed, fetch} = await renderRefreshingSource();
+		embed.store?.dispatch(resumeRefresh());
+		await vi.advanceTimersByTimeAsync(5000);
+
+		expect(fetch.mock.calls.length).toBeGreaterThan(3);
 	});
 });
