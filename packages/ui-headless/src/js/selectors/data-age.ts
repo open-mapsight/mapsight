@@ -1,3 +1,4 @@
+import {hasFeatureSourceLoadError} from "@mapsight/core/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import type {MapState} from "@mapsight/core/lib/map/state";
 import type {State} from "@mapsight/core/types";
@@ -13,7 +14,8 @@ export type DataAge = {
 
 /**
  * Age of the data that the visible layers show, from their feature sources with
- * `staleAfter`. A combined source counts through the sources that it combines.
+ * `staleAfter`. A combined source counts through the sources whose features it
+ * contains.
  *
  * `null` if no visible layer uses such a source, or none has been loaded yet.
  */
@@ -35,9 +37,12 @@ export function dataAgeSelector(
 		}
 		checkedSources.add(source);
 		if (source.type === "combined") {
-			source.featureSourceNames?.forEach((name) =>
-				addSource(sources, name),
-			);
+			for (const name of source.featureSourceNames ?? []) {
+				// A combined source leaves out the features of a failed one.
+				if (!hasFeatureSourceLoadError(sources?.[name])) {
+					addSource(sources, name);
+				}
+			}
 		} else if (source.staleAfter && source.loadedAt) {
 			const staleAt = source.loadedAt + source.staleAfter;
 			age = {

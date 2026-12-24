@@ -53,6 +53,8 @@ function createClock() {
 	};
 }
 
+const subscribeToNothing = () => () => undefined;
+
 export type UseDataAgeResult = {
 	/** When the oldest data on the map was loaded, in milliseconds. */
 	loadedAt: number;
@@ -81,14 +83,16 @@ function useDataAge(mapControllerName: string = MAP): UseDataAgeResult | null {
 		shallowEqual,
 	);
 	const [clock] = useState(createClock);
+	// Most maps have no such source, and need no timer.
+	const subscribe = age === null ? subscribeToNothing : clock.subscribe;
 
 	const isStale = useSyncExternalStore(
-		clock.subscribe,
+		subscribe,
 		() => age !== null && (clock.getTime() ?? 0) >= age.staleAt,
 		() => false,
 	);
 	const isToday = useSyncExternalStore(
-		clock.subscribe,
+		subscribe,
 		() =>
 			age !== null &&
 			new Date(age.loadedAt).toDateString() === new Date().toDateString(),

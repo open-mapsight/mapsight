@@ -87,6 +87,33 @@ describe("dataAgeSelector", () => {
 		).toEqual({loadedAt: 1000, staleAt: 1060});
 	});
 
+	it("leaves out a failed member, like its combined source does", () => {
+		const featureSources = {
+			all: {
+				type: "combined",
+				featureSourceNames: ["docks", "events"],
+			},
+			docks: {...source(500, 60), error: new Error("HTTP 503")},
+			events: source(1000, 60),
+		};
+		const layers = {all: layer("all"), docks: layer("docks")};
+		expect(
+			dataAgeSelector(
+				createState({visibleLayers: ["all"], layers, featureSources}),
+			),
+		).toEqual({loadedAt: 1000, staleAt: 1060});
+		// A layer of its own still shows the old data.
+		expect(
+			dataAgeSelector(
+				createState({
+					visibleLayers: ["all", "docks"],
+					layers,
+					featureSources,
+				}),
+			),
+		).toEqual({loadedAt: 500, staleAt: 560});
+	});
+
 	it("reads the sources of the controller that the layer names", () => {
 		expect(
 			dataAgeSelector(

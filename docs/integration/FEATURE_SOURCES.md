@@ -63,6 +63,7 @@ When a refresh fails, the next one comes later, so that a server in trouble gets
 - Up to 20 percent (at most 30 seconds) are added at random, so that the visitors do not all return in the same second.
 - If a response with status 429 or 503 has a `Retry-After` header, the source waits at least that long, up to a day. For
   URLs on another origin, that server has to send `Access-Control-Expose-Headers: Retry-After`.
+- A failure also counts while the [document cache](#opt-in-via-createoptions--store-extra-argument) still provides data.
 - The first success brings back the normal interval. So does a new URL.
 - While the browser reports that it is offline, the interval stays the same, so the data returns soon after the
   connection.
@@ -85,8 +86,9 @@ now, so send `Cache-Control: no-cache` for live data.
 
 Choose at least four times `timer`. Then one failed refresh, after which the source waits longer, does not lead to the
 note yet. If several visible sources have the setting, the line shows the oldest of their times, and the note appears as
-soon as the data of one source is too old. For a `combined` source, set it on the sources that it combines. A source
-that has never been loaded does not count; the list and `onSourceStatus` report its error.
+soon as the data of one source is too old. For a `combined` source, set it on the sources that it combines. Data that is
+not on the map does not count: that of a source that has never been loaded, or of a failed one that the combined source
+leaves out. The list and `onSourceStatus` report their errors.
 
 Screen readers do not announce every refresh. They announce once that the data may be out of date, and once that it is
 fresh again.
@@ -106,6 +108,9 @@ A `VectorTileSource` of a layer takes `timer` and `doRefresh` in its options. It
 interval. It needs no `pauseWhenHidden`: a map that is not drawn, because the page or the layer is hidden, requests no
 tiles. If all tiles fail, the waits grow as above, but browsers do not tell Mapsight about `Retry-After` for tiles.
 `suspendRefresh()` has no effect on tiles.
+
+OpenLayers removes the shown tiles when it reloads them. Such a layer can flicker, or stay empty while its server is
+down.
 
 ---
 

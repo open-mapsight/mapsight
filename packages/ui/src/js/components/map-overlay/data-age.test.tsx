@@ -135,6 +135,17 @@ describe("age of the data on the map", () => {
 		);
 	});
 
+	it("has a timer only while a visible layer has such a source", () => {
+		const app = createApp({loadedAt: NOW, isVisible: false});
+		const {unmount} = render(app.wrap(<DataAge />));
+		expect(vi.getTimerCount()).toBe(0);
+		app.change({isVisible: true});
+		expect(vi.getTimerCount()).toBeGreaterThan(0);
+		app.change({isVisible: false});
+		expect(vi.getTimerCount()).toBe(0);
+		unmount();
+	});
+
 	it("shows nothing without a time", () => {
 		const app = createApp({loadedAt: null});
 		render(app.wrap(<DataAge />));
