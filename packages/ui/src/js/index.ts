@@ -13,7 +13,7 @@ import {thunk, withExtraArgument} from "redux-thunk";
 
 import {createMapsightStore} from "@mapsight/core";
 import {async} from "@mapsight/core/lib/base/actions";
-import {load} from "@mapsight/core/lib/feature-sources/actions";
+import {load, suspendRefresh} from "@mapsight/core/lib/feature-sources/actions";
 import {isDevelopment} from "@mapsight/core/lib/helpers";
 
 import type {MapsightStyleFunction} from "@mapsight/lib-ol/style/styleFunction";
@@ -127,7 +127,8 @@ const defaultCreateOptions: CreateOptions = {
  * @param [baseMapsightConfig] base mapsight configuration TODO: document further
  * @param [createOptions] ui creation options TODO: document further
  * @param [isServer] pass `true` if a server simulates `window`. Without a `window`,
- *     the limits for server renders (`createOptions.detailsUrlOrigins`) always apply.
+ *     the limits for server renders (`createOptions.detailsUrlOrigins`, no refreshing
+ *     of feature sources) always apply.
  * @returns mapsight ui instance
  */
 export function create(
@@ -283,6 +284,12 @@ export function create(
 				},
 			},
 		);
+
+		if (isServer) {
+			// A page is rendered once. With a simulated `window`, the refresh timers
+			// would go on after that and keep this instance in memory.
+			context.store.dispatch(suspendRefresh());
+		}
 
 		// Redux updates replace this snapshot; never recapture it from a live store
 		// after browser plugins, resumed fetches, or host code have run.
