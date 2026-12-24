@@ -238,6 +238,7 @@ export function ResultStep({
 						) : null}
 
 						<TimeSeriesChart
+							dateFields="utc"
 							appId={appId}
 							type={chartType}
 							selectedStationIds={selectedStationIds}

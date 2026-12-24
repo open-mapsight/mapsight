@@ -173,6 +173,7 @@ function OverviewChart({
 							) : null}
 
 							<TimeSeriesChart
+								dateFields="utc"
 								appId={appId}
 								type={config.chartType}
 								selectedStationIds={stationIds}

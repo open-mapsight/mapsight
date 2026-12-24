@@ -143,7 +143,7 @@ export function TimeSeriesChart({
 	endDate,
 	stationsById,
 	breakAtGaps = true,
-	dateFields = "utc",
+	dateFields = "local",
 	className = "msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px]",
 	emptyMessage = "No measurements are available for the current selection.",
 }: TimeSeriesChartProps): ReactElement {
