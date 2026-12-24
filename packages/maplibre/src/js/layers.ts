@@ -6,6 +6,7 @@ import type {
 import type {RenderLayer} from "@mapsight/ui-headless/map-renderer";
 import type {FeatureCollection} from "geojson";
 
+import {isDevelopment} from "@mapsight/core/lib/helpers/isDevelopment";
 import {isVectorFeatureSource} from "@mapsight/core/lib/map/state";
 import type {Feature} from "@mapsight/core/types";
 
@@ -55,6 +56,10 @@ export interface LayerOptions {
 		sourceId: string,
 		defaults: SourceLayer[],
 	) => SourceLayer[];
+	/**
+	 * Called once per layer that the renderer cannot draw. Without it,
+	 * development builds log a warning.
+	 */
 	onUnsupportedLayer?: (layer: RenderLayer) => void;
 	/** Enable count labels when the base style supplies glyphs. */
 	clusterLabels?: boolean;
@@ -80,6 +85,31 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		options.vectorStyle &&
 		createVectorStyler(options.vectorStyle, featureIdProperty);
 	let view: StyleView = {zoom: 0};
+	const reported = new Set<string>();
+	function warnOnce(message: string) {
+		if (reported.has(message)) return;
+		reported.add(message);
+		if (isDevelopment()) console.warn("[mapsight] " + message);
+	}
+	function reportSkipped(layer: RenderLayer) {
+		const {type, options: layerOptions} = layer.definition;
+		const kind = [type, layerOptions?.source?.type].filter(Boolean);
+		if (!options.onUnsupportedLayer)
+			warnOnce(
+				`The MapLibre renderer does not support the layer "${layer.id}" (${kind.join(", ")}) and skips it.`,
+			);
+		else if (!reported.has(layer.id)) {
+			reported.add(layer.id);
+			options.onUnsupportedLayer(layer);
+		}
+	}
+	function reportIgnoredSettings(layer: RenderLayer) {
+		const {opacity, styleTransforms} = layer.definition.options ?? {};
+		if ((opacity ?? 1) !== 1 || styleTransforms)
+			warnOnce(
+				`The MapLibre renderer uses the style of the layer "${layer.id}" as it is and ignores its opacity and styleTransforms.`,
+			);
+	}
 	function group(layer: RenderLayer): LayerGroup | null {
 		const previous = compiled.get(layer);
 		if (previous !== undefined) return previous;
@@ -119,7 +149,7 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 		} else {
 			const raster = rasterSource(layer.definition);
 			if (!raster) {
-				options.onUnsupportedLayer?.(layer);
+				reportSkipped(layer);
 				compiled.set(layer, null);
 				return null;
 			}
@@ -159,6 +189,7 @@ export function createSceneBuilder(options: LayerOptions = {}) {
 				layer.definition.type === "MapboxVectorLayer" &&
 				typeof url === "string"
 			) {
+				reportIgnoredSettings(layer);
 				scene.styleUrl = url;
 				continue;
 			}

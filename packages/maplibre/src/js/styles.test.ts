@@ -8,13 +8,18 @@ import type {RenderLayer} from "@mapsight/ui-headless";
 import {interactiveFeatures} from "@mapsight/ui-headless/config/map/layers";
 import {compileStyleDeclarations} from "@mapsight/vector-style-compiler";
 import type {FeatureCollection} from "geojson";
-import {expect, it, vi} from "vitest";
+import {afterEach, expect, it, vi} from "vitest";
 
 import {
 	type LayerGroup,
 	type StyleDeclarations,
 	createSceneBuilder,
 } from "./index";
+
+afterEach(() => {
+	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
+});
 
 async function compile(css: string): Promise<StyleDeclarations> {
 	const js = compileStyleDeclarations(css);
@@ -243,4 +248,48 @@ it("matches OpenLayers circle strokes, text alignment, opacity and dashes", asyn
 		"line-cap": "butt",
 		"line-join": "round",
 	});
+});
+
+it("reports each style property that it does not draw once", async () => {
+	const declarations = await compile(`
+		#places {
+			stroke-width: 2; stroke-offset: 3; stroke-lineDashOffset: 4; stroke-miterLimit: 0;
+			fill-color: red; fill-colorAlpha: 0.5;
+			image-type: circle; circle-radius: 5; circle-scale: 2; circle-stroke-lineDash: 4, 4;
+			icon-displacement: 3, 3;
+			text-text: "Label"; text-font: 12px sans-serif; text-rotation: 1; text-scale: 1;
+			text-overflow: false; text-stroke: none;
+			cursor: pointer; zIndex: 3;
+		}
+	`);
+	const onUnsupported = vi.fn();
+	const scene = createSceneBuilder({
+		vectorStyle: {declarations, onUnsupported},
+	});
+	scene([layer], 5);
+	scene([layer], 6);
+	expect(onUnsupported.mock.calls.flat().sort()).toEqual([
+		"circle.scale",
+		"circle.stroke.lineDash",
+		"fill.colorAlpha",
+		"stroke.lineDashOffset",
+		"stroke.offset",
+		"text.rotation",
+	]);
+});
+
+it("logs ignored style properties in development if there is no callback", async () => {
+	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+	const declarations = await compile(
+		"#places { stroke-offset: 3; image-type: regularShape; }",
+	);
+	createSceneBuilder({vectorStyle: {declarations}})([layer], 5);
+	expect(warn).not.toHaveBeenCalled();
+
+	vi.stubEnv("NODE_ENV", "development");
+	createSceneBuilder({vectorStyle: {declarations}})([layer], 5);
+	expect(warn.mock.calls.flat()).toEqual([
+		'[mapsight] The MapLibre renderer does not support "image-type: regularShape" in vector styles.',
+		'[mapsight] The MapLibre renderer does not support "stroke-offset" in vector styles.',
+	]);
 });
