@@ -16,6 +16,7 @@ import {
 } from "../actions";
 import WithAnimations from "./WithAnimations";
 import proxyPassOpenLayersEventsToMapController from "./proxyPassOpenLayersEventsToMapController";
+import reportMissingMap from "./reportMissingMap";
 import {syncLayerVisibility} from "./syncDependentLayerVisibility";
 import {getGroupForLayer, tagLayer} from "./tagLayer";
 
@@ -43,9 +44,7 @@ export default class WithLayers extends WithAnimations {
 		if (map) {
 			map.addLayer(group);
 		} else {
-			console.warn(
-				"Could not get or create layer group. Map is not set.",
-			);
+			reportMissingMap("WithLayers");
 		}
 
 		return group;

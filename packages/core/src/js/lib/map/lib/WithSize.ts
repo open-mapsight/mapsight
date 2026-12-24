@@ -4,6 +4,7 @@ import type {Size} from "ol/size";
 import {async, controlled, quiet, set} from "../../base/actions";
 import type {ViewportAnchor} from "../state";
 import WithMap from "./WithMap";
+import reportMissingMap from "./reportMissingMap";
 
 /** Relative position of the anchored edge, from the top left. */
 const ANCHORS: Record<ViewportAnchor, [number, number]> = {
@@ -24,7 +25,7 @@ export default class WithSize extends WithMap {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error("Could not initialize WithSize: map is not set");
+			reportMissingMap("WithSize");
 			return;
 		}
 

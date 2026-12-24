@@ -5,6 +5,7 @@ import {type Description, di, updateProxyObject} from "@/ol-proxy";
 
 import WithMap from "./WithMap";
 import proxyPassOpenLayersEventsToMapController from "./proxyPassOpenLayersEventsToMapController";
+import reportMissingMap from "./reportMissingMap";
 
 type ControlDefinition = Description;
 
@@ -12,9 +13,7 @@ export default class WithControls extends WithMap {
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error(
-				"Could not initialize WithControls mixin. Map is not defined.",
-			);
+			reportMissingMap("WithControls");
 			return;
 		}
 

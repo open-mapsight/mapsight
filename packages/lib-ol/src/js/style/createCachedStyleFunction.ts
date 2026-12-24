@@ -7,6 +7,7 @@ import type Style from "ol/style/Style";
 import type {Derivation} from "../geometry/deriveGeometriesFromBase.ts";
 import deriveGeometriesFromBase from "../geometry/deriveGeometriesFromBase.ts";
 import type {GroupedRootStyleDeclaration} from "../index.ts";
+import {isDevelopment} from "../internal/isDevelopment.ts";
 import {ensureNonNullable} from "../internal/nonNullable";
 import declarationToGeometry, {
 	declarationToExtrusionHeight,
@@ -157,6 +158,27 @@ export default function createCachedStyleFunction({
 		return styleName;
 	}
 
+	const reportedStyleNames = new Set<string>();
+
+	/** A misspelled name often draws nothing at all, so give a hint in development. */
+	function warnIfStyleIsUnknown(env: MapsightStyleFunctionEnv) {
+		const styleName = env[STYLE_ENV_FIELD_NAME];
+		if (
+			typeof styleName === "string" &&
+			styleName !== DEFAULT_STYLE &&
+			allowedStyles &&
+			allowedStyles.length > 0 &&
+			!allowedStyles.includes(styleName) &&
+			!reportedStyleNames.has(styleName) &&
+			isDevelopment()
+		) {
+			reportedStyleNames.add(styleName);
+			console.warn(
+				`[mapsight] The compiled style sheet has no style "${styleName}", so only rules without a style name apply. Its styles are: ${allowedStyles.join(", ")}.`,
+			);
+		}
+	}
+
 	function level1(
 		env: MapsightStyleFunctionEnv,
 		props: MapsightStyleFunctionProps,
@@ -191,6 +213,7 @@ export default function createCachedStyleFunction({
 		}
 
 		if (!hasLevel1) {
+			warnIfStyleIsUnknown(env);
 			cacheLevel1.set(
 				cacheHashL1,
 				level2(

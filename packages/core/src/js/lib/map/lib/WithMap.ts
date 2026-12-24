@@ -41,10 +41,8 @@ export default class WithMap extends BaseController<MapState> {
 	}
 
 	override init() {
+		// On a server there is no map. It is created in the browser.
 		if (typeof document === "undefined") {
-			console.warn(
-				"No document defined (SSR without simulated DOM)! Skipping map init.",
-			);
 			return;
 		}
 

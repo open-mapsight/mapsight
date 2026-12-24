@@ -73,7 +73,6 @@ export function useAppChannelDispatchEvent() {
 
 	return useCallback(
 		(event: Event) => {
-			console.info("@mapsight/ui: app channel event", event.type, event);
 			appChannel?.dispatchEvent(event);
 		},
 		[appChannel],
