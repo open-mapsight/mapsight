@@ -9,7 +9,12 @@ export {
 	type SsrSidecarOptions,
 } from "./server.ts";
 export {purge, render, renderEnvelope, renderOgImage} from "./render.ts";
-export type {PlacePageMeta, SsrEnvelope, SsrRequestBody} from "./render.ts";
+export type {
+	PlacePageMeta,
+	SsrEnvelope,
+	SsrRenderContext,
+	SsrRequestBody,
+} from "./render.ts";
 export {
 	extractStateFromFragment,
 	normalizeRenderResult,

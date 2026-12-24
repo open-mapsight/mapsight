@@ -319,6 +319,15 @@ characters (`0x21`–`0x7E`, no whitespace).
 that with a client-side **timeout** (2–5 s, kept above the product module's `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS` budget) and
 fall back to the client-only snippet on any failure.
 
+Three times belong together, from short to long:
+
+1. `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS`: how long a render waits for data. The sidecar does not read it. Your module passes it
+   on as [`awaitTimeoutMs`](#how-long-renderasync-waits).
+2. `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`: when the sidecar gives up on the module and answers `504` (default 60 s). It then
+   aborts the `signal` that `render()`, `renderEnvelope()` and `renderOgImage()` get in their second argument. Pass the
+   signal to your own `fetch()` calls, so that they stop too.
+3. The HTTP timeout of the CMS.
+
 ### Response (sidecar → CMS)
 
 On success (`200 OK`, `Content-Type: application/json; charset=utf-8`), `POST /v1/render` returns the v1 JSON envelope
@@ -368,7 +377,7 @@ Errors return JSON (`Content-Type: application/json; charset=utf-8`, echoing a v
 | `404`       | `NOT_FOUND`      | `POST /v1/og` when no `renderOgImage()` is exported or no card exists for the request         |
 | `413`       | `BODY_TOO_LARGE` | Request body exceeds 256 KB (sent with `Connection: close`)                                   |
 | `500`       | `RENDER_FAILED`  | Unhandled render error or empty/missing `html` from `render()`                                |
-| `504`       | `RENDER_TIMEOUT` | Render error tagged with `ssrCode: "RENDER_TIMEOUT"`                                          |
+| `504`       | `RENDER_TIMEOUT` | No result within `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`, or an error with that `ssrCode`            |
 
 Unknown routes (including legacy `POST /render`) return plain-text `404 not found`.
 

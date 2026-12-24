@@ -13,6 +13,7 @@ import {
 	type SsrSidecarListen,
 	installShutdownHandlers,
 	isExecutedAsCli,
+	parseRenderTimeoutMs,
 	parseSsrPort,
 	startSsrSidecar,
 } from "./server.ts";
@@ -802,6 +803,110 @@ describe("ssr sidecar error requestId echoing", () => {
 			});
 		},
 	);
+});
+
+describe("ssr sidecar render timeout", () => {
+	let dir: string;
+	let listen: SsrSidecarListen;
+
+	beforeAll(async () => {
+		dir = await mkdtemp(path.join(tmpdir(), "mapsight-ssr-timeout-"));
+		const modulePath = path.join(dir, "slow.mjs");
+		await writeFile(
+			modulePath,
+			[
+				"const aborted = [];",
+				"function run({preset}, {signal}) {",
+				"\tsignal.addEventListener('abort', () => aborted.push(preset));",
+				"\tif (preset === 'aborted') return Buffer.from(JSON.stringify(aborted));",
+				"\tif (preset === 'fast') return Promise.resolve(Buffer.from('fast'));",
+				"\tif (preset === 'listens') return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('stopped'))));",
+				"\tif (preset === 'fails-late') return new Promise((_, reject) => setTimeout(() => reject(new Error('late')), 200));",
+				"\treturn new Promise(() => {});",
+				"}",
+				"export async function render(body, context) {",
+				"\treturn `<div>${await run(body, context)}</div>`;",
+				"}",
+				"export const renderOgImage = run;",
+				"",
+			].join("\n"),
+		);
+		listen = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath,
+			renderTimeoutMs: 100,
+		});
+	});
+
+	afterAll(async () => {
+		await listen.close();
+		await rm(dir, {recursive: true, force: true});
+	});
+
+	function post(route: string, preset: string) {
+		return fetch(`http://127.0.0.1:${listen.port}${route}`, {
+			method: "POST",
+			headers: {"Content-Type": "application/json"},
+			body: JSON.stringify({preset, requestId: preset}),
+		});
+	}
+
+	async function abortedPresets() {
+		const response = await post("/v1/og", "aborted");
+		return (await response.json()) as string[];
+	}
+
+	it.each([
+		["/v1/render", "never"],
+		["/v1/render", "listens"],
+		["/v1/render", "fails-late"],
+		["/v1/og", "never-og"],
+	])("%s answers 504 and aborts (%s)", async (route, preset) => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			const response = await post(route, preset);
+			expect(response.status).toBe(504);
+			expect(response.headers.get("x-request-id")).toBe(preset);
+			expect(await response.json()).toEqual({
+				v: 1,
+				error: {code: "RENDER_TIMEOUT", message: "render timed out"},
+			});
+			expect(await abortedPresets()).toContain(preset);
+		} finally {
+			log.mockRestore();
+		}
+	});
+
+	it("does not abort after a render that was fast enough", async () => {
+		const response = await post("/v1/render", "fast");
+		expect(await response.json()).toMatchObject({html: "<div>fast</div>"});
+		await new Promise((resolve) => {
+			setTimeout(resolve, 200);
+		});
+		expect(await abortedPresets()).not.toContain("fast");
+	});
+
+	it("reads MAPSIGHT_SSR_RENDER_TIMEOUT_MS", async () => {
+		expect(parseRenderTimeoutMs(undefined)).toBe(60_000);
+		expect(parseRenderTimeoutMs("")).toBe(60_000);
+		expect(parseRenderTimeoutMs(" 8000 ")).toBe(8000);
+		expect(parseRenderTimeoutMs("0")).toBe(0);
+		for (const invalid of ["8s", "-1", "1.5", "1e3", "2147483648", NaN]) {
+			expect(() => parseRenderTimeoutMs(invalid)).toThrow(
+				/Invalid MAPSIGHT_SSR_RENDER_TIMEOUT_MS/,
+			);
+		}
+
+		vi.stubEnv("MAPSIGHT_SSR_RENDER_TIMEOUT_MS", "8s");
+		try {
+			await expect(
+				startSsrSidecar({host: "127.0.0.1", port: 0}),
+			).rejects.toThrow(/Invalid MAPSIGHT_SSR_RENDER_TIMEOUT_MS/);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
 });
 
 describe("parseSsrPort and port validation", () => {
