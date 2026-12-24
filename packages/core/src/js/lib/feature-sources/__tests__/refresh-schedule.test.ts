@@ -118,6 +118,30 @@ function createStore(
 	return store;
 }
 
+const CACHED_AT = START.getTime() - 30_000;
+
+/** A store whose document cache holds the source since half a minute. */
+function createCachedStore(
+	entry: Partial<FeatureSourceCacheEntry>,
+	overrides?: Partial<FeatureSourceState>,
+) {
+	const cached = {
+		data: collection("cached"),
+		fetchedAt: CACHED_AT,
+		ageSec: 0,
+		bytes: 1,
+		...entry,
+	} as FeatureSourceCacheEntry;
+	const featureSourceCache = {
+		get: () => Promise.resolve(cached),
+		put: () => Promise.resolve(),
+		delete: () => Promise.resolve(),
+		estimateTotalBytes: () => Promise.resolve(0),
+		evictLRU: () => Promise.resolve(),
+	};
+	return createStore(overrides, {featureSourceCache});
+}
+
 type Store = ReturnType<typeof createMapsightStore>;
 
 /** All stores of a test, which would otherwise listen to the page for ever. */
@@ -125,6 +149,9 @@ const stores: Store[] = [];
 
 const current = (store: Store) =>
 	(store.getState()[controllerName] as FeatureSourcesState)[sourceId]!;
+
+const change = (store: Store, settings: Partial<FeatureSourceState>) =>
+	store.dispatch(merge([controllerName, sourceId], settings));
 
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -313,6 +340,170 @@ describe("pauseWhenHidden", () => {
 	);
 });
 
+describe("changes of a refreshing source", () => {
+	const stops: Array<{name: string; stop: (store: Store) => void}> = [
+		{
+			name: "is switched off",
+			stop: (store) => change(store, {doRefresh: false}),
+		},
+		{
+			name: "has no interval any more",
+			stop: (store) => change(store, {timer: 0}),
+		},
+		{
+			name: "is paused",
+			stop: (store) =>
+				store.dispatch(
+					pauseRefreshUntilNextLoad(controllerName, sourceId),
+				),
+		},
+		{
+			name: "is removed",
+			stop: (store) =>
+				store.dispatch(removeFeatureSource(controllerName, sourceId)),
+		},
+	];
+
+	it.each(stops)(
+		"leave no timer and no listener when it $name",
+		async ({stop}) => {
+			const getListenerCount = countPageListeners();
+			const server = stubServer();
+			const store = createStore({pauseWhenHidden: true});
+			await start(store);
+			expect(vi.getTimerCount()).toBe(1);
+			expect(getListenerCount()).toBe(1);
+
+			stop(store);
+			expect(vi.getTimerCount()).toBe(0);
+			expect(getListenerCount()).toBe(0);
+			await wait(5000);
+			expect(server.requests).toHaveLength(1);
+		},
+	);
+
+	it("leave no listener after a timer that has nothing to refresh", async () => {
+		const getListenerCount = countPageListeners();
+		const server = stubServer();
+		const store = createStore({pauseWhenHidden: true});
+		await start(store);
+		change(store, {doRefresh: false});
+		// This load has no timer, and ends the one of the first load.
+		store.dispatch(load(controllerName, sourceId, {forceRefresh: true}));
+		await wait(20);
+		change(store, {doRefresh: true});
+		await wait(2000);
+		expect(server.requests).toHaveLength(2);
+		expect(getListenerCount()).toBe(0);
+	});
+
+	it.each([{offFor: 300}, {offFor: 5000}])(
+		"let it go on when it is switched on again ($offFor ms)",
+		async ({offFor}) => {
+			const server = stubServer();
+			const store = createStore();
+			await start(store);
+			change(store, {doRefresh: false});
+			await wait(offFor);
+			expect(server.requests).toHaveLength(1);
+			change(store, {doRefresh: true});
+			await wait(Math.max(0, 1000 - offFor) + 10);
+			expect(server.requests).toHaveLength(2);
+		},
+	);
+
+	it.each([
+		{timer: 600, next: [600]},
+		{timer: 3000, next: [3000]},
+		{timer: 200, next: [500, 700]},
+	])(
+		"apply a new interval to the running wait ($timer ms)",
+		async ({timer, next}) => {
+			const server = stubServer();
+			const store = createStore();
+			await start(store);
+			await wait(500);
+			change(store, {timer});
+			await wait(next.at(-1)! - 500 + 25);
+			const [first, ...others] = server.requests;
+			// Two async actions per round, 10 ms each.
+			expect(
+				others.map((time) => Math.round((time - first!) / 100) * 100),
+			).toEqual(next);
+		},
+	);
+
+	it("apply a new interval to the wait after a failure", async () => {
+		const server = stubServer({status: 500});
+		const store = createStore({timer: 60_000});
+		await start(store);
+		await wait(500);
+		change(store, {timer: 1000});
+		await wait(1490);
+		expect(server.requests).toHaveLength(1);
+		await wait(30);
+		expect(server.requests).toHaveLength(2);
+	});
+
+	it("keep what the server asked for with a new interval", async () => {
+		const server = stubServer({
+			status: 503,
+			headers: {"Retry-After": "30"},
+		});
+		const store = createStore();
+		await start(store);
+		change(store, {timer: 500});
+		await wait(29_900);
+		expect(server.requests).toHaveLength(1);
+		await wait(200);
+		expect(server.requests).toHaveLength(2);
+	});
+
+	it.each([
+		{changedAfter: 200, requestedAfter: 1000},
+		// The interval has passed, and the refresh waited for the old answer.
+		{changedAfter: 1500, requestedAfter: 1500},
+	])(
+		"ask a new URL without the answer of the old one ($changedAfter ms)",
+		async ({changedAfter, requestedAfter}) => {
+			const server = stubServer({latency: 30_000});
+			const store = createStore();
+			await start(store);
+			await wait(changedAfter);
+			change(store, {url: "/new.geojson"});
+			await wait(requestedAfter - changedAfter + 10);
+			expect(server.urls).toEqual(["/old.geojson", "/new.geojson"]);
+		},
+	);
+});
+
+describe("a clock that is set back", () => {
+	const setBack = () => vi.setSystemTime(Date.now() - 60 * 60_000);
+
+	it("does not make a wait longer than planned", async () => {
+		const server = stubServer();
+		const store = createStore({pauseWhenHidden: true});
+		await start(store);
+		setVisibility("hidden");
+		setBack();
+		setVisibility("visible");
+		await wait(500);
+		// Each return counts from the first one.
+		setVisibility("hidden");
+		setVisibility("visible");
+		await wait(510);
+		expect(server.requests).toHaveLength(2);
+	});
+
+	it("does not extend the limit for a response", async () => {
+		const server = stubServer({latency: 60 * 60_000});
+		await start(createStore());
+		setBack();
+		await wait(61_100);
+		expect(server.requests).toHaveLength(2);
+	});
+});
+
 describe("suspendRefresh() together with a hidden page", () => {
 	const suspend = (store: Store) => store.dispatch(suspendRefresh());
 	const resume = (store: Store) => store.dispatch(resumeRefresh());
@@ -461,6 +652,21 @@ describe("waiting after failed loads", () => {
 			headers: {"Retry-After": "soon"},
 			seconds: 2,
 		},
+		...["-45", "+45", "4.5", "2026-05-04T12:00:30Z"].map((value) => ({
+			name: `no seconds and no date (${value})`,
+			status: 503,
+			headers: {
+				"Retry-After": value,
+				Date: "Mon, 04 May 2026 12:00:00 GMT",
+			},
+			seconds: 2,
+		})),
+		{
+			name: "a date in the older form",
+			status: 503,
+			headers: {"Retry-After": "Monday, 04-May-26 12:00:30 GMT"},
+			seconds: 29,
+		},
 		{
 			name: "a time in the past",
 			status: 503,
@@ -559,6 +765,28 @@ describe("waiting after failed loads", () => {
 		await wait(1010);
 		expect(server.urls).toEqual(["/old.geojson", "/new.geojson"]);
 	});
+
+	it.each(["stale-if-error=3600", "stale-while-revalidate=3600"])(
+		"waits also when the document cache hides the failure (%s)",
+		async (policy) => {
+			const server = stubServer({
+				status: 503,
+				headers: {"Retry-After": "600"},
+			});
+			const store = createCachedStore({
+				cacheControl: `max-age=1, ${policy}`,
+			});
+			await start(store);
+			await wait(10);
+			expect(current(store).ids).toEqual(["cached"]);
+			expect(current(store).error).toBeUndefined();
+
+			await wait(599_000);
+			expect(server.requests).toHaveLength(1);
+			await wait(1100);
+			expect(server.requests).toHaveLength(2);
+		},
+	);
 
 	it("lets a host load at once while the source waits", async () => {
 		const server = stubServer({status: 500});
@@ -689,42 +917,25 @@ describe("loadedAt", () => {
 	});
 
 	describe("with a document cache", () => {
-		const fetchedAt = START.getTime() - 30_000;
-
-		function createCachedStore(entry: Partial<FeatureSourceCacheEntry>) {
-			const cached = {
-				data: collection("cached"),
-				fetchedAt,
-				ageSec: 0,
-				bytes: 1,
-				...entry,
-			} as FeatureSourceCacheEntry;
-			const featureSourceCache = {
-				get: () => Promise.resolve(cached),
-				put: () => Promise.resolve(),
-				delete: () => Promise.resolve(),
-				estimateTotalBytes: () => Promise.resolve(0),
-				evictLRU: () => Promise.resolve(),
-			};
-			return createStore({doRefresh: false}, {featureSourceCache});
-		}
-
 		it("is the time at which the cached document was fetched", async () => {
 			const server = stubServer();
-			const store = createCachedStore({cacheControl: "max-age=60"});
+			const store = createCachedStore(
+				{cacheControl: "max-age=60"},
+				{doRefresh: false},
+			);
 			await start(store);
 			await wait(10);
 			expect(server.requests).toHaveLength(0);
 			expect(current(store).ids).toEqual(["cached"]);
-			expect(current(store).loadedAt).toBe(fetchedAt);
+			expect(current(store).loadedAt).toBe(CACHED_AT);
 		});
 
 		it("is now when the server confirms the cached document", async () => {
 			stubServer({status: 304});
-			const store = createCachedStore({
-				cacheControl: "no-cache",
-				etag: '"1"',
-			});
+			const store = createCachedStore(
+				{cacheControl: "no-cache", etag: '"1"'},
+				{doRefresh: false},
+			);
 			await start(store);
 			await wait(10);
 			expect(current(store).ids).toEqual(["cached"]);

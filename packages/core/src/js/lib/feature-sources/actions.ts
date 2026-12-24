@@ -33,6 +33,7 @@ import {
 	RESUME_FEATURE_SOURCE_REFRESH,
 	SUSPEND_FEATURE_SOURCE_REFRESH,
 	getRefreshSchedule,
+	isRefreshing,
 } from "@/lib/feature-sources/refresh-schedule";
 import {isDeviceOffline} from "@/lib/feature-sources/retry-delay";
 import {
@@ -429,6 +430,8 @@ export const load = (
 			),
 		);
 
+		// The cache can hand out its data although the server fails.
+		let revalidation: Promise<unknown> | undefined;
 		const loading = loadWithCache(
 			currentState,
 			getState,
@@ -436,6 +439,9 @@ export const load = (
 			controllerName,
 			options,
 			asFeatureSourceCacheExtra(extraArgument),
+			(running) => {
+				revalidation = running;
+			},
 		);
 		const request = loading
 			.then(
@@ -473,16 +479,18 @@ export const load = (
 				}
 			});
 
-		if (isRefreshing(currentState)) {
+		if (typeof window !== "undefined" && isRefreshing(currentState)) {
 			getRefreshSchedule(getState).add({
 				controllerName,
 				sourceId: id,
 				source: currentState,
-				interval: currentState.timer,
-				request: loading.then(
-					() => undefined,
-					(error: unknown) => getFailedRequest(currentState, error),
-				),
+				request: loading
+					.then(() => revalidation)
+					.then(
+						() => undefined,
+						(error: unknown) =>
+							getFailedRequest(currentState, error),
+					),
 				refresh: function handleRefreshDue() {
 					const sourceState = (
 						getState()[controllerName] as FeatureSourcesState
@@ -536,17 +544,6 @@ export function setDataOrError(
 	}
 
 	return setData(controllerName, id, data);
-}
-
-function isRefreshing(
-	state: FeatureSourceState,
-): state is FeatureSourceState & {timer: number} {
-	return (
-		typeof window !== "undefined" &&
-		!!state.doRefresh &&
-		!!state.timer &&
-		state.timer > 0
-	);
 }
 
 /**
@@ -931,6 +928,7 @@ async function serveCachedDocument(
 	entry: FeatureSourceCacheEntry,
 	url: string,
 	writeGeneration: CacheWriteGeneration,
+	onRevalidate: (revalidation: Promise<unknown>) => void,
 ): Promise<FeatureSourceData | undefined> {
 	const freshness = documentEntryFreshness(entry, extra);
 	const decision = evaluateFreshness(freshness);
@@ -940,26 +938,21 @@ async function serveCachedDocument(
 	if (decision === "fresh") {
 		return entry.data;
 	}
+	const revalidation = revalidateDocumentFlight(
+		cache,
+		extra,
+		key,
+		entry,
+		url,
+		writeGeneration,
+	);
+	onRevalidate(revalidation);
 	if (decision === "stale-while-revalidate") {
-		void revalidateDocumentFlight(
-			cache,
-			extra,
-			key,
-			entry,
-			url,
-			writeGeneration,
-		).catch(() => undefined);
+		revalidation.catch(() => undefined);
 		return entry.data;
 	}
 	try {
-		return await revalidateDocumentFlight(
-			cache,
-			extra,
-			key,
-			entry,
-			url,
-			writeGeneration,
-		);
+		return await revalidation;
 	} catch (error) {
 		if (
 			xhrJson.allowsStaleIfErrorForFailure(error) &&
@@ -1099,6 +1092,7 @@ async function loadWithCache(
 	controllerName: string,
 	options: LoadOptions = {},
 	extra?: FeatureSourceCacheExtra,
+	onRevalidate: (revalidation: Promise<unknown>) => void = () => undefined,
 ) {
 	const {
 		forceRefresh = false,
@@ -1150,6 +1144,7 @@ async function loadWithCache(
 			entry,
 			url,
 			writeGeneration,
+			onRevalidate,
 		);
 	}
 	if (useCache === USE_CACHE_ONLY) {

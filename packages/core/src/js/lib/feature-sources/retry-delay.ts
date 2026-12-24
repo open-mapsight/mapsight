@@ -41,21 +41,31 @@ export function isDeviceOffline(): boolean {
 }
 
 /**
- * Milliseconds to wait according to a `Retry-After` header, which holds seconds
- * or an HTTP date. A date is compared with the `Date` header of the same
- * response if there is one, because the clock of the visitor may be wrong.
+ * The date of HTTP, "Sun, 06 Nov 1994 08:49:37 GMT", or its older form
+ * "Sunday, 06-Nov-94 08:49:37 GMT". `Date.parse()` alone reads almost anything
+ * as a date, also "-45".
+ */
+const HTTP_DATE =
+	/^[A-Z][a-z]+, \d{2}([ -])[A-Z][a-z]{2}\1\d{2,4} \d{2}:\d{2}:\d{2} GMT$/;
+
+/**
+ * Milliseconds to wait according to a `Retry-After` header, which holds whole
+ * seconds or an HTTP date. Other values are ignored. A date is compared with the
+ * `Date` header of the same response if there is one, because the clock of the
+ * visitor may be wrong.
  */
 export function parseRetryAfter(
 	retryAfter: string | undefined,
 	date: string | undefined,
 ): number | undefined {
-	if (!retryAfter) {
-		return undefined;
-	}
-	const serverTime = date ? Date.parse(date) : NaN;
-	const waitMs = /^\d+$/.test(retryAfter)
-		? Number(retryAfter) * 1000
-		: Date.parse(retryAfter) -
+	let waitMs = 0;
+	if (retryAfter && /^\d+$/.test(retryAfter)) {
+		waitMs = Number(retryAfter) * 1000;
+	} else if (retryAfter && HTTP_DATE.test(retryAfter)) {
+		const serverTime = date ? Date.parse(date) : NaN;
+		waitMs =
+			Date.parse(retryAfter) -
 			(Number.isNaN(serverTime) ? Date.now() : serverTime);
+	}
 	return waitMs > 0 ? Math.min(waitMs, MAX_RETRY_AFTER_MS) : undefined;
 }

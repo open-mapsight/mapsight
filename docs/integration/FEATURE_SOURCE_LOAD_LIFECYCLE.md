@@ -46,10 +46,17 @@ flag rejects the old completion. An explicit new load assigns a new number and
 retires the previous timer, preventing duplicate polling chains. The current
 source continues polling. After failures it waits longer, see
 [Live data](FEATURE_SOURCES.md#longer-waits-after-errors). A definition change
-ends such a wait, and a late failure of the old request does not count for the
-replacement. This does not cancel the underlying fetch or remove an otherwise
-valid URL-keyed document cache entry; the request can still populate the
-existing cache for that URL.
+ends such a wait. The replacement neither waits for the answer of the old
+request nor counts its late failure. This does not cancel the underlying fetch
+or remove an otherwise valid URL-keyed document cache entry; the request can
+still populate the existing cache for that URL.
+
+Changes of the refresh settings take effect at once. A new `timer` applies to
+the running wait. Without `doRefresh` or `timer`, the source has no timer; when
+it is switched on again, a refresh that is due by then starts right away. If
+something loaded the source while it was switched off, it refreshes only after
+the next `load`.
+`pauseRefreshUntilNextLoad` ends the refreshing until something calls `load`.
 
 `loadedAt` is the time at which the data was fetched, or confirmed by the server
 with a 304. If the document cache answers, it is the time at which the cached

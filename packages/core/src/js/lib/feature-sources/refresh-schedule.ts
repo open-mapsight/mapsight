@@ -25,21 +25,37 @@ export type FailedRequest = {
 	retryAfterMs?: number;
 };
 
+type RefreshingSource = FeatureSourceState & {timer: number};
+
+export function isRefreshing(
+	source: FeatureSourceState,
+): source is RefreshingSource {
+	return !!source.doRefresh && !!source.timer && source.timer > 0;
+}
+
 type RefreshPlan = {
 	controllerName: string;
 	sourceId: string;
 	/** The source as it was when the request started. */
-	source: FeatureSourceState;
-	interval: number;
+	source: RefreshingSource;
 	/** Settles with the request, with a value if it failed at the server. */
 	request: Promise<FailedRequest | undefined>;
 	refresh: () => void;
 };
 
-type Entry = Omit<RefreshPlan, "request"> & {
+type Entry = {
+	controllerName: string;
+	sourceId: string;
+	source: FeatureSourceState;
+	refresh: () => void;
+	interval: number;
 	startedAt: number;
-	/** When to refresh. Empty while nothing is planned until the next load. */
-	dueAt?: number;
+	/**
+	 * The next refresh follows `waitMs` after this time. Empty while nothing is
+	 * planned until the next load.
+	 */
+	waitsSince?: number;
+	waitMs: number;
 	isSettled: boolean;
 	/** The interval has passed, but the response is still missing. */
 	isWaiting: boolean;
@@ -47,6 +63,8 @@ type Entry = Omit<RefreshPlan, "request"> & {
 	isCurrentRequest: boolean;
 	/** Failed requests since the last success. */
 	failures: number;
+	/** How and when the current request failed. */
+	failure?: FailedRequest & {at: number};
 	timeout?: ReturnType<typeof setTimeout>;
 };
 
@@ -55,8 +73,8 @@ type Entry = Omit<RefreshPlan, "request"> & {
  *
  * Two things stop a timer, independently of each other: `suspend()`, and a
  * hidden page for sources with `pauseWhenHidden`. A timer runs only if neither
- * applies. A stopped timer keeps its due time, so when it starts again, a
- * refresh that is due in the meantime follows at once.
+ * applies and the source refreshes. A stopped timer keeps its due time, so when
+ * it starts again, a refresh that is due in the meantime follows at once.
  */
 class RefreshSchedule {
 	readonly #entries = new Map<string, Entry>();
@@ -68,27 +86,27 @@ class RefreshSchedule {
 	}
 
 	/**
-	 * Calls `refresh` once, `interval` milliseconds from now. If the request
-	 * takes longer than that, the call follows as soon as it has settled. If the
-	 * request fails, the call follows later, see `getRetryDelay()`.
+	 * Calls `refresh` once, when the interval of the source has passed. If the
+	 * request takes longer than that, the call follows as soon as it has settled.
+	 * If the request fails, the call follows later, see `getRetryDelay()`.
 	 */
 	add({request, ...plan}: RefreshPlan) {
 		const key = `${plan.controllerName}\0${plan.sourceId}`;
 		const previous = this.#entries.get(key);
 		clearTimeout(previous?.timeout);
 
-		const now = Date.now();
 		const entry: Entry = {
 			...plan,
-			startedAt: now,
-			dueAt: now + plan.interval,
+			interval: plan.source.timer,
+			startedAt: Date.now(),
+			waitMs: 0,
 			isSettled: false,
 			isWaiting: false,
 			isCurrentRequest: true,
 			failures: previous?.failures ?? 0,
 		};
 		this.#entries.set(key, entry);
-		this.#start(entry);
+		this.#planRefresh(entry);
 
 		void request.then((failure) => {
 			if (this.#entries.get(key) === entry) {
@@ -118,7 +136,8 @@ class RefreshSchedule {
 			if (source === entry.source) {
 				continue;
 			}
-			if (!source) {
+			// Only a new load, with its own entry, starts a paused source again.
+			if (!source || source.refreshPaused) {
 				clearTimeout(entry.timeout);
 				this.#entries.delete(key);
 				this.#watchPage();
@@ -127,15 +146,25 @@ class RefreshSchedule {
 
 			const previous = entry.source;
 			entry.source = source;
-			if (source.type !== previous.type || source.url !== previous.url) {
-				// What the old address answered says nothing about the new one.
+			const hasNewAddress =
+				source.type !== previous.type || source.url !== previous.url;
+			if (hasNewAddress) {
+				// What the old address answers says nothing about the new one.
 				entry.isCurrentRequest = false;
-				if (entry.failures > 0 && entry.dueAt !== undefined) {
-					entry.dueAt = entry.startedAt + entry.interval;
-				}
 				entry.failures = 0;
-				this.#start(entry);
-			} else if (source.pauseWhenHidden !== previous.pauseWhenHidden) {
+				entry.failure = undefined;
+			}
+			const interval = isRefreshing(source)
+				? source.timer
+				: entry.interval;
+			const hasNewInterval = interval !== entry.interval;
+			entry.interval = interval;
+			if (
+				entry.waitsSince !== undefined &&
+				(hasNewAddress || hasNewInterval)
+			) {
+				this.#planRefresh(entry);
+			} else {
 				this.#start(entry);
 			}
 		}
@@ -143,51 +172,73 @@ class RefreshSchedule {
 
 	#handleSettled(entry: Entry, failure: FailedRequest | undefined) {
 		entry.isSettled = true;
-		if (failure && entry.isCurrentRequest) {
-			entry.failures++;
-			entry.isWaiting = false;
-			entry.dueAt =
-				Date.now() +
-				getRetryDelay(
-					entry.interval,
-					entry.failures,
-					failure.retryAfterMs,
-				);
-			this.#start(entry);
+		if (!entry.isCurrentRequest) {
 			return;
 		}
-		if (!failure) {
-			entry.failures = 0;
+		if (failure) {
+			entry.failures++;
+			entry.failure = {...failure, at: Date.now()};
+			this.#planRefresh(entry);
+			return;
 		}
+		entry.failures = 0;
 		if (entry.isWaiting) {
-			entry.dueAt = Date.now();
-			this.#start(entry);
+			this.#wait(entry, Date.now(), 0);
 		}
 	}
 
 	#handleDue(entry: Entry) {
-		const limitAt = entry.startedAt + RESPONSE_LIMIT_MS;
-		if (!entry.isSettled && !entry.isWaiting && Date.now() < limitAt) {
+		if (
+			entry.isCurrentRequest &&
+			!entry.isSettled &&
+			!entry.isWaiting &&
+			Date.now() < entry.startedAt + RESPONSE_LIMIT_MS
+		) {
 			entry.isWaiting = true;
-			entry.dueAt = limitAt;
-			this.#start(entry);
+			this.#wait(entry, entry.startedAt, RESPONSE_LIMIT_MS);
 			return;
 		}
-		entry.dueAt = undefined;
+		entry.waitsSince = undefined;
+		this.#watchPage();
 		entry.refresh();
+	}
+
+	/** Waits for the interval, or longer after a failure. */
+	#planRefresh(entry: Entry) {
+		const {failure, failures, interval, startedAt} = entry;
+		entry.isWaiting = false;
+		if (failure) {
+			this.#wait(
+				entry,
+				failure.at,
+				getRetryDelay(interval, failures, failure.retryAfterMs),
+			);
+		} else {
+			this.#wait(entry, startedAt, interval);
+		}
+	}
+
+	#wait(entry: Entry, since: number, waitMs: number) {
+		entry.waitsSince = since;
+		entry.waitMs = waitMs;
+		this.#start(entry);
 	}
 
 	/** Starts the timer of an entry again, or stops it while it has to rest. */
 	#start(entry: Entry) {
 		clearTimeout(entry.timeout);
 		if (
-			entry.dueAt !== undefined &&
+			entry.waitsSince !== undefined &&
 			!this.#isSuspended &&
+			isRefreshing(entry.source) &&
 			!(entry.source.pauseWhenHidden && isPageHidden())
 		) {
+			// A clock that was set back must not make the wait longer than planned.
+			const now = Date.now();
+			entry.waitsSince = Math.min(entry.waitsSince, now);
 			entry.timeout = setTimeout(
 				() => this.#handleDue(entry),
-				Math.max(0, entry.dueAt - Date.now()),
+				Math.max(0, entry.waitsSince + entry.waitMs - now),
 			);
 		}
 		this.#watchPage();
@@ -207,8 +258,10 @@ class RefreshSchedule {
 			typeof document !== "undefined" &&
 			!this.#isSuspended &&
 			[...this.#entries.values()].some(
-				(entry) =>
-					entry.dueAt !== undefined && entry.source.pauseWhenHidden,
+				({waitsSince, source}) =>
+					waitsSince !== undefined &&
+					source.pauseWhenHidden &&
+					isRefreshing(source),
 			);
 		if (isNeeded === this.#isWatchingPage) {
 			return;
