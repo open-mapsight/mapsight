@@ -22,6 +22,16 @@ export function proxyUrlFromEnv(
 	return trimmed === "" ? undefined : trimmed;
 }
 
+/** A proxy URL for logs: without credentials, path or query. */
+export function redactProxyUrl(proxyUrl: string): string {
+	try {
+		const {protocol, host} = new URL(proxyUrl);
+		return host === "" ? "(set)" : `${protocol}//${host}`;
+	} catch {
+		return "(set)";
+	}
+}
+
 export function httpOriginHostsFromEnv(
 	env: NodeJS.ProcessEnv = process.env,
 ): string[] {

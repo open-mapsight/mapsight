@@ -714,6 +714,31 @@ describe("ssr sidecar error requestId echoing", () => {
 		expect(response.headers.get("x-request-id")).toBe("body-only-id");
 	});
 
+	it("logs why a render failed, but does not tell the client", async () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			const response = await fetch(
+				`http://127.0.0.1:${failing.port}/v1/render`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({preset: "boom", requestId: "id-1"}),
+				},
+			);
+
+			expect(await response.text()).not.toContain("boom");
+			expect(log).toHaveBeenCalledWith(
+				"ssr v1:",
+				"RENDER_FAILED",
+				"render failed",
+				"requestId=id-1",
+				expect.objectContaining({message: "boom"}),
+			);
+		} finally {
+			log.mockRestore();
+		}
+	});
+
 	it("returns 500 with echoed requestId when render state is non-serializable", async () => {
 		const response = await fetch(
 			`http://127.0.0.1:${failing.port}/v1/render`,
