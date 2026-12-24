@@ -22,12 +22,15 @@ import {
 	type ChartType,
 	type DataResolution,
 	type Station,
+	type TimeSeriesTextProps,
 	type ValuesMode,
 } from "../../types";
 import {
 	TimeSeriesChart,
 	prepareChartValues,
 } from "../charts/time-series-chart.js";
+import {TimeSeriesSummary} from "../charts/time-series-summary.js";
+import {TimeSeriesTable} from "../charts/time-series-table.js";
 import {CsvDownloadLink} from "../export/csv-download-link.js";
 import {ChartTypeSelect} from "./chart-type-select.js";
 import {Section} from "./section.js";
@@ -114,7 +117,7 @@ export function ResultStep({
 			.filter(isDefined);
 	}, [selectedStationIds, stationsById]);
 
-	const {tooMuchData, chartSeries} = useMemo(
+	const {tooMuchData, chartSeries, completeSeries} = useMemo(
 		() =>
 			prepareChartValues(
 				selectedStationIds,
@@ -134,6 +137,19 @@ export function ResultStep({
 	const mode = valuesMode ?? resolution;
 	const isRaw = mode === "raw";
 	const chartResolution = isRaw ? "5min" : resolution;
+	// Text covers the whole selection, also when the chart is cut off at its data limit.
+	const textProps = {
+		appId,
+		selectedStationIds,
+		selectedMetrics: metrics,
+		chartSeries: completeSeries,
+		resolution: chartResolution,
+		startDate: chartStartDate,
+		endDate: chartEndDate,
+		stationsById,
+		dateFields: "utc",
+		rawValues: isRaw,
+	} satisfies TimeSeriesTextProps;
 	const resolutionLabel =
 		appConfig.resolutionLabels?.[mode] ?? getValuesModeLabels(t)[mode];
 
@@ -237,20 +253,21 @@ export function ResultStep({
 							</p>
 						) : null}
 
+						{appConfig.features?.chartSummary === false ? null : (
+							<TimeSeriesSummary {...textProps} />
+						)}
+
 						<TimeSeriesChart
-							dateFields="utc"
-							appId={appId}
+							{...textProps}
 							type={chartType}
-							selectedStationIds={selectedStationIds}
-							selectedMetrics={metrics}
 							chartSeries={chartSeries}
-							resolution={chartResolution}
-							startDate={chartStartDate}
-							endDate={chartEndDate}
-							stationsById={stationsById}
 							breakAtGaps={!isRaw}
 							emptyMessage={t("chart.empty")}
 						/>
+
+						{appConfig.features?.chartTable === false ? null : (
+							<TimeSeriesTable {...textProps} />
+						)}
 
 						{showChartTypeSelect &&
 						onChartTypeChange !== undefined ? (

@@ -9,10 +9,17 @@ import {
 	useCountAggregatorI18n,
 } from "../../context/count-aggregator-provider.js";
 import {cn} from "../../lib/utils.js";
-import type {ChartType, DataResolution, Station} from "../../types";
+import type {
+	ChartType,
+	DataResolution,
+	Station,
+	TimeSeriesTextProps,
+} from "../../types";
 import {CsvDownloadLink} from "../export/csv-download-link.js";
 import {Section} from "../wizard/section.js";
 import {TimeSeriesChart, prepareChartValues} from "./time-series-chart.js";
+import {TimeSeriesSummary} from "./time-series-summary.js";
+import {TimeSeriesTable} from "./time-series-table.js";
 
 export interface OverviewChartConfig {
 	title: string;
@@ -64,7 +71,7 @@ function OverviewChart({
 		data === undefined;
 	const isValuesError = stationIds.length > 0 && lastValuesQuery.isError;
 
-	const {chartSeries} = useMemo(
+	const {chartSeries, completeSeries} = useMemo(
 		() =>
 			prepareChartValues(
 				stationIds,
@@ -115,6 +122,16 @@ function OverviewChart({
 			stationIds,
 		],
 	);
+
+	const textProps: TimeSeriesTextProps = {
+		appId,
+		selectedStationIds: stationIds,
+		selectedMetrics,
+		chartSeries: completeSeries,
+		resolution: config.resolution,
+		stationsById,
+		dateFields: "utc",
+	};
 
 	const articleClassName =
 		variant === "card"
@@ -172,20 +189,24 @@ function OverviewChart({
 								</p>
 							) : null}
 
+							{appConfig.features?.chartSummary ===
+							false ? null : (
+								<TimeSeriesSummary {...textProps} />
+							)}
+
 							<TimeSeriesChart
-								dateFields="utc"
-								appId={appId}
+								{...textProps}
 								type={config.chartType}
-								selectedStationIds={stationIds}
-								selectedMetrics={selectedMetrics}
 								chartSeries={chartSeries}
-								resolution={config.resolution}
 								startDate={startDate}
 								endDate={endDate}
-								stationsById={stationsById}
 								className={chartClassName}
 								emptyMessage={t("chart.empty")}
 							/>
+
+							{appConfig.features?.chartTable === false ? null : (
+								<TimeSeriesTable {...textProps} />
+							)}
 						</>
 					)}
 				</Section>

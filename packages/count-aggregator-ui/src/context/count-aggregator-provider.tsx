@@ -7,10 +7,11 @@ import {
 
 import {
 	type CountAggregatorLocale,
-	type CountAggregatorTranslationKey,
-	getCountAggregatorDictionary,
+	type CountAggregatorTranslate,
+	createTranslate,
 	resolveCountAggregatorLocale,
 } from "../lib/i18n.js";
+import {getDocumentLocale, isDefined} from "../lib/utils.js";
 import type {CountAggregatorAppConfig, CountAggregatorConfig} from "../types";
 
 const CountAggregatorConfigContext =
@@ -57,16 +58,28 @@ export function useAppConfig(appId: string): CountAggregatorAppConfig {
 
 export function useCountAggregatorI18n(): {
 	locale: CountAggregatorLocale;
-	t: (key: CountAggregatorTranslationKey) => string;
+	t: CountAggregatorTranslate;
 } {
 	const config = useCountAggregatorConfig();
 	const locale = resolveCountAggregatorLocale(config.locale);
-	const dictionary = getCountAggregatorDictionary(locale);
 
-	return {
-		locale,
-		t(key) {
-			return config.translations?.[key] ?? dictionary[key] ?? key;
-		},
-	};
+	return {locale, t: createTranslate(locale, config.translations)};
+}
+
+/**
+ * Locale for dates and numbers: `config.locale`, or else the language of the page. If both are the
+ * same language, the region of the page counts, such as `en-GB` with its order of day and month.
+ */
+export function useFormatLocale(): string {
+	const config = useCountAggregatorConfig();
+
+	const pageLocale = getDocumentLocale();
+	if (!isDefined(config.locale)) {
+		return pageLocale;
+	}
+
+	const locale = resolveCountAggregatorLocale(config.locale);
+	return new Intl.Locale(pageLocale).language === locale
+		? pageLocale
+		: locale;
 }

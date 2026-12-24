@@ -54,6 +54,11 @@ Follow-up fixes shipped in `@mapsight/ui` 7.9.0+ and `@mapsight/core` 14.6.5+ (#
 These package changes are released, but still require host adoption and acceptance. Do not treat the historical
 review's complete list as current unresolved defects, or merged/released package code as completed host acceptance.
 
+Charts of `@mapsight/count-aggregator-ui` have a name, announce the value selected with the arrow keys, and come with a
+text summary and a table; see
+[Charts as text](../packages/count-aggregator-ui/README.md#charts-as-text). The demos a11y suite covers them
+(`count-aggregator` target). They have not been tested with a screen reader yet.
+
 Real open work:
 
 - Remaining reduced-motion gaps (WCAG 2.3.3 is AAA): custom OpenLayers interactions, kinetic pointer movement,

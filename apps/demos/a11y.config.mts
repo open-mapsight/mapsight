@@ -170,6 +170,37 @@ const config: AuditConfig = {
 			readySelector: '[class^="msca"], [class*=" msca"]',
 			viewports: ["desktop", "reflow"],
 			features: ["live-data"],
+			scenarios: [
+				{
+					id: "read-chart-with-keyboard",
+					title: "Open the result, its table and a value of the chart",
+					run: async (context) => {
+						const {root} = context;
+						context.step("select a station and open the result");
+						const stations = root.getByRole("combobox").first();
+						await stations.fill("Example");
+						await stations.press("Enter");
+						await root
+							.getByRole("button", {name: "Next", exact: true})
+							.press("Enter");
+						context.step("open the table with Enter");
+						await root
+							.getByRole("button", {name: "Show as table"})
+							.press("Enter");
+						await root.getByRole("table").waitFor({timeout: 5000});
+						context.step("focus the chart and press ArrowRight");
+						const chart = root.getByRole("application", {
+							name: /^Chart: /,
+						});
+						await chart.focus();
+						await chart.press("ArrowRight");
+						await context.page.waitForTimeout(500);
+					},
+					expectAnnouncement: /\d{4}\. Example Counter A: [\d,]+$/,
+					expectFocusWithin: ".recharts-wrapper",
+					checks: ["axe", "keyboard"],
+				},
+			],
 		},
 	],
 };
