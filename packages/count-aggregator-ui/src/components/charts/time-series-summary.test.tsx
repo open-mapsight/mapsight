@@ -1,5 +1,7 @@
+import {renderToString} from "react-dom/server";
+
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
 import type {
@@ -41,7 +43,7 @@ function series(
 	};
 }
 
-function renderSummary(
+function createSummary(
 	chartSeries: ChartSeries[] | undefined,
 	props: Partial<TimeSeriesTextProps> = {},
 	configOverride: Partial<CountAggregatorConfig> = {},
@@ -49,7 +51,7 @@ function renderSummary(
 	const ids = [...new Set(chartSeries?.map(({stationId}) => stationId))];
 	const stationIds = props.selectedStationIds ?? ids;
 
-	return render(
+	return (
 		<CountAggregatorProvider config={{...config, ...configOverride}}>
 			<TimeSeriesSummary
 				appId="counter"
@@ -76,18 +78,21 @@ function renderSummary(
 				dateFields="utc"
 				{...props}
 			/>
-		</CountAggregatorProvider>,
+		</CountAggregatorProvider>
 	);
 }
+
+const renderSummary = (...parameters: Parameters<typeof createSummary>) =>
+	render(createSummary(...parameters));
 
 const sentences = () =>
 	screen.getAllByRole("listitem").map(({textContent}) => textContent);
 
 describe("TimeSeriesSummary", () => {
-	beforeEach(() => {
-		document.documentElement.lang = "en";
+	afterEach(() => {
+		cleanup();
+		document.documentElement.removeAttribute("lang");
 	});
-	afterEach(cleanup);
 
 	it("sums up one series in a sentence", () => {
 		const {container} = renderSummary([
@@ -104,7 +109,6 @@ describe("TimeSeriesSummary", () => {
 	});
 
 	it("uses the German texts and overrides", () => {
-		document.documentElement.lang = "de";
 		const values = series(1, [
 			[8, 1],
 			[9, 2],
@@ -127,6 +131,40 @@ describe("TimeSeriesSummary", () => {
 			).container.textContent,
 		).toBe("Counter 1 = 3");
 	});
+
+	it.each([
+		[
+			"en",
+			"de",
+			"2,804 in total from 2 values, highest value 1,604 (Thurs",
+		],
+		["de", "en", "insgesamt 2.804 aus 2 Werten, höchster Wert 1.604 (Donn"],
+	] as const)(
+		"renders locale %s on the server as it does on a page in %s",
+		(locale, lang, expected) => {
+			const summary = createSummary(
+				[
+					series(1, [
+						[8, 1200],
+						[9, 1604],
+					]),
+				],
+				{},
+				{locale},
+			);
+			// No `lang` gives the same fallback as no document.
+			const html = renderToString(summary);
+			document.documentElement.lang = lang;
+			const container = document.createElement("div");
+			container.innerHTML = html;
+			const onRecoverableError = vi.fn();
+
+			render(summary, {container, hydrate: true, onRecoverableError});
+			expect(html).toContain(expected);
+			expect(container.innerHTML).toBe(html);
+			expect(onRecoverableError).not.toHaveBeenCalled();
+		},
+	);
 
 	it("says how often an extreme occurs", () => {
 		const {container} = renderSummary([

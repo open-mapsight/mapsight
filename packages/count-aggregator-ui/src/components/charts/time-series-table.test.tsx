@@ -5,7 +5,7 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
 import type {
@@ -100,9 +100,6 @@ const bodyRows = () =>
 	);
 
 describe("TimeSeriesTable", () => {
-	beforeEach(() => {
-		document.documentElement.lang = "en";
-	});
 	afterEach(cleanup);
 
 	const start = new Date(Date.UTC(2026, 2, 28));
@@ -202,7 +199,6 @@ describe("TimeSeriesTable", () => {
 	});
 
 	it("uses the German texts and overrides", () => {
-		document.documentElement.lang = "de";
 		renderTable([hourlySeries(1, "min", start, [1])], {
 			locale: "de",
 			translations: {"table.station": "Pegel"},

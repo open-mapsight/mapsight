@@ -362,6 +362,9 @@ Set `locale: "de"` or `locale: "en"` on `CountAggregatorConfig` to choose built-
 from `document.documentElement.lang` with German fallback. Use `translations` for individual label overrides while the
 project keeps the long-term i18n library decision open.
 
+Dates and numbers of a chart, its summary and its table follow `locale` too, also when rendered on the server. Without
+`locale` they use the full page language, so `lang="en-GB"` shows British dates and `locale: "en"` American ones.
+
 Texts of the charts contain placeholders such as `{series}` or `{total}`. Overrides can use them in any order, or leave
 some out:
 
@@ -374,7 +377,6 @@ translations: {
 
 The built-in texts with all their placeholders are in
 [`src/lib/i18n.ts`](https://github.com/open-mapsight/mapsight/blob/main/packages/count-aggregator-ui/src/lib/i18n.ts).
-Dates and numbers follow the page language (`document.documentElement.lang`), like the axis labels.
 
 Set `sectionHeadingAs` on `CountAggregatorConfig` to match wizard and chart section headings to the host page outline,
 for example `"h2"` below a page's `h1`. The default remains `"h4"`.

@@ -9,11 +9,12 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import type * as Recharts from "recharts";
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
 import type {
 	AggregatedValuesData,
+	ChartSeries,
 	CountAggregatorConfig,
 	StationValue,
 } from "../../types/index.js";
@@ -330,9 +331,6 @@ describe("comparison chart rendering", () => {
 });
 
 describe("accessible chart", () => {
-	beforeEach(() => {
-		document.documentElement.lang = "en";
-	});
 	afterEach(() => {
 		document.documentElement.removeAttribute("lang");
 	});
@@ -340,10 +338,20 @@ describe("accessible chart", () => {
 	const at = (hour: number, day = 1) =>
 		new Date(Date.UTC(2026, 0, day, hour));
 
-	function renderChart({
-		locale = "en",
-		translations,
-		values = [
+	function createSeries(
+		...stations: Array<Array<[hour: number, value: number]>>
+	): ChartSeries[] {
+		return stations.map((values, index) => ({
+			key: `station_${index + 1}_mean`,
+			stationId: index + 1,
+			metric: "mean",
+			values: values.map(([hour, value]) => ({date: at(hour), value})),
+		}));
+	}
+
+	function createChart({
+		configOverride,
+		chartSeries = createSeries(
 			[
 				[0, 1.5],
 				[1, 2],
@@ -352,30 +360,23 @@ describe("accessible chart", () => {
 				[0, 3],
 				[1, 4],
 			],
-		],
+		),
 		...props
-	}: Pick<CountAggregatorConfig, "locale" | "translations"> & {
-		/** Hour and value of each measurement, by station. */
-		values?: Array<Array<[hour: number, value: number]>>;
-	} & Partial<Parameters<typeof TimeSeriesChart>[0]> = {}) {
-		const ids = values.map((_, index) => index + 1);
+	}: {configOverride?: Partial<CountAggregatorConfig>} & Partial<
+		Parameters<typeof TimeSeriesChart>[0]
+	> = {}) {
+		const ids = [...new Set(chartSeries.map(({stationId}) => stationId))];
 
-		return render(
-			<CountAggregatorProvider config={{...config, locale, translations}}>
+		return (
+			<CountAggregatorProvider
+				config={{...config, locale: "en", ...configOverride}}
+			>
 				<TimeSeriesChart
 					appId="waterLevelSurface"
 					type="line"
 					selectedStationIds={ids}
 					selectedMetrics={["mean"]}
-					chartSeries={ids.map((id, index) => ({
-						key: `station_${id}_mean`,
-						stationId: id,
-						metric: "mean",
-						values: values[index]!.map(([hour, value]) => ({
-							date: at(hour),
-							value,
-						})),
-					}))}
+					chartSeries={chartSeries}
 					resolution="hourly"
 					startDate={at(0)}
 					endDate={at(23, 2)}
@@ -396,15 +397,31 @@ describe("accessible chart", () => {
 					dateFields="utc"
 					{...props}
 				/>
-			</CountAggregatorProvider>,
+			</CountAggregatorProvider>
 		);
 	}
 
-	const press = (key: string) =>
-		fireEvent.keyDown(screen.getByRole("application"), {key});
-	const focusChart = () => act(() => screen.getByRole("application").focus());
-	const announced = (container: HTMLElement) =>
-		container.querySelector("[aria-live='polite']")?.textContent;
+	const renderChart = (...parameters: Parameters<typeof createChart>) =>
+		render(createChart(...parameters));
+	const getChart = () => screen.getByRole("application");
+	const press = (key: string, modifier = {}) =>
+		fireEvent.keyDown(getChart(), {key, ...modifier});
+	const focusChart = () => act(() => getChart().focus());
+	const getRegion = () => document.querySelector("[aria-live='polite']")!;
+	const expectAnnouncement = (text: string | RegExp) =>
+		waitFor(() => expect(getRegion().textContent).toMatch(text));
+	/** Texts of the live region from now on. */
+	const recordAnnouncements = () => {
+		const texts: Array<string | null> = [];
+		const region = getRegion();
+		new MutationObserver(() => texts.push(region.textContent)).observe(
+			region,
+			{childList: true, subtree: true},
+		);
+		return texts;
+	};
+	const getTooltip = () =>
+		document.querySelector(".recharts-tooltip-wrapper")?.textContent;
 
 	it("names the stations, the metric and the period", () => {
 		renderChart();
@@ -417,36 +434,31 @@ describe("accessible chart", () => {
 		);
 	});
 
-	it("names raw values as such and uses overridden texts", () => {
+	it("uses overridden texts", () => {
 		renderChart({
-			rawValues: true,
-			translations: {"chart.name": "Levels – {subject}"},
+			configOverride: {
+				translations: {"chart.name": "Levels – {subject}"},
+			},
 		});
 
 		expect(
 			screen.getByRole("application", {
-				name: /^Levels – Gauge 1, Gauge 2; Raw values; January 1/,
+				name: /^Levels – Gauge 1, Gauge 2; Average; January 1/,
 			}),
 		).toBeTruthy();
 	});
 
 	it("announces date, series and value once per key press", async () => {
-		const {container} = renderChart();
-		const texts: Array<string | null> = [];
-		const region = container.querySelector("[aria-live='polite']")!;
-		const observer = new MutationObserver(() =>
-			texts.push(region.textContent),
-		);
-		observer.observe(region, {childList: true, subtree: true});
+		renderChart();
+		const texts = recordAnnouncements();
 
-		expect(region.textContent).toBe("");
+		expect(getRegion().textContent).toBe("");
 		focusChart();
 		await waitFor(() => expect(texts).toHaveLength(1));
 		press("ArrowRight");
 		await waitFor(() => expect(texts).toHaveLength(2));
 		press("ArrowLeft");
 		await waitFor(() => expect(texts).toHaveLength(3));
-		observer.disconnect();
 
 		const first =
 			"Thursday, 01/01/2026, 12 AM. Gauge 1: 1.50 mNN; Gauge 2: 3.00 mNN";
@@ -458,8 +470,8 @@ describe("accessible chart", () => {
 	});
 
 	it("says which station has no value, and names an empty time once", async () => {
-		const {container} = renderChart({
-			values: [
+		renderChart({
+			chartSeries: createSeries(
 				[
 					[0, 1],
 					[1, 2],
@@ -469,38 +481,70 @@ describe("accessible chart", () => {
 					[0, 3],
 					[4, 6],
 				],
-			],
+			),
 		});
 
 		focusChart();
 		press("ArrowRight");
-		await waitFor(() =>
-			expect(announced(container)).toBe(
-				"Thursday, 01/01/2026, 1 AM. Gauge 1: 2.00 mNN; Gauge 2: no value",
-			),
+		await expectAnnouncement(
+			/^Thursday, 01\/01\/2026, 1 AM\. Gauge 1: 2\.00 mNN; Gauge 2: no value$/,
 		);
 		press("ArrowRight");
-		await waitFor(() =>
-			expect(announced(container)).toMatch(/^[^.]+\. no value$/),
-		);
+		await expectAnnouncement(/^[^.]+\. no value$/);
 	});
 
 	it("does not announce the value under the pointer", async () => {
-		const {container} = renderChart();
-		const chart = screen.getByRole("application");
+		renderChart();
 
 		focusChart();
-		await waitFor(() => expect(announced(container)).not.toBe(""));
-		fireEvent.pointerMove(chart, {clientX: 300, clientY: 100});
-		await waitFor(() => expect(announced(container)).toBe(""));
+		await expectAnnouncement(/, 12 AM\. /);
+		fireEvent.pointerMove(getChart(), {clientX: 300, clientY: 100});
+		await waitFor(() => expect(getRegion().textContent).toBe(""));
 	});
 
 	it("falls silent when the focus leaves the chart", async () => {
-		const {container} = renderChart();
+		renderChart();
 
 		focusChart();
-		await waitFor(() => expect(announced(container)).not.toBe(""));
-		act(() => screen.getByRole("application").blur());
-		await waitFor(() => expect(announced(container)).toBe(""));
+		await expectAnnouncement(/, 12 AM\. /);
+		act(() => getChart().blur());
+		await waitFor(() => expect(getRegion().textContent).toBe(""));
 	});
+
+	it.each([
+		["en", "de", "1,600", "Thursday, 01/01/2026, 12 AM", "Jan 1"],
+		["de", "en", "1.600", "Donnerstag, 01.01.2026, 00 Uhr", "1. Jan"],
+		[undefined, "en-GB", "1,600", "Thursday, 01/01/2026, 00", "1 Jan"],
+		[undefined, "", "1.600", "Donnerstag, 01.01.2026, 00 Uhr", "1. Jan"],
+	] as const)(
+		'formats dates and numbers for locale %s on a page in "%s"',
+		async (locale, lang, value, time, day) => {
+			document.documentElement.lang = lang;
+			const {container} = renderChart({
+				configOverride: {locale},
+				chartSeries: createSeries([
+					[0, 1600],
+					[1, 1600],
+				]),
+			});
+			const ticks = (axis: "x" | "y") =>
+				Array.from(
+					container.querySelectorAll(
+						`.recharts-${axis}Axis-tick-labels .recharts-text`,
+					),
+					({textContent}) => textContent,
+				);
+
+			focusChart();
+			await waitFor(() =>
+				expect(getRegion().textContent).toContain(
+					`${time}. Gauge 1: ${value}`,
+				),
+			);
+			expect(getTooltip()).toContain(time);
+			expect(getTooltip()).toContain(value);
+			expect(ticks("x")[0]).toContain(day);
+			expect(ticks("y")).toContain(value);
+		},
+	);
 });

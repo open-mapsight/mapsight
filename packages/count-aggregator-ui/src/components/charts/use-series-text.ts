@@ -3,6 +3,7 @@ import {useMemo} from "react";
 import {
 	useAppConfig,
 	useCountAggregatorI18n,
+	useFormatLocale,
 } from "../../context/count-aggregator-provider.js";
 import {
 	createSeriesLabels,
@@ -17,7 +18,6 @@ import {
 } from "../../lib/format-metric-value.js";
 import {getMetricLabels} from "../../lib/i18n.js";
 import {getSeriesMetrics} from "../../lib/series-table.js";
-import {getDocumentLocale} from "../../lib/utils.js";
 import type {BucketMetric, TimeSeriesTextProps} from "../../types";
 
 /** Texts that the chart, its summary and its table have in common. */
@@ -34,7 +34,7 @@ export function useSeriesText({
 }: TimeSeriesTextProps) {
 	const appConfig = useAppConfig(appId);
 	const {t} = useCountAggregatorI18n();
-	const locale = getDocumentLocale();
+	const locale = useFormatLocale();
 	const metricLabels = getMetricLabels(t);
 	const metricName = (metric: BucketMetric) =>
 		rawValues ? t("resolution.raw") : metricLabels[metric];
@@ -68,6 +68,7 @@ export function useSeriesText({
 
 	return {
 		t,
+		locale,
 		labels,
 		metricLabels,
 		metricName,

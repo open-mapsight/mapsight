@@ -31,7 +31,7 @@ import {
 	formatMetricAxisValue,
 	metricValueFormatFromAppConfig,
 } from "../../lib/format-metric-value.js";
-import {cn, getDocumentLocale, isDefined} from "../../lib/utils.js";
+import {cn, isDefined} from "../../lib/utils.js";
 import type {
 	AggregatedValuesData,
 	ChartSeries,
@@ -135,7 +135,7 @@ export function TimeSeriesChart({
 	emptyMessage = "No measurements are available for the current selection.",
 }: TimeSeriesChartProps): ReactElement {
 	const appConfig = useAppConfig(appId);
-	const {t, labels, metricLabels, subject, formatTime, formatValue} =
+	const {t, locale, labels, metricLabels, subject, formatTime, formatValue} =
 		useSeriesText({
 			appId,
 			selectedStationIds,
@@ -150,7 +150,6 @@ export function TimeSeriesChart({
 		});
 	const announcerRegionRef = useRef<HTMLDivElement>(null);
 	const valueFormat = metricValueFormatFromAppConfig(appConfig);
-	const locale = getDocumentLocale();
 	const formatAxisValue = useMemo(
 		() => (value: number) =>
 			formatMetricAxisValue(value, valueFormat, locale),

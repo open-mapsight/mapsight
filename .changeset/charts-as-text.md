@@ -8,4 +8,6 @@ The wizard and the overview charts also show a summary sentence before each char
 
 To keep the previous layout, set `features.chartSummary` and `features.chartTable` to `false`. For standalone charts, render the new `TimeSeriesSummary` and `TimeSeriesTable` with the props of `TimeSeriesChart`.
 
+The dates and numbers of the axis and the tooltip now follow `config.locale` if it is set. Until now they always followed `document.documentElement.lang`. They change for you if the two differ: a page with `lang="de"` and `locale: "en"` now shows English dates and numbers in its charts. This includes the region: with `lang="en-GB"` and `locale: "en"`, dates change from British to American. Leave `locale` out to keep the format of the page.
+
 All new texts are in German and English and can be overridden with `translations`. `mountSmartCityMetrics` now accepts `translations` too.

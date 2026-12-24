@@ -11,6 +11,7 @@ import {
 	createTranslate,
 	resolveCountAggregatorLocale,
 } from "../lib/i18n.js";
+import {getDocumentLocale, isDefined} from "../lib/utils.js";
 import type {CountAggregatorAppConfig, CountAggregatorConfig} from "../types";
 
 const CountAggregatorConfigContext =
@@ -63,4 +64,13 @@ export function useCountAggregatorI18n(): {
 	const locale = resolveCountAggregatorLocale(config.locale);
 
 	return {locale, t: createTranslate(locale, config.translations)};
+}
+
+/** Locale for dates and numbers: `config.locale`, or else the full language of the page. */
+export function useFormatLocale(): string {
+	const config = useCountAggregatorConfig();
+
+	return isDefined(config.locale)
+		? resolveCountAggregatorLocale(config.locale)
+		: getDocumentLocale();
 }
