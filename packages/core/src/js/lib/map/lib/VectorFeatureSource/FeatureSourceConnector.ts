@@ -72,6 +72,10 @@ export default class FeatureSourceConnector {
 		return this._source ? this._source.getFeatures() : [];
 	}
 
+	getFeatureById(id: string) {
+		return this._source ? this._source.getFeatureById(id) : null;
+	}
+
 	getFeaturesInExtent(
 		...args: Parameters<
 			InstanceType<typeof VectorSource>["getFeaturesInExtent"]
