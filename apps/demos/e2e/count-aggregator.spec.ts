@@ -120,22 +120,70 @@ test.describe("count-aggregator demos", () => {
 		const chart = page.getByRole("application", {
 			name: /^Chart: Example Counter A, Example Counter B; Sum; /,
 		});
-		const announcement = page
-			.locator(".msp-count-aggregator [aria-live='polite']")
-			.filter({hasText: "Example Counter A: "});
+		const announcement = page.locator(
+			".msp-count-aggregator-chart > [aria-live='polite']",
+		);
 
 		// A pointer that rests on the chart must not hold the selection.
 		await chart.hover();
 		await chart.focus();
-		const texts = [];
 		for (let index = 0; index < 3; index++) {
+			const previous = (await announcement.textContent())!;
 			await chart.press("ArrowRight");
+			await expect(announcement).not.toHaveText(previous);
 			await expect(announcement).toHaveText(
 				/^\w+, \d{2}\/\d{2}\/\d{4}\. Example Counter A: [\d,]+; Example Counter B: [\d,]+$/,
 			);
-			texts.push(await announcement.textContent());
 		}
-		expect(new Set(texts).size).toBe(3);
+	});
+
+	test("announces a value once and never the one under the pointer", async ({
+		page,
+	}) => {
+		await openComparison(page);
+		const chart = page.getByRole("application", {name: /^Chart: /});
+		const tooltip = page.locator(".recharts-tooltip-wrapper");
+		const {width, height} = (await chart.boundingBox())!;
+		await page
+			.locator(".msp-count-aggregator-chart > [aria-live]")
+			.evaluate((region) => {
+				const texts: string[] = [];
+				new MutationObserver(() =>
+					texts.push(region.textContent),
+				).observe(region, {childList: true});
+				Object.assign(window, {announcements: texts});
+			});
+		const announcements = () =>
+			page.evaluate(
+				() =>
+					(window as unknown as {announcements: string[]})
+						.announcements,
+			);
+
+		await chart.hover({position: {x: width * 0.7, y: height / 2}});
+		await expect(tooltip).toContainText("Example Counter A");
+		const hovered = await tooltip.innerText();
+		expect(await announcements()).toEqual([]);
+
+		// The keyboard starts with the first value.
+		await page.getByRole("button", {name: "1. Selection"}).focus();
+		await page.keyboard.press("Tab");
+		await expect(chart).toBeFocused();
+		await expect(tooltip).not.toHaveText(hovered, {useInnerText: true});
+		await expect.poll(announcements).toHaveLength(1);
+
+		// Enter selects the first value again, but the pointer still has priority.
+		await chart.hover({position: {x: width * 0.5, y: height / 2}});
+		await expect.poll(announcements).toHaveLength(2);
+		await page.keyboard.press("Enter");
+		await page.keyboard.press("ArrowRight");
+		await expect.poll(announcements).toHaveLength(3);
+
+		const [first, silence, second] = await announcements();
+		expect(silence).toBe("");
+		expect(second).toMatch(/^\w+, .+\. Example Counter A: [\d,]+; /);
+		expect(second).not.toBe(first);
+		await expect(tooltip).toContainText(second!.split(". ")[0]!);
 	});
 
 	test("keeps an open table inside its box on a phone", async ({page}) => {
