@@ -2,6 +2,8 @@ import {execFileSync} from "node:child_process";
 import {existsSync, readdirSync} from "node:fs";
 import path from "node:path";
 
+import {findDependencyBumps} from "./dependency-bumps.mts";
+
 const eventName =
 	process.env.EVENT_NAME ?? process.env.GITHUB_EVENT_NAME ?? "push";
 const prBaseSha = process.env.PR_BASE_SHA;
@@ -62,12 +64,25 @@ if (prUser === "dependabot[bot]" && isDependencyOnlyPullRequest(prBaseSha)) {
 
 	if (hasDependabotChangeset) {
 		runChangesetStatus();
-	} else {
-		console.log(
-			"::notice::Dependabot dependency update — waiting for auto-changeset workflow.",
-		);
+		process.exit(0);
 	}
 
+	const packages = findDependencyBumps(prBaseSha)
+		.filter(({isPrivate}) => !isPrivate)
+		.map(({packageName}) => packageName);
+	if (packages.length > 0) {
+		console.log(
+			`::error::This update changes dependencies of ${packages.join(", ")} but has no changeset, so it would not be released.`,
+		);
+		console.log(
+			`The "Dependabot changeset" workflow adds one. If it did not run, check out this pull request and commit the result of:
+
+BASE_SHA=origin/main PR_NUMBER=${prNumber} node scripts/write-dependabot-changeset.mts`,
+		);
+		process.exit(1);
+	}
+
+	console.log("No published package changes its dependencies.");
 	process.exit(0);
 }
 
