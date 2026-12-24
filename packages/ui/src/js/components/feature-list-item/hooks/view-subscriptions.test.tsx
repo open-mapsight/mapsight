@@ -283,3 +283,30 @@ it.each([false, true])(
 		container.remove();
 	},
 );
+
+it("keeps rows asleep when only list results change", () => {
+	const store = makeStore();
+	const rendered = vi.fn();
+	function Probe() {
+		rendered();
+		useFeatureListItemState(feature, {observeGlobalSelection: false});
+		return null;
+	}
+	const row = <Probe />;
+	const tree = (featureCount: number) => (
+		<Provider store={store}>
+			<FeatureListContextProvider
+				value={{
+					...contextValue,
+					view: VIEW_DESKTOP,
+					state: {...contextValue.state, featureCount},
+				}}
+			>
+				{row}
+			</FeatureListContextProvider>
+		</Provider>
+	);
+	const mounted = render(tree(3));
+	mounted.rerender(tree(2));
+	expect(rendered).toHaveBeenCalledTimes(1);
+});

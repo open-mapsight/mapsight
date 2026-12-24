@@ -9,7 +9,7 @@ import {VIEW_DESKTOP, VIEW_MOBILE} from "../../../config/constants/app";
 import type {RootStateSlice} from "../../../store/selectors";
 import {isViewMobile, viewSelector} from "../../../store/selectors";
 import type {MapsightUiFeature, MapsightUiView} from "../../../types";
-import {useFeatureListContext} from "../../feature-list/context";
+import {useFeatureListRowContext} from "../../feature-list/context";
 import {
 	createIsHighlightedSelector,
 	createIsPreselectedSelector,
@@ -65,7 +65,7 @@ export default function useFeatureListItemState(
 			deselectOnClick,
 			highlightOnMouse,
 		},
-	} = useFeatureListContext();
+	} = useFeatureListRowContext();
 	const view = useFeatureListView(contextView);
 	const isMobile = isViewMobile(view);
 
