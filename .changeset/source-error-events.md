@@ -3,4 +3,4 @@
 "@mapsight/ui": minor
 ---
 
-Tell the `tracking` handler when a feature source breaks (`sourceError`) and when it works again (`sourceRecovered`). Handlers that only expect searches have to check `event.type` now.
+Set `createOptions.onSourceStatus` to receive `sourceError` and `sourceRecovered` notifications for remote feature sources. The callback is optional and independent of search tracking.

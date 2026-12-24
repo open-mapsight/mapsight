@@ -13,6 +13,7 @@ import type {View} from "./config/constants/app";
 import type {TAG_FILTER, TIME_FILTER} from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
 import type {MapsightRuntimeScope} from "./runtime/ssr-context";
+import type {SourceStatusHandler} from "./source-status";
 import type {FETCH_JSON_STATUS, FETCH_TEXT_STATUS} from "./store/actions";
 import type {RootStateSlice} from "./store/selectors";
 import type {MapsightTrackingHandler} from "./tracking";
@@ -448,10 +449,12 @@ export type HeadlessCreateOptions = {
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
 	/**
-	 * Receives tracking events such as searches and broken feature sources.
-	 * Without a handler nothing is tracked. See `MapsightTrackingEvent`.
+	 * Receives tracking events such as searches. Without a handler nothing is
+	 * tracked. See `MapsightTrackingEvent`.
 	 */
 	tracking?: MapsightTrackingHandler;
+	/** Optional load failure and recovery notifications, independent of search analytics. */
+	onSourceStatus?: SourceStatusHandler;
 	/**
 	 * Optional per-request / per-instance runtime scope isolating i18n,
 	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.

@@ -15,6 +15,7 @@ import type {
 	SiteConfig,
 	UiState,
 } from "@mapsight/ui-headless";
+import type {SourceStatusHandler} from "@mapsight/ui-headless/source-status";
 import type {MapsightTrackingHandler} from "@mapsight/ui-headless/tracking";
 import type {Store, StoreEnhancer} from "@reduxjs/toolkit";
 
@@ -268,14 +269,15 @@ export type CreateOptions = {
 	/** Clamp document-cache freshness (min / default / max). */
 	featureSourceCacheTtl?: Partial<CacheTtlPolicy>;
 	/**
-	 * Receives tracking events such as searches and broken feature sources (see
-	 * `MapsightTrackingEvent`).
+	 * Receives tracking events such as searches (see `MapsightTrackingEvent`).
 	 * Defaults to sending them to Matomo (`window._paq`). Pass your own handler
 	 * to use another tool, or `false` to track nothing. Feature selections,
 	 * fullscreen and the time filter are not part of `MapsightTrackingEvent`
 	 * yet. They always go to Matomo, unless this is `false`.
 	 */
 	tracking?: MapsightTrackingHandler | false;
+	/** Optional load failure and recovery notifications, independent of search analytics. */
+	onSourceStatus?: SourceStatusHandler;
 	/**
 	 * Optional per-request / per-instance runtime scope isolating i18n,
 	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.

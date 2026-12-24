@@ -148,19 +148,18 @@ the members to know about those. In React, `useFeatureSourceLoadState(id)` from
 
 ## Noticing broken sources
 
-If a feed stops working, only the visitors see it. Pass a `tracking` handler to send such errors to your monitoring:
+Set `createOptions.onSourceStatus` to receive load failures and recoveries in the UI or headless store.
+The callback is independent of `tracking` and also works with `tracking: false`. It is off by default.
 
 ```typescript
-import {matomoTracking} from "@mapsight/ui/helpers/matomo-tracking";
+import type {SourceStatusHandler} from "@mapsight/ui-headless/source-status";
 
-const createOptions = {
-	tracking(event) {
-		if (event.type === "sourceError" || event.type === "sourceRecovered") {
-			navigator.sendBeacon("/mapsight-status", JSON.stringify(event));
-		} else {
-			matomoTracking(event); // the default for searches
-		}
-	},
+const onSourceStatus: SourceStatusHandler = (event) => {
+	if (event.type === "sourceError") {
+		console.warn(event.sourceId, event.httpStatus);
+	} else {
+		console.info(event.sourceId, "recovered");
+	}
 };
 ```
 
@@ -168,8 +167,7 @@ const createOptions = {
   `httpStatus` is missing if there was no answer, for example because of CORS, or if the data could not be read.
 - `{type: "sourceRecovered", sourceId: "places"}` is sent when the same source loads again.
 
-Each visitor's browser sends one event per change, not one per retry. The events do not contain the URL, because it can
+The store reports one event per change, not one per retry. The events do not contain the URL, because it can
 include a key. If the document cache answers with stale data, no event is sent.
 
-With server rendering, the handler also runs on the server for the sources that are loaded there. `navigator.sendBeacon`
-does not exist there, so write to your log instead.
+With server rendering, the handler also runs on the server for the sources that are loaded there. Keep the handler compatible with both environments.

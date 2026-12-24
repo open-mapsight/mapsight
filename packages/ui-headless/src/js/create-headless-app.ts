@@ -12,6 +12,7 @@ import type {MapsightConfig} from "./config/schema";
 import {validateMapsightConfig} from "./config/schema/validate";
 import {createHeadlessControllers} from "./controllers/headless";
 import {runWithMapsightRuntime} from "./runtime/ssr-context";
+import {createSourceStatusMiddleware} from "./source-status";
 import {defaultHeadlessUiState} from "./store/default-ui-state";
 import uiReducers from "./store/reducers";
 import {createTrackingMiddleware} from "./tracking";
@@ -121,12 +122,14 @@ export function createHeadlessMapsightStore(
 		};
 		context.controllers = controllers;
 
-		const thunkEnhancer = (createOptions.tracking
-			? applyMiddleware(
-					thunk,
-					createTrackingMiddleware(createOptions.tracking),
-				)
-			: applyMiddleware(thunk)) as unknown as StoreEnhancer;
+		const {tracking, onSourceStatus} = createOptions;
+		const thunkEnhancer = applyMiddleware(
+			thunk,
+			...(tracking ? [createTrackingMiddleware(tracking)] : []),
+			...(onSourceStatus
+				? [createSourceStatusMiddleware(onSourceStatus)]
+				: []),
+		) as unknown as StoreEnhancer;
 		const storeEnhancer: StoreEnhancer = createOptions.storeEnhancer
 			? (compose(
 					thunkEnhancer,

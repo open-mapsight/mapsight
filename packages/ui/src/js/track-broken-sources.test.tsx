@@ -16,7 +16,10 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-async function loadBrokenSource(tracking?: CreateOptions["tracking"]) {
+async function loadBrokenSource(
+	tracking?: CreateOptions["tracking"],
+	onSourceStatus?: CreateOptions["onSourceStatus"],
+) {
 	const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 	vi.stubGlobal(
 		"fetch",
@@ -32,6 +35,7 @@ async function loadBrokenSource(tracking?: CreateOptions["tracking"]) {
 			}}
 			createOptions={{
 				tracking,
+				onSourceStatus,
 				plugins: [
 					[
 						"store",
@@ -50,12 +54,19 @@ async function loadBrokenSource(tracking?: CreateOptions["tracking"]) {
 	unmount();
 }
 
-it("passes broken feature sources to the tracking handler", async () => {
-	const tracking = vi.fn();
-	await loadBrokenSource(tracking);
-	expect(tracking.mock.calls).toEqual([
+it("reports failures even when analytics is off", async () => {
+	const status = vi.fn();
+	await loadBrokenSource(false, status);
+	expect(status.mock.calls).toEqual([
 		[{type: "sourceError", sourceId: "places", httpStatus: 404}],
 	]);
+	expect(page._paq).toEqual([]);
+});
+
+it("keeps source errors out of existing tracking handlers", async () => {
+	const tracking = vi.fn();
+	await loadBrokenSource(tracking);
+	expect(tracking).not.toHaveBeenCalled();
 });
 
 it("does not send them to Matomo by default", async () => {

@@ -7,6 +7,7 @@ import {whenFeatureSourceSettled} from "@mapsight/core/lib/feature-sources/when-
 import {features} from "./config";
 import {plain, xhrJson} from "./config/feature/sources";
 import {createHeadlessMapsightStore} from "./create-headless-app";
+import type {SourceStatusEvent} from "./source-status";
 import {filterListQuery, search} from "./store/actions";
 import type {MapsightTrackingEvent} from "./tracking";
 import {track} from "./tracking";
@@ -68,7 +69,7 @@ describe("tracking", () => {
 	});
 });
 
-describe("tracking broken feature sources", () => {
+describe("feature source status", () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
@@ -78,13 +79,13 @@ describe("tracking broken feature sources", () => {
 		vi.spyOn(console, "warn").mockImplementation(() => {});
 		const fetchMock = vi.fn<typeof fetch>();
 		vi.stubGlobal("fetch", fetchMock);
-		const events: MapsightTrackingEvent[] = [];
+		const events: SourceStatusEvent[] = [];
 		const {store} = createHeadlessMapsightStore(
 			features({
 				places: xhrJson("/places.json?key=secret"),
 				notes: plain(),
 			}),
-			{tracking: (event) => events.push(event)},
+			{onSourceStatus: (event) => events.push(event)},
 		);
 		return {
 			events,

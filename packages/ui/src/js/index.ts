@@ -3,6 +3,7 @@ import {
 	getActiveMapsightRuntimeScope,
 	runWithMapsightRuntime,
 } from "@mapsight/ui-headless/runtime/ssr-context";
+import {createSourceStatusMiddleware} from "@mapsight/ui-headless/source-status";
 import {defaultHeadlessUiState} from "@mapsight/ui-headless/store/default-ui-state";
 import {createTrackingMiddleware} from "@mapsight/ui-headless/tracking";
 import {type Reducer, applyMiddleware, compose} from "@reduxjs/toolkit";
@@ -206,9 +207,14 @@ export function create(
 
 		// store enhancer
 		const tracking = context.createOptions.tracking ?? matomoTracking;
-		const uiStoreEnhancer = tracking
-			? applyMiddleware(thunk, createTrackingMiddleware(tracking))
-			: applyMiddleware(thunk);
+		const {onSourceStatus} = context.createOptions;
+		const uiStoreEnhancer = applyMiddleware(
+			thunk,
+			...(tracking ? [createTrackingMiddleware(tracking)] : []),
+			...(onSourceStatus
+				? [createSourceStatusMiddleware(onSourceStatus)]
+				: []),
+		);
 		// @ts-expect-error TODO
 		context.storeEnhancer = context.createOptions.storeEnhancer
 			? compose(uiStoreEnhancer, context.createOptions.storeEnhancer)
