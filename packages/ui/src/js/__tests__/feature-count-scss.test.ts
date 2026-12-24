@@ -50,5 +50,7 @@ describe.each([
 			expect(display[other]).toBe("none");
 			expect(display[other + MORE_THAN_ONE]).toBeUndefined();
 		},
+		// compiles the whole stylesheet, which is slow on a busy machine
+		30_000,
 	);
 });
