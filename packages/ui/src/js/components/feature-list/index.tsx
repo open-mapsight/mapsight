@@ -36,6 +36,7 @@ import {
 } from "../helping/app-channel";
 import LayerSwitcher from "../layer-switcher/index";
 import TagSwitcher from "../tag-switcher/index";
+import FeatureListActiveFilter from "./active-filter";
 import type {
 	FeatureListContextValue,
 	FeatureListItemContextProps,
@@ -241,6 +242,7 @@ function FeatureListInner(
 
 	const {
 		filterControl,
+		showActiveFilter,
 		sortControl,
 		layerSwitcherControl,
 		tagSwitcherControl,
@@ -308,6 +310,7 @@ function FeatureListInner(
 							<TagSwitcher />
 						))}
 				</HeaderT>
+				{showActiveFilter ? <FeatureListActiveFilter /> : null}
 				<ContentT
 					groupAs={renderGroupAs}
 					itemAs={renderItemAs}

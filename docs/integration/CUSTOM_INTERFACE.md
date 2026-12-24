@@ -540,8 +540,10 @@ The overall status and open items are in [Accessibility](../ACCESSIBILITY.md).
 
 The opt-in plugin `@mapsight/ui/plugins/browser/view-permalink` writes the map view and the visibility of switchable
 layers into the page address (`#map=zoom/lat/lon&layers=id,id`) and restores them on load. Add it to
-`createOptions.plugins`, and call the `destroy()` method of the plugin object when the instance goes away. See the
-[View permalink plugin](../../packages/ui/docs/VIEW_PERMALINK.md) guide for options and limitations.
+`createOptions.plugins`, and call the `destroy()` method of the plugin object when the instance goes away. On request it
+also keeps the filters in the address: tags (`filtersParameter`), the search text of the list (`listQueryParameter`) and
+dates (`timeFilterParameter`). `ShareViewButton` shares that address. See the
+[View permalink plugin](../../packages/ui/docs/VIEW_PERMALINK.md) guide for options, privacy and limitations.
 
 ---
 

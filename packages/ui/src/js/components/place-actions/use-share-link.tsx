@@ -1,0 +1,90 @@
+import type {ReactElement} from "react";
+import {useCallback, useState} from "react";
+
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
+import {announceStatus} from "../../helpers/announce-status";
+import NativeDialog from "../native-dialog";
+
+export type ShareLink = {title: string; href: string};
+
+/**
+ * Shares a link with the share menu of the device. Where there is none, the
+ * returned dialog opens, with the link and a button to copy it.
+ */
+export default function useShareLink(
+	dialogClassName = "ms3-place-actions__share-dialog",
+): {
+	share: (link: ShareLink) => Promise<void>;
+	dialog: ReactElement;
+} {
+	const translate = useTranslate();
+	const [href, setHref] = useState("");
+	const [isOpen, setIsOpen] = useState(false);
+	const [copied, setCopied] = useState(false);
+
+	const close = useCallback(() => {
+		setIsOpen(false);
+		setCopied(false);
+	}, []);
+
+	const copy = useCallback(async () => {
+		try {
+			await window.navigator.clipboard.writeText(href);
+			setCopied(true);
+			announceStatus(translate("ui.place-actions.share.copy-success"));
+		} catch {
+			setCopied(false);
+			announceStatus(translate("ui.place-actions.copy-failed"));
+		}
+	}, [href, translate]);
+
+	const share = useCallback(async (link: ShareLink) => {
+		if (typeof window.navigator.share === "function") {
+			try {
+				await window.navigator.share({
+					title: link.title,
+					url: link.href,
+				});
+				return;
+			} catch (error) {
+				if (
+					error instanceof DOMException &&
+					error.name === "AbortError"
+				) {
+					return;
+				}
+			}
+		}
+		setHref(link.href);
+		setIsOpen(true);
+	}, []);
+
+	return {
+		share,
+		dialog: (
+			<NativeDialog
+				isOpen={isOpen}
+				onClose={close}
+				className={dialogClassName}
+				title={translate("ui.place-actions.share.dialog")}
+				closeLabel={translate("ui.place-actions.share.close")}
+			>
+				<p className="ms3-place-actions__share-url">
+					<a href={href}>{href}</a>
+				</p>
+				<button
+					type="button"
+					className="ms3-place-actions__copy"
+					onClick={() => {
+						void copy();
+					}}
+				>
+					{copied
+						? translate("ui.place-actions.share.copied")
+						: translate("ui.place-actions.share.copy")}
+				</button>
+			</NativeDialog>
+		),
+	};
+}

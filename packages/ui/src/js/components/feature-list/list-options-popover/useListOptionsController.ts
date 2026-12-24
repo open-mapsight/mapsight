@@ -40,7 +40,7 @@ type ListOptionsState = State &
 	Record<typeof FEATURE_LIST, ListState> &
 	Record<typeof USER_GEOLOCATION, UserGeolocationState>;
 
-function hasActiveTagFilter(state: RootStateSlice) {
+export function hasActiveTagFilter(state: RootStateSlice) {
 	const featureSourceId =
 		state.app.tagSwitcher?.featureSourceId ??
 		state.app.tagFilter?.featureSourceId;
