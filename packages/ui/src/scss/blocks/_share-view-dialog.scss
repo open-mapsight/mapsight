@@ -33,4 +33,8 @@
 	.ms3-place-actions__copy {
 		@include button.secondary;
 	}
+
+	.ms3-place-actions__copy-failed {
+		margin: surface.$padding 0 0;
+	}
 }

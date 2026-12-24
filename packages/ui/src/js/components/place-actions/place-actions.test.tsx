@@ -257,6 +257,47 @@ describe("PlaceActions", () => {
 		});
 	});
 
+	it("copies the link of the place that is shown now", async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		vi.stubGlobal("navigator", {
+			...window.navigator,
+			share: undefined,
+			clipboard: {writeText},
+		});
+		const actions = (id: string) => (
+			<FeaturePlaceActions
+				feature={feature({id, properties: {id}})}
+				config={{
+					permalink: ({id: placeId}) =>
+						`https://example.de/plan?feature=${placeId}`,
+					showOnMap: false,
+					navigation: {fromGeometry: false},
+				}}
+			/>
+		);
+		const {rerender} = render(actions("a"));
+		fireEvent.click(
+			screen.getByRole("button", {name: "Diesen Ort teilen"}),
+		);
+		const copy = (name: string) =>
+			fireEvent.click(screen.getByRole("button", {name}));
+		copy("Link kopieren");
+		await screen.findByRole("button", {name: "Kopiert"});
+
+		rerender(actions("b"));
+		expect(
+			screen.getByRole("link", {
+				name: "https://example.de/plan?feature=b",
+			}),
+		).toBeTruthy();
+		copy("Link kopieren");
+		await screen.findByRole("button", {name: "Kopiert"});
+		expect(writeText.mock.calls).toEqual([
+			["https://example.de/plan?feature=a"],
+			["https://example.de/plan?feature=b"],
+		]);
+	});
+
 	it("lists built-in routing services", () => {
 		render(
 			<FeaturePlaceActions

@@ -10,31 +10,36 @@ export type ShareLink = {title: string; href: string};
 
 /**
  * Shares a link with the share menu of the device. Where there is none, the
- * returned dialog opens, with the link and a button to copy it.
+ * returned dialog opens, with `href` and a button to copy it. The dialog follows
+ * a change of `href`.
  */
 export default function useShareLink(
+	href: string,
 	dialogClassName = "ms3-place-actions__share-dialog",
 ): {
 	share: (link: ShareLink) => Promise<void>;
 	dialog: ReactElement;
 } {
 	const translate = useTranslate();
-	const [href, setHref] = useState("");
 	const [isOpen, setIsOpen] = useState(false);
-	const [copied, setCopied] = useState(false);
+	const [lastCopy, setLastCopy] = useState<{
+		href: string;
+		isDone: boolean;
+	} | null>(null);
+	const copy = lastCopy?.href === href ? lastCopy : null;
 
 	const close = useCallback(() => {
 		setIsOpen(false);
-		setCopied(false);
+		setLastCopy(null);
 	}, []);
 
-	const copy = useCallback(async () => {
+	const copyLink = useCallback(async () => {
 		try {
 			await window.navigator.clipboard.writeText(href);
-			setCopied(true);
+			setLastCopy({href, isDone: true});
 			announceStatus(translate("ui.place-actions.share.copy-success"));
 		} catch {
-			setCopied(false);
+			setLastCopy({href, isDone: false});
 			announceStatus(translate("ui.place-actions.copy-failed"));
 		}
 	}, [href, translate]);
@@ -56,7 +61,6 @@ export default function useShareLink(
 				}
 			}
 		}
-		setHref(link.href);
 		setIsOpen(true);
 	}, []);
 
@@ -77,13 +81,18 @@ export default function useShareLink(
 					type="button"
 					className="ms3-place-actions__copy"
 					onClick={() => {
-						void copy();
+						void copyLink();
 					}}
 				>
-					{copied
+					{copy?.isDone
 						? translate("ui.place-actions.share.copied")
 						: translate("ui.place-actions.share.copy")}
 				</button>
+				{copy?.isDone === false ? (
+					<p className="ms3-place-actions__copy-failed">
+						{translate("ui.place-actions.copy-failed")}
+					</p>
+				) : null}
 			</NativeDialog>
 		),
 	};

@@ -111,5 +111,9 @@
 		&__copy {
 			@include button.secondary;
 		}
+
+		&__copy-failed {
+			margin: surface.$padding 0 0;
+		}
 	}
 }

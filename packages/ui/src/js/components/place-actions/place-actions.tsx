@@ -150,7 +150,7 @@ function Share({
 	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const share = ctx ? actionOf(ctx.actions, "share") : null;
-	const {share: shareLink, dialog} = useShareLink();
+	const {share: shareLink, dialog} = useShareLink(share?.href ?? "");
 
 	if (!share) {
 		return null;

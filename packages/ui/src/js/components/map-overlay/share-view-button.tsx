@@ -1,4 +1,4 @@
-import {Fragment} from "react";
+import {Fragment, useState} from "react";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
@@ -16,24 +16,36 @@ export type ShareViewButtonProps = {
  * the view permalink plugin writes them there.
  */
 export default function ShareViewButton({
-	className = "ms3-map-overlay__button ms3-map-overlay__button--with-icon ms3-map-overlay__button--share-view",
+	className,
 	getUrl = () => window.location.href,
 }: ShareViewButtonProps) {
 	const translate = useTranslate();
-	const {share, dialog} = useShareLink("ms3-share-view-dialog");
+	const label = translate("ui.share-view.title");
+	const [href, setHref] = useState("");
+	const {share, dialog} = useShareLink(href, "ms3-share-view-dialog");
 
 	return (
 		<Fragment>
 			<button
 				type="button"
-				className={className}
+				className={
+					className ??
+					"ms3-map-overlay__button ms3-map-overlay__button--with-icon ms3-map-overlay__button--share-view"
+				}
 				onClick={() => {
-					void share({title: document.title, href: getUrl()});
+					const url = getUrl();
+					setHref(url);
+					void share({title: document.title, href: url});
 				}}
 			>
-				<span className="ms3-map-overlay__button__label">
-					{translate("ui.share-view.title")}
-				</span>
+				{className === undefined ? (
+					// Can be hidden by a style option, which leaves the icon.
+					<span className="ms3-map-overlay__button__label">
+						{label}
+					</span>
+				) : (
+					label
+				)}
 			</button>
 			{dialog}
 		</Fragment>
