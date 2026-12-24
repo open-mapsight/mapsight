@@ -67,6 +67,17 @@ The state of the interface, such as which parts are visible, is not part of this
 
 Loader helpers live in `@mapsight/ui/config/feature/sources` (`xhrJson`, `plain`, …).
 
+For data that changes while the page is open:
+
+| Key               | Type    | Default | Meaning                                                                                                                    |
+| ----------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `doRefresh`       | boolean | `false` | Fetch the data again every `timer` milliseconds. After errors, the source waits longer.                                    |
+| `timer`           | number  | –       | Interval in milliseconds                                                                                                   |
+| `pauseWhenHidden` | boolean | `false` | Do not refresh while the page is hidden, for example in a background tab                                                   |
+| `staleAfter`      | number  | –       | Show on the map when the data was loaded, and a note if that is longer ago than this. In milliseconds, longer than `timer` |
+
+See [Live data](FEATURE_SOURCES.md#live-data).
+
 `plain()` creates a source without a loader (`type: "noop"`) that the host fills. Pass initial GeoJSON with
 `plain(featureCollection)`; it is indexed when the store is created.
 
@@ -297,6 +308,8 @@ host with its own controllers or OpenLayers types:
 - a layer, a combined source or a list that refers to a feature source that does not exist
 - a remote source without a URL, and values of the wrong type in `map.view`, `featureSelections` and the options of known
   sources
+- `pauseWhenHidden` for a source that does not refresh, and a `staleAfter` that is not longer than `timer` or belongs to a
+  combined source
 - options that a layer, source, view or interaction does not support, and unknown types
 - a map center in degrees instead of metres
 

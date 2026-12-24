@@ -6,7 +6,8 @@ without an injected adapter, loads use today’s direct fetch path.
 
 This note covers the client contract and the host/proxy headers that make 304
 responses useful for scheduled GeoJSON publishers (including mapsight-pulp
-outputs). For pulp deployment shape, see [PULP.md](PULP.md).
+outputs). For pulp deployment shape, see [PULP.md](PULP.md). For data that changes while the page is open, see
+[Live data](#live-data).
 
 ---
 
@@ -17,6 +18,94 @@ selections store only ids (`packages/core/src/js/lib/feature-selections/selector
 `findFeatureSourceIdForFeatureId` resolves an id to the first source that lists it (a `combined` source only if no
 other source does). When datasets number features independently, prefix the ids per source in the data pipeline. See
 [Publishing data](PUBLISHING_DATA.md).
+
+---
+
+## Live data
+
+A source with `doRefresh` and `timer` (milliseconds) fetches its URL again in that interval:
+
+```ts
+import {xhrJsonRefreshing} from "@mapsight/ui/config/feature/sources";
+
+const featureSources = {
+	bikeDocks: xhrJsonRefreshing("/data/bike-docks.geojson", 60_000, {
+		pauseWhenHidden: true,
+		staleAfter: 240_000,
+	}),
+};
+```
+
+In JSON, this is `{"type": "xhr-json", "url": "…", "doRefresh": true, "timer": 60000, "pauseWhenHidden": true, "staleAfter": 240000}`.
+
+### Pause in hidden pages (`pauseWhenHidden`)
+
+By default, a source keeps refreshing while nobody can see the page, for example in a background tab. With
+`pauseWhenHidden: true` it rests until the page is visible again. If a refresh is due by then, it starts at once. A
+request that is already running finishes.
+
+This is a setting of the source, because it depends on the data and its use: leave it out if hidden pages also need the
+data, for example for a sound or a counter in the page title. A dashboard on a wall screen is visible all the time, so
+it keeps refreshing with either setting.
+
+`suspendRefresh()` works independently of this. A source refreshes only if the host has not suspended the refreshing
+_and_ the page is visible.
+
+React Native has no `document`, so a page there is never hidden. Dispatch `suspendRefresh()` and `resumeRefresh()` when
+the `AppState` changes.
+
+### Longer waits after errors
+
+When a refresh fails, the next one comes later, so that a server in trouble gets less work:
+
+- Each failure in a row doubles the wait, up to eight times the interval but at most five minutes (or one interval, if
+  that is longer). With an interval of one minute: 2, 4, 5, 5 … minutes, counted from the failure.
+- Up to 20 percent (at most 30 seconds) are added at random, so that the visitors do not all return in the same second.
+- If a response with status 429 or 503 has a `Retry-After` header, the source waits at least that long, up to a day. For
+  URLs on another origin, that server has to send `Access-Control-Expose-Headers: Retry-After`.
+- The first success brings back the normal interval. So does a new URL.
+- While the browser reports that it is offline, the interval stays the same, so the data returns soon after the
+  connection.
+
+This applies to all `xhr-json` sources and needs no setting. `load(controllerName, id, {forceRefresh: true})`, which the
+"Try again" button of the list also uses, asks the server right away.
+
+### Show the age of the data (`staleAfter`)
+
+`staleAfter` is the time in milliseconds after which loaded data may be out of date. If a visible layer uses a source
+with this setting, the map shows a small line:
+
+- "Data loaded: 14:05", in the language of the page and the time zone of the visitor. If that was not today, the line
+  adds the date.
+- "Data may be out of date" above it, once the last successful load is older than `staleAfter`.
+
+The line gives the time of **loading**. Mapsight does not know when the data was measured or edited. If your data
+contains such a time, show it in the feature details or the list. A response from an HTTP cache also counts as loaded
+now, so send `Cache-Control: no-cache` for live data.
+
+Choose at least four times `timer`. Then one failed refresh, after which the source waits longer, does not lead to the
+note yet. If several visible sources have the setting, the line shows the oldest of their times, and the note appears as
+soon as the data of one source is too old. For a `combined` source, set it on the sources that it combines. A source
+that has never been loaded does not count; the list and `onSourceStatus` report its error.
+
+Screen readers do not announce every refresh. They announce once that the data may be out of date, and once that it is
+fresh again.
+
+| To …                            | Use                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| change the texts                | `ui.map-overlay.data-age.loaded` (with `{time}`) and `ui.map-overlay.data-age.stale`                        |
+| replace or remove the line      | `createOptions.components: {MapOverlayDataAge: …}`                                                          |
+| show it in your own map overlay | `<MapOverlayDataAge />` from `@mapsight/ui/components/map-overlay/data-age` (default export)                |
+| build your own display          | [`useDataAge()`](CUSTOM_INTERFACE.md), or `dataAgeSelector` from `@mapsight/ui-headless/selectors/data-age` |
+
+If a host replaces the component slot `MapOverlayBottomLeft`, it also replaces the area with this line.
+
+### Vector tiles
+
+A `VectorTileSource` of a layer takes `timer` and `doRefresh` in its options. It requests the visible tiles again in that
+interval. It needs no `pauseWhenHidden`: a map that is not drawn, because the page or the layer is hidden, requests no
+tiles. If all tiles fail, the waits grow as above, but browsers do not tell Mapsight about `Retry-After` for tiles.
+`suspendRefresh()` has no effect on tiles.
 
 ---
 
