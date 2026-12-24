@@ -1,5 +1,13 @@
 # @mapsight/ssr-sidecar
 
+## 0.2.2
+
+### Patch Changes
+
+- f5d6395: The startup log no longer contains the user name and password of the proxy, only its address. If your proxy has a password, consider changing it, because older logs may contain it.
+
+    When a render fails, the log now contains the request id and the original error. The client still only gets "render failed".
+
 ## 0.2.1
 
 ### Patch Changes

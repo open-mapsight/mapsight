@@ -1,5 +1,16 @@
 # @mapsight/vite-count-aggregator-embed
 
+## 0.2.10
+
+### Patch Changes
+
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`2c40482`]:
+    - `@mapsight/vite-host-embed@1.1.11 → 1.1.12` (patch)
+
 ## 0.2.9
 
 ### Patch Changes

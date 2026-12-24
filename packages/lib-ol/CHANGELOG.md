@@ -1,5 +1,11 @@
 # @mapsight/lib-ol
 
+## 4.4.6
+
+### Patch Changes
+
+- 7227671: Messages in the console now point to real problems. In development, a style name that the compiled style sheet does not have gets a warning with the names it has; so far such a layer often just stayed invisible. Server rendering and a normal start no longer log errors such as "Could not initialize WithInteractions" or "mount failed, no target", and debug output such as "UPDATE MAP SIZE ON RENDER" is gone.
+
 ## 4.4.5
 
 ### Patch Changes

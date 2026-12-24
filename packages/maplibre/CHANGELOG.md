@@ -1,5 +1,27 @@
 # @mapsight/maplibre
 
+## 0.2.0
+
+### Minor Changes
+
+- fbb0a12: Report every style property that MapLibre does not draw through `onUnsupported`, call `onUnsupportedLayer` once per layer, and log both in development if there is no callback.
+
+### Patch Changes
+
+- 1278ac3: A tap on a MapLibre map in the browser now uses the `touch` selection of the layer, as on OpenLayers maps. Before, it used `mousedown`, and the tapped feature stayed highlighted. Layers without a `touch` selection still use `mousedown`.
+
+    The default style now also colors a clicked feature if `mousedown` and `touch` select under different names.
+
+    `bindMapRenderer()` removes the highlight of the pointer if its layer is hidden or the map is removed.
+
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `58458f1`, `1278ac3`, `3c5f9ac`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `25e138f`, `7227671`, `e6d547b`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/ui-headless@0.3.0 → 0.4.0` (minor)
+
 ## 0.1.2
 
 ### Patch Changes

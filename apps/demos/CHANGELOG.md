@@ -1,5 +1,22 @@
 # @mapsight/demos
 
+## 0.3.2
+
+### Patch Changes
+
+- c4dc710: Development builds now explain common config mistakes that used to end in an empty map without a message: misspelled keys and option names, layers and lists that refer to a feature source that does not exist, remote sources without a URL, values of the wrong type, unknown OpenLayers types, missing plugins, and a map center in degrees. Messages suggest the right name. What a config does has not changed, and production builds only log what they logged before.
+
+    `validateMapsightConfig()` accepts `isPartial: true` for configs that update an existing state. `@mapsight/core/schema` exports `getConfigProblems()` and `formatConfigProblems()`.
+
+- 0e37b19: Keep the icon of a cluster in the demo while one of its places is highlighted, and remove style properties without an effect.
+- c4dc710: Show the places in the WebGL mode of the renderer comparison. The page did not register `WebGLVectorLayer`.
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `cf6513d`, `60c30a4`, `24eed25`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/count-aggregator-ui@3.3.2 → 3.4.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
 ## 0.3.1
 
 ### Patch Changes

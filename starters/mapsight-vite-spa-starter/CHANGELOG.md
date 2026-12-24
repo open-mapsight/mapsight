@@ -1,5 +1,15 @@
 # mapsight-vite-spa-starter
 
+## 0.1.15
+
+### Patch Changes
+
+- f0466e9: Remove the `zod` alias and dependency. The alias pointed bundlers at the CommonJS build of `zod`, which cannot be tree-shaken. Without it, visitors download 67 to 88 KB less JavaScript (gzipped). If you copied a starter earlier, remove `zodAlias` from your bundler config, too.
+- Updated dependencies [`75a6023`, `60c30a4`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `53c7738`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
 ## 0.1.14
 
 ### Patch Changes
