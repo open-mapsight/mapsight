@@ -100,12 +100,12 @@ function transformTagMapsToArrays(
 	visibleTags: VisibleTags | null = null,
 	visibleTagGroups: Record<string, boolean> | null = null,
 ) {
-	const result: Record<string, true | string[]> = {};
+	const result = new Map<string, true | string[]>();
 	if (visibleTags) {
 		Object.keys(visibleTags).forEach((group) => {
 			const tags = getVisibleTagsForGroup(visibleTags, group);
 			if (tags.length) {
-				result[group] = tags;
+				result.set(group, tags);
 			}
 		});
 	}
@@ -114,12 +114,12 @@ function transformTagMapsToArrays(
 			const isActive = !!visibleTagGroups[group];
 
 			if (isActive) {
-				result[group] = result[group] || true;
+				result.set(group, result.get(group) || true);
 			}
 		});
 	}
 
-	return Object.entries(result).map(([group, tags]) => ({group, tags}));
+	return [...result].map(([group, tags]) => ({group, tags}));
 }
 
 function getVisibleTagsForGroup(visibleTags: VisibleTags, tagGroup: string) {
@@ -133,12 +133,17 @@ function isFeatureMatchingFilter(
 	group: string,
 	visibleTags: true | Array<string>,
 ): boolean {
-	const featureData = feature.properties?.tagGroups?.[group];
+	const tagGroups = feature.properties?.tagGroups;
+	// A link can name any group, also one like "constructor".
+	const featureData =
+		tagGroups && Object.hasOwn(tagGroups, group)
+			? tagGroups[group]
+			: undefined;
 	if (!featureData) {
 		return false;
 	}
 
-	const {andJunction, tags} = featureData;
+	const {andJunction, tags = []} = featureData;
 	if (visibleTags === true) {
 		return !!tags.length;
 	}

@@ -47,6 +47,18 @@ function filtered(visibleTags: Choice, visibleTagGroups = {}) {
 	) as MapsightUiFeature[];
 }
 
+describe("createTagFilterFunction", () => {
+	it.each(["constructor", "toString", "__proto__"])(
+		"finds no feature for the unknown group %s",
+		(group) => {
+			const tags = Object.fromEntries([[group, {any: true}]]);
+			const groups = Object.fromEntries([[group, true]]);
+			expect(filtered(tags)).toEqual([]);
+			expect(filtered({}, groups)).toEqual([]);
+		},
+	);
+});
+
 describe("countMatchingFeaturesPerTag", () => {
 	it("counts all features per tag without a choice", () => {
 		expect(countMatchingFeaturesPerTag(places)).toEqual(

@@ -29,6 +29,11 @@
 	}
 }
 
+// A dialog opened from the map overlay would inherit `none` from it.
+:where(.ms3-native-dialog) {
+	pointer-events: auto;
+}
+
 // Only `fullScreen` brings a layout:
 //
 // An opaque dialog from edge to edge, so nothing of the page shows behind the

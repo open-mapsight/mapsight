@@ -68,20 +68,26 @@ function FeatureFilter() {
 	const debouncedInput = useDebounce(input, 200);
 
 	useEffect(() => {
-		if (debouncedInput !== input) {
-			return;
-		}
-		if (debouncedInput !== "") {
+		// A query that is already in the store was not typed here.
+		if (
+			debouncedInput === input &&
+			debouncedInput !== "" &&
+			debouncedInput !== listQuerySelector(store.getState())
+		) {
 			writeQuery(debouncedInput);
 		}
-	}, [writeQuery, debouncedInput, input]);
+	}, [store, writeQuery, debouncedInput, input]);
 
-	// needed to "override" debounce if the value is ""
-	useEffect(() => {
-		if (input === "") {
-			writeQuery("");
-		}
-	}, [writeQuery, input]);
+	const handleChange = useCallback(
+		(query: string) => {
+			setInput(query);
+			// Clearing the field does not wait for the debounce.
+			if (query === "") {
+				writeQuery("");
+			}
+		},
+		[writeQuery],
+	);
 
 	useEffect(() => {
 		// Wait for the query debounce and the resulting list render. In
@@ -111,7 +117,7 @@ function FeatureFilter() {
 
 	return (
 		<div className="ms3-list__filter-box">
-			<FeaturesQueryInput query={input} onChange={setInput} />
+			<FeaturesQueryInput query={input} onChange={handleChange} />
 		</div>
 	);
 }
