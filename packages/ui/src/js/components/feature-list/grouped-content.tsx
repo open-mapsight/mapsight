@@ -94,10 +94,26 @@ function FeatureListGroupedContent(
 				enabled: hasSource,
 				memberSources,
 				refetch: hasSource
-					? () =>
-							dispatch(
-								async(load(FEATURE_SOURCES, featureSourceId)),
-							)
+					? () => {
+							// A combined source only collects what its members have loaded.
+							const failedMemberIds = (
+								featureSource?.featureSourceNames ?? []
+							).filter(
+								(_, index) => memberSources?.[index]?.error,
+							);
+							for (const id of failedMemberIds.length
+								? failedMemberIds
+								: [featureSourceId]) {
+								// Without the force, `load()` skips a source with an error.
+								dispatch(
+									async(
+										load(FEATURE_SOURCES, id, {
+											forceRefresh: true,
+										}),
+									),
+								);
+							}
+						}
 					: undefined,
 			}),
 		[dispatch, featureSource, featureSourceId, hasSource, memberSources],
