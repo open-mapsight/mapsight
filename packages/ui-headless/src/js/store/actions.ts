@@ -51,7 +51,10 @@ function ensureFullUrl(url: string) {
 
 export function resetMapsightCore(config: Partial<State>) {
 	const validatedConfig = isDevelopment()
-		? validateMapsightConfig(config, {context: "resetMapsightCore"})
+		? validateMapsightConfig(config, {
+				context: "resetMapsightCore",
+				isPartial: true,
+			})
 		: config;
 
 	return batchActions([

@@ -89,8 +89,6 @@ export function createBaseMapsightConfig(options: {plainMap?: boolean} = {}) {
 				type: "FeatureCollection",
 				features,
 			},
-			lastUpdate: Date.now(),
-			lastActionType: null,
 		},
 	});
 
