@@ -15,10 +15,16 @@ function getEmptyLabels(
 	{
 		chartSeries = [],
 		selectedStationIds,
-		selectedMetrics = getSeriesMetrics(chartSeries),
+		selectedMetrics,
+		rawValues,
 	}: TimeSeriesTextProps,
 	labels: ReturnType<typeof useSeriesText>["labels"],
 ): string[] {
+	const metrics =
+		selectedMetrics === undefined || rawValues
+			? getSeriesMetrics(chartSeries)
+			: selectedMetrics;
+
 	return selectedStationIds.flatMap((stationId) => {
 		const measured = chartSeries
 			.filter((entry) => entry.stationId === stationId)
@@ -26,7 +32,7 @@ function getEmptyLabels(
 
 		return measured.length === 0
 			? [labels.station(stationId)]
-			: selectedMetrics
+			: metrics
 					.filter((metric) => !measured.includes(metric))
 					.map((metric) => labels.series({stationId, metric}));
 	});

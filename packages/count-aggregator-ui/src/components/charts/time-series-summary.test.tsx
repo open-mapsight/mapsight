@@ -206,6 +206,17 @@ describe("TimeSeriesSummary", () => {
 		).toMatch(/^Counter 1: 2 values, highest/);
 	});
 
+	it("does not miss a metric of raw values", () => {
+		const {container} = renderSummary([series(1, [[8, 12]], "min")], {
+			rawValues: true,
+			selectedMetrics: ["min", "max"],
+		});
+
+		expect(container.textContent).toBe(
+			"Counter 1: one value, 12 (Thursday, 01/01/2026, 8 AM).",
+		);
+	});
+
 	it("has a sentence per station and names those without measurements", () => {
 		renderSummary(
 			[

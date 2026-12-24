@@ -10,6 +10,7 @@ import {
 	createTimeFormatter,
 	describeSubject,
 	formatPeriod,
+	getTimeRange,
 } from "../../lib/chart-text.js";
 import {getTooltipDateFormat} from "../../lib/dates.js";
 import {
@@ -40,19 +41,22 @@ export function useSeriesText({
 		rawValues ? t("resolution.raw") : metricLabels[metric];
 	const labels = createSeriesLabels({
 		chartSeries,
-		selectedMetrics,
+		// Readings have no metric that could be selected.
+		selectedMetrics: rawValues ? undefined : selectedMetrics,
 		stationsById,
-		metricLabels,
+		metricName,
 	});
-	const timeFormatter = useMemo(
-		() =>
-			createTimeFormatter(
-				locale,
-				getTooltipDateFormat(resolution),
-				dateFields,
-			),
-		[dateFields, locale, resolution],
-	);
+	const timeRange = useMemo(() => getTimeRange(chartSeries), [chartSeries]);
+	const timeFormatter = useMemo(() => {
+		const format = getTooltipDateFormat(resolution);
+		return createTimeFormatter(
+			locale,
+			timeRange.needsSeconds && format.minute !== undefined
+				? {...format, second: "2-digit"}
+				: format,
+			dateFields,
+		);
+	}, [dateFields, locale, resolution, timeRange.needsSeconds]);
 	const numberFormatter = useMemo(
 		() => new Intl.NumberFormat(locale),
 		[locale],
@@ -66,11 +70,12 @@ export function useSeriesText({
 		[appConfig, locale],
 	);
 
+	const periodOptions = {resolution, dateFields, locale, t};
+
 	return {
 		t,
 		locale,
 		labels,
-		metricLabels,
 		metricName,
 		formatTime: (time: number) => timeFormatter.format(time),
 		formatValue,
@@ -80,12 +85,13 @@ export function useSeriesText({
 				...new Set(chartSeries?.map(({stationId}) => stationId)),
 			].map(labels.station),
 			metricNames: getSeriesMetrics(chartSeries ?? []).map(metricName),
-			period: formatPeriod(startDate, endDate, {
-				resolution,
-				dateFields,
-				locale,
-				t,
-			}),
+			// The values say what is shown; without any, the axis does.
+			period:
+				formatPeriod(
+					timeRange.startDate,
+					timeRange.endDate,
+					periodOptions,
+				) ?? formatPeriod(startDate, endDate, periodOptions),
 			locale,
 			t,
 		}),

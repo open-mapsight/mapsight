@@ -1,6 +1,12 @@
 import {describe, expect, it} from "vitest";
 
-import {describeSubject, formatPeriod} from "./chart-text.js";
+import type {ChartSeries} from "../types/index.js";
+import {
+	createSeriesLabels,
+	describeSubject,
+	formatPeriod,
+	getTimeRange,
+} from "./chart-text.js";
 import {
 	type CountAggregatorTranslate,
 	type CountAggregatorTranslationKey,
@@ -83,6 +89,69 @@ describe("describeSubject", () => {
 		expect(describeSubject({...subject, locale: "de", t: de})).toBe(
 			"A, B, C und 2 weitere",
 		);
+	});
+});
+
+describe("getTimeRange", () => {
+	const series = (stationId: number, ...seconds: number[]): ChartSeries => ({
+		key: `station_${stationId}_sum`,
+		stationId,
+		metric: "sum",
+		values: seconds.map((second) => ({
+			date: new Date(Date.UTC(2026, 0, 1, 0, 0, second)),
+			value: 1,
+		})),
+	});
+
+	it("covers the values of all series in any order", () => {
+		const range = getTimeRange([
+			series(1, 600, 300, Number.NaN),
+			series(2, 0, 900),
+		]);
+
+		expect(range.startDate.toISOString()).toBe("2026-01-01T00:00:00.000Z");
+		expect(range.endDate.toISOString()).toBe("2026-01-01T00:15:00.000Z");
+	});
+
+	it.each([
+		["readings minutes apart", [series(1, 1, 303, 599)], false],
+		["the same times at two stations", [series(1, 1), series(2, 1)], false],
+		["a repeated time", [series(1, 0, 900, 0, 900)], false],
+		["readings half a minute apart", [series(1, 1, 31)], true],
+		["stations half a minute apart", [series(1, 1), series(2, 31)], true],
+	])("needs seconds for %s: %#", (_, input, expected) => {
+		expect(getTimeRange(input).needsSeconds).toBe(expected);
+	});
+
+	it("has no valid dates without values", () => {
+		expect(getTimeRange([]).startDate.getTime()).toBeNaN();
+		expect(getTimeRange(undefined).endDate.getTime()).toBeNaN();
+	});
+});
+
+describe("createSeriesLabels", () => {
+	const chartSeries = [1, 2].map((stationId): ChartSeries => ({
+		key: String(stationId),
+		stationId,
+		metric: "sum",
+		values: [],
+	}));
+
+	it("names the metric only if there are several, also without a selection", () => {
+		const labels = (input: ChartSeries[]) => {
+			const {series} = createSeriesLabels({
+				chartSeries: input,
+				selectedMetrics: undefined,
+				stationsById: undefined,
+				metricName: (metric) => metric,
+			});
+			return input.map(series);
+		};
+
+		expect(labels(chartSeries)).toEqual(["1", "2"]);
+		expect(
+			labels([chartSeries[0]!, {...chartSeries[0]!, metric: "max"}]),
+		).toEqual(["1 (sum)", "1 (max)"]);
 	});
 });
 

@@ -102,7 +102,6 @@ function renderResultStep(
 describe("ResultStep", () => {
 	afterEach(() => {
 		cleanup();
-		document.documentElement.removeAttribute("lang");
 	});
 
 	it("shows validation messages and disables CSV when the selection is invalid", () => {
@@ -196,7 +195,6 @@ describe("ResultStep", () => {
 	});
 
 	it("sums up and lists all values of a chart that is capped", () => {
-		document.documentElement.lang = "en";
 		const values = Array.from({length: 5001}, (_, index) => ({
 			date: new Date(Date.UTC(2026, 5, 1, index)),
 			value: index,
@@ -216,7 +214,6 @@ describe("ResultStep", () => {
 	});
 
 	it("shows station time in the summary and the table", () => {
-		document.documentElement.lang = "en";
 		renderResultStep(
 			{
 				data: createData([
@@ -242,10 +239,21 @@ describe("ResultStep", () => {
 	});
 
 	it("does not add up raw values and names their column", () => {
-		renderResultStep({valuesMode: "raw"}, {locale: "en"});
+		renderResultStep(
+			{
+				valuesMode: "raw",
+				data: createData([
+					{date: new Date(Date.UTC(2026, 5, 1, 8, 0)), value: 12},
+					{date: new Date(Date.UTC(2026, 5, 1, 8, 5)), value: 30},
+				]),
+			},
+			{locale: "en"},
+		);
 
 		expect(
-			screen.getByText(/^Example Counter A: one value, 12 /),
+			screen.getByText(
+				"Example Counter A: 2 values, highest value 30 (Monday, 06/01/2026, 8:05 AM), lowest value 12 (Monday, 06/01/2026, 8:00 AM).",
+			),
 		).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", {name: "Show as table"}));
 		expect(

@@ -45,9 +45,13 @@ vi.mock("./time-series-chart.js", async (importActual) => {
 
 	return {
 		...actual,
-		TimeSeriesChart({type}: {type: string}) {
+		TimeSeriesChart({type, endDate}: {type: string; endDate: Date}) {
 			return (
-				<div data-testid="time-series-chart" data-chart-type={type} />
+				<div
+					data-testid="time-series-chart"
+					data-chart-type={type}
+					data-end={endDate.toISOString()}
+				/>
 			);
 		},
 	};
@@ -205,6 +209,33 @@ describe("OverviewChartPanel", () => {
 		expect(
 			screen.getAllByRole("cell").map(({textContent}) => textContent),
 		).toEqual(["18"]);
+	});
+
+	it("names the whole period in the table of a shortened chart", async () => {
+		const start = Date.UTC(2026, 0, 1);
+		mocks.getLastValues.mockResolvedValueOnce({
+			"150": {
+				...lastValuesResponse["150"]!,
+				resolution: "hourly",
+				values: Array.from({length: 8760}, (_, hour) => ({
+					datetime: new Date(start + hour * 3_600_000)
+						.toISOString()
+						.slice(0, 19)
+						.replace("T", " "),
+					value: hour,
+				})),
+			},
+		});
+		renderOverview(new QueryClient());
+
+		const chart = await screen.findByTestId("time-series-chart");
+		expect(chart.dataset.end).toBe("2026-07-28T07:00:00.000Z");
+		fireEvent.click(screen.getByRole("button", {name: "Show as table"}));
+		expect(
+			screen.getByRole("table", {
+				name: "Measurements: Example Counter A; Sum; January 1, 2026 to December 31, 2026",
+			}),
+		).toBeTruthy();
 	});
 
 	it("leaves out the summary and the table when their features are off", async () => {

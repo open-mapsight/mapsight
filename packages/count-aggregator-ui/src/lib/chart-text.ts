@@ -6,6 +6,7 @@ import type {
 } from "../types";
 import type {DateFields} from "./dates.js";
 import type {CountAggregatorTranslate} from "./i18n.js";
+import {getSeriesMetrics} from "./series-table.js";
 import {buildStationLabels} from "./stations.js";
 
 const MAX_STATIONS_IN_SUBJECT = 3;
@@ -26,19 +27,19 @@ export function createSeriesLabels({
 	chartSeries = [],
 	selectedMetrics,
 	stationsById,
-	metricLabels,
+	metricName,
 }: {
 	chartSeries: readonly ChartSeries[] | undefined;
 	selectedMetrics: readonly BucketMetric[] | undefined;
 	stationsById: Map<number, Station> | undefined;
-	metricLabels: Record<BucketMetric, string>;
+	metricName: (metric: BucketMetric) => string;
 }): {
 	station: (stationId: number) => string;
 	series: (series: Pick<ChartSeries, "stationId" | "metric">) => string;
 } {
 	const stationLabels = buildStationLabels(stationsById?.values() ?? []);
 	const showMetric =
-		(selectedMetrics?.length ?? chartSeries.length) > 1 ||
+		(selectedMetrics ?? getSeriesMetrics(chartSeries)).length > 1 ||
 		new Set(chartSeries.map(({stationId}) => stationId)).size !==
 			chartSeries.length;
 	const station = (stationId: number) =>
@@ -48,15 +49,43 @@ export function createSeriesLabels({
 		station,
 		series: ({stationId, metric}) =>
 			showMetric
-				? `${station(stationId)} (${metricLabels[metric]})`
+				? `${station(stationId)} (${metricName(metric)})`
 				: station(stationId),
 	};
 }
 
+/** First and last time of the values, and whether some of them differ only in seconds. */
+export function getTimeRange(series: readonly ChartSeries[] = []): {
+	startDate: Date;
+	endDate: Date;
+	needsSeconds: boolean;
+} {
+	let start = Number.NaN;
+	let end = Number.NaN;
+	let needsSeconds = false;
+	const timeByMinute = new Map<number, number>();
+
+	for (const {values} of series) {
+		for (const {date} of values) {
+			const time = date.getTime();
+			if (!Number.isFinite(time)) continue;
+
+			start = time >= start ? start : time;
+			end = time <= end ? end : time;
+
+			const minute = Math.floor(time / 60_000);
+			needsSeconds ||= (timeByMinute.get(minute) ?? time) !== time;
+			timeByMinute.set(minute, time);
+		}
+	}
+
+	return {startDate: new Date(start), endDate: new Date(end), needsSeconds};
+}
+
 /** The period in words, or `undefined` without valid dates. */
 export function formatPeriod(
-	startDate: Date,
-	endDate: Date,
+	startDate: Date | undefined,
+	endDate: Date | undefined,
 	{
 		resolution,
 		dateFields,
@@ -70,8 +99,8 @@ export function formatPeriod(
 	},
 ): string | undefined {
 	if (
-		!Number.isFinite(startDate.getTime()) ||
-		!Number.isFinite(endDate.getTime())
+		!Number.isFinite(startDate?.getTime()) ||
+		!Number.isFinite(endDate?.getTime())
 	) {
 		return undefined;
 	}

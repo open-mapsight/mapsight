@@ -129,8 +129,6 @@ function OverviewChart({
 		selectedMetrics,
 		chartSeries: completeSeries,
 		resolution: config.resolution,
-		startDate,
-		endDate,
 		stationsById,
 		dateFields: "utc",
 	};
@@ -200,6 +198,8 @@ function OverviewChart({
 								{...textProps}
 								type={config.chartType}
 								chartSeries={chartSeries}
+								startDate={startDate}
+								endDate={endDate}
 								className={chartClassName}
 								emptyMessage={t("chart.empty")}
 							/>

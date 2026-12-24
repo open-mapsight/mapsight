@@ -40,6 +40,8 @@ export interface ChartSeries {
 	stationId: number;
 	metric: BucketMetric;
 	values: StationValue[];
+	/** All values, if `values` was cut off at the data limit of the chart. */
+	completeValues?: StationValue[];
 }
 
 export interface StationData {
@@ -191,7 +193,10 @@ export interface TimeSeriesChartProps {
 	emptyMessage?: string;
 }
 
-/** Props of `TimeSeriesSummary` and `TimeSeriesTable`: those of the chart they belong to. */
+/**
+ * Props of `TimeSeriesSummary` and `TimeSeriesTable`: those of the chart they belong to. The dates
+ * are the selected period, if there is one. The texts name the period that the values cover.
+ */
 export type TimeSeriesTextProps = Pick<
 	TimeSeriesChartProps,
 	| "appId"
@@ -199,12 +204,11 @@ export type TimeSeriesTextProps = Pick<
 	| "selectedMetrics"
 	| "chartSeries"
 	| "resolution"
-	| "startDate"
-	| "endDate"
 	| "stationsById"
 	| "dateFields"
 	| "rawValues"
 	| "className"
->;
+> &
+	Partial<Pick<TimeSeriesChartProps, "startDate" | "endDate">>;
 
 export type {BucketMetric, Resolution, StationType};

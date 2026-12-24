@@ -423,8 +423,17 @@ describe("accessible chart", () => {
 	const getTooltip = () =>
 		document.querySelector(".recharts-tooltip-wrapper")?.textContent;
 
-	it("names the stations, the metric and the period", () => {
-		renderChart();
+	it("names the stations, the metric and the period of the values", () => {
+		renderChart({
+			chartSeries: createSeries(
+				[
+					[0, 1],
+					[30, 2],
+				],
+				[[1, 3]],
+			),
+			endDate: at(0, 9),
+		});
 		const chart = screen.getByRole("application", {
 			name: "Chart: Gauge 1, Gauge 2; Average; January 1, 2026 to January 2, 2026",
 		});
@@ -447,6 +456,35 @@ describe("accessible chart", () => {
 			}),
 		).toBeTruthy();
 	});
+
+	it.each([undefined, ["mean"]] as const)(
+		"never names a metric for raw values (selected metrics: %s)",
+		async (selectedMetrics) => {
+			renderChart({
+				rawValues: true,
+				resolution: "5min",
+				breakAtGaps: false,
+				selectedMetrics,
+				configOverride: {
+					apps: {
+						waterLevelSurface: {
+							...config.apps.waterLevelSurface!,
+							comparisonTooltip: "compact",
+						},
+					},
+				},
+			});
+			focusChart();
+
+			await expectAnnouncement(
+				/^Thursday, 01\/01\/2026, 12:00 AM\. Gauge 1: 1\.50 mNN; Gauge 2: 3\.00 mNN$/,
+			);
+			expect(getTooltip()).toContain("sensor-1 · Raw values");
+			expect(getChart().getAttribute("aria-label")).toContain(
+				"; Raw values; ",
+			);
+		},
+	);
 
 	it("announces date, series and value once per key press", async () => {
 		renderChart();
@@ -493,6 +531,40 @@ describe("accessible chart", () => {
 		await expectAnnouncement(/^[^.]+\. no value$/);
 	});
 
+	it("announces measurements that a shortened chart does not draw", async () => {
+		const values = Array.from({length: 2501}, (_, hour) => ({
+			date: at(hour),
+			value: hour,
+		}));
+		const last = values.at(-1)!;
+		const {chartSeries} = prepareChartValues(
+			[1, 2],
+			{
+				stationsById: new Map([
+					[1, {stationId: 1, values, valuesByMetric: {mean: values}}],
+					[
+						2,
+						{
+							stationId: 2,
+							values: [last],
+							valuesByMetric: {mean: [last]},
+						},
+					],
+				]),
+			},
+			["mean"],
+			"mean",
+		);
+		expect(chartSeries?.[0]?.values).toHaveLength(2500);
+		renderChart({chartSeries, endDate: last.date});
+
+		// Starts with the last value.
+		press("ArrowLeft");
+		await expectAnnouncement(
+			/Gauge 1: 2,500\.00 mNN; Gauge 2: 2,500\.00 mNN$/,
+		);
+	});
+
 	it("announces one of two readings with the same time as a whole", async () => {
 		const metric = (
 			name: "min" | "max",
@@ -512,6 +584,39 @@ describe("accessible chart", () => {
 		await expectAnnouncement(
 			/2 AM\. Gauge 1 \(Minimum\): no value; Gauge 1 \(Maximum\): 7\.00 mNN$/,
 		);
+	});
+
+	it("shows seconds for readings less than a minute apart", async () => {
+		const readings = (...seconds: number[]): ChartSeries[] => [
+			{
+				key: "station_1_mean",
+				stationId: 1,
+				metric: "mean",
+				values: seconds.map((second) => ({
+					date: new Date(Date.UTC(2026, 0, 1, 0, 0, second)),
+					value: 5,
+				})),
+			},
+		];
+		const raw = {
+			rawValues: true,
+			resolution: "5min",
+			breakAtGaps: false,
+		} as const;
+		const {unmount} = renderChart({
+			...raw,
+			chartSeries: readings(1, 31),
+		});
+		focusChart();
+		await expectAnnouncement(/12:00:01 AM\. Gauge 1: 5\.00 mNN$/);
+		press("ArrowRight");
+		await expectAnnouncement(/12:00:31 AM\. Gauge 1: 5\.00 mNN$/);
+		expect(getTooltip()).toContain("12:00:31 AM");
+		unmount();
+
+		renderChart({...raw, chartSeries: readings(1, 301)});
+		focusChart();
+		await expectAnnouncement(/12:00 AM\. Gauge 1: 5\.00 mNN$/);
 	});
 
 	it("does not announce the value under the pointer", async () => {

@@ -196,9 +196,9 @@ helper with the complete station collection to get the same labels.
 
 ## Charts as text
 
-Every chart has a name for assistive technology: stations, metric and period. The left and right arrow
-keys move from value to value, and a live region announces date, series and value once per move. Values
-under the pointer are not announced.
+Every chart has a name for assistive technology: stations, metric and the period it draws. The left and
+right arrow keys move from value to value, and a live region announces date, series and value once per move.
+Values under the pointer are not announced.
 
 The wizard and the overview charts also show:
 
@@ -211,8 +211,9 @@ The wizard and the overview charts also show:
   of hourly values has 8,760 rows per station, too many to render at once on a phone. The CSV download still
   has all rows in one file.
 
-Both use all measurements, even if the chart itself is cut off at 5,000 points. They show the same local
-times as the axis.
+Both use all measurements, even if the chart itself is cut off at 5,000 points, so the table can name a longer
+period than the chart. They show the same local times as the axis, with seconds if two values fall
+into the same minute.
 
 When clocks go back in autumn, the table lists every reading of the repeated hour once, in the order of the
 CSV export: 02:00, 02:30, and then 02:00 again. The mappers of this package keep that order in `StationValue.row`.
@@ -257,7 +258,7 @@ return (
 ```
 
 Pass `rawValues` to all three for single readings instead of buckets. The texts then say "Raw values"
-instead of the metric.
+instead of the metric. The summary and the table work without `startDate` and `endDate`.
 
 ## CMS app-shell embed
 

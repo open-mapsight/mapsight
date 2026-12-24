@@ -138,7 +138,7 @@ export function ResultStep({
 	const isRaw = mode === "raw";
 	const chartResolution = isRaw ? "5min" : resolution;
 	// Text covers the whole selection, also when the chart is cut off at its data limit.
-	const textProps: TimeSeriesTextProps = {
+	const textProps = {
 		appId,
 		selectedStationIds,
 		selectedMetrics: metrics,
@@ -149,7 +149,7 @@ export function ResultStep({
 		stationsById,
 		dateFields: "utc",
 		rawValues: isRaw,
-	};
+	} satisfies TimeSeriesTextProps;
 	const resolutionLabel =
 		appConfig.resolutionLabels?.[mode] ?? getValuesModeLabels(t)[mode];
 

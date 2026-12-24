@@ -134,7 +134,7 @@ describe("TimeSeriesTable", () => {
 		fireEvent.click(screen.getByRole("button"));
 
 		const name =
-			"Measurements: Gauge 1, Gauge 2; Minimum, Maximum; March 28, 2026 to March 29, 2026";
+			"Measurements: Gauge 1, Gauge 2; Minimum, Maximum; March 28, 2026";
 		const table = screen.getByRole("table", {name});
 		expect(screen.getByRole("region", {name}).tabIndex).toBe(0);
 		expect(
@@ -181,6 +181,24 @@ describe("TimeSeriesTable", () => {
 		expect(document.activeElement).toBe(next);
 		fireEvent.click(next);
 		expect(bodyRows()).toHaveLength(1);
+	});
+
+	it("names the period of its rows, not that of the chart", () => {
+		renderTable([
+			hourlySeries(
+				1,
+				"min",
+				start,
+				Array.from({length: 24 * 40}, () => 1),
+			),
+		]);
+		fireEvent.click(screen.getByRole("button"));
+
+		expect(
+			screen.getByRole("table", {
+				name: "Measurements: Gauge 1; Minimum; March 28, 2026 to May 6, 2026",
+			}),
+		).toBeTruthy();
 	});
 
 	it("has no paging for rows that fit on one page", () => {

@@ -109,6 +109,7 @@ function limitChartSeries(series: readonly ChartSeries[]): {
 			return {
 				...entry,
 				values: entry.values.slice(0, perSeriesDataLimit),
+				completeValues: entry.values,
 			};
 		}
 
@@ -116,6 +117,18 @@ function limitChartSeries(series: readonly ChartSeries[]): {
 	});
 
 	return {tooMuchData, limitedSeries};
+}
+
+/** Measurement that the chart does not draw because its series was cut off before. */
+function getCutOffValue(
+	{values, completeValues}: ChartSeries,
+	time: number,
+): number | null {
+	const value = completeValues?.findLast(
+		({date}, index) => index >= values.length && date.getTime() === time,
+	)?.value;
+
+	return Number.isFinite(value) ? value! : null;
 }
 
 export function TimeSeriesChart({
@@ -135,7 +148,7 @@ export function TimeSeriesChart({
 	emptyMessage = "No measurements are available for the current selection.",
 }: TimeSeriesChartProps): ReactElement {
 	const appConfig = useAppConfig(appId);
-	const {t, locale, labels, metricLabels, subject, formatTime, formatValue} =
+	const {t, locale, labels, metricName, subject, formatTime, formatValue} =
 		useSeriesText({
 			appId,
 			selectedStationIds,
@@ -183,7 +196,7 @@ export function TimeSeriesChart({
 				? originId
 				: `#${entry.stationId}`;
 		chartConfig[entry.key] = {
-			tooltipLabel: `${shortLabel} · ${metricLabels[entry.metric]}`,
+			tooltipLabel: `${shortLabel} · ${metricName(entry.metric)}`,
 			label: labels.series(entry),
 			color: getColorForStationIndex(
 				selectedStationIds.indexOf(entry.stationId),
@@ -195,7 +208,7 @@ export function TimeSeriesChart({
 		const time = formatTime(row.date);
 		const values = (chartSeries ?? []).map((entry) => ({
 			label: labels.series(entry),
-			value: row[entry.key] ?? null,
+			value: row[entry.key] ?? getCutOffValue(entry, row.date),
 		}));
 
 		if (values.every(({value}) => value === null)) {
