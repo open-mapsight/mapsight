@@ -95,7 +95,7 @@ describe("nodeEmbed SSR emit contract", () => {
 		expect(embedRoot.getAttribute("data-dehydrated-state")).toBe("");
 	});
 
-	it("does not emit in-flight feature source loading flags", () => {
+	it("tells the client which feature sources were still loading", () => {
 		const embed = nodeEmbed({
 			styleFunction: vi.fn(() => undefined),
 			baseMapsightConfig: {
@@ -129,6 +129,6 @@ describe("nodeEmbed SSR emit contract", () => {
 		expect(embed.store?.getState().featureSources?.pois?.isLoading).toBe(
 			true,
 		);
-		expect(state.featureSources.pois.isLoading).toBe(false);
+		expect(state.featureSources.pois.isLoading).toBe(true);
 	});
 });

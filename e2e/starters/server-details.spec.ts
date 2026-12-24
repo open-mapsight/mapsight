@@ -17,22 +17,27 @@ test.afterAll(() => host?.close());
 for (const width of [390, 1280]) {
 	for (const {name, query, serverRequests} of [
 		{
-			name: "does not contact",
+			name: "does not contact their origin",
 			query: "feature=skipped",
 			serverRequests: [],
 		},
 		{
-			name: "gets no answer from",
+			name: "gets no answer from their origin",
 			query: "listed&feature=never",
 			serverRequests: ["server /never"],
 		},
 		{
-			name: "gets too much from",
+			name: "gets too much from their origin",
 			query: "listed&feature=large",
 			serverRequests: ["server /large"],
 		},
+		{
+			name: "gets no answer from the list source",
+			query: "listed&silent-source&feature=skipped",
+			serverRequests: [],
+		},
 	]) {
-		test(`the browser loads details if the server ${name} their origin (${width}px)`, async ({
+		test(`the browser loads details if the server ${name} (${width}px)`, async ({
 			page,
 		}) => {
 			const errors: string[] = [];
@@ -58,7 +63,7 @@ for (const width of [390, 1280]) {
 
 			startScript();
 			await expect(page.getByText(DETAILS)).toBeVisible();
-			const id = query.split("=")[1];
+			const id = query.split("feature=")[1];
 			expect(host.requests).toEqual([
 				...serverRequests,
 				`browser /${id}`,

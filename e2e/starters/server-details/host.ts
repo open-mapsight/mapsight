@@ -63,9 +63,12 @@ async function listen(listener: http.RequestListener) {
 export async function startHost() {
 	const render = await buildEmbed();
 	const requests: string[] = [];
+	let isSourceSilent = false;
+	const isFromBrowser = (request: http.IncomingMessage) =>
+		request.headers["user-agent"]?.includes("Mozilla");
 
 	const details = await listen((request, response) => {
-		const isBrowser = request.headers["user-agent"]?.includes("Mozilla");
+		const isBrowser = isFromBrowser(request);
 		requests.push(`${isBrowser ? "browser" : "server"} ${request.url}`);
 		if (request.url === "/never" && !isBrowser) {
 			return;
@@ -88,6 +91,9 @@ export async function startHost() {
 					);
 					return;
 				case "/places.geojson":
+					if (isSourceSilent && !isFromBrowser(request)) {
+						return;
+					}
 					response.setHeader("Content-Type", "application/json");
 					response.end(
 						JSON.stringify({
@@ -110,6 +116,7 @@ export async function startHost() {
 					);
 					return;
 				case "/": {
+					isSourceSilent = url.searchParams.has("silent-source");
 					const fragment = await render(
 						page.origin,
 						url.search,

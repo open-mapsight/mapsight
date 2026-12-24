@@ -23,7 +23,10 @@ import * as c from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
 import {validateMapsightConfig} from "./config/schema/validate";
 import {createDefaultControllers} from "./controllers/defaults";
-import {sanitizeRehydratedState} from "./embed/sanitize-rehydrated-state";
+import {
+	sanitizeRehydratedState,
+	withLoadingFeatureSources,
+} from "./embed/sanitize-rehydrated-state";
 import {
 	applySnapshotDeletions,
 	applySnapshotFeatureArrays,
@@ -183,6 +186,7 @@ export function create(
 
 		// override initial state by re-hydration
 		context.isStateReHydrated = false;
+		let loadingFeatureSourceIds: string[] = [];
 		let resumeFeatureSourceIds: string[] = [];
 		if (context.createOptions.reHydratedState !== undefined) {
 			context.isStateReHydrated = true;
@@ -200,7 +204,7 @@ export function create(
 					sanitized.deletedPaths,
 				);
 			}
-			resumeFeatureSourceIds = sanitized.resumeFeatureSourceIds;
+			({loadingFeatureSourceIds, resumeFeatureSourceIds} = sanitized);
 		}
 
 		// setup controllers
@@ -272,7 +276,10 @@ export function create(
 		// Redux updates replace this snapshot; never recapture it from a live store
 		// after browser plugins, resumed fetches, or host code have run.
 		context.serverState = context.isStateReHydrated
-			? context.store.getState()
+			? withLoadingFeatureSources(
+					context.store.getState(),
+					loadingFeatureSourceIds,
+				)
 			: undefined;
 
 		let hasScheduledRender = false;

@@ -25,10 +25,11 @@ The client applies those deletions before it starts controllers or captures Reac
 Feature arrays present in a complete snapshot replace the corresponding base arrays before lookup indexes are rebuilt.
 Unmarked payloads merge as partial overlays and preserve base config keys omitted from the payload.
 
-In-flight work does not survive the process boundary. `isLoading` / fetch
-`status: "loading"` is cleared on emit and again on rehydrate; unfinished
-feature sources are loaded on the client. Otherwise the client would see
-`isLoading: true` with empty data and never start a new request.
+In-flight work does not survive the process boundary. The snapshot tells the
+client with `isLoading: true` which feature sources the server did not finish.
+The first client render shows them as loading, like the server's HTML. The
+client then loads those without data itself. Unfinished text requests, such as
+feature details, are cleared from the snapshot.
 
 ```html
 <div
@@ -216,8 +217,8 @@ redirects. If others run these services, also limit the outgoing connections of 
 ### How long `renderAsync()` waits
 
 The two plugins that wait for data stop after 60 seconds. The page then renders with the data that is there, and the
-browser loads the rest after hydration. Set `awaitTimeoutMs` on both to fit the timeout of your CMS or proxy. `0` waits
-without a limit:
+browser loads the rest after hydration, including the list source if the list is hidden. Set `awaitTimeoutMs` on both to
+fit the timeout of your CMS or proxy. `0` waits without a limit:
 
 ```ts
 const awaitTimeoutMs = 2000;

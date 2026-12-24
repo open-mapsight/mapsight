@@ -14,6 +14,7 @@ export async function render(
 			baseUrl: origin,
 			...createOptions,
 			plugins: createDefaultServerPlugins({
+				renderAwaitListFeatureSourcesLoaded: {awaitTimeoutMs},
 				renderAwaitFeatureDetailsLoaded: {awaitTimeoutMs},
 			}),
 		}),
