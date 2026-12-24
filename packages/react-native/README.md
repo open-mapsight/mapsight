@@ -108,4 +108,4 @@ Import `createFeatureEditor` from `@mapsight/ui-headless/runtime`. Tap a line or
 
 ## Testing the packaged example
 
-From a [repository checkout](https://github.com/open-mapsight/mapsight) with workspace dependencies installed, run `pnpm test:react-native:metro`. This builds the local packages, installs their tarballs with npm in a temporary app and bundles the map and list example above for Android and iOS. The check requires registry access on a cold cache. It tests JavaScript packaging only and does not require the native SDKs.
+From a [repository checkout](https://github.com/open-mapsight/mapsight) with workspace dependencies installed, run `pnpm test:react-native:metro`. This builds the local packages, installs their tarballs with npm in a temporary app, bundles the map and list example above for Android and iOS, and compiles the bundles with Hermes. The check requires registry access on a cold cache. It tests JavaScript packaging only and does not require the native SDKs.
