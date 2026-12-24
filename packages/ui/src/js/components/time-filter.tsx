@@ -1,24 +1,16 @@
-import type {ElementType, FormEvent, MouseEvent} from "react";
-import {memo, useCallback, useContext, useEffect, useId, useRef} from "react";
+import type {ElementType, FormEvent} from "react";
+import {memo, useContext, useId, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
-// TODO: Make optional to reduce bundle size
-import flatpickr from "flatpickr";
-// TODO: Make optional to reduce bundle size
-// TODO: Support other languages
-import {German as flatpickrGermanLocale} from "flatpickr/dist/l10n/de";
-import type {Instance} from "flatpickr/dist/types/instance";
 
 import {mergeFilterOptions} from "@mapsight/core/lib/filter/actions";
 
 import {TIME_FILTER} from "../config/constants/controllers";
-import {useFutureFlag} from "../future/context";
 import {Heading, useHeadingElement} from "../headings";
 import {MatomoEnabledContext} from "../helpers/matomo-context";
 // TODO: Replace with generic tracking solution that does not rely on simplejs to be used globally
 import {trackEvent} from "../helpers/piwik";
-import NativeTimeFilter from "./native-time-filter";
 
 type TimeFilterDateOptions = {
 	fromDate?: string | null;
@@ -34,73 +26,25 @@ type TimeFilterRootState = {
 const NAME_FROM = "ms3-timefilter__from";
 const NAME_TO = "ms3-timefilter__to";
 
-const DATEPICKER_OPTIONS = {
-	// TODO: Support other languages
-	locale: flatpickrGermanLocale,
-	dateFormat: "d.m.Y", // TODO: i18n
+/**
+ * Value of a date input (`yyyy-mm-dd`) for a date from the state. It is the UTC
+ * date on the server and in every browser, whatever their time zones are.
+ */
+const toInputValue = (date: string | null | undefined) => {
+	const value = new Date(date || NaN);
+	return isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
 };
 
-const parseDate = (str: string) => {
-	const parts = str
-		.replace(/\s+/g, "")
-		.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-	if (!parts) {
-		return null;
+/** A date the user can edit. It follows changes that come from elsewhere. */
+function useDateDraft(date: string | null | undefined) {
+	const [draft, setDraft] = useState(() => toInputValue(date));
+	const [previousDate, setPreviousDate] = useState(date);
+	if (date !== previousDate) {
+		setPreviousDate(date);
+		setDraft(toInputValue(date));
 	}
-
-	const day = Number(parts[1]);
-	const month = Number(parts[2]);
-	const year = Number(parts[3]);
-	const date = new Date(Date.UTC(year, month - 1, day));
-
-	if (
-		isNaN(date.getTime()) ||
-		date.getUTCFullYear() !== year ||
-		date.getUTCMonth() !== month - 1 ||
-		date.getUTCDate() !== day
-	) {
-		return null;
-	}
-
-	return date;
-};
-
-// FIXME i18n
-const formatDate = (date: string | null | undefined) => {
-	if (!date) {
-		return "";
-	}
-
-	// State crosses the JSON boundary as ISO strings. Use the same UTC date
-	// on the server and client, irrespective of the host process timezone.
-	const value = new Date(date);
-	if (isNaN(value.getTime())) return "";
-	const day = String(value.getUTCDate()).padStart(2, "0");
-	const month = String(value.getUTCMonth() + 1).padStart(2, "0");
-	const year = value.getUTCFullYear();
-
-	return `${day}.${month}.${year}`;
-};
-
-const toLocalCalendarDate = (date: string | null | undefined) => {
-	if (!date) {
-		return null;
-	}
-
-	const value = new Date(date);
-	if (isNaN(value.getTime())) {
-		return null;
-	}
-
-	// Flatpickr renders and compares Date objects in local time; map the UTC
-	// calendar date onto local midnight so UTC+ and UTC- timezones show the
-	// exact same calendar day.
-	return new Date(
-		value.getUTCFullYear(),
-		value.getUTCMonth(),
-		value.getUTCDate(),
-	);
-};
+	return [draft, setDraft] as const;
+}
 
 function fromDateSelector(state: TimeFilterRootState) {
 	const slice = state[TIME_FILTER];
@@ -118,147 +62,53 @@ function toDateSelector(state: TimeFilterRootState) {
 		: slice.toDate;
 }
 
-type Props = {headlineAs?: ElementType};
-
-function TimeFilter(props: Props = {}) {
-	return useFutureFlag("v8_nativeTimeFilter") ? (
-		<NativeTimeFilter {...props} />
-	) : (
-		<LegacyTimeFilter {...props} />
-	);
-}
-
-function LegacyTimeFilter({headlineAs}: Props) {
+function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 	const translate = useTranslate();
-	const Headline = useHeadingElement("timeFilter", "h2", headlineAs);
-	// TODO: use react input fields
+	const Headline = useHeadingElement("timeFilter", headlineAs);
 
 	const baseId = useId();
 	const fromId = `${baseId}-from`;
 	const toId = `${baseId}-to`;
 
 	const dispatch = useDispatch();
-
-	const fromDate = useSelector(fromDateSelector);
-	const toDate = useSelector(toDateSelector);
-
-	const fromInputRef = useRef<HTMLInputElement & {_flatpickr?: Instance}>(
-		null,
-	);
-	const toInputRef = useRef<HTMLInputElement & {_flatpickr?: Instance}>(null);
-	const fromPickerRef = useRef<Instance | null>(null);
-	const toPickerRef = useRef<Instance | null>(null);
-
-	useEffect(() => {
-		const fromInput = fromInputRef.current;
-		const toInput = toInputRef.current;
-		if (!fromInput || !toInput) {
-			return;
-		}
-
-		// The change handlers run after both datepickers have been initialized.
-		const from = flatpickr(fromInput, {
-			...DATEPICKER_OPTIONS,
-			onChange: function onChange(selectedDates) {
-				to.set("minDate", selectedDates[0] ?? undefined);
-				to.redraw();
-			},
-		});
-
-		const to = flatpickr(toInput, {
-			...DATEPICKER_OPTIONS,
-			onChange: function onChange(selectedDates) {
-				from.set("maxDate", selectedDates[0] ?? undefined);
-				from.redraw();
-			},
-		});
-
-		fromPickerRef.current = from;
-		toPickerRef.current = to;
-
-		return () => {
-			fromPickerRef.current = null;
-			toPickerRef.current = null;
-			from.destroy();
-			to.destroy();
-		};
-	}, []);
-
-	useEffect(() => {
-		const from = fromPickerRef.current;
-		const to = toPickerRef.current;
-		if (!from || !to) {
-			return;
-		}
-
-		const localFrom = toLocalCalendarDate(fromDate);
-		const localTo = toLocalCalendarDate(toDate);
-
-		// Update constraints before setting dates so shifting the range outside
-		// previous minDate/maxDate bounds is never rejected by flatpickr.
-		to.set("minDate", localFrom ?? undefined);
-		from.set("maxDate", localTo ?? undefined);
-
-		if (localFrom) {
-			from.setDate(localFrom, false);
-		} else {
-			from.clear(false);
-		}
-
-		if (localTo) {
-			to.setDate(localTo, false);
-		} else {
-			to.clear(false);
-		}
-	}, [fromDate, toDate]);
-
 	const isMatomoEnabled = useContext(MatomoEnabledContext);
-	const onSubmit = useCallback(
-		(e: FormEvent<HTMLFormElement>) => {
-			e.preventDefault();
 
-			// get values
-			const myFromDate = parseDate(fromInputRef.current?.value ?? "");
-			const myToDate = parseDate(toInputRef.current?.value ?? "");
+	const [from, setFrom] = useDateDraft(useSelector(fromDateSelector));
+	const [to, setTo] = useDateDraft(useSelector(toDateSelector));
 
-			dispatch(
-				mergeFilterOptions(TIME_FILTER, {
-					fromDate: myFromDate && myFromDate.toISOString(),
-					toDate: myToDate && myToDate.toISOString(),
-				}),
-			);
+	// The browser does not submit incomplete dates or a range that ends before
+	// it starts. It tells the user why instead.
+	const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
 
-			if (isMatomoEnabled) {
-				trackEvent("Mapsight", "Filtered");
-			}
-		},
-		[dispatch, isMatomoEnabled],
-	);
+		dispatch(
+			mergeFilterOptions(TIME_FILTER, {
+				fromDate: from ? `${from}T00:00:00.000Z` : null,
+				// the last day counts as a whole
+				toDate: to ? `${to}T23:59:59.999Z` : null,
+			}),
+		);
 
-	const onReset = useCallback(
-		(_e: MouseEvent<HTMLButtonElement>) => {
-			[fromInputRef.current, toInputRef.current].forEach((element) => {
-				element?._flatpickr?.clear();
-				element?._flatpickr?.set("minDate", undefined);
-				element?._flatpickr?.set("maxDate", undefined);
-			});
+		if (isMatomoEnabled) {
+			trackEvent("Mapsight", "Filtered");
+		}
+	};
 
-			dispatch(
-				mergeFilterOptions(TIME_FILTER, {
-					fromDate: null,
-					toDate: null,
-				}),
-			);
+	// The browser itself then clears dates that are only half typed.
+	const onReset = () => {
+		setFrom("");
+		setTo("");
+		dispatch(
+			mergeFilterOptions(TIME_FILTER, {fromDate: null, toDate: null}),
+		);
 
-			if (isMatomoEnabled) {
-				trackEvent("Mapsight", "FilterCleared");
-			}
-		},
-		[dispatch, isMatomoEnabled],
-	);
+		if (isMatomoEnabled) {
+			trackEvent("Mapsight", "FilterCleared");
+		}
+	};
 
 	return (
-		<form onSubmit={onSubmit} className="ms3-timefilter">
+		<form onSubmit={onSubmit} onReset={onReset} className="ms3-timefilter">
 			<Heading as={Headline}>{translate("ui.time-filter.span")}</Heading>
 			<p>
 				<label htmlFor={fromId}>
@@ -266,10 +116,12 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						{translate("from")}
 					</span>
 					<input
+						type="date"
 						id={fromId}
 						name={NAME_FROM}
-						defaultValue={formatDate(fromDate)}
-						ref={fromInputRef}
+						max={to || undefined}
+						value={from}
+						onChange={(e) => setFrom(e.target.value)}
 					/>
 				</label>
 
@@ -280,17 +132,18 @@ function LegacyTimeFilter({headlineAs}: Props) {
 						{translate("to")}
 					</span>
 					<input
+						type="date"
 						id={toId}
 						name={NAME_TO}
-						defaultValue={formatDate(toDate)}
-						ref={toInputRef}
+						min={from || undefined}
+						value={to}
+						onChange={(e) => setTo(e.target.value)}
 					/>
 				</label>
 
 				<button
-					type="button"
+					type="reset"
 					className="ms3-filter-button ms3-filter-button--secondary"
-					onClick={onReset}
 				>
 					{translate("reset")}
 				</button>

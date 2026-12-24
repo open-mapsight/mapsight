@@ -4,8 +4,6 @@ import {useId} from "react-aria";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
-import {useFutureFlag} from "../future/context";
-
 export type Props = {
 	label: ReactNode;
 	placeholder?: string;
@@ -13,84 +11,8 @@ export type Props = {
 	onChange: (query: string) => void;
 };
 
-/**
- * List text search. Distinct from the map/places search overlay.
- * Default keeps a visible label + input for 7.x host CSS.
- * `future.v8_listSearchButton` expands from a labeled button. Removed in v8.
- **/
+/** List text search, expanded from a labeled button. */
 function QueryInputWithLabel({label, placeholder, query, onChange}: Props) {
-	const listSearchButton = useFutureFlag("v8_listSearchButton");
-	return listSearchButton ? (
-		<ListSearchButtonInput
-			label={label}
-			placeholder={placeholder}
-			query={query}
-			onChange={onChange}
-		/>
-	) : (
-		<VisibleLabelInput
-			label={label}
-			placeholder={placeholder}
-			query={query}
-			onChange={onChange}
-		/>
-	);
-}
-
-function VisibleLabelInput({label, placeholder, query, onChange}: Props) {
-	const translate = useTranslate();
-	const inputRef = useRef<HTMLInputElement>(null);
-
-	const handleInput = useCallback(
-		(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
-		[onChange],
-	);
-
-	const handleReset = useCallback(() => {
-		onChange("");
-		inputRef.current?.focus();
-	}, [onChange]);
-
-	const inputId = useId();
-
-	return (
-		<fieldset className="ms3-query-input-with-label">
-			<label
-				className="ms3-query-input-with-label__label"
-				htmlFor={inputId}
-			>
-				{label}
-			</label>
-
-			<div className="ms3-query-input-with-label__input-container">
-				<input
-					id={inputId}
-					ref={inputRef}
-					className="ms3-query-input-with-label__input"
-					placeholder={placeholder}
-					type="search"
-					value={query}
-					onChange={handleInput}
-					autoComplete="off"
-				/>
-
-				{query !== "" && (
-					<button
-						className="ms3-query-input-with-label__reset-button"
-						type="button"
-						onClick={handleReset}
-					>
-						<span className="ms3-visuallyhidden">
-							{translate("ui.query-input.reset")}
-						</span>
-					</button>
-				)}
-			</div>
-		</fieldset>
-	);
-}
-
-function ListSearchButtonInput({label, placeholder, query, onChange}: Props) {
 	const translate = useTranslate();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const openButtonRef = useRef<HTMLButtonElement>(null);

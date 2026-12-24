@@ -3,9 +3,8 @@
 @use "reduced-motion";
 
 // Shared button primitives for actions on a surface (tool overlays, dialogs, popovers, panels).
-// Used by the `.ms3-button--*` classes and the `Button` component, and with
-// `$ms3-future-v8-unifiedSurfaces` by the existing overlay buttons. Controls that float directly on
-// the map keep their own style.
+// Used by the `.ms3-button--*` classes, the `Button` component and the existing overlay buttons.
+// Controls that float directly on the map keep their own style.
 //
 // `--ms3-button-primary-background`, `--ms3-button-primary-background-hover`,
 // `--ms3-button-primary-color` and `--ms3-control-border-color` are optional host overrides, not

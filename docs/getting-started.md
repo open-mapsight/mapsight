@@ -18,11 +18,10 @@ You need Node 24 or newer.
 
 ```bash
 pnpm add @mapsight/ui @mapsight/core @mapsight/lib-ol @mapsight/traffic-style ol react react-dom
-pnpm add -D vite sass breakpoint-sass hint.css
+pnpm add -D vite sass breakpoint-sass
 ```
 
-The Mapsight styles are SCSS files. They import `breakpoint-sass` and `hint.css`, and pnpm only finds packages that
-your project lists itself.
+The Mapsight styles are SCSS files. They import `breakpoint-sass` directly, so include it in the host project.
 
 ---
 

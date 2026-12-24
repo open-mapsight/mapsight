@@ -48,7 +48,7 @@
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/count-aggregator-ui#readme",
 	"license": "MIT",
 	"peerDependencies": {
-		"@mapsight/ui": "workspace:^",
+		"@mapsight/ui": "^7.20.0 || ^8.0.0",
 		"@tanstack/react-query": "^5.52.1",
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0",

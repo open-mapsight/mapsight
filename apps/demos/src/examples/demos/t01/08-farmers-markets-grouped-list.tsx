@@ -80,7 +80,6 @@ const baseConfig = {
 };
 
 const options: CreateOptions = {
-	future: {v8_automaticHeadings: true},
 	uiState: {list: {renderGroupAs: "auto"}},
 };
 

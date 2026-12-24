@@ -3,12 +3,7 @@ import {useSelector} from "react-redux";
 
 import {createSelector} from "@reduxjs/toolkit";
 
-import {useFutureFlag} from "../future/context";
-import {
-	HeadingContent,
-	useAutomaticHeadings,
-	useHeadingElement,
-} from "../headings";
+import {HeadingContent, useHeadingElement} from "../headings";
 import {useContextComponentWithFallback} from "../helpers/components";
 import {
 	isViewFullscreen,
@@ -85,9 +80,8 @@ function App() {
 	const showAdditional = !isFullscreen && !isMapOnly;
 	const showTitle = useSelector(pageTitleShowSelector);
 	const title = useSelector(titleSelector);
-	const automatic = useAutomaticHeadings();
-	const hasTitle = showTitle && (!automatic || Boolean(title));
-	const titleHeadingAs = useHeadingElement("appTitle", "h2");
+	const hasTitle = showTitle && Boolean(title);
+	const titleHeadingAs = useHeadingElement("appTitle");
 	const showDetailsInList = useSelector(listUiOptionDetailsSelector);
 	const showListInMapRow =
 		useSelector(listVisible) && !showDetailsInList && isFullscreen;
@@ -106,7 +100,6 @@ function App() {
 	const mapOverlayEnd = useContextComponentWithFallback("MapOverlayEnd");
 	const mapOverlayModal = useContextComponentWithFallback("MapOverlayModal");
 
-	const stacked = useFutureFlag("v8_stackedFilters") && isMobile;
 	// Keep both subtrees mounted when a resize changes their reading order.
 	const list = (
 		<AdditionalContent key="list">
@@ -128,14 +121,10 @@ function App() {
 	return (
 		<AppWrapper>
 			<MainContainer>
-				{(!automatic || Boolean(title)) && (
+				{Boolean(title) && (
 					<VisibilityWrapper visibleSelector={pageTitleShowSelector}>
 						<ErrorBoundary variant="region">
-							<TitleBar
-								{...(automatic
-									? {headlineAs: titleHeadingAs}
-									: {})}
-							/>
+							<TitleBar headlineAs={titleHeadingAs} />
 						</ErrorBoundary>
 					</VisibilityWrapper>
 				)}
@@ -231,7 +220,7 @@ function App() {
 				{showAdditional && (
 					<AdditionalContainer
 						className={
-							stacked ? "ms3-additional-container--stacked" : ""
+							isMobile ? "ms3-additional-container--stacked" : ""
 						}
 					>
 						<VisibilityWrapper
@@ -263,7 +252,7 @@ function App() {
 							</Marginal>
 						</VisibilityWrapper>
 
-						{stacked ? [timeFilter, list] : [list, timeFilter]}
+						{isMobile ? [timeFilter, list] : [list, timeFilter]}
 					</AdditionalContainer>
 				)}
 

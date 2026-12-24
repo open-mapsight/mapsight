@@ -56,14 +56,8 @@
 	max-width: 22rem;
 	font-size: 0.875rem;
 	line-height: 1.4;
-	@if surface.$unified {
-		@include surface.surface;
-		padding: surface.$padding;
-	} @else {
-		padding: 0.5rem;
-		background: var(--ms3-background-color);
-		color: var(--ms3-foreground-color);
-	}
+	@include surface.surface;
+	padding: surface.$padding;
 
 	p {
 		margin: 0;
@@ -76,39 +70,18 @@
 
 	&__actions {
 		display: flex;
-		@if surface.$unified {
-			gap: 8px;
-		} @else {
-			gap: 0.25rem;
-		}
+		gap: 8px;
 		align-items: flex-start;
+		margin-block: 0.25rem;
 	}
 
-	@if surface.$unified {
-		&__actions {
-			margin-block: 0.25rem;
-		}
+	&__confirm {
+		@include button.primary;
+	}
 
-		&__confirm {
-			@include button.primary;
-		}
-
-		&__help {
-			@include button.icon;
-			font-weight: bold;
-		}
-	} @else {
-		button {
-			min-height: 32px;
-			min-width: 32px;
-			margin-block: 0.25rem;
-			font: inherit;
-			padding: 4px 8px;
-			border: 1px solid currentColor;
-			border-radius: 4px;
-
-			@include focus-ring.focus-visible;
-		}
+	&__help {
+		@include button.icon;
+		font-weight: bold;
 	}
 
 	// `visibility="keyboard"`: out of sight like a skip link until the map has
@@ -134,10 +107,6 @@
 
 		.ms3-point-input-controls__actions button {
 			box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
-			@if not surface.$unified {
-				background: var(--ms3-background-color);
-				color: var(--ms3-foreground-color);
-			}
 		}
 	}
 }

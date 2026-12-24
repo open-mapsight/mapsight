@@ -93,10 +93,7 @@ function setup({
 	}
 	const result = render(
 		<Provider store={store}>
-			<HeadingsProvider
-				enabled={headings !== undefined}
-				options={headings}
-			>
+			<HeadingsProvider options={headings}>
 				<Contents />
 			</HeadingsProvider>
 		</Provider>,

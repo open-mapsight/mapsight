@@ -18,16 +18,10 @@ import {
 	TAG_FILTER,
 	USER_GEOLOCATION,
 } from "../../../config/constants/controllers";
-import {useFutureFlag} from "../../../future/context";
-import {
-	filterListQuery,
-	hideTagAndTagGroup,
-	sortList,
-} from "../../../store/actions";
+import {hideTagAndTagGroup, sortList} from "../../../store/actions";
 import {
 	type RootStateSlice,
 	effectiveListSortingSelector,
-	listQuerySelector,
 	listSortingSelector,
 	placesSelector,
 } from "../../../store/selectors";
@@ -117,7 +111,6 @@ export default function useListOptionsController({
 		effectiveListSortingSelector(state, featureSourceId),
 	);
 	const customSorting = useSelector(listSortingSelector);
-	const query = useSelector(listQuerySelector);
 	const tagFilterActive = useSelector(hasActiveTagFilter);
 	const rawFeatureCount = useSelector(rawFeatureCountSelector);
 	const places = useSelector(placesSelector);
@@ -127,11 +120,8 @@ export default function useListOptionsController({
 	const geolocationError = useSelector(
 		(state: ListOptionsState) => state[USER_GEOLOCATION]?.error,
 	);
-	const listSearchButton = useFutureFlag("v8_listSearchButton");
 
-	const activeFilterCount =
-		(!listSearchButton && query?.trim() ? 1 : 0) +
-		(tagFilterActive ? 1 : 0);
+	const activeFilterCount = tagFilterActive ? 1 : 0;
 	const hasCustomSorting =
 		customSorting !== undefined && customSorting !== "";
 	const canResetOptions =
@@ -153,10 +143,7 @@ export default function useListOptionsController({
 			dispatch(sortList("") as never);
 		}
 		dispatch(hideTagAndTagGroup() as never);
-		if (!listSearchButton) {
-			dispatch(filterListQuery(null) as never);
-		}
-	}, [dispatch, listSearchButton, showSorting]);
+	}, [dispatch, showSorting]);
 
 	return {
 		featureCount,

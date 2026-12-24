@@ -5,6 +5,7 @@ import {MapsightRuntimeProvider} from "@mapsight/ui-headless/runtime/react";
 import type {MapsightRuntimeScope} from "@mapsight/ui-headless/runtime/ssr-context";
 import type {Store} from "@reduxjs/toolkit";
 
+import {AppChannelProvider} from "../../app-channel";
 import {EMPTY_FUTURE_FLAGS, FutureFlagsContext} from "../../future/context";
 import {type HeadingOptions, HeadingsProvider} from "../../headings";
 import type {MapsightUiComponents} from "../../helpers/components";
@@ -12,7 +13,6 @@ import {ComponentsContext} from "../../helpers/components";
 import {MatomoEnabledContext} from "../../helpers/matomo-context";
 import type {AppChannelListenerDefinition, FutureFlags} from "../../types";
 import ErrorBoundary from "../error-boundary";
-import {AppChannelProvider} from "./app-channel";
 
 function AppContext({
 	store,
@@ -46,10 +46,7 @@ function AppContext({
 			<AppChannelProvider listeners={appChannelListeners}>
 				<FutureFlagsContext.Provider value={future}>
 					<ComponentsContext.Provider value={components}>
-						<HeadingsProvider
-							enabled={future.v8_automaticHeadings === true}
-							options={headings}
-						>
+						<HeadingsProvider options={headings}>
 							<MatomoEnabledContext.Provider
 								value={isMatomoEnabled}
 							>

@@ -26,33 +26,14 @@ const packageRoot = path.resolve(
 );
 const scssRoot = path.join(packageRoot, "src/scss");
 
-function compile(flags: Record<string, boolean> = {}) {
-	const vars = [
-		`$ms3-iconPath: "icons/"`,
-		...Object.entries(flags).map(
-			([name, on]) => `$ms3-future-v8-${name}: ${on}`,
-		),
-	];
+function compile() {
 	return compileString(
-		`@use "variables" with (\n\t${vars.join(",\n\t")}\n);\n@use "reset";\n@use "default";\n@use "themes/2022-03" as theme;\n`,
+		`@use "variables" with ($ms3-iconPath: "icons/");\n@use "reset";\n@use "default";\n@use "themes/2022-03" as theme;\n`,
 		{
 			loadPaths: [scssRoot, path.join(packageRoot, "node_modules")],
 			quietDeps: true,
 		},
 	).css;
-}
-
-/** `selector|property#n` so repeated rules (media queries) stay distinct. */
-function keyed(list: Declaration[]) {
-	const seen = new Map<string, number>();
-	return new Map(
-		list.map((d) => {
-			const base = `${d.selector}|${d.property}`;
-			const n = seen.get(base) ?? 0;
-			seen.set(base, n + 1);
-			return [`${base}#${n}`, d.value];
-		}),
-	);
 }
 
 const literal = /#[0-9a-f]{3,8}\b|\b(?:white|black)\b|\brgba?\(|\bhsla?\(/i;
@@ -88,10 +69,8 @@ const darkHostCss = readme.match(
 )![1]!;
 
 describe("themed surfaces SCSS", () => {
-	const legacy = compile();
-	const themed = compile({themedSurfaces: true});
-	const both = compile({themedSurfaces: true, themedIcons: true});
-	const defaults = rootTokens(legacy);
+	const themed = compile();
+	const defaults = rootTokens(themed);
 
 	// Kept on purpose: elevation shadows (dark on any surface), the white halos that
 	// keep map-only marks visible on tiles, and near-transparent border placeholders
@@ -101,69 +80,39 @@ describe("themed surfaces SCSS", () => {
 		/^\.ms3-map-target|^\.ms3-map-point-menu__crosshair/.test(d.selector) ||
 		/rgba\(255, 255, 255, 0\.01\)/.test(d.value);
 
-	it("keeps today's colours unless the host opts in", () => {
-		expect(compile({themedSurfaces: false})).toBe(legacy);
-		expect(legacy).not.toMatch(/color-scheme/);
-		expect(legacy).not.toMatch(/--ms3-map-control-background-color/);
-		expect(legacy).toMatch(/\.ms3-wrapper \{\s*background: white;/);
-	});
-
-	it("routes every former colour literal through a role when opted in", () => {
-		const before = literalDeclarations(legacy).filter((d) => !kept(d));
-		expect(before.length).toBeGreaterThan(20);
-		for (const css of [themed, both]) {
-			expect(literalDeclarations(css).filter((d) => !kept(d))).toEqual(
-				[],
-			);
-		}
-		// role overrides are optional: not emitted by `tokens`
+	it("uses colour roles without setting host overrides", () => {
+		expect(literalDeclarations(themed).filter((d) => !kept(d))).toEqual([]);
 		expect(themed).not.toMatch(
 			/--ms3-(?:map-control-background-color|color-scheme)\s*:/,
 		);
-		expect(rootTokens(themed)).toEqual(defaults);
 	});
 
-	it("resolves to today's values in the default theme", () => {
-		const legacyValues = keyed(declarations(legacy));
-		const themedValues = keyed(declarations(themed));
-		const changed: Record<string, [string, string | undefined]> = {};
-		for (const [key, value] of legacyValues) {
-			if (!literal.test(value)) continue;
-			const now = themedValues.get(key);
-			const a = normalise(value, defaults);
-			const b = now === undefined ? undefined : normalise(now, defaults);
-			if (a !== b) changed[key] = [a, b];
-		}
-		// documented corrections (see the README): near-duplicate greys collapse onto roles
-		expect(changed).toEqual({
-			".ms3-link-share__input|color#0": [
-				"rgba(68, 68, 68, 1)",
-				"rgba(34, 34, 34, 1)",
-			],
-			".ms3-link-share__input|background#0": [
-				"rgba(245, 245, 245, 1)",
-				"rgba(242, 242, 242, 1)",
-			],
-			".ms3-list-pagination__page--disabled|color#0": [
-				"rgba(85, 85, 85, 1)",
-				"rgba(99, 101, 103, 1)",
-			],
-			".ms3-marked-point-coords|color#0": [
-				"rgba(92, 92, 92, 1)",
-				"rgba(99, 101, 103, 1)",
-			],
-			".ms3-search__reset-button::before|background#0": [
-				'rgba(238, 238, 238, 1) url("icons/mapsight-ui/close.svg") no-repeat center',
-				'rgba(242, 242, 242, 1) url("icons/mapsight-ui/close.svg") no-repeat center',
-			],
-			// dead declaration dropped: the `background` shorthand later in the same rule
-			// always replaced it, and is now the rule's first `background`
-			".ms3-query-input-with-label__reset-button|background#0": [
-				"rgba(14, 120, 173, 1)",
-				'rgba(0, 0, 0, 0) url("icons/mapsight-ui//reset.svg") no-repeat center',
-			],
-		});
-	});
+	it.each([
+		[
+			".ms3-list-pagination__page--disabled",
+			"color",
+			"rgba(99, 101, 103, 1)",
+		],
+		[".ms3-marked-point-coords", "color", "rgba(99, 101, 103, 1)"],
+		[
+			".ms3-search__reset-button::before",
+			"background",
+			"rgba(242, 242, 242, 1)",
+		],
+		[
+			".ms3-query-input-with-label__reset-button",
+			"background",
+			"rgba(0, 0, 0, 0)",
+		],
+	] as const)(
+		"resolves %s in the default theme",
+		(selector, property, expected) => {
+			const rule = declarations(themed).find(
+				(d) => d.selector === selector && d.property === property,
+			);
+			expect(normalise(rule!.value, defaults)).toBe(expected);
+		},
+	);
 
 	it("follows the host colour scheme without forcing one", () => {
 		const wrapper = declarations(themed).filter(
@@ -185,7 +134,7 @@ describe("themed surfaces SCSS", () => {
 
 	describe("with a dark host theme", () => {
 		const tokens = {...defaults, ...rootTokens(darkHostCss)};
-		const all = [...declarations(both), ...declarations(darkHostCss)];
+		const all = [...declarations(themed), ...declarations(darkHostCss)];
 		const value = (selector: string, property: string) => {
 			const found = all.filter(
 				(d) =>
@@ -206,7 +155,7 @@ describe("themed surfaces SCSS", () => {
 		it("paints the former light surfaces dark", () => {
 			for (const [selector, property] of [
 				[".ms3-wrapper", "background"],
-				[".ms3-tool-overlay", "background-color"],
+				[".ms3-tool-overlay", "background"],
 				[".ms3-mini-legend", "background"],
 				[
 					".ms3-mini-legend select, .ms3-mini-legend button",
@@ -390,7 +339,8 @@ describe("themed surfaces SCSS", () => {
 				],
 				[
 					"share icon",
-					colour(".ms3-link-share__button path[fill]", "fill"),
+					// the icon is drawn in `currentColor`
+					colour(".ms3-link-share__button", "color"),
 					colour(".ms3-link-share__button", "background"),
 				],
 			];

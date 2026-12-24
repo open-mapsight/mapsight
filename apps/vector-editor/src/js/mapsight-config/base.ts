@@ -55,7 +55,7 @@ export default {
 				type: "TileLayer",
 				metaData: {
 					title: "OpenStreetMap",
-					attribution:
+					dangerouslySetAttributionHtml:
 						'Karte: &copy; <a href="https://www.openstreetmap.org/copyright" rel="external">OpenStreetMap-Mitwirkende </a>',
 					visibleInLayerSwitcher: false,
 					isBaseLayer: true,

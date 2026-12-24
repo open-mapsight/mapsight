@@ -4,9 +4,7 @@
 	z-index: 400;
 	max-inline-size: 16rem;
 
-	@if surface.$unified {
-		@include surface.tooltip;
-		// portaled to the body, outside the wrapper's type scale
-		font-size: var(--ms3-font-size-smaller);
-	}
+	@include surface.tooltip;
+	// portaled to the body, outside the wrapper's type scale
+	font-size: var(--ms3-font-size-smaller);
 }

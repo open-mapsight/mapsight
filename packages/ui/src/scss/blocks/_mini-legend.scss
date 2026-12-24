@@ -1,5 +1,3 @@
-@use "../mixins/surface";
-
 .ms3-mini-legend {
 	pointer-events: auto;
 	display: flex;
@@ -7,20 +5,12 @@
 
 	//padding: 0;
 	border: 1px solid var(--ms3-border-color);
-	@if surface.$themed {
-		background: var(--ms3-background-color);
-	} @else {
-		background: white;
-	}
+	background: var(--ms3-background-color);
 
 	// reset browser styles
 	select,
 	button {
-		@if surface.$themed {
-			background: var(--ms3-background-color);
-		} @else {
-			background: white;
-		}
+		background: var(--ms3-background-color);
 		border: none;
 		margin: 0;
 	}
@@ -29,11 +19,7 @@
 		height: 100%;
 
 		&[disabled] {
-			@if surface.$themed {
-				background-color: var(--ms3-background-color);
-			} @else {
-				background-color: white;
-			}
+			background-color: var(--ms3-background-color);
 			-webkit-appearance: none;
 		}
 	}

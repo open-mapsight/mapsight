@@ -27,19 +27,12 @@
 		overflow: auto;
 		-webkit-overflow-scrolling: touch;
 		overflow-scrolling: touch;
-		@if surface.$unified {
-			@include surface.surface;
-		} @else {
-			background: var(--ms3-background-color);
-			box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
-		}
+		@include surface.surface;
 	}
 
 	&__header {
-		@if surface.$unified {
-			@include surface.header;
-			padding-right: 4px;
-		}
+		@include surface.header;
+		padding-right: 4px;
 		display: flex;
 		flex-direction: row;
 		justify-content: space-around;
@@ -47,21 +40,14 @@
 		.ms3-dialog-close-button {
 			// disable `position: absolute`
 			position: relative !important;
-			@if surface.$unified {
-				top: 0;
-				right: 0;
-			}
+			top: 0;
+			right: 0;
 		}
 	}
 
 	&__headline {
-		@if surface.$unified {
-			@include surface.title;
-			padding: 0;
-		} @else {
-			margin: 0;
-			padding: 7px;
-		}
+		@include surface.title;
+		padding: 0;
 		flex-grow: 1;
 		flex-shrink: 1;
 	}

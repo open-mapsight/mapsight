@@ -212,13 +212,8 @@ export const t09Examples: readonly ExampleInfo[] = [
 			"Change the base heading level and select a civic service. A live outline shows the headings Mapsight renders for the title, groups and details.",
 		featureFocus: "Match heading levels to the page",
 		packages: ["@mapsight/ui", "@mapsight/traffic-style"],
-		apis: [
-			"v8_automaticHeadings",
-			"baseLevel",
-			"renderGroupAs",
-			"skipLinks",
-		],
-		tags: ["accessibility", "headings", "keyboard", "future-flags"],
+		apis: ["baseLevel", "renderGroupAs", "skipLinks"],
+		tags: ["accessibility", "headings", "keyboard"],
 		scaffoldNotes: [
 			"Set renderGroupAs to auto to include the grouped list in the heading hierarchy.",
 			"Changing the base level remounts this demo. The outline shows DOM headings and does not certify WCAG conformance.",

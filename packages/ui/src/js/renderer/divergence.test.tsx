@@ -13,7 +13,6 @@ import LinkShare from "../components/link-share";
 import MeasureDistanceInfo from "../components/map-overlay/measure-distance-overlay";
 import NativeDialog from "../components/native-dialog";
 import TimeFilter from "../components/time-filter";
-import {FutureFlagsContext} from "../future/context";
 import {setDocumentLanguage} from "../helpers/i18n";
 import {useMapsightIcon} from "../hooks/useMapsightIcon";
 
@@ -125,9 +124,6 @@ it("renders serialized dates and measurements with explicit UTC dates and UI loc
 	const ui = (
 		<Provider store={store}>
 			<TimeFilter />
-			<FutureFlagsContext.Provider value={{v8_nativeTimeFilter: true}}>
-				<TimeFilter />
-			</FutureFlagsContext.Provider>
 			<MeasureDistanceInfo
 				feature={{
 					type: "Feature",
@@ -143,7 +139,6 @@ it("renders serialized dates and measurements with explicit UTC dates and UI loc
 		</Provider>
 	);
 	const html = renderToString(ui);
-	expect(html).toContain('value="28.10.2026"');
 	expect(html).toContain('value="2026-10-28"');
 	await hydrate(ui, html);
 });
