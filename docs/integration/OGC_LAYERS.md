@@ -136,7 +136,7 @@ definition builds the OpenLayers source and its tile grid from it.
 | `format`                      | Image format, for KVP requests (default `image/jpeg`). Put the file extension into the template for REST.                                         |
 | `version`                     | WMTS version for KVP requests (default `1.0.0`).                                                                                                  |
 | `dimensions`                  | Object of dimension values, for example `{"time": "2020"}`.                                                                                       |
-| `projection`                  | Projection code of the matrix set. Codes beyond `EPSG:3857` and `EPSG:4326` must be registered (proj4) first.                                     |
+| `projection`                  | Projection code of the matrix set. Define codes beyond `EPSG:3857` and `EPSG:4326` in [`projections`](CONFIG_REFERENCE.md#projections).           |
 | `tileGrid`                    | The tile matrices, described below.                                                                                                               |
 | `wrapX`, `crossOrigin`        | The usual tile source options.                                                                                                                    |
 

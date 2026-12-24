@@ -40,7 +40,7 @@ See [CMS_PHP](CMS_PHP.md).
 | `featureSources`    | GeoJSON / API loaders        |
 | `list`              | Feature list                 |
 | `featureSelections` | Highlight / select state     |
-| `projections`       | CRS helpers                  |
+| `projections`       | Projection definitions       |
 | `tagFilter`         | Tag-based feature filtering  |
 | `timeFilter`        | Date range feature filtering |
 | `userGeolocation`   | Browser geolocation          |
@@ -72,6 +72,21 @@ An empty `plain()` source that is bound to a visible layer or list is still load
 rejects, so the source ends up in the error state `no data` (with a console warning) until the host dispatches
 `setData`. To avoid it, either pass initial data (an empty collection is enough:
 `plain({type: "FeatureCollection", features: []})`) or dispatch `setData` after creation (this also clears the error state).
+
+### `projections`
+
+OpenLayers knows `EPSG:3857`, `EPSG:4326` and UTM on WGS84. Define others here, as `[code, definition]` with a proj4
+string (listed on [epsg.io](https://epsg.io)). Layers and feature sources can then use the code:
+
+```json
+{
+	"projections": [
+		["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]
+	]
+}
+```
+
+Definitions are global: all maps on the page share them.
 
 ### `map.layers`
 
