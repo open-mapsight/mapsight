@@ -68,10 +68,11 @@ A run exits with code 2 when a page, scenario or check fails to execute; an inco
 
 Unknown or empty target, viewport and scenario filters are rejected before Chromium starts. Each selected target needs an applicable viewport, and requested scenarios must apply to the selected targets/viewports. Use `--scenario initial` to run only the initial states. Concurrency must be a positive integer.
 
-Useful options: `--target stadtplan,tk-map-list`, `--viewport desktop`,
+Useful options: `--target city-map,event-list`, `--viewport desktop`,
 `--scenario search-street`, `--base-url http://localhost:5173` (audit a dev
 server or a test system with the same config), `--concurrency 3`, `--headed`,
-`--browser /path/to/chrome` (or `MAPSIGHT_A11Y_BROWSER`).
+`--browser /path/to/chrome` (or `MAPSIGHT_A11Y_BROWSER`), `--manual a11y/manual-results.json`
+(see [Manual tests](#manual-tests)).
 
 ### Manual tests
 

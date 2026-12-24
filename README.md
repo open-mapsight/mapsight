@@ -4,7 +4,8 @@
 
 [![CI](https://github.com/open-mapsight/mapsight/actions/workflows/ci.yml/badge.svg)](https://github.com/open-mapsight/mapsight/actions/workflows/ci.yml)
 
-Mapsight is a framework for building web applications with OpenLayers and React.
+Mapsight is a framework for building map applications with React. Web maps use OpenLayers by default. The same state can
+also drive MapLibre maps in the browser and in React Native.
 
 ## Package overview
 

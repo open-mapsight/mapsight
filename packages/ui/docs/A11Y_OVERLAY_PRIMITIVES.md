@@ -91,7 +91,12 @@ const {popoverProps, titleProps, triggerAriaProps} = usePopoverDialog({
 {
 	/* or shell: */
 }
-<PopoverDialog isOpen onClose triggerRef={triggerRef} title="…">
+<PopoverDialog
+	isOpen={isOpen}
+	onClose={onClose}
+	triggerRef={triggerRef}
+	title="…"
+>
 	…
 </PopoverDialog>;
 ```

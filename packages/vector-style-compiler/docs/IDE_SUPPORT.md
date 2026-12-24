@@ -61,10 +61,10 @@ subpaths:
 ```json
 {
 	"css.customData": [
-		"./node_modules/@mapsight/vector-style-compiler/mapsight-vector-style.css-data.json"
+		"@mapsight/vector-style-compiler/mapsight-vector-style.css-data.json"
 	],
 	"scss.customData": [
-		"./node_modules/@mapsight/vector-style-compiler/mapsight-vector-style.css-data.json"
+		"@mapsight/vector-style-compiler/mapsight-vector-style.css-data.json"
 	]
 }
 ```

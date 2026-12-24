@@ -119,7 +119,8 @@ client.
 Choose the same `lang`, translation catalogs, component overrides, image URLs, and data on server and client. The
 implicit UI language is always `de`; it no longer reads the browser document's `lang` attribute. Set `createOptions.lang`
 with the default language plugin, or call `setDocumentLanguage()` on both sides before rendering. Translation catalogs
-and site config are currently shared module state, so hosts must configure them consistently across SSR requests.
+and site config are shared by the whole process unless a request has
+[its own runtime scope](#several-requests-at-the-same-time).
 
 Browser capability UI (native share), dialog portals, icon cache results, and viewport-dependent
 bottom-sheet snaps activate after hydration. Explicit bottom-sheet snap arrays must match on both sides; snap factories
@@ -128,6 +129,43 @@ strings and display their UTC calendar date consistently across process timezone
 
 The render-path audit and regression coverage are recorded in
 [the UI hydration audit](../../packages/ui/docs/HYDRATION_AUDIT.md).
+
+### Several requests at the same time
+
+Language, translations, site config (`baseUrl`, `imagesUrl` and the search settings) and filter functions are shared by
+the whole process by default. A server that renders different languages or sites at the same time gives each request its
+own runtime scope:
+
+```ts
+import {AsyncLocalStorage} from "node:async_hooks";
+
+import nodeEmbed from "@mapsight/ui/embed/node";
+import {
+	type MapsightRuntimeScope,
+	createMapsightRuntimeScope,
+	setMapsightRuntimeScopeResolver,
+} from "@mapsight/ui/runtime";
+
+const requests = new AsyncLocalStorage<MapsightRuntimeScope>();
+setMapsightRuntimeScopeResolver(() => requests.getStore()); // once per process
+
+export function renderEmbed(
+	lang: string,
+	{createOptions, ...options}: Parameters<typeof nodeEmbed>[0],
+) {
+	const runtimeScope = createMapsightRuntimeScope({language: lang});
+	return requests.run(runtimeScope, () =>
+		nodeEmbed({
+			...options,
+			createOptions: {...createOptions, lang, runtimeScope},
+		}),
+	);
+}
+```
+
+`createOptions.runtimeScope` covers the setup, the plugins and the React tree. The `AsyncLocalStorage` part is needed
+for code that runs after an `await`, such as an asynchronous `beforeRender` plugin that calls `translate()`. The
+OpenLayers definitions that the `olProxy` plugin registers stay shared by the whole process.
 
 ---
 
