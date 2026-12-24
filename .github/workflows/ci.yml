@@ -257,6 +257,9 @@ jobs:
           fi
         shell: bash
 
+      - name: Check published types
+        run: pnpm run check:published-types
+
   test:
     name: Tests
     timeout-minutes: 5

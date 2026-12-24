@@ -179,6 +179,9 @@ packages, reusing prior checks and preparing generated dependencies.
 
 Run before opening PRs. CI runs the same `check` job.
 
+`pnpm run check:published-types` is separate, because it needs a build. It fails if the type declarations of a
+published package import a package that its users do not get. CI runs it after the type check.
+
 ---
 
 ## Node scripts (TypeScript)

@@ -46,6 +46,7 @@
 		"check:markdown-links": "node scripts/check-markdown-links.mts",
 		"check:node-ts-runtime": "node scripts/check-node-ts-runtime.mts",
 		"check:package-licenses": "node scripts/check-package-licenses.mts",
+		"check:published-types": "node scripts/check-published-types.mts",
 		"check:starter-pins": "node scripts/check-starter-package-pins.mts",
 		"check:typecheck-test-coverage": "node scripts/check-typecheck-test-coverage.mts",
 		"clean": "turbo clean",
