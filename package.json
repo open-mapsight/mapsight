@@ -71,7 +71,7 @@
 		"syncpack:format:write": "syncpack format --config configs/syncpack.config.ts",
 		"syncpack:lint": "syncpack lint --config configs/syncpack.config.ts",
 		"test": "turbo run test //#test:configs",
-		"test:configs": "node --test configs/lint-staged.test.mts scripts/check-markdown-links.test.mts",
+		"test:configs": "node --test configs/lint-staged.test.mts scripts/check-markdown-links.test.mts scripts/dependency-bumps.test.mts",
 		"test:php-ssr-smoke": "node e2e/php-ssr-smoke/run.mts",
 		"test:react-native:metro": "node scripts/smoke-react-native.mts",
 		"test:starters:copy-out": "node scripts/smoke-starter-copy-out.mts",
