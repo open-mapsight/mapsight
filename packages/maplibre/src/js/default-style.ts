@@ -14,14 +14,22 @@ export function defaultVectorLayers(
 	const selections = layer.selections;
 	const ids = (selection: string) =>
 		getFilteredFeatures(selections?.[selection]) ?? [];
-	const active = ids(
-		layer.definition.options?.selections?.touch ??
-			layer.definition.options?.selections?.mousedown ??
-			"select",
+	const {
+		touch,
+		mousedown,
+		mouseover = "highlight",
+	} = layer.definition.options?.selections ?? {};
+	const highlighted = [mouseover, "preselect"];
+	const pressed = [...new Set([touch, mousedown])].filter(
+		(name) => name !== undefined,
 	);
-	const highlight = ids(
-		layer.definition.options?.selections?.mouseover ?? "highlight",
-	).concat(ids("preselect"));
+	// A selection that only highlights keeps that color, unless nothing else
+	// shows the pressed feature.
+	const selected = pressed.filter((name) => !highlighted.includes(name));
+	const active = (
+		selected.length ? selected : pressed.length ? pressed : ["select"]
+	).flatMap(ids);
+	const highlight = highlighted.flatMap(ids);
 	const color: ExpressionSpecification = [
 		"case",
 		["in", ["get", featureIdProperty], ["literal", active]],
