@@ -126,6 +126,8 @@ export default defineConfig(({mode}): UserConfig => {
 								},
 								{
 									test: /node_modules\/(react|redux|reselect)/,
+									// Dialogs, for example, stay in chunks that load later.
+									tags: ["$initial"],
 									name: "react-redux",
 								},
 								{
