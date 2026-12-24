@@ -77,6 +77,18 @@ const config: AuditConfig = {
 					expectFocusWithin: ".ms3-wrapper--mapOnly",
 					checks: ["axe", "keyboard"],
 				},
+				{
+					id: "return-to-list-mobile",
+					title: "Return from the map to the opened list entry",
+					viewports: ["mobile"],
+					run: async (context) => {
+						await selectAndCloseDetails(context);
+						context.step("return to the list with Escape");
+						await context.page.keyboard.press("Escape");
+					},
+					expectFocusWithin: ".ms3-list__item",
+					checks: ["axe", "keyboard"],
+				},
 			],
 		},
 		{

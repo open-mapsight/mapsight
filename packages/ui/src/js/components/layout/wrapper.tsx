@@ -9,7 +9,6 @@ import {announceStatus} from "../../helpers/announce-status";
 import {ComponentsContext} from "../../helpers/components";
 import {isNestedPlatformModalOpen} from "../../helpers/nested-platform-modal";
 import {isOverlayChromeView, pairedView} from "../../helpers/view-pairing";
-import useInertOutside from "../../hooks/useInertOutside";
 import {shouldDismissOnEscape} from "../../hooks/useOverlayDismiss";
 import {setView} from "../../store/actions";
 import {
@@ -20,6 +19,7 @@ import {
 import ErrorBoundary from "../error-boundary";
 import OverlayFocusContainment from "../overlay-focus-containment";
 import SkipLinks from "./skip-links";
+import useOverlayViewFocus from "./use-overlay-view-focus";
 
 import "./host-slots";
 
@@ -39,7 +39,6 @@ function AppWrapper({
 	const isMapVisible = useSelector(mapVisible);
 	const {AppWrapperStart} = useContext(ComponentsContext);
 	const wrapperRef = useRef<HTMLDivElement>(null);
-	const returnFocusRef = useRef<HTMLElement | null>(null);
 	const descriptionId = useId();
 
 	const isOverlayView = isOverlayChromeView(view);
@@ -56,49 +55,7 @@ function AppWrapper({
 		? `${overlayLabel}. ${escapeHint}`
 		: undefined;
 
-	// Capture the previously focused element before useInertOutside marks
-	// outside host chrome inert (which can blur an outside opener).
-	useEffect(() => {
-		if (!isOverlayView) {
-			return;
-		}
-		const active = document.activeElement;
-		returnFocusRef.current =
-			active instanceof HTMLElement && active !== document.body
-				? active
-				: null;
-	}, [isOverlayView]);
-
-	useInertOutside(wrapperRef, isOverlayView);
-
-	// Declared after useInertOutside so cleanup runs after host siblings are
-	// un-inerted and focus can return cleanly to an outside opener.
-	useEffect(() => {
-		if (!isOverlayView) {
-			return;
-		}
-
-		const wrapper = wrapperRef.current;
-		if (wrapper && !isNestedPlatformModalOpen(wrapper)) {
-			const active = document.activeElement;
-			if (!(active instanceof HTMLElement) || !wrapper.contains(active)) {
-				wrapper.focus({preventScroll: true});
-			}
-		}
-
-		return () => {
-			const target = returnFocusRef.current;
-			returnFocusRef.current = null;
-			if (
-				target &&
-				target.isConnected &&
-				!target.closest("[inert]") &&
-				!isNestedPlatformModalOpen(wrapper)
-			) {
-				target.focus({preventScroll: true});
-			}
-		};
-	}, [isOverlayView]);
+	useOverlayViewFocus(wrapperRef, isOverlayView);
 
 	useEffect(() => {
 		if (announcement) {
