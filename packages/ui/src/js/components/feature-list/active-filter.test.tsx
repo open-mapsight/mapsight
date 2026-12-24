@@ -43,7 +43,10 @@ function createStore(list = {}) {
 
 const june = {fromDate: "2026-06-01T00:00:00.000Z", toDate: null};
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+});
 
 describe("FeatureListActiveFilter", () => {
 	it.each([
@@ -81,6 +84,44 @@ describe("FeatureListActiveFilter", () => {
 		expect(state[TAG_FILTER].visibleTagGroups ?? {}).toEqual({});
 		const dates = Object.values(state[TIME_FILTER].options ?? {});
 		expect(dates.filter(Boolean)).toEqual([]);
+	});
+
+	it("shows a tag of another source than the one of the switcher", () => {
+		const store = createStore();
+		store.dispatch(setTagVisible("places", "type", "slow", true));
+		store.dispatch(setTagVisible("places", "type", "slow", false));
+		store.dispatch(setTagVisible("events", "type", "music", true));
+		render(
+			<Provider store={store}>
+				<FeatureListActiveFilter />
+			</Provider>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", {name: "Filter zurücksetzen"}),
+		);
+		expect(screen.queryByText("Filter aktiv")).toBeNull();
+	});
+
+	it("also drops a search that is still being typed", () => {
+		vi.useFakeTimers();
+		const store = createStore({
+			filterControl: true,
+			showActiveFilter: true,
+		});
+		store.dispatch(setTagVisible("places", "type", "slow", true));
+		render(
+			<Provider store={store}>
+				<FeatureList autoloadFeatureSource={false} />
+			</Provider>,
+		);
+		const input = screen.getByRole("searchbox");
+		fireEvent.change(input, {target: {value: "elm"}});
+		fireEvent.click(
+			screen.getByRole("button", {name: "Filter zurücksetzen"}),
+		);
+		expect(input).toHaveProperty("value", "");
+		act(() => void vi.advanceTimersByTime(1000));
+		expect(store.getState().app.listQuery).toBe("");
 	});
 
 	it("is only part of the list if the option is set", () => {

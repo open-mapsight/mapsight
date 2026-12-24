@@ -7,6 +7,10 @@ import {act, cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {announceStatus} from "../../helpers/announce-status";
+import {create} from "../../index";
+import createViewPermalinkPlugin, {
+	type ViewPermalinkPlugin,
+} from "../../plugins/browser/view-permalink";
 import {FILTER_LIST_QUERY, filterListQuery} from "../../store/actions";
 import type {MapsightUiFeature} from "../../types";
 import {
@@ -15,6 +19,7 @@ import {
 } from "./context";
 import FeatureFilter from "./filter";
 import {filterFeatures} from "./hooks/usePaginatedFilteredFeatures";
+import FeatureList from "./index";
 
 vi.mock("../../helpers/announce-status", () => ({announceStatus: vi.fn()}));
 
@@ -229,5 +234,104 @@ describe("FeatureFilter", () => {
 			vi.advanceTimersByTime(300);
 		});
 		expect(announceStatus).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("FeatureFilter with a search in the address", () => {
+	let plugin: ViewPermalinkPlugin;
+
+	function setup(url: string, listQuery: string) {
+		window.history.replaceState(null, "", url);
+		plugin = createViewPermalinkPlugin({
+			listQueryParameter: "q",
+			tagFilterParameter: "tags",
+		});
+		const tracking = vi.fn();
+		const {store, serverState} = create(
+			null,
+			() => [],
+			{
+				featureSources: {
+					places: {
+						type: "noop",
+						data: {type: "FeatureCollection", features: []},
+					},
+				},
+				list: {featureSource: "places"},
+			},
+			{
+				reHydratedState: {app: {listQuery}},
+				renderer: vi.fn(),
+				tracking,
+				plugins: [["permalink", plugin]],
+				uiState: {list: {filterControl: true}},
+			},
+		);
+		const ui = (
+			<Provider store={store!} serverState={serverState}>
+				<FeatureList autoloadFeatureSource={false} />
+			</Provider>
+		);
+		const container = document.createElement("div");
+		document.body.append(container);
+		container.innerHTML = renderToString(ui);
+		expect(screen.getByRole("searchbox")).toHaveProperty(
+			"value",
+			listQuery,
+		);
+		render(ui, {container, hydrate: true});
+		return {
+			getQuery: () => store!.getState().app.listQuery,
+			searches: () =>
+				tracking.mock.calls.filter(
+					([event]) => (event as {type: string}).type === "search",
+				),
+		};
+	}
+
+	const wait = () => act(() => void vi.advanceTimersByTime(1000));
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		plugin.destroy();
+		cleanup();
+		vi.useRealTimers();
+		window.history.replaceState(null, "", "/");
+	});
+
+	it.each([
+		["#q=park", "park"],
+		["#q=", ""],
+		["", "old"],
+	])("starts a hydrated page with %j", (hash, query) => {
+		const {getQuery, searches} = setup(`/page${hash}`, "old");
+		wait();
+		expect(screen.getByRole("searchbox")).toHaveProperty("value", query);
+		expect(getQuery()).toBe(query);
+		expect(searches()).toEqual([]);
+		expect(window.location.hash).toBe(hash);
+	});
+
+	it("drops what was typed right before the address changes", () => {
+		const {getQuery, searches} = setup("/page#tags=a:b", "");
+		const input = screen.getByRole("searchbox");
+		fireEvent.change(input, {target: {value: "cafe"}});
+		window.history.replaceState(null, "", "/page#tags=a:c");
+		act(() => {
+			window.dispatchEvent(new PopStateEvent("popstate"));
+		});
+		expect(input).toHaveProperty("value", "");
+		wait();
+		expect(getQuery()).toBe("");
+		expect(searches()).toEqual([]);
+		expect(window.location.hash).toBe("#tags=a:c");
+
+		fireEvent.change(input, {target: {value: "cafe"}});
+		wait();
+		expect(getQuery()).toBe("cafe");
+		expect(searches()).toHaveLength(1);
 	});
 });

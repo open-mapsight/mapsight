@@ -35,9 +35,8 @@ export default function FeatureListActiveFilter() {
 	const reset = () => {
 		// The button disappears. Keep the focus in front of the list.
 		ref.current?.focus();
-		if (hasQuery) {
-			dispatch(filterListQuery("") as never);
-		}
+		// Always, so that the search field also drops what it has not sent yet.
+		dispatch(filterListQuery("") as never);
 		if (hasTags) {
 			dispatch(hideTagAndTagGroup());
 		}

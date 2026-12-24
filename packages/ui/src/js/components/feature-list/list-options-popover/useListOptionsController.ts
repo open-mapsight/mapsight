@@ -40,37 +40,16 @@ type ListOptionsState = State &
 	Record<typeof FEATURE_LIST, ListState> &
 	Record<typeof USER_GEOLOCATION, UserGeolocationState>;
 
+const hasActive = (record: Record<string, boolean>) =>
+	Object.values(record).some(Boolean);
+
+/** In any source, since a link can choose tags of several ones. */
 export function hasActiveTagFilter(state: RootStateSlice) {
-	const featureSourceId =
-		state.app.tagSwitcher?.featureSourceId ??
-		state.app.tagFilter?.featureSourceId;
-	const visibleTagGroups = state[TAG_FILTER]?.visibleTagGroups;
-	const visibleTags = state[TAG_FILTER]?.visibleTags;
-
-	const tagGroups = featureSourceId
-		? visibleTagGroups?.[featureSourceId]
-		: undefined;
-	if (tagGroups && Object.values(tagGroups).some(Boolean)) {
-		return true;
-	}
-
-	const tagFilters = featureSourceId
-		? visibleTags?.[featureSourceId]
-		: undefined;
-	if (tagFilters) {
-		return Object.values(tagFilters).some((group) =>
-			Object.values(group).some(Boolean),
-		);
-	}
-
+	const filter = state[TAG_FILTER];
 	return (
-		Object.values(visibleTagGroups ?? {}).some((groups) =>
-			Object.values(groups).some(Boolean),
-		) ||
-		Object.values(visibleTags ?? {}).some((source) =>
-			Object.values(source).some((group) =>
-				Object.values(group).some(Boolean),
-			),
+		Object.values(filter?.visibleTagGroups ?? {}).some(hasActive) ||
+		Object.values(filter?.visibleTags ?? {}).some((groups) =>
+			Object.values(groups).some(hasActive),
 		)
 	);
 }
