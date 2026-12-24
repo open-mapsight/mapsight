@@ -104,16 +104,17 @@ export type MapsightUiContext = {
 	 */
 	initialViewFromAddress?: boolean;
 	/**
-	 * What a plugin such as the local storage plugin has restored for a hydrated
-	 * page (available after init). It is merged into the state after the first
-	 * render. Plugins that set a part of it earlier take that part out.
+	 * What plugins such as the local storage plugin have restored for a hydrated
+	 * page (available after init). Each one merges its own entry into the state
+	 * after the first render. Plugins that set a part of it earlier take that part
+	 * out.
 	 */
-	restoredState?: Record<string, unknown>;
+	restoredStates?: Record<string, unknown>[];
 	/**
-	 * The initial state without what such a plugin has restored, if it did so
-	 * before the first render (available after init).
+	 * The filters in the initial state before such a plugin restored others, if
+	 * it did so before the first render (available after init).
 	 */
-	stateBeforeRestore?: Partial<State>;
+	filtersBeforeRestore?: Record<string, unknown>;
 	/** map of controllers (available after init) */
 	controllers?: Record<string, BaseController>;
 	/** redux store enhancer (available after create) */

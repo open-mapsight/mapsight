@@ -371,7 +371,7 @@ afterEach(() => {
 	}
 	vi.useRealTimers();
 	vi.restoreAllMocks();
-	browserStorage().removeItem(STORAGE_KEY);
+	browserStorage().clear();
 	window.history.replaceState(null, "", "/");
 });
 
@@ -563,6 +563,37 @@ describe("tags in the address", () => {
 		goTo("/page#b=type:fast");
 		expect(first.shown()).toHaveLength(3);
 		expect(second.shown()).toEqual(["a"]);
+	});
+
+	it("survive a router that reports the write of another instance", () => {
+		let search = "?id=4";
+		const [first, second] = ["a", "b"].map((listQueryParameter) =>
+			setup({
+				options: {
+					listQueryParameter,
+					viewParameter: false,
+					layersParameter: false,
+					location: "search",
+					adapter: {
+						read: () => search,
+						write: (next) => {
+							search = next;
+							window.dispatchEvent(new PopStateEvent("popstate"));
+						},
+					},
+				},
+			}),
+		) as [ReturnType<typeof setup>, ReturnType<typeof setup>];
+		first.store.dispatch(filterListQuery("park") as never);
+		second.store.dispatch(filterListQuery("cafe") as never);
+		settle();
+		expect(search).toBe("?id=4&a=park&b=cafe");
+		expect(second.getState().app.listQuery).toBe("cafe");
+
+		search = "?id=4";
+		window.dispatchEvent(new PopStateEvent("popstate"));
+		expect(first.getState().app.listQuery).toBe("");
+		expect(second.getState().app.listQuery).toBe("");
 	});
 
 	it("are no longer written after destroy", () => {
@@ -1068,12 +1099,16 @@ describe("filters that the browser has stored", () => {
 
 			goTo(`/page${LINK}`);
 			expect(s.state()).toEqual([["slow"], "park", "2026-05-01"]);
-			goTo("/page");
+			goTo("/page#id=4");
 			expect(s.state()).toEqual([
 				["server", "fast"],
 				"stored",
 				"2026-03-01",
 			]);
+			settle();
+			expect(decodeURIComponent(window.location.hash)).toBe(
+				`#id=4&map=8/52/10&layers=poi${STORED}`,
+			);
 
 			s.toggle("type", "server", false);
 			settle();
@@ -1103,6 +1138,12 @@ describe("filters that the browser has stored", () => {
 		expect(parameter("tags")).toBe("");
 	});
 
+	it("replace an invalid value in the address", () => {
+		setupStored("/page#q=%ZZ", cases[0]!);
+		settle();
+		expect(parameter("q")).toBe("stored");
+	});
+
 	it("leave a plain anchor alone until something changes", () => {
 		const s = setupStored("/page#content", cases[0]!);
 		settle();
@@ -1110,6 +1151,59 @@ describe("filters that the browser has stored", () => {
 		s.view.setZoom(9);
 		settle();
 		expect(parameter("q")).toBe("stored");
+	});
+
+	it("do not make the storage plugin copy the features", () => {
+		browserStorage().setItem(
+			STORAGE_KEY,
+			JSON.stringify(filters("fast", "stored", "2026-03-01")),
+		);
+		const {context} = setup({storage: "after"});
+		expect(context.filtersBeforeRestore).toEqual({app: {listQuery: ""}});
+		browserStorage().removeItem(STORAGE_KEY);
+		expect(
+			setup({storage: "after"}).context.filtersBeforeRestore,
+		).toBeUndefined();
+	});
+
+	it("are restored in the order of the plugins", () => {
+		const createStoragePlugin = (name: string, value: string) => {
+			const localStorageKey = `${STORAGE_KEY}-${name}`;
+			browserStorage().setItem(
+				localStorageKey,
+				JSON.stringify({timeFilter: {options: {[name]: value}}}),
+			);
+			return createLocalStoragePlugin({
+				localStorageKey,
+				localStoragePaths: [["timeFilter", "options", name]],
+			});
+		};
+		const s = setup({
+			createOptions: {
+				reHydratedState: {app: {}},
+				plugins: [
+					["from", createStoragePlugin("fromDate", "2026-04-01")],
+					[
+						"host",
+						{
+							afterRender: ({store}) => {
+								store?.dispatch(
+									mergeFilterOptions("timeFilter", {
+										toDate: "2026-05-01",
+									}),
+								);
+							},
+						},
+					],
+					["to", createStoragePlugin("toDate", "2026-04-02")],
+				],
+			},
+		});
+		s.context.render!({});
+		expect(s.getState().timeFilter.options).toMatchObject({
+			fromDate: "2026-04-01",
+			toDate: "2026-04-02",
+		});
 	});
 
 	it("are still restored if the address leaves them alone", () => {

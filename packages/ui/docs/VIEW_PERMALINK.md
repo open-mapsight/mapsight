@@ -78,13 +78,15 @@ https://example.org/page#map=…&layers=…&tags=type:fast,slow&q=station&time=2
 > turn it on where that is acceptable.
 
 - **Start state.** This is what the filter is without the address: what the local storage plugin has stored
-  in the browser, otherwise the state from the server or your configuration. A link beats both. The order
-  of the two plugins does not matter, and it is the same on a hydrated page.
-- **Only what differs.** A filter gets into the address when it differs from the start state, and
-  leaves it when it is back there. If the start state has a filter and the visitor turns it off, the
-  parameter is empty (`tags=`).
+  in the browser, otherwise the state from the server or your configuration. A link beats both, in any
+  order of the two plugins and also on a hydrated page.
+- **Only what differs.** A filter is left out of the address if it is the same in the start state and in the
+  state from the server or your configuration, because everyone gets it anyway. If the visitor turns such
+  a filter off, the parameter is empty (`tags=`).
 - **Stored filters.** A filter that comes from the visitor's browser is in the address right from the start,
-  because nobody else has it. A shared link therefore shows what the visitor sees.
+  because nobody else has it. A shared link therefore shows what the visitor sees. If the local storage
+  plugin comes before this one, it also stores the filters of a link for the next visit. If it comes after
+  this one, it stores a filter only when the visitor changes it.
 - **A missing parameter** stands for the start state. A link without `tags` on the same page, and Back
   and Forward, therefore reset the tags. The same goes for a value that is malformed or too long. Plain
   anchors, which are a hash without a `=` such as `#content`, leave the filters as they are, even if an

@@ -17,13 +17,18 @@ import {observeState} from "@mapsight/lib-redux/observe-state";
 import {MAP} from "../../config/constants/controllers";
 import pickPaths from "../../helpers/pick-paths";
 import type {MapsightUiContext, PluginInstance} from "../../types";
-import {withAddressOnlyHistoryWrite} from "./feature-deep-link";
 import {
-	type AddressFilter,
-	type FilterState,
+	isInAddressOnlyHistoryWrite,
+	withAddressOnlyHistoryWrite,
+} from "./feature-deep-link";
+import {
 	LIST_QUERY_PATHS,
 	TAG_FILTER_PATHS,
 	TIME_RANGE_PATHS,
+} from "./filter-paths";
+import {
+	type AddressFilter,
+	type FilterState,
 	createListQueryFilter,
 	createTagsFilter,
 	createTimeRangeFilter,
@@ -536,16 +541,18 @@ const NO_VALUES: Values = {
  * then replace the filter of a link. So take it over from there.
  */
 function takeStartState(
-	{store, restoredState}: MapsightUiContext,
+	{store, restoredStates = []}: MapsightUiContext,
 	paths: string[][],
 ): FilterState {
 	const start = lodashMerge(
 		{},
 		pickPaths(store?.getState(), paths),
-		pickPaths(restoredState, paths),
+		...restoredStates.map((restored) => pickPaths(restored, paths)),
 	);
-	for (const path of paths) {
-		unset(restoredState, path);
+	for (const restored of restoredStates) {
+		for (const path of paths) {
+			unset(restored, path);
+		}
 	}
 	return start;
 }
@@ -740,24 +747,43 @@ export default function createPlugin(
 
 	/**
 	 * Without a valid value in the address, the start state applies. An address
-	 * without any parameters says nothing about the filters. Returns whether
-	 * there was anything to apply.
+	 * without any parameters says nothing about the filters. Returns the filters
+	 * that are back in the start state.
 	 */
-	function applyFilters(address: string, parts: FilterPart[]): boolean {
+	function applyFilters(address: string, parts: FilterPart[]): FilterPart[] {
 		if (isAnchor(address)) {
-			return false;
+			return [];
 		}
-		for (const part of parts) {
+		return parts.filter((part) => {
 			const raw = readParameter(parameterNames[part], address);
 			const text =
 				raw === null || raw.length > MAX_VALUE_LENGTH
 					? null
 					: decodeParameterValue(raw);
-			if (text === null || !filters[part]?.apply(text)) {
-				filters[part]?.reset();
+			if (text !== null && filters[part]?.apply(text)) {
+				return false;
 			}
+			filters[part]?.reset();
+			return true;
+		});
+	}
+
+	/**
+	 * The state matches the address now, so nothing has to be written. Only a
+	 * filter that this browser has stored is missing there. Do not wait for a
+	 * change to add it, since the address can be shared before.
+	 */
+	function settleState(store: EnhancedStore, resetParts: FilterPart[]) {
+		cancelPendingWrite();
+		last = serialise(store);
+		const missing = resetParts.filter((part) => last[part] != null);
+		if (missing.length > 0) {
+			last = {
+				...last,
+				...Object.fromEntries(missing.map((part) => [part, null])),
+			};
+			schedule(store);
 		}
-		return parts.length > 0;
 	}
 
 	/** Without animation, and effective immediately: no render is needed. */
@@ -843,15 +869,16 @@ export default function createPlugin(
 		const changed = FILTER_PARTS.filter(
 			(part) => traversed || values[part] !== seen[part],
 		);
-		if (applyFilters(address, changed)) {
-			applied = true;
-		}
+		const resetParts = applyFilters(address, changed);
 		seen = values;
-		if (applied || traversed) {
+		if (
+			traversed ||
+			applied ||
+			(changed.length > 0 && !isAnchor(address))
+		) {
 			// A write scheduled for the previous state must not replace the address
-			// that was just followed, and the state now matches that address.
-			cancelPendingWrite();
-			last = serialise(store);
+			// that was just followed.
+			settleState(store, resetParts);
 		}
 	}
 
@@ -1033,8 +1060,9 @@ export default function createPlugin(
 			const address = adapter.read();
 			seen = readValues(address);
 
-			const isRestoring = context.restoredState !== undefined;
-			const defaultState = context.stateBeforeRestore ?? store.getState();
+			const isRestoring = context.restoredStates !== undefined;
+			const defaultState =
+				context.filtersBeforeRestore ?? store.getState();
 			const addFilter = (
 				part: FilterPart,
 				paths: string[][],
@@ -1069,10 +1097,14 @@ export default function createPlugin(
 					createTimeRangeFilter(store, startState),
 				);
 			}
-			applyFilters(
-				address,
-				FILTER_PARTS.filter((part) => seen[part] !== null),
-			);
+			const isMissing = (part: FilterPart) => seen[part] === null;
+			const resetParts = [
+				...(isAnchor(address) ? [] : FILTER_PARTS.filter(isMissing)),
+				...applyFilters(
+					address,
+					FILTER_PARTS.filter((part) => !isMissing(part)),
+				),
+			];
 
 			if (layersParameter !== false && seen.layers !== null) {
 				const ids = parseLayersParameter(
@@ -1087,20 +1119,7 @@ export default function createPlugin(
 				linkedView = null;
 			}
 
-			last = serialise(store);
-			// Without waiting for a change, since the address can be shared before.
-			const stored = isAnchor(address)
-				? []
-				: FILTER_PARTS.filter(
-						(part) => seen[part] === null && last[part] != null,
-					);
-			if (stored.length > 0) {
-				last = {
-					...last,
-					...Object.fromEntries(stored.map((part) => [part, null])),
-				};
-				schedule(store);
-			}
+			settleState(store, resetParts);
 
 			const map =
 				viewParameter === false
@@ -1169,7 +1188,12 @@ export default function createPlugin(
 
 			if (followAddressChanges) {
 				const onAddressChange = (event: Event) =>
-					applyAddress(store, event.type === "popstate");
+					// A router can report a write of another embed as a navigation.
+					applyAddress(
+						store,
+						event.type === "popstate" &&
+							!isInAddressOnlyHistoryWrite(),
+					);
 				window.addEventListener("hashchange", onAddressChange);
 				window.addEventListener("popstate", onAddressChange);
 				cleanups.push(() => {

@@ -1,4 +1,5 @@
 import cloneDeep from "lodash/cloneDeep";
+import isEmpty from "lodash/isEmpty";
 import merge from "lodash/merge";
 
 import {mergeAll} from "@mapsight/core/lib/base/actions";
@@ -7,12 +8,23 @@ import {createStorage} from "@mapsight/lib-redux/local-storage";
 
 import pickPaths from "../../helpers/pick-paths";
 import type {PluginInstance} from "../../types";
+import {
+	LIST_QUERY_PATHS,
+	TAG_FILTER_PATHS,
+	TIME_RANGE_PATHS,
+} from "./filter-paths";
 
 const defaultLocalStorageKey = "mapsight--v3-ui";
 const defaultLocalStoragePaths = [
 	//['app', 'isFullscreen'],
 	//['app', 'view'],
 	["app", "userPreferenceListVisible"],
+];
+
+const FILTER_PATHS = [
+	...TAG_FILTER_PATHS,
+	...LIST_QUERY_PATHS,
+	...TIME_RANGE_PATHS,
 ];
 
 /**
@@ -33,6 +45,7 @@ export default function createPlugin({
 	}
 
 	let storage: ReturnType<typeof createStorage>;
+	let pendingState: Record<string, unknown> | undefined;
 
 	return {
 		afterInit: function localStorageInitPlugin(context) {
@@ -49,12 +62,14 @@ export default function createPlugin({
 			// in the client we can omit the additional render and set the restored
 			// state on creation (before render).
 			if (context.isStateReHydrated) {
-				context.restoredState = merge(
-					context.restoredState ?? {},
-					restoredState,
-				);
+				pendingState = restoredState;
+				(context.restoredStates ??= []).push(pendingState);
 			} else {
-				context.stateBeforeRestore ??= cloneDeep(context.initialState);
+				if (!isEmpty(pickPaths(restoredState, FILTER_PATHS))) {
+					context.filtersBeforeRestore ??= cloneDeep(
+						pickPaths(context.initialState, FILTER_PATHS),
+					);
+				}
 				merge(context.initialState, restoredState);
 			}
 		},
@@ -67,10 +82,10 @@ export default function createPlugin({
 				);
 			}
 		},
-		afterRender: function localStorageAfterRenderPlugin(context) {
-			const {store, restoredState} = context;
-			if (store && restoredState) {
-				context.restoredState = undefined;
+		afterRender: function localStorageAfterRenderPlugin({store}) {
+			if (store && pendingState) {
+				const restoredState = pendingState;
+				pendingState = undefined;
 				store.dispatch(mergeAll(restoredState));
 			}
 		},

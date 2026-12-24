@@ -46,6 +46,11 @@ export function withAddressOnlyHistoryWrite(write: () => void) {
 	}
 }
 
+/** Whether an event comes from such a write, not from a visitor who navigates. */
+export function isInAddressOnlyHistoryWrite() {
+	return isAddressOnlyHistoryWrite;
+}
+
 function getHistoryFeatureId(
 	state: unknown,
 	key: string,

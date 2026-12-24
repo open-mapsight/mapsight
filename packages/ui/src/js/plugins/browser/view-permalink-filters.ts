@@ -32,17 +32,6 @@ export type AddressFilter = {
 	destroy?: () => void;
 };
 
-/** What a filter consists of in the state. */
-export const TAG_FILTER_PATHS = [
-	[TAG_FILTER, "visibleTags"],
-	[TAG_FILTER, "visibleTagGroups"],
-];
-export const LIST_QUERY_PATHS = [["app", "listQuery"]];
-export const TIME_RANGE_PATHS = [
-	[TIME_FILTER, "options", "fromDate"],
-	[TIME_FILTER, "options", "toDate"],
-];
-
 export type FilterState = {
 	app?: UiState;
 	[TAG_FILTER]?: TagFilterState;
