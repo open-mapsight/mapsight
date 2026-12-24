@@ -536,7 +536,7 @@ importers:
         specifier: workspace:*
         version: link:../traffic-style/dist
       '@tanstack/react-query':
-        specifier: ^5.108.7
+        specifier: ^5.52.1
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
       clsx:
         specifier: ^2.1.1
@@ -760,9 +760,6 @@ importers:
       ol:
         specifier: 'catalog:'
         version: 10.11.0
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@24.19.5)

@@ -6,7 +6,7 @@
 	"dependencies": {
 		"@mapsight/count-aggregator-api": "workspace:^",
 		"@mapsight/traffic-style": "workspace:^",
-		"@tanstack/react-query": "^5.108.7",
+		"@tanstack/react-query": "^5.52.1",
 		"clsx": "^2.1.1",
 		"flatpickr": "^4.6.13",
 		"react-flatpickr": "^4.0.11",
@@ -49,10 +49,10 @@
 	"license": "MIT",
 	"peerDependencies": {
 		"@mapsight/ui": "workspace:^",
-		"@tanstack/react-query": "^5.108.7",
-		"react": "catalog:",
-		"react-dom": "catalog:",
-		"react-select": "^5.10.2"
+		"@tanstack/react-query": "^5.52.1",
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0",
+		"react-select": "^5.9.0"
 	},
 	"repository": {
 		"type": "git",

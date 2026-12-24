@@ -106,14 +106,10 @@
 		}
 	},
 	"peerDependencies": {
-		"ol": "catalog:",
-		"react": "catalog:"
+		"ol": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"ol": {
-			"optional": true
-		},
-		"react": {
 			"optional": true
 		}
 	},
