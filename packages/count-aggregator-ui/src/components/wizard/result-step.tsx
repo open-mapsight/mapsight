@@ -12,7 +12,7 @@ import {
 } from "../../context/count-aggregator-provider.js";
 import {normalizeSelectedMetrics} from "../../lib/bucket-metrics.js";
 import {getColorForStationIndex} from "../../lib/colors.js";
-import {dateToYmd} from "../../lib/dates.js";
+import {dateToYmd, localToUtcFields} from "../../lib/dates.js";
 import {getValuesModeLabels} from "../../lib/i18n.js";
 import {RAW_VALUES_RANGE_QUERY} from "../../lib/raw-values.js";
 import {resolveStationLabelParts} from "../../lib/stations.js";
@@ -124,6 +124,12 @@ export function ResultStep({
 			),
 		[appConfig.defaultMetric, data, metrics, selectedStationIds],
 	);
+
+	const chartStartDate = useMemo(
+		() => localToUtcFields(startDate),
+		[startDate],
+	);
+	const chartEndDate = useMemo(() => localToUtcFields(endDate), [endDate]);
 
 	const mode = valuesMode ?? resolution;
 	const isRaw = mode === "raw";
@@ -238,8 +244,8 @@ export function ResultStep({
 							selectedMetrics={metrics}
 							chartSeries={chartSeries}
 							resolution={chartResolution}
-							startDate={startDate}
-							endDate={endDate}
+							startDate={chartStartDate}
+							endDate={chartEndDate}
 							stationsById={stationsById}
 							breakAtGaps={!isRaw}
 							emptyMessage={t("chart.empty")}

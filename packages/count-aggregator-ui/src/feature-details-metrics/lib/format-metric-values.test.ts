@@ -1,5 +1,5 @@
 import {parseLocalDateTime} from "@mapsight/count-aggregator-api";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
 	formatMetricAxisTime,
@@ -30,7 +30,10 @@ describe("formatMetricAxisTime", () => {
 		document.documentElement.lang = "de";
 
 		expect(
-			formatMetricAxisTime(new Date(2026, 7, 27, 14, 15), "15min"),
+			formatMetricAxisTime(
+				parseLocalDateTime("2026-08-27 14:15:00"),
+				"15min",
+			),
 		).toBe("14:15");
 	});
 
@@ -101,7 +104,10 @@ describe("formatMetricTooltipTime", () => {
 		document.documentElement.lang = "de";
 
 		expect(
-			formatMetricTooltipTime(new Date(2026, 7, 27, 14, 15), "15min"),
+			formatMetricTooltipTime(
+				parseLocalDateTime("2026-08-27 14:15:00"),
+				"15min",
+			),
 		).toBe("27.08., 14:15");
 	});
 
@@ -109,20 +115,28 @@ describe("formatMetricTooltipTime", () => {
 		document.documentElement.lang = "de";
 
 		expect(
-			formatMetricTooltipTime(new Date(2026, 7, 27, 14, 15), "hourly"),
+			formatMetricTooltipTime(
+				parseLocalDateTime("2026-08-27 14:15:00"),
+				"hourly",
+			),
 		).toBe("27.08., 14:15");
 	});
 
-	it("uses the same local clock as the axis for API timestamps", () => {
+	it("shows the station's time on axis and tooltip in any time zone", () => {
 		document.documentElement.lang = "de";
 		const date = parseLocalDateTime("2026-08-27 14:15:00");
 
-		expect(formatMetricTooltipTime(date, "15min")).toContain(
-			formatMetricAxisTime(date, "15min"),
-		);
-		expect(formatMetricTooltipTime(date, "hourly")).toContain(
-			formatMetricAxisTime(date, "hourly"),
-		);
+		for (const timeZone of ["UTC", "Europe/Berlin", "America/New_York"]) {
+			vi.stubEnv("TZ", timeZone);
+			expect(formatMetricAxisTime(date, "15min")).toBe("14:15");
+			expect(formatMetricTooltipTime(date, "15min")).toBe(
+				"27.08., 14:15",
+			);
+			expect(formatMetricTooltipTime(date, "hourly")).toBe(
+				"27.08., 14:15",
+			);
+		}
+		vi.unstubAllEnvs();
 	});
 
 	it("uses a date-only label for daily series", () => {

@@ -3,6 +3,14 @@ import type {
 	DataValuePoint,
 } from "@mapsight/count-aggregator-api";
 
+const BUCKET_METRICS = [
+	"sum",
+	"mean",
+	"min",
+	"max",
+	"last",
+] as const satisfies readonly BucketMetric[];
+
 export function chartSeriesKey(
 	stationId: number,
 	metric: BucketMetric,
@@ -19,11 +27,10 @@ export function resolveBucketValue(
 		return direct;
 	}
 
-	if (typeof point.value === "number") {
-		return point.value;
-	}
-
-	return null;
+	// `value` repeats the default metric of the station type. Next to named
+	// metrics it would pass off that metric as the missing one.
+	const hasNamedMetrics = BUCKET_METRICS.some((name) => name in point);
+	return hasNamedMetrics ? null : (point.value ?? null);
 }
 
 export function normalizeSelectedMetrics(

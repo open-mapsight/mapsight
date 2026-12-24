@@ -104,47 +104,67 @@ export function getTooltipDateFormat(
 	}
 }
 
+/**
+ * Which fields of a `Date` hold the time to show. The API sends the local time
+ * of the station without an offset, and its dates carry that in UTC fields.
+ */
+export type DateFields = "utc" | "local";
+
+/** Moves the local fields of a date, such as a picked day, to its UTC fields. */
+export function localToUtcFields(date: Date): Date {
+	return new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
+}
+
 export function formatChartAxisDate(
 	timestamp: number,
 	resolution: DataResolution,
-	range?: {startDate: Date; endDate: Date},
+	{
+		range,
+		dateFields = "utc",
+		locale,
+	}: {
+		range?: {startDate: Date; endDate: Date};
+		dateFields?: DateFields;
+		locale?: string;
+	} = {},
 ): string {
-	const date = new Date(timestamp);
+	const format = (options: Intl.DateTimeFormatOptions) =>
+		new Intl.DateTimeFormat(locale, {
+			...options,
+			timeZone: dateFields === "utc" ? "UTC" : undefined,
+		}).format(timestamp);
 
 	switch (resolution) {
 		case "monthly":
-			return date.toLocaleDateString(undefined, {
-				month: "short",
-				year: "2-digit",
-			});
+			return format({month: "short", year: "2-digit"});
 		case "yearly":
-			return date.getFullYear().toString();
+			return format({year: "numeric"});
 		case "5min":
 		case "15min":
-		case "hourly":
-			if (
-				range !== undefined &&
-				dateToYmd(range.startDate) !== dateToYmd(range.endDate)
-			) {
-				return date.toLocaleString(undefined, {
-					day: "numeric",
-					month: "short",
-					hour: "2-digit",
-					minute: "2-digit",
-					...(range.startDate.getFullYear() !==
-					range.endDate.getFullYear()
-						? {year: "2-digit" as const}
-						: {}),
-				});
+		case "hourly": {
+			const time = {hour: "2-digit", minute: "2-digit"} as const;
+			const [startYmd, endYmd] = [range?.startDate, range?.endDate].map(
+				(date) => {
+					if (!date || Number.isNaN(date.getTime())) {
+						return undefined;
+					}
+					return dateFields === "utc"
+						? date.toISOString().slice(0, 10)
+						: dateToYmd(date);
+				},
+			);
+			if (startYmd === endYmd) {
+				return format(time);
 			}
-			return date.toLocaleTimeString(undefined, {
-				hour: "2-digit",
-				minute: "2-digit",
-			});
-		default:
-			return date.toLocaleDateString(undefined, {
+			const isSameYear = startYmd?.slice(0, 4) === endYmd?.slice(0, 4);
+			return format({
 				day: "numeric",
 				month: "short",
+				...time,
+				...(isSameYear ? {} : {year: "2-digit"}),
 			});
+		}
+		default:
+			return format({day: "numeric", month: "short"});
 	}
 }

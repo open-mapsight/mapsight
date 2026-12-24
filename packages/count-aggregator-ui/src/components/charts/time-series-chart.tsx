@@ -143,6 +143,7 @@ export function TimeSeriesChart({
 	endDate,
 	stationsById,
 	breakAtGaps = true,
+	dateFields = "utc",
 	className = "msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px]",
 	emptyMessage = "No measurements are available for the current selection.",
 }: TimeSeriesChartProps): ReactElement {
@@ -157,8 +158,12 @@ export function TimeSeriesChart({
 			(chartSeries?.length ?? 0);
 
 	const tooltipFormatter = useMemo(
-		() => new Intl.DateTimeFormat(locale, getTooltipDateFormat(resolution)),
-		[locale, resolution],
+		() =>
+			new Intl.DateTimeFormat(locale, {
+				...getTooltipDateFormat(resolution),
+				timeZone: dateFields === "utc" ? "UTC" : undefined,
+			}),
+		[dateFields, locale, resolution],
 	);
 	const formatAxisValue = useMemo(
 		() => (value: number) =>
@@ -247,7 +252,11 @@ export function TimeSeriesChart({
 	const commonAxisProps = {
 		domain: xDomain,
 		tickFormatter: (value: number) =>
-			formatChartAxisDate(value, resolution, {startDate, endDate}),
+			formatChartAxisDate(value, resolution, {
+				range: {startDate, endDate},
+				dateFields,
+				locale,
+			}),
 		type: "number" as const,
 		scale: "time" as const,
 		dataKey: "date",
