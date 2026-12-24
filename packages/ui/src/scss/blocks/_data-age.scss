@@ -1,0 +1,53 @@
+@use "../mixins/icon";
+@use "../variables";
+
+// "Data loaded: 14:05", a small line on the map for feature sources with
+// `staleAfter`. It lets clicks through to the map below.
+.ms3-data-age {
+	box-sizing: border-box;
+	width: fit-content;
+	// The wide side keeps long texts off the buttons at the other edge of the map.
+	margin: 5px 70px 5px 7px;
+	padding: 0.3em 0.6em;
+	color: var(--ms3-primary-color);
+	background: var(--ms3-background-color);
+	border-radius: var(--ms3-border-radius);
+	font-size: var(--ms3-font-size-smaller);
+	line-height: 1.35;
+	pointer-events: none;
+
+	// The button that folds the list panel stands at this edge of the map.
+	.ms3-map-row:has(.ms3-list-toggle-button) & {
+		margin-left: 32px;
+	}
+
+	&__warning {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		font-weight: bold;
+
+		&::before {
+			content: "";
+			flex-shrink: 0;
+			width: 18px;
+			height: 18px;
+			@if icon.$themed {
+				@include icon.mask(
+					"error.svg",
+					$color: icon.$color-error,
+					$position: center center,
+					$size: contain,
+					$forced-color: CanvasText
+				);
+			} @else {
+				background: transparent url(variables.$ms3-uiIconPath + "error.svg")
+					no-repeat center center / contain;
+			}
+		}
+	}
+
+	&__loaded {
+		display: block;
+	}
+}

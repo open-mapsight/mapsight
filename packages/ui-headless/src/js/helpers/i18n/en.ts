@@ -141,6 +141,10 @@ const en: Record<string, string> = {
 
 	"ui.map-overlay.logo.copyright": "Built with Mapsight",
 
+	// time of loading: when the data was measured or edited is not known
+	"ui.map-overlay.data-age.loaded": "Data loaded: {time}",
+	"ui.map-overlay.data-age.stale": "Data may be out of date",
+
 	"ui.region-selector.label": "Center map on a region",
 
 	"ui.map-overlay.info.modal.label": "Citations and Information",

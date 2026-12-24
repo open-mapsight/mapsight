@@ -49,17 +49,23 @@ export function xhrJson(url: string): FeatureSourceDefinition {
  *
  * @param url url to fetch data from
  * @param timer time in milliseconds to fetch new data
+ * @param options `pauseWhenHidden` rests while the page is hidden, `staleAfter` shows the time of loading on the map
  * @returns config for a xhr json feature source that will refresh regularly
  */
 export function xhrJsonRefreshing(
 	url: string,
 	timer: number,
+	options: Pick<
+		FeatureSourceDefinition,
+		"pauseWhenHidden" | "staleAfter"
+	> = {},
 ): FeatureSourceDefinition {
 	return {
 		type: "xhr-json" as const,
 		url: url,
 		doRefresh: true,
 		timer: timer,
+		...options,
 	};
 }
 

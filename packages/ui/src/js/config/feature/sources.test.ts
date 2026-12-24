@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {validateMapsightConfig} from "../schema/validate";
-import {plain} from "./sources";
+import {plain, xhrJsonRefreshing} from "./sources";
 
 describe("plain", () => {
 	afterEach(() => {
@@ -60,5 +60,29 @@ describe("plain", () => {
 		});
 
 		expect(warn).toHaveBeenCalled();
+	});
+});
+
+describe("xhrJsonRefreshing", () => {
+	it("refreshes in an interval", () => {
+		expect(xhrJsonRefreshing("/docks.json", 60_000)).toEqual({
+			type: "xhr-json",
+			url: "/docks.json",
+			doRefresh: true,
+			timer: 60_000,
+		});
+	});
+
+	it("takes the settings for hidden pages and for the age of the data", () => {
+		expect(
+			xhrJsonRefreshing("/docks.json", 60_000, {
+				pauseWhenHidden: true,
+				staleAfter: 180_000,
+			}),
+		).toMatchObject({
+			timer: 60_000,
+			pauseWhenHidden: true,
+			staleAfter: 180_000,
+		});
 	});
 });

@@ -143,6 +143,10 @@ const de: Record<string, string> = {
 
 	"ui.map-overlay.logo.copyright": "Erstellt mit Mapsight",
 
+	// time of loading: when the data was measured or edited is not known
+	"ui.map-overlay.data-age.loaded": "Daten geladen: {time}",
+	"ui.map-overlay.data-age.stale": "Daten sind möglicherweise veraltet",
+
 	"ui.region-selector.label": "Gebiet auf Karte zentrieren …",
 
 	"ui.map-overlay.info.modal.label": "Quellenangaben und Informationen",
