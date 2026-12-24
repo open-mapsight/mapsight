@@ -35,9 +35,11 @@
 		border-top: 1px solid var(--ms3-border-color);
 
 		.ms3-tag-switcher &__count {
-			@include feature-count.show-feature-count(
-				variables.$ms3-option-showFeatureCountsInTagSwitcherEntries
-			);
+			$counts: variables.$ms3-option-showFeatureCountsInTagSwitcherGroups;
+			@if variables.$ms3-future-v8-independentTagCounts {
+				$counts: variables.$ms3-option-showFeatureCountsInTagSwitcherEntries;
+			}
+			@include feature-count.show-feature-count($counts);
 		}
 
 		&--split {

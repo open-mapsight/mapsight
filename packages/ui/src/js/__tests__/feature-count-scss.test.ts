@@ -17,9 +17,9 @@ const GROUPS = ".ms3-switcher-header__count";
 const ENTRIES = ".ms3-tag-switcher .ms3-layer-switcher__entry__count";
 const MORE_THAN_ONE = ':not([data-ms3-count=""]):not([data-ms3-count="1"])';
 
-function displays(option: string, value: string) {
+function displays(option: string, value: string, independent = true) {
 	const {css} = compileString(
-		`@use "variables" with (\n\t$ms3-iconPath: "icons/",\n\t$ms3-option-showFeatureCountsInTagSwitcher${option}: ${value}\n);\n@use "default";\n`,
+		`@use "variables" with (\n\t$ms3-iconPath: "icons/",\n\t${independent ? "$ms3-future-v8-independentTagCounts: true," : ""}\n\t$ms3-option-showFeatureCountsInTagSwitcher${option}: ${value}\n);\n@use "default";\n`,
 		{
 			loadPaths: [scssRoot, path.join(packageRoot, "node_modules")],
 			quietDeps: true,
@@ -54,3 +54,10 @@ describe.each([
 		30_000,
 	);
 });
+
+it("keeps group counts in control of both levels by default", () => {
+	const groups = displays("Groups", "always", false);
+	expect(groups[GROUPS]).toBe("inline-block");
+	expect(groups[ENTRIES]).toBe("inline-block");
+	expect(displays("Entries", "always", false)[ENTRIES]).toBe("none");
+}, 30000);
