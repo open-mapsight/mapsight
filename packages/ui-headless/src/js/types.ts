@@ -246,6 +246,22 @@ export type SiteConfig = {
 	lang?: string;
 };
 
+/** Limits which addresses a server render loads. They do not affect browsers. */
+export type DetailsUrlOptions = {
+	/**
+	 * Origins besides that of `baseUrl` from which the server may load the
+	 * document behind a feature's `detailsUrl`, for example
+	 * `["https://data.example.org"]`. Scheme, host and port have to match exactly.
+	 * The browser loads the details of other origins after hydration.
+	 */
+	detailsUrlOrigins?: string[];
+	/**
+	 * Let the server load details from any origin, including internal ones. Only
+	 * safe if you control the data of all feature sources.
+	 */
+	dangerouslyAllowAnyDetailsUrlOrigin?: boolean;
+};
+
 export type MapsightUiReHydrationState = {
 	app: UiState;
 	[x: string | number | symbol]: unknown; // TODO: add type defs in @mapsight/core for state
@@ -464,7 +480,8 @@ export type HeadlessCreateOptions = {
 	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
 	 */
 	runtimeScope?: MapsightRuntimeScope;
-} & Partial<SiteConfig>;
+} & Partial<SiteConfig> &
+	DetailsUrlOptions;
 
 /** Alias kept compatible with web plugins that only read headless context fields. */
 export type PluginInstance = HeadlessPluginInstance<HeadlessPluginContext>;

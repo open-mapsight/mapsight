@@ -16,6 +16,8 @@ import browserEmbed from "../embed/browser";
 import nodeEmbed from "../embed/node";
 import {create} from "../index";
 import createViewsPlugin from "../plugins/browser/views";
+import createFeatureDetailsUrlPlugin from "../plugins/common/feature-selection-details-url";
+import createDefaultServerPlugins from "../plugins/server-defaults";
 import {setViewBreakpoints} from "../store/actions";
 import {viewSelector} from "../store/selectors";
 import type {
@@ -435,6 +437,111 @@ describe("app hydration", () => {
 		expect(button?.textContent).toBe("mobile");
 		expect(errors).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		["shown", true],
+		["hidden", false],
+	])(
+		"loads a %s list whose source did not answer the server in time",
+		async (_name, showList) => {
+			vi.spyOn(console, "warn").mockImplementation(() => {});
+			const detailsUrl = "https://example.org/museum.html";
+			const answers: Record<string, () => Response> = {
+				"https://example.org/pois.geojson": () =>
+					Response.json({
+						type: "FeatureCollection",
+						features: [
+							{
+								type: "Feature",
+								id: "museum",
+								properties: {name: "Museum", detailsUrl},
+								geometry: {
+									type: "Point",
+									coordinates: [10, 52],
+								},
+							},
+						],
+					}),
+				[detailsUrl]: () => new Response("<p>Open daily</p>"),
+			};
+			const fetch = vi.fn(
+				(_url: string) => new Promise<Response>(() => {}),
+			);
+			vi.stubGlobal("fetch", fetch);
+			const embedOptions = (createOptions: CreateOptions) => ({
+				styleFunction: vi.fn(() => undefined),
+				baseMapsightConfig: {
+					map: {layers: {}},
+					list: {featureSource: "pois"},
+					featureSources: {
+						pois: {
+							type: "xhr-json" as const,
+							url: "https://example.org/pois.geojson",
+						},
+					},
+					featureSelections: {select: {features: ["museum"]}},
+				},
+				createOptions: {
+					baseUrl: "https://example.org",
+					uiState: {...uiState, list: {show: showList}},
+					validateConfig: false,
+					...createOptions,
+				},
+			});
+			const server = nodeEmbed(
+				embedOptions({
+					plugins: createDefaultServerPlugins({
+						renderAwaitListFeatureSourcesLoaded: {
+							awaitTimeoutMs: 50,
+						},
+						renderAwaitFeatureDetailsLoaded: {awaitTimeoutMs: 50},
+					}),
+				}),
+			);
+			await server.renderAsync();
+			const fixture = document.createElement("div");
+			fixture.innerHTML = server.emitFragment({id: "slow-source"});
+			document.body.append(fixture);
+			const container = fixture.firstElementChild as HTMLElement;
+
+			fetch.mockClear();
+			fetch.mockImplementation((url) => Promise.resolve(answers[url]!()));
+			const errors = vi.fn();
+			await act(async () => {
+				browserEmbed(
+					container,
+					embedOptions({
+						plugins: [
+							["featureDetails", createFeatureDetailsUrlPlugin()],
+						],
+						renderer: (_target, props) => {
+							const root = hydrateRoot(
+								container,
+								<AppContext {...props}>
+									<App />
+								</AppContext>,
+								{onRecoverableError: errors},
+							);
+							roots.push(root);
+							return root;
+						},
+					}),
+				);
+				await Promise.resolve();
+			});
+
+			expect(errors).not.toHaveBeenCalled();
+			await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+			expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+				Object.keys(answers),
+			);
+			if (showList) {
+				await vi.waitFor(() =>
+					expect(container.textContent).toContain("Museum"),
+				);
+			}
+		},
+	);
 
 	it("commits client-only renders and reuses the default root for later renders", async () => {
 		const errors = vi.spyOn(console, "error").mockImplementation(() => {});

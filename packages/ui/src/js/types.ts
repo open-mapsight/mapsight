@@ -2,6 +2,7 @@ import type {ComponentType, ElementType, HTMLAttributes} from "react";
 
 import type {
 	DeepPartial,
+	DetailsUrlOptions,
 	FullUiState,
 	FutureFlags,
 	MapsightConfig,
@@ -35,6 +36,7 @@ import type {MapsightUiComponents} from "./helpers/components";
 export type {
 	CreateMapsightRuntimeScopeOptions,
 	DeepPartial,
+	DetailsUrlOptions,
 	FetchJsonState,
 	FetchTextState,
 	FullUiState,
@@ -124,6 +126,12 @@ export type MapsightUiContext = {
 	/** indicates whether the render is delayed by a promise returned by the plugin function
 	 * (available before render) */
 	canPluginsDelayRender?: boolean;
+	/**
+	 * Aborts when `renderAsync()` stops waiting for plugins, also if one of them
+	 * failed or another `renderAsync()` starts. Plugins end the work then that
+	 * they started only for this render. The next render gets a new signal.
+	 */
+	renderSignal?: AbortSignal;
 	/** props to be rendered (available after render) */
 	rendererProps?: ExternalMapsightUiRendererProps;
 	/** the reference that may have been returned by the renderer (available after render)*/
@@ -283,7 +291,8 @@ export type CreateOptions = {
 	 * `siteConfig`, and `@mapsight/core` filter functions for concurrent SSR.
 	 */
 	runtimeScope?: MapsightRuntimeScope;
-} & Partial<SiteConfig>;
+} & Partial<SiteConfig> &
+	DetailsUrlOptions;
 
 export type FeatureListProps<T extends ElementType = "div"> = {
 	additionalClasses?: string | null;

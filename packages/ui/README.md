@@ -191,6 +191,10 @@ omit derived lookup indexes from wire JSON. Core restores the indexes before
 hydration. See [Compact SSR state](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/COMPACT_SSR.md)
 for the API and compatibility requirements.
 
+A server render only loads feature details (`detailsUrl`) from the origin of `createOptions.baseUrl` and from
+`createOptions.detailsUrlOrigins`. The browser loads the others. See
+[What a server render loads](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md#what-a-server-render-loads).
+
 ## SCSS (host builds)
 
 The npm package includes `src/scss/` (variables, reset, default theme partials). Host apps compile their own stylesheet

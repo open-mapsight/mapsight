@@ -15,10 +15,10 @@ import {
 	FEATURE_SELECTIONS,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
-import createActionWatcher from "../../helpers/create-action-watcher";
 import getFeatureProperty from "../../helpers/get-feature-property";
 import {
 	FETCH_TEXT_FAILURE,
+	FETCH_TEXT_RESET,
 	FETCH_TEXT_STATUS_ERROR,
 	FETCH_TEXT_STATUS_LOADING,
 	FETCH_TEXT_STATUS_SUCCESS,
@@ -32,6 +32,8 @@ import type {
 	MapsightUiFeatureProperty,
 	PluginInstance,
 } from "../../types";
+import {settleWithin} from "./await-deadline";
+import {createWatcherPerContext} from "./watcher-per-context";
 
 const defaultFeatureSelection = "select";
 const defaultFeatureSelectionsController = FEATURE_SELECTIONS;
@@ -47,6 +49,7 @@ const QUEUED_LOADS_STARTED = "MAPSIGHT_UI_QUEUED_LOADS_STARTED";
  * @param [options.featureSelectionsController] name of the feature selections controller, defaults to mapsight ui default
  * @param [options.featureSelection="select"] name of the feature selection to track
  * @param [options.featurePropertyDetailsUrl="detailsUrl"] feature property to get the details url from
+ * @param [options.awaitTimeoutMs=60000] render with the data that is there after this time, 0 for no limit
  * @returns plugin instance
  */
 export default function createFeatureDetailsLoadedPlugin(
@@ -54,16 +57,18 @@ export default function createFeatureDetailsLoadedPlugin(
 		featureSelection?: string;
 		featureSelectionsController?: string;
 		featurePropertyDetailsUrl?: MapsightUiFeatureProperty;
+		awaitTimeoutMs?: number;
 	} = {},
 ): PluginInstance {
 	const {
 		featureSelection = defaultFeatureSelection,
 		featureSelectionsController = defaultFeatureSelectionsController,
 		featurePropertyDetailsUrl = defaultFeaturePropertyDetailsUrl,
+		awaitTimeoutMs,
 	} = options;
 
-	const actionWatcherSources = createActionWatcher();
-	const actionWatcherDetails = createActionWatcher();
+	const getSourcesWatcher = createWatcherPerContext();
+	const getDetailsWatcher = createWatcherPerContext();
 
 	return {
 		afterInit: function runAwaitFeatureDetailsLoadedInitPlugin(context) {
@@ -71,12 +76,12 @@ export default function createFeatureDetailsLoadedPlugin(
 			context.storeEnhancer = context.storeEnhancer
 				? compose(
 						context.storeEnhancer,
-						actionWatcherSources.enhancer,
-						actionWatcherDetails.enhancer,
+						getSourcesWatcher(context).enhancer,
+						getDetailsWatcher(context).enhancer,
 					)
 				: compose(
-						actionWatcherSources.enhancer,
-						actionWatcherDetails.enhancer,
+						getSourcesWatcher(context).enhancer,
+						getDetailsWatcher(context).enhancer,
 					);
 		},
 
@@ -87,13 +92,15 @@ export default function createFeatureDetailsLoadedPlugin(
 				return Promise.resolve(undefined);
 			}
 
+			const actionWatcherSources = getSourcesWatcher(context);
+			const actionWatcherDetails = getDetailsWatcher(context);
 			const featureId = getSelectedFeatureId(
 				context,
 				featureSelection,
 				featureSelectionsController,
 			);
 
-			return new Promise<void>(function (resolve) {
+			const details = new Promise<void>(function (resolve) {
 				let settled = false;
 				let queuedLoadsStarted = false;
 				const finish = () => {
@@ -158,7 +165,8 @@ export default function createFeatureDetailsLoadedPlugin(
 						if (
 							action.key === DETAILS_CONTENT_STATE_KEY &&
 							(action.type === FETCH_TEXT_SUCCESS ||
-								action.type === FETCH_TEXT_FAILURE)
+								action.type === FETCH_TEXT_FAILURE ||
+								action.type === FETCH_TEXT_RESET)
 						) {
 							finish();
 						}
@@ -203,6 +211,15 @@ export default function createFeatureDetailsLoadedPlugin(
 					});
 				}
 			});
+
+			return settleWithin(
+				context,
+				details,
+				[actionWatcherSources, actionWatcherDetails],
+				awaitTimeoutMs,
+				(timeoutMs) =>
+					`The details of the selected feature did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for them.`,
+			);
 		},
 	};
 }

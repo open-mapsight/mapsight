@@ -25,10 +25,11 @@ The client applies those deletions before it starts controllers or captures Reac
 Feature arrays present in a complete snapshot replace the corresponding base arrays before lookup indexes are rebuilt.
 Unmarked payloads merge as partial overlays and preserve base config keys omitted from the payload.
 
-In-flight work does not survive the process boundary. `isLoading` / fetch
-`status: "loading"` is cleared on emit and again on rehydrate; unfinished
-feature sources are loaded on the client. Otherwise the client would see
-`isLoading: true` with empty data and never start a new request.
+In-flight work does not survive the process boundary. The snapshot tells the
+client with `isLoading: true` which feature sources the server did not finish.
+The first client render shows them as loading, like the server's HTML. The
+client then loads those without data itself. Unfinished text requests, such as
+feature details, are cleared from the snapshot.
 
 ```html
 <div
@@ -169,6 +170,75 @@ export function renderEmbed(
 for code that runs after an `await`, such as an asynchronous `beforeRender` plugin that calls `translate()`. The
 OpenLayers definitions that the `olProxy` plugin registers stay shared by the whole process.
 
+### What a server render loads
+
+With `renderAsync()` and the default server plugins, the server also loads the details of the feature that the page
+address names (`?feature=…`), so that they are part of the page. The address of the details (`detailsUrl`) comes from
+the feature data. The server therefore only loads details from the origin of `createOptions.baseUrl`. List other origins
+in `createOptions.detailsUrlOrigins`:
+
+```ts
+import nodeEmbed from "@mapsight/ui/embed/node";
+import createDefaultServerPlugins from "@mapsight/ui/plugins/server-defaults";
+
+const embed = nodeEmbed({
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		baseUrl: "https://www.example.org",
+		detailsUrlOrigins: ["https://data.example.org"],
+		plugins: createDefaultServerPlugins(),
+	},
+});
+await embed.renderAsync({requestUrlSearch: "?feature=town-hall"});
+```
+
+| Limit         | Value                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| **Origin**    | Scheme, host and port have to match. Wildcards and paths are not supported                               |
+| **Redirects** | At most 5, and each target has to be allowed too                                                         |
+| **Size**      | 1 MB after decompression                                                                                 |
+| **Time**      | 10 seconds for the complete answer                                                                       |
+| **Address**   | Starts with `https://`, `http://` or `/`. The server puts `baseUrl` before addresses that start with `/` |
+
+If a limit applies, the page renders without the details, and the browser loads them after hydration. The browser has
+none of these limits, but another origin has to allow the request with CORS headers. The server logs each reason and
+origin once.
+
+If you control the data of all feature sources, `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin,
+including internal ones. The other limits stay.
+
+The limits apply if there is no `window`, and always in `nodeEmbed`. If your server simulates `window` and calls
+`create()` itself, pass `true` as the last argument.
+
+The addresses of feature sources come from your config, so they have no such limits, and the server follows their
+redirects. If others run these services, also limit the outgoing connections of the render process in your network.
+
+### How long `renderAsync()` waits
+
+The two plugins that wait for data stop after 60 seconds. The page then renders with the data that is there, and the
+browser loads the rest after hydration, including the list source if the list is hidden. Set `awaitTimeoutMs` on both to
+fit the timeout of your CMS or proxy. `0` waits without a limit:
+
+```ts
+const awaitTimeoutMs = 2000;
+
+createDefaultServerPlugins({
+	renderAwaitListFeatureSourcesLoaded: {awaitTimeoutMs},
+	renderAwaitFeatureDetailsLoaded: {awaitTimeoutMs},
+});
+```
+
+When `renderAsync()` ends, the server aborts a running request for details and starts no new one until the next render.
+Requests for feature sources continue. Call `emitFragment()` or `getDehydratedState()` directly after `renderAsync()`,
+because a source that answers later changes the state, which then no longer matches the HTML.
+
+Use one embed per page view. If you call `renderAsync()` again while an earlier call still waits, the earlier one stops
+waiting and returns the page with the data that is there.
+
+If you cache the HTML fragments, clear the cache when you update Mapsight. The dehydrated state in an old fragment can
+differ from what the new version in the browser expects. React then logs a hydration error and renders the page again.
+
 ---
 
 ## Graceful degradation (required)
@@ -260,6 +330,16 @@ characters (`0x21`–`0x7E`, no whitespace).
 that with a client-side **timeout** (2–5 s, kept above the product module's `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS` budget) and
 fall back to the client-only snippet on any failure.
 
+Three times belong together, from short to long:
+
+1. `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS`: how long a render waits for data. The sidecar does not read it. Your module passes it
+   on as [`awaitTimeoutMs`](#how-long-renderasync-waits).
+2. `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`: when the sidecar gives up on the module and answers `504`. The default is
+   75 s, longer than `renderAsync()` waits by default, so that visitors get the page without the missing data. It then
+   aborts the `signal` that `render()`, `renderEnvelope()` and `renderOgImage()` get in their second argument. Pass the
+   signal to your own `fetch()` calls, so that they stop too.
+3. The HTTP timeout of the CMS.
+
 ### Response (sidecar → CMS)
 
 On success (`200 OK`, `Content-Type: application/json; charset=utf-8`), `POST /v1/render` returns the v1 JSON envelope
@@ -309,7 +389,7 @@ Errors return JSON (`Content-Type: application/json; charset=utf-8`, echoing a v
 | `404`       | `NOT_FOUND`      | `POST /v1/og` when no `renderOgImage()` is exported or no card exists for the request         |
 | `413`       | `BODY_TOO_LARGE` | Request body exceeds 256 KB (sent with `Connection: close`)                                   |
 | `500`       | `RENDER_FAILED`  | Unhandled render error or empty/missing `html` from `render()`                                |
-| `504`       | `RENDER_TIMEOUT` | Render error tagged with `ssrCode: "RENDER_TIMEOUT"`                                          |
+| `504`       | `RENDER_TIMEOUT` | No result within `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`, or an error with that `ssrCode`            |
 
 Unknown routes (including legacy `POST /render`) return plain-text `404 not found`.
 
@@ -325,6 +405,7 @@ Same snippet imports `browserEmbed` — it reads `data-dehydrated-state` automat
 | Topic      | Guidance                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------ |
 | Network    | Sidecar on loopback or internal VLAN — not public internet                                                   |
+| Data       | List the origins of feature details, see [What a server render loads](#what-a-server-render-loads)           |
 | Auth       | CMS→sidecar only; no anonymous public POST                                                                   |
 | Secrets    | Never serialize API keys into dehydrated state                                                               |
 | Rate limit | Per-page-type or per-IP limits on render endpoint                                                            |

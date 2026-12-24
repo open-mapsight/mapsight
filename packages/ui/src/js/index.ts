@@ -5,10 +5,11 @@ import {
 } from "@mapsight/ui-headless/runtime/ssr-context";
 import {createSourceStatusMiddleware} from "@mapsight/ui-headless/source-status";
 import {defaultHeadlessUiState} from "@mapsight/ui-headless/store/default-ui-state";
+import {createServerThunkArgument} from "@mapsight/ui-headless/store/server-details";
 import {createTrackingMiddleware} from "@mapsight/ui-headless/tracking";
 import {type Reducer, applyMiddleware, compose} from "@reduxjs/toolkit";
 import merge from "lodash/merge";
-import {thunk} from "redux-thunk";
+import {thunk, withExtraArgument} from "redux-thunk";
 
 import {createMapsightStore} from "@mapsight/core";
 import {async} from "@mapsight/core/lib/base/actions";
@@ -22,7 +23,10 @@ import * as c from "./config/constants/controllers";
 import type {MapsightConfig} from "./config/schema";
 import {validateMapsightConfig} from "./config/schema/validate";
 import {createDefaultControllers} from "./controllers/defaults";
-import {sanitizeRehydratedState} from "./embed/sanitize-rehydrated-state";
+import {
+	sanitizeRehydratedState,
+	withLoadingFeatureSources,
+} from "./embed/sanitize-rehydrated-state";
 import {
 	applySnapshotDeletions,
 	applySnapshotFeatureArrays,
@@ -122,6 +126,8 @@ const defaultCreateOptions: CreateOptions = {
  * @param styleFunction the mapsight core vector style function (see @mapsight/core)
  * @param [baseMapsightConfig] base mapsight configuration TODO: document further
  * @param [createOptions] ui creation options TODO: document further
+ * @param [isServer] pass `true` if a server simulates `window`. Without a `window`,
+ *     the limits for server renders (`createOptions.detailsUrlOrigins`) always apply.
  * @returns mapsight ui instance
  */
 export function create(
@@ -129,6 +135,7 @@ export function create(
 	styleFunction: MapsightStyleFunction,
 	baseMapsightConfig: Partial<MapsightConfig> = {},
 	createOptions: CreateOptions = {},
+	isServer = false,
 ): MapsightUiContext {
 	const mergedCreateOptions = mergeCreateOptions(
 		defaultCreateOptions,
@@ -179,6 +186,7 @@ export function create(
 
 		// override initial state by re-hydration
 		context.isStateReHydrated = false;
+		let loadingFeatureSourceIds: string[] = [];
 		let resumeFeatureSourceIds: string[] = [];
 		if (context.createOptions.reHydratedState !== undefined) {
 			context.isStateReHydrated = true;
@@ -196,7 +204,7 @@ export function create(
 					sanitized.deletedPaths,
 				);
 			}
-			resumeFeatureSourceIds = sanitized.resumeFeatureSourceIds;
+			({loadingFeatureSourceIds, resumeFeatureSourceIds} = sanitized);
 		}
 
 		// setup controllers
@@ -205,11 +213,29 @@ export function create(
 			context.createOptions.controllers,
 		);
 
+		// The work for a render can start before it, for example in `afterCreate`.
+		let renderWork = new AbortController();
+		let isRenderWaiting = false;
+		context.renderSignal = renderWork.signal;
+		const renewRenderWork = () => {
+			if (renderWork.signal.aborted) {
+				renderWork = new AbortController();
+				context.renderSignal = renderWork.signal;
+			}
+		};
+
 		// store enhancer
 		const tracking = context.createOptions.tracking ?? matomoTracking;
 		const {onSourceStatus} = context.createOptions;
 		const uiStoreEnhancer = applyMiddleware(
-			thunk,
+			isServer || typeof window === "undefined"
+				? withExtraArgument(
+						createServerThunkArgument(
+							context.createOptions,
+							() => context.renderSignal,
+						),
+					)
+				: thunk,
 			...(tracking ? [createTrackingMiddleware(tracking)] : []),
 			...(onSourceStatus
 				? [createSourceStatusMiddleware(onSourceStatus)]
@@ -261,7 +287,10 @@ export function create(
 		// Redux updates replace this snapshot; never recapture it from a live store
 		// after browser plugins, resumed fetches, or host code have run.
 		context.serverState = context.isStateReHydrated
-			? context.store.getState()
+			? withLoadingFeatureSources(
+					context.store.getState(),
+					loadingFeatureSourceIds,
+				)
 			: undefined;
 
 		let hasScheduledRender = false;
@@ -336,6 +365,7 @@ export function create(
 			return withRuntime(renderRuntimeScope, () => {
 				context.rendererProps = rendererProps;
 				context.canPluginsDelayRender = false;
+				renewRenderWork();
 
 				callAndForgetPlugins(context, "beforeRender");
 
@@ -351,10 +381,25 @@ export function create(
 				explicitRuntimeScope ?? getActiveMapsightRuntimeScope();
 			context.rendererProps = rendererProps;
 			context.canPluginsDelayRender = true;
+			if (isRenderWaiting) {
+				// Plugins can only wait for one render. The earlier one goes on with
+				// the data that is there.
+				renderWork.abort();
+			}
+			renewRenderWork();
+			isRenderWaiting = true;
+			const work = renderWork;
 
-			await withRuntime(renderRuntimeScope, () =>
-				callAndAwaitPlugins(context, "beforeRender"),
-			);
+			try {
+				await withRuntime(renderRuntimeScope, () =>
+					callAndAwaitPlugins(context, "beforeRender"),
+				);
+			} finally {
+				if (work === renderWork) {
+					isRenderWaiting = false;
+				}
+				work.abort();
+			}
 
 			return internalRender(renderRuntimeScope);
 		};

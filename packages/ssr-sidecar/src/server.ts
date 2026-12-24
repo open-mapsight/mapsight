@@ -5,12 +5,14 @@
  * Env:
  *   MAPSIGHT_SSR_HOST (default 0.0.0.0)
  *   MAPSIGHT_SSR_PORT (default 4123)
- *   MAPSIGHT_SSR_MODULE — ESM module exporting render(body)
+ *   MAPSIGHT_SSR_MODULE — ESM module exporting render(body, {signal})
  *     (sync string, Promise<string>, or { html, state? }; this server always awaits)
- *     and optionally renderEnvelope(body) → { html, pageMeta, state? },
- *     renderOgImage(body) → PNG bytes | null, and purge(urls?)
+ *     and optionally renderEnvelope(body, {signal}) → { html, pageMeta, state? },
+ *     renderOgImage(body, {signal}) → PNG bytes | null, and purge(urls?)
+ *   MAPSIGHT_SSR_RENDER_TIMEOUT_MS (default 75000, 0 for no limit) — answer 504
+ *     and abort `signal` if the module takes longer
  *   MAPSIGHT_SSR_AWAIT_TIMEOUT_MS — read by the product module (not this server);
- *     keep the host HTTP timeout above that budget
+ *     keep the render timeout and the host HTTP timeout above that budget
  *   HTTP_PROXY / HTTPS_PROXY / NO_PROXY — http.setGlobalProxyFromEnv (all fetch)
  *   MAPSIGHT_SSR_HTTP_ORIGINS — comma hosts rewritten https→http (hairpin)
  *
@@ -32,7 +34,7 @@ import {
 	redactProxyUrl,
 } from "./proxy.ts";
 import {type PurgeFn, parsePurgeUrls, runPurge} from "./purge.ts";
-import type {SsrEnvelope, SsrRequestBody} from "./render.ts";
+import type {SsrEnvelope, SsrRenderContext, SsrRequestBody} from "./render.ts";
 import {
 	type SsrRenderResult,
 	type SsrV1Error,
@@ -47,6 +49,8 @@ export type SsrSidecarOptions = {
 	modulePath?: string;
 	handleSignals?: boolean;
 	shutdownTimeoutMs?: number;
+	/** Overrides `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`; 0 for no limit. */
+	renderTimeoutMs?: number;
 };
 
 export type SsrSidecarListen = {
@@ -66,20 +70,27 @@ export type ShutdownSignalOptions = {
 
 type RenderFn = (
 	body: SsrRequestBody,
+	context: SsrRenderContext,
 ) => SsrRenderResult | Promise<SsrRenderResult>;
 
 type RenderEnvelopeFn = (
 	body: SsrRequestBody,
+	context: SsrRenderContext,
 ) => SsrEnvelope | Promise<SsrEnvelope>;
 
 type RenderOgImageFn = (
 	body: SsrRequestBody,
+	context: SsrRenderContext,
 ) => Uint8Array | null | Promise<Uint8Array | null>;
 
 const maxBodyBytes = 256 * 1024;
 const defaultPort = 4123;
 const maxPort = 65535;
 const defaultShutdownTimeoutMs = 10_000;
+/** Longer than `renderAsync()` of `@mapsight/ui` waits for data by default. */
+const defaultRenderTimeoutMs = 75_000;
+/** `setTimeout` runs longer delays at once. */
+const maxRenderTimeoutMs = 2 ** 31 - 1;
 
 export function parseSsrPort(value: number | string | undefined): number {
 	if (value === undefined) {
@@ -108,6 +119,54 @@ export function parseSsrPort(value: number | string | undefined): number {
 	return parsed;
 }
 
+export function parseRenderTimeoutMs(
+	value: number | string | undefined,
+): number {
+	const text = String(value ?? "").trim();
+	if (text === "") {
+		return defaultRenderTimeoutMs;
+	}
+	const parsed = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+	if (!(parsed <= maxRenderTimeoutMs)) {
+		throw new Error(
+			`Invalid MAPSIGHT_SSR_RENDER_TIMEOUT_MS "${text}": expected an integer between 0 and ${maxRenderTimeoutMs}`,
+		);
+	}
+	return parsed;
+}
+
+/**
+ * Rejects with RENDER_TIMEOUT after `timeoutMs` and aborts the signal, so that
+ * the module can stop work whose result nobody gets any more.
+ */
+async function runWithTimeout<T>(
+	timeoutMs: number,
+	run: (context: SsrRenderContext) => T | Promise<T>,
+): Promise<T> {
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_resolve, reject) => {
+		if (timeoutMs === 0) {
+			return;
+		}
+		timer = setTimeout(() => {
+			const error = Object.assign(
+				new Error(`no result after ${timeoutMs} ms`),
+				{ssrCode: "RENDER_TIMEOUT" as const},
+			);
+			reject(error);
+			controller.abort(error);
+		}, timeoutMs);
+		// The process may exit while a module never answers.
+		timer.unref();
+	});
+	try {
+		return await Promise.race([timeout, run({signal: controller.signal})]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 export function defaultRenderModulePath(): string {
 	return fileURLToPath(new URL("./render.js", import.meta.url));
 }
@@ -128,6 +187,9 @@ export async function startSsrSidecar(
 			`Invalid shutdownTimeoutMs "${String(shutdownTimeoutMs)}": expected a non-negative finite number`,
 		);
 	}
+	const renderTimeoutMs = parseRenderTimeoutMs(
+		options.renderTimeoutMs ?? process.env.MAPSIGHT_SSR_RENDER_TIMEOUT_MS,
+	);
 	const modulePath =
 		options.modulePath ??
 		process.env.MAPSIGHT_SSR_MODULE ??
@@ -175,9 +237,12 @@ export async function startSsrSidecar(
 					return [];
 				};
 
-	async function loadEnvelope(body: SsrRequestBody): Promise<SsrEnvelope> {
+	async function loadEnvelope(
+		body: SsrRequestBody,
+		context: SsrRenderContext,
+	): Promise<SsrEnvelope> {
 		if (renderEnvelope !== undefined) {
-			const envelope = await renderEnvelope(body);
+			const envelope = await renderEnvelope(body, context);
 			if (!isJsonObject(envelope)) {
 				throw Object.assign(
 					new Error("renderEnvelope() must return an object"),
@@ -193,7 +258,7 @@ export async function startSsrSidecar(
 			}
 			return result;
 		}
-		const rendered = await render(body);
+		const rendered = await render(body, context);
 		if (typeof rendered === "string") {
 			return {html: rendered, pageMeta: null};
 		}
@@ -279,7 +344,9 @@ export async function startSsrSidecar(
 			if (assetVersion && bodyAssetVersion === undefined) {
 				body.assetVersion = assetVersion;
 			}
-			const envelope = await loadEnvelope(body);
+			const envelope = await runWithTimeout(renderTimeoutMs, (context) =>
+				loadEnvelope(body, context),
+			);
 			const {html, state} = normalizeRenderResult(envelope, body);
 			const payload: SsrV1Success = {
 				v: 1,
@@ -354,7 +421,11 @@ export async function startSsrSidecar(
 				body.assetVersion = assetVersion;
 			}
 			const png =
-				renderOgImage === undefined ? null : await renderOgImage(body);
+				renderOgImage === undefined
+					? null
+					: await runWithTimeout(renderTimeoutMs, (context) =>
+							renderOgImage(body, context),
+						);
 			if (png === null || png.byteLength === 0) {
 				writeV1Error(
 					res,

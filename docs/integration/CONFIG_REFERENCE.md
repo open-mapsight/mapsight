@@ -230,7 +230,8 @@ trusted content; escape or sanitize text you do not control before it reaches th
 - Feature property `listInformation`: extra HTML in list rows.
 - Feature property `tooltip`: map tooltip.
 - Feature property `overrideListHtml` (deprecated, also via `__overrideListHtmlProp`): whole list row.
-- The HTML document that a feature's `detailsUrl` returns: feature details body.
+- The HTML document that a feature's `detailsUrl` returns: feature details body. A server render only loads it from
+  [origins that you allow](#createoptionsdetailsurlorigins).
 - The translation string `ui.map.usage.html`: keyboard usage text for the map (visually hidden).
 
 ### `createOptions.headings`
@@ -255,6 +256,21 @@ For feature lists, change a fixed `uiState.list.renderGroupAs: "h3"` to `"auto"`
 falsy values still disable grouping. `<Instance>` and default renderers share the same context. Supply identical
 options during SSR and hydration. See the [heading guide](../../packages/ui/docs/HEADINGS.md) for slots, composition,
 dialogs, limits, and migration.
+
+### `createOptions.detailsUrlOrigins`
+
+Only for hosts that render on the server. The server loads the document behind a feature's `detailsUrl` only from the
+origin of `createOptions.baseUrl` and from the origins in this list. The browser loads the others after hydration.
+
+```ts
+createOptions: {
+	baseUrl: "https://www.example.org",
+	detailsUrlOrigins: ["https://data.example.org"],
+}
+```
+
+Default `[]`. `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin. Use it only if you control the data of all
+feature sources. See [What a server render loads](SSR_HYDRATION.md#what-a-server-render-loads) for the other limits.
 
 ### `createOptions.uiState.skipLinks`
 

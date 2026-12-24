@@ -5,7 +5,7 @@ import serverStringRenderer from "../renderer/server-string";
 import type {CreateOptions, MapsightUiStore} from "../types";
 import {compactFeatureSourceIndexes} from "./compact-feature-source-indexes";
 import {wrapEmbedFragment} from "./emit-fragment";
-import {sanitizeRehydratedState} from "./sanitize-rehydrated-state";
+import {clearInFlightAppFetches} from "./sanitize-rehydrated-state";
 import {markServerSnapshot} from "./snapshot-deletions";
 
 export type NodeEmbedOptions = {
@@ -51,7 +51,13 @@ export default function nodeEmbed(options: NodeEmbedOptions): Result {
 
 	createOptions.renderer = createOptions.renderer ?? serverStringRenderer;
 
-	const ctx = create(null, styleFunction, baseMapsightConfig, createOptions);
+	const ctx = create(
+		null,
+		styleFunction,
+		baseMapsightConfig,
+		createOptions,
+		true,
+	);
 	let lastHtml: string | undefined;
 
 	function captureHtml(value: unknown): string | undefined {
@@ -68,12 +74,13 @@ export default function nodeEmbed(options: NodeEmbedOptions): Result {
 			const wireState = compactIndexes
 				? compactFeatureSourceIndexes(state)
 				: state;
-			const serialized: unknown = JSON.parse(JSON.stringify(wireState));
-			return markServerSnapshot(
-				sanitizeRehydratedState(serialized).state,
-				ctx.initialState,
-				state,
-			);
+			const serialized = JSON.parse(JSON.stringify(wireState)) as {
+				app?: unknown;
+			};
+			// Feature sources keep `isLoading`, which tells the client to show and
+			// load them. `create()` clears it before it starts new requests.
+			clearInFlightAppFetches(serialized.app);
+			return markServerSnapshot(serialized, ctx.initialState, state);
 		} catch (cause) {
 			throw new Error(
 				"mapsight ui: store state is not JSON-serializable for dehydration",

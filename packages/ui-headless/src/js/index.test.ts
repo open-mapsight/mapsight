@@ -115,6 +115,7 @@ describe("@mapsight/ui-headless", () => {
 		};
 
 		const {store, controllers} = createHeadlessMapsightStore(config, {
+			detailsUrlOrigins: ["https://example.invalid"],
 			plugins: [
 				[
 					"combinedVisibleLayers",
