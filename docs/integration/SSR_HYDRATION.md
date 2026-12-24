@@ -228,6 +228,10 @@ createDefaultServerPlugins({
 });
 ```
 
+When `renderAsync()` ends, the server aborts a running request for details and starts no new one until the next render.
+Requests for feature sources continue. Call `emitFragment()` or `getDehydratedState()` directly after `renderAsync()`,
+because a source that answers later changes the state, which then no longer matches the HTML.
+
 ---
 
 ## Graceful degradation (required)

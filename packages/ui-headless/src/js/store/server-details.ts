@@ -13,15 +13,18 @@ const warnings = new Set<string>();
 /**
  * Returns a function that loads the document behind a feature's `detailsUrl`
  * during a server render. Without a function or a document, the browser has to
- * load it.
+ * load it. `signal` ends the request.
  */
 export type ServerDetailsLoader = (
 	url: string,
+	signal?: AbortSignal,
 ) => (() => Promise<string | undefined>) | undefined;
 
 /** Extra argument of the thunk middleware in stores for server rendering. */
 export type ServerThunkArgument = {
 	loadDetailsOnServer: ServerDetailsLoader;
+	/** Aborted from the end of an asynchronous render until the next render. */
+	getRenderSignal?: () => AbortSignal | undefined;
 };
 
 function warnOnce(message: string) {
@@ -131,7 +134,10 @@ export function createServerDetailsLoader(
 		return false;
 	}
 
-	async function load(start: URL): Promise<string | undefined> {
+	async function load(
+		start: URL,
+		signal?: AbortSignal,
+	): Promise<string | undefined> {
 		const stop = (reason: string) => {
 			warnOnce(
 				`The server stopped loading feature details from ${start.origin}: ${reason}. The browser loads them instead.`,
@@ -150,7 +156,9 @@ export function createServerDetailsLoader(
 			for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
 				const response = await fetch(target.href, {
 					redirect: "manual",
-					signal: request.signal,
+					signal: signal
+						? AbortSignal.any([request.signal, signal])
+						: request.signal,
 				});
 				const location = REDIRECT_STATUS.has(response.status)
 					? response.headers.get("Location")
@@ -177,6 +185,9 @@ export function createServerDetailsLoader(
 			}
 			return stop(`more than ${MAX_REDIRECTS} redirects`);
 		} catch (error) {
+			if (signal?.aborted) {
+				return undefined;
+			}
 			if (hasTimedOut) {
 				return stop(`no complete response after ${TIMEOUT_MS} ms`);
 			}
@@ -188,7 +199,10 @@ export function createServerDetailsLoader(
 		}
 	}
 
-	return (url) => {
+	return (url, signal) => {
+		if (signal?.aborted) {
+			return undefined;
+		}
 		const target = resolveDetailsUrl(url, getBaseUrl());
 		if (!target) {
 			warnOnce(
@@ -196,13 +210,14 @@ export function createServerDetailsLoader(
 			);
 			return undefined;
 		}
-		return isAllowed(target) ? () => load(target) : undefined;
+		return isAllowed(target) ? () => load(target, signal) : undefined;
 	};
 }
 
 export function createServerThunkArgument(
 	createOptions: Pick<HeadlessCreateOptions, "baseUrl" | "runtimeScope"> &
 		DetailsUrlOptions,
+	getRenderSignal?: ServerThunkArgument["getRenderSignal"],
 ): ServerThunkArgument {
 	const {baseUrl, runtimeScope} = createOptions;
 	return {
@@ -212,19 +227,20 @@ export function createServerThunkArgument(
 			() => baseUrl ?? (runtimeScope?.siteConfig ?? siteConfig).baseUrl,
 			createOptions,
 		),
+		getRenderSignal,
 	};
 }
 
 /** `undefined` in browsers, which load details without these limits. */
-export function getServerDetailsLoader(
+export function getServerThunkArgument(
 	extraArgument: unknown,
-): ServerDetailsLoader | undefined {
-	const {loadDetailsOnServer} = (extraArgument ??
+): ServerThunkArgument | undefined {
+	const {loadDetailsOnServer, getRenderSignal} = (extraArgument ??
 		{}) as Partial<ServerThunkArgument>;
-	return (
-		loadDetailsOnServer ??
-		(typeof window === "undefined"
-			? createServerDetailsLoader(() => siteConfig.baseUrl)
-			: undefined)
-	);
+	if (loadDetailsOnServer) {
+		return {loadDetailsOnServer, getRenderSignal};
+	}
+	return typeof window === "undefined"
+		? createServerThunkArgument({})
+		: undefined;
 }

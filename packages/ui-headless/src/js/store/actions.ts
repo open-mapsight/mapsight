@@ -36,7 +36,7 @@ import {
 	listUiOptionSelectionSelectionSelector,
 	regionsSelector,
 } from "./selectors";
-import {getServerDetailsLoader} from "./server-details";
+import {getServerThunkArgument} from "./server-details";
 
 function ensureFullUrl(url: string) {
 	let requestUrl = url.trim();
@@ -429,9 +429,9 @@ export const FETCH_TEXT_STATUS_SUCCESS = "success";
 
 /**
  * Loads a text document into the `app` state slot `key`. On the server, feature
- * details only come from the origins that the host allows. If a limit keeps
- * the server from loading them, the slot stays empty, so that the browser loads
- * them after hydration.
+ * details only come from the origins that the host allows. If a limit or the end
+ * of the render keeps the server from loading them, the slot stays empty, so
+ * that the browser loads them after hydration.
  */
 export function fetchText(key: string, url: string): ThunkAction {
 	return function (dispatch, getState, extraArgument) {
@@ -454,12 +454,13 @@ export function fetchText(key: string, url: string): ThunkAction {
 			return;
 		}
 
-		const serverDetails =
+		const server =
 			key === DETAILS_CONTENT_STATE_KEY
-				? getServerDetailsLoader(extraArgument)
+				? getServerThunkArgument(extraArgument)
 				: undefined;
-		const load = serverDetails
-			? serverDetails(safeUrl)
+		const renderSignal = server?.getRenderSignal?.();
+		const load = server
+			? server.loadDetailsOnServer(safeUrl, renderSignal)
 			: // TODO: Fix this magic!
 				() => fetch(ensureFullUrl(safeUrl)).then(readOkResponseText);
 		if (!load) {
@@ -471,6 +472,17 @@ export function fetchText(key: string, url: string): ThunkAction {
 
 		dispatch(fetchTextRequest(key, safeUrl));
 
+		// At once, because the page is rendered right after this.
+		renderSignal?.addEventListener("abort", () => {
+			if (selectState()?.status === FETCH_TEXT_STATUS_LOADING) {
+				dispatch(fetchTextReset(key));
+			}
+		});
+
+		// A later render may already load the same address again.
+		const isDiscarded = () =>
+			renderSignal?.aborted || selectState()?.url !== safeUrl;
+
 		// Do not dispatch from a catch, because that will also catch
 		// any errors in the dispatch and resulting render,
 		// causing a loop of 'Unexpected batch number' errors.
@@ -479,7 +491,7 @@ export function fetchText(key: string, url: string): ThunkAction {
 			.then(
 				(data) => {
 					// discard response if url changed
-					if (selectState()?.url !== safeUrl) {
+					if (isDiscarded()) {
 						return;
 					}
 
@@ -491,7 +503,7 @@ export function fetchText(key: string, url: string): ThunkAction {
 				},
 				(error: unknown) => {
 					// discard response if url changed
-					if (selectState()?.url !== safeUrl) {
+					if (isDiscarded()) {
 						return;
 					}
 

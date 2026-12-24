@@ -15,7 +15,6 @@ import {
 	FEATURE_SELECTIONS,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
-import createActionWatcher from "../../helpers/create-action-watcher";
 import getFeatureProperty from "../../helpers/get-feature-property";
 import {
 	FETCH_TEXT_FAILURE,
@@ -34,6 +33,7 @@ import type {
 	PluginInstance,
 } from "../../types";
 import {settleWithin} from "./await-deadline";
+import {createWatcherPerContext} from "./watcher-per-context";
 
 const defaultFeatureSelection = "select";
 const defaultFeatureSelectionsController = FEATURE_SELECTIONS;
@@ -67,8 +67,8 @@ export default function createFeatureDetailsLoadedPlugin(
 		awaitTimeoutMs,
 	} = options;
 
-	const actionWatcherSources = createActionWatcher();
-	const actionWatcherDetails = createActionWatcher();
+	const getSourcesWatcher = createWatcherPerContext();
+	const getDetailsWatcher = createWatcherPerContext();
 
 	return {
 		afterInit: function runAwaitFeatureDetailsLoadedInitPlugin(context) {
@@ -76,12 +76,12 @@ export default function createFeatureDetailsLoadedPlugin(
 			context.storeEnhancer = context.storeEnhancer
 				? compose(
 						context.storeEnhancer,
-						actionWatcherSources.enhancer,
-						actionWatcherDetails.enhancer,
+						getSourcesWatcher(context).enhancer,
+						getDetailsWatcher(context).enhancer,
 					)
 				: compose(
-						actionWatcherSources.enhancer,
-						actionWatcherDetails.enhancer,
+						getSourcesWatcher(context).enhancer,
+						getDetailsWatcher(context).enhancer,
 					);
 		},
 
@@ -92,6 +92,8 @@ export default function createFeatureDetailsLoadedPlugin(
 				return Promise.resolve(undefined);
 			}
 
+			const actionWatcherSources = getSourcesWatcher(context);
+			const actionWatcherDetails = getDetailsWatcher(context);
 			const featureId = getSelectedFeatureId(
 				context,
 				featureSelection,
@@ -210,13 +212,14 @@ export default function createFeatureDetailsLoadedPlugin(
 				}
 			});
 
-			return settleWithin(details, awaitTimeoutMs, (timeoutMs) => {
-				actionWatcherSources.handler = null;
-				actionWatcherDetails.handler = null;
-				console.warn(
-					`[mapsight] The details of the selected feature did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for them.`,
-				);
-			});
+			return settleWithin(
+				context,
+				details,
+				[actionWatcherSources, actionWatcherDetails],
+				awaitTimeoutMs,
+				(timeoutMs) =>
+					`The details of the selected feature did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for them.`,
+			);
 		},
 	};
 }

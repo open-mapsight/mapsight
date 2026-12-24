@@ -13,6 +13,7 @@ import type {
 	HeadlessCreateOptions,
 } from "../types";
 import {FETCH_TEXT_STATUS_LOADING, setFeatureDetailsUrl} from "./actions";
+import {createServerDetailsLoader} from "./server-details";
 
 const BASE_URL = "https://host.example/cms/";
 
@@ -385,6 +386,22 @@ describe("responses with feature details on the server", () => {
 			data: null,
 		});
 	});
+
+	it.each(["/never", "/unfinished"])(
+		"stops loading %s with the render",
+		async (path) => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			const render = new AbortController();
+			const loadDetails = createServerDetailsLoader(() => host);
+			const details = loadDetails(path, render.signal)?.();
+			await vi.waitUntil(() => requests.includes(path));
+			render.abort();
+			expect(await details).toBeUndefined();
+			await vi.waitUntil(() => closed.includes(path));
+			expect(loadDetails(path, render.signal)).toBeUndefined();
+			expect(warn).not.toHaveBeenCalled();
+		},
+	);
 
 	it.each(["/never", "/unfinished"])("gives up on %s", async (path) => {
 		vi.spyOn(console, "warn").mockImplementation(() => {});

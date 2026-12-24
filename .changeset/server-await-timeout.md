@@ -3,3 +3,6 @@
 ---
 
 `renderAsync()` no longer waits forever for a data server that does not answer. After 60 seconds, the page renders with the data that is there, and the browser loads the rest. Set `awaitTimeoutMs` on `renderAwaitListFeatureSourcesLoaded` and `renderAwaitFeatureDetailsLoaded` in `createDefaultPlugins()` of `@mapsight/ui/plugins/server-defaults` for a shorter time, or `0` for no limit.
+
+- When `renderAsync()` ends, also because a plugin failed, the server aborts a running request for feature details.
+- Several embeds can use the same array of server plugins at the same time. Before, their renders waited for each other's data.

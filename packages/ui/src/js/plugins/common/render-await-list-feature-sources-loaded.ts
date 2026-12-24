@@ -14,10 +14,11 @@ import {
 	FEATURE_LIST,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
-import createActionWatcher from "../../helpers/create-action-watcher";
+import type createActionWatcher from "../../helpers/create-action-watcher";
 import get from "../../helpers/get-path";
 import type {MapsightUiContext, PluginInstance} from "../../types";
 import {settleWithin} from "./await-deadline";
+import {createWatcherPerContext} from "./watcher-per-context";
 
 const defaultLoadOptions: LoadOptions = {};
 const defaultListControllerName = FEATURE_LIST;
@@ -44,16 +45,17 @@ export default function createPlugin(
 		awaitTimeoutMs,
 	} = options;
 
-	const actionWatcher = createActionWatcher();
+	const getActionWatcher = createWatcherPerContext();
 
 	return {
 		afterInit: function renderAwaitListFeatureSourcesLoadedInitPlugin(
 			context,
 		) {
+			const {enhancer} = getActionWatcher(context);
 			// @ts-expect-error TODO
 			context.storeEnhancer = context.storeEnhancer
-				? compose(context.storeEnhancer, actionWatcher.enhancer)
-				: actionWatcher.enhancer;
+				? compose(context.storeEnhancer, enhancer)
+				: enhancer;
 		},
 
 		beforeRender: function renderAwaitListFeatureSourcesLoadedRenderPlugin(
@@ -71,6 +73,7 @@ export default function createPlugin(
 				return Promise.resolve(undefined);
 			}
 
+			const actionWatcher = getActionWatcher(context);
 			const memberIds = getCombinedMemberIds(
 				context,
 				listFeatureSourceId,
@@ -99,12 +102,14 @@ export default function createPlugin(
 				);
 			});
 
-			return settleWithin(loads, awaitTimeoutMs, (timeoutMs) => {
-				actionWatcher.handler = null;
-				console.warn(
-					`[mapsight] The list source "${listFeatureSourceId}" did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for it.`,
-				);
-			});
+			return settleWithin(
+				context,
+				loads,
+				[actionWatcher],
+				awaitTimeoutMs,
+				(timeoutMs) =>
+					`The list source "${listFeatureSourceId}" did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for it.`,
+			);
 		},
 	};
 }

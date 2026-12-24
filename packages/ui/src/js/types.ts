@@ -126,6 +126,12 @@ export type MapsightUiContext = {
 	/** indicates whether the render is delayed by a promise returned by the plugin function
 	 * (available before render) */
 	canPluginsDelayRender?: boolean;
+	/**
+	 * Aborts when `renderAsync()` stops waiting for plugins, also if one of them
+	 * failed (available before render). Plugins end the work then that they
+	 * started only for this render.
+	 */
+	renderSignal?: AbortSignal;
 	/** props to be rendered (available after render) */
 	rendererProps?: ExternalMapsightUiRendererProps;
 	/** the reference that may have been returned by the renderer (available after render)*/

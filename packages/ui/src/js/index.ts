@@ -123,8 +123,8 @@ const defaultCreateOptions: CreateOptions = {
  * @param styleFunction the mapsight core vector style function (see @mapsight/core)
  * @param [baseMapsightConfig] base mapsight configuration TODO: document further
  * @param [createOptions] ui creation options TODO: document further
- * @param [isServer] whether the limits for server renders apply, see
- *     `createOptions.detailsUrlOrigins`. Pass `true` if a server simulates `window`.
+ * @param [isServer] pass `true` if a server simulates `window`. Without a `window`,
+ *     the limits for server renders (`createOptions.detailsUrlOrigins`) always apply.
  * @returns mapsight ui instance
  */
 export function create(
@@ -132,7 +132,7 @@ export function create(
 	styleFunction: MapsightStyleFunction,
 	baseMapsightConfig: Partial<MapsightConfig> = {},
 	createOptions: CreateOptions = {},
-	isServer = typeof window === "undefined",
+	isServer = false,
 ): MapsightUiContext {
 	const mergedCreateOptions = mergeCreateOptions(
 		defaultCreateOptions,
@@ -213,9 +213,12 @@ export function create(
 		const tracking = context.createOptions.tracking ?? matomoTracking;
 		const {onSourceStatus} = context.createOptions;
 		const uiStoreEnhancer = applyMiddleware(
-			isServer
+			isServer || typeof window === "undefined"
 				? withExtraArgument(
-						createServerThunkArgument(context.createOptions),
+						createServerThunkArgument(
+							context.createOptions,
+							() => context.renderSignal,
+						),
 					)
 				: thunk,
 			...(tracking ? [createTrackingMiddleware(tracking)] : []),
@@ -344,6 +347,9 @@ export function create(
 			return withRuntime(renderRuntimeScope, () => {
 				context.rendererProps = rendererProps;
 				context.canPluginsDelayRender = false;
+				if (context.renderSignal?.aborted) {
+					context.renderSignal = undefined;
+				}
 
 				callAndForgetPlugins(context, "beforeRender");
 
@@ -359,10 +365,16 @@ export function create(
 				explicitRuntimeScope ?? getActiveMapsightRuntimeScope();
 			context.rendererProps = rendererProps;
 			context.canPluginsDelayRender = true;
+			const wait = new AbortController();
+			context.renderSignal = wait.signal;
 
-			await withRuntime(renderRuntimeScope, () =>
-				callAndAwaitPlugins(context, "beforeRender"),
-			);
+			try {
+				await withRuntime(renderRuntimeScope, () =>
+					callAndAwaitPlugins(context, "beforeRender"),
+				);
+			} finally {
+				wait.abort();
+			}
 
 			return internalRender(renderRuntimeScope);
 		};
