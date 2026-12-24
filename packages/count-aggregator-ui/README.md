@@ -202,7 +202,7 @@ Values under the pointer are not announced.
 
 The wizard and the overview charts also show:
 
-- **A summary before the chart**: one sentence per series with the total, the highest and the lowest value
+- **A summary before the chart**: the period of the values, and one sentence per series with the total, the highest and the lowest value
   and their times. If an extreme occurs several times, the sentence gives the number and the first time.
   Only sums have a total; averages, minimums, maximums and raw values do not. Stations and metrics without
   measurements are named. With more than six series, a button shows the rest.
@@ -211,13 +211,14 @@ The wizard and the overview charts also show:
   of hourly values has 8,760 rows per station, too many to render at once on a phone. The CSV download still
   has all rows in one file. A new selection starts at the first row again.
 
-Both use all measurements, even if the chart itself is cut off at 5,000 points, so the table can name a longer
+Both use all measurements, even if the chart itself is cut off at 5,000 points, so they can name a longer
 period than the chart. They show the same local times as the axis, with seconds if two values fall
 into the same minute.
 
 When clocks go back in autumn, the table lists every reading of the repeated hour once, in the order of the
-CSV export: 02:00, 02:30, and then 02:00 again. The mappers of this package keep that order in `StationValue.row`.
-Set it for your own data too if one of several metrics can miss a value in that hour.
+CSV export: 02:00, 02:30, and then 02:00 again. The mappers of this package mark the second pass with
+`StationValue.isRepeated`. Set it for your own data too if one of several metrics can miss a value in that hour.
+The chart draws the later value of each metric.
 
 They are on by default. Turn them off per app:
 
@@ -369,7 +370,8 @@ from `document.documentElement.lang` with German fallback. Use `translations` fo
 project keeps the long-term i18n library decision open.
 
 Dates and numbers of a chart, its summary and its table follow `locale` too, also when rendered on the server. Without
-`locale` they use the full page language, so `lang="en-GB"` shows British dates and `locale: "en"` American ones.
+`locale` they use the page language. The region of the page counts in both cases if the language is the same, so
+`lang="en-GB"` shows British dates, also with `locale: "en"`.
 
 Texts of the charts contain placeholders such as `{series}` or `{total}`. Overrides can use them in any order, or leave
 some out:

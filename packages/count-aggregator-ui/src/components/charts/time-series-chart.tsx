@@ -387,7 +387,7 @@ export function prepareChartValues(
 	/** Series to draw, limited to `DATA_LIMIT` points in total. */
 	chartSeries: ChartSeries[] | undefined;
 	/** The same series with all points, for totals, tables and other text. */
-	completeSeries: ChartSeries[] | undefined;
+	completeSeries?: ChartSeries[] | undefined;
 } {
 	const empty = {
 		tooMuchData: false,

@@ -85,6 +85,10 @@ function createSummary(
 const renderSummary = (...parameters: Parameters<typeof createSummary>) =>
 	render(createSummary(...parameters));
 
+/** The only sentence, below the period. */
+const sentence = (container: HTMLElement) =>
+	container.querySelector("p:last-child")?.textContent;
+
 const sentences = () =>
 	screen.getAllByRole("listitem").map(({textContent}) => textContent);
 
@@ -103,7 +107,7 @@ describe("TimeSeriesSummary", () => {
 			]),
 		]);
 
-		expect(container.textContent).toBe(
+		expect(sentence(container)).toBe(
 			"Counter 1: 2,894 in total from 3 values, highest value 1,604 (Thursday, 01/01/2026, 9 AM), lowest value 90 (Thursday, 01/01/2026, 10 AM).",
 		);
 	});
@@ -118,17 +122,19 @@ describe("TimeSeriesSummary", () => {
 			{},
 			{locale: "de"},
 		);
-		expect(container.textContent).toMatch(
+		expect(sentence(container)).toMatch(
 			/^Counter 1: insgesamt 3 aus 2 Werten, höchster Wert 2 \(.+\), niedrigster Wert 1 \(.+\)\.$/,
 		);
 		unmount();
 
 		expect(
-			renderSummary(
-				[values],
-				{},
-				{translations: {"summary.total": "{series} = {total}"}},
-			).container.textContent,
+			sentence(
+				renderSummary(
+					[values],
+					{},
+					{translations: {"summary.total": "{series} = {total}"}},
+				).container,
+			),
 		).toBe("Counter 1 = 3");
 	});
 
@@ -175,7 +181,7 @@ describe("TimeSeriesSummary", () => {
 			]),
 		]);
 
-		expect(container.textContent).toContain(
+		expect(sentence(container)).toContain(
 			"lowest value 0 (2 times, first Thursday, 01/01/2026, 12 AM)",
 		);
 	});
@@ -183,7 +189,7 @@ describe("TimeSeriesSummary", () => {
 	it("does not call a single value the highest and the lowest", () => {
 		const {container} = renderSummary([series(1, [[8, 12]])]);
 
-		expect(container.textContent).toBe(
+		expect(sentence(container)).toBe(
 			"Counter 1: one value, 12 (Thursday, 01/01/2026, 8 AM).",
 		);
 	});
@@ -197,12 +203,13 @@ describe("TimeSeriesSummary", () => {
 			[series(1, values, "mean")],
 			{selectedMetrics: ["mean"]},
 		);
-		expect(container.textContent).toMatch(/^Counter 1: 2 values, highest/);
+		expect(sentence(container)).toMatch(/^Counter 1: 2 values, highest/);
 		unmount();
 
 		expect(
-			renderSummary([series(1, values)], {rawValues: true}).container
-				.textContent,
+			sentence(
+				renderSummary([series(1, values)], {rawValues: true}).container,
+			),
 		).toMatch(/^Counter 1: 2 values, highest/);
 	});
 
@@ -212,9 +219,23 @@ describe("TimeSeriesSummary", () => {
 			selectedMetrics: ["min", "max"],
 		});
 
-		expect(container.textContent).toBe(
-			"Counter 1: one value, 12 (Thursday, 01/01/2026, 8 AM).",
+		expect(sentence(container)).toBe(
+			"Counter 1: one value, 12 (Thursday, 01/01/2026, 8:00 AM).",
 		);
+	});
+
+	it("names the period of all values once", () => {
+		const values: Array<[number, number]> = [
+			[0, 5],
+			[24, 1],
+			[48, 9],
+			[24 * 180, 5],
+		];
+		renderSummary([series(1, values), series(2, values)]);
+
+		expect(
+			screen.getAllByText("January 1, 2026 to June 30, 2026"),
+		).toHaveLength(1);
 	});
 
 	it("has a sentence per station and names those without measurements", () => {

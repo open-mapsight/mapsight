@@ -24,15 +24,15 @@ function series(
 }
 
 describe("buildTableRows", () => {
-	it("lists station by station, each in the order of its values", () => {
+	it("lists station by station, each in order of time", () => {
 		expect(
 			buildTableRows([
 				series(7, "sum", [1, 11], [0, 10]),
 				series(2, "sum", [0, 20], [1, 21]),
 			]),
 		).toEqual([
-			{stationId: 7, date: at(1), values: [11]},
 			{stationId: 7, date: at(0), values: [10]},
+			{stationId: 7, date: at(1), values: [11]},
 			{stationId: 2, date: at(0), values: [20]},
 			{stationId: 2, date: at(1), values: [21]},
 		]);
@@ -113,18 +113,6 @@ describe("buildTableRows", () => {
 		]);
 	});
 
-	it("aligns metrics by time if only some of their values know their row", () => {
-		const max = series(1, "max", [0, 5], [1, 6]);
-		max.values.forEach((value, row) => Object.assign(value, {row}));
-
-		expect(buildTableRows([series(1, "min", [0, 1], [1, 2]), max])).toEqual(
-			[
-				{stationId: 1, date: at(0), values: [1, 5]},
-				{stationId: 1, date: at(1), values: [2, 6]},
-			],
-		);
-	});
-
 	it("keeps the passes apart if only a later metric has a value", () => {
 		expect(
 			buildTableRows([
@@ -140,21 +128,45 @@ describe("buildTableRows", () => {
 		]);
 	});
 
-	it("shows all values that come from several responses", () => {
-		const input = (["min", "max"] as const).map((metric) => {
-			const joined = series(1, metric, [0, 1], [2, 2], [2, 3], [8, 4]);
-			[0, 1, 2, 0].forEach((row, index) => {
-				joined.values[index]!.row = row;
-			});
-			return joined;
-		});
+	it("aligns metrics by time if they come from different responses", () => {
+		const values = (...hours: number[]) =>
+			mapDataValuePointsToChartPoints(
+				hours.map((hour) => ({
+					datetime: `2026-10-25 0${hour}:00:00`,
+					value: hour,
+				})),
+				"sum",
+			);
+		const min = {...series(1, "min"), values: values(1, 2, 2)};
+		const max = {...series(1, "max"), values: values(2, 2, 3)};
 
-		expect(buildTableRows(input).map(({values}) => values)).toEqual([
-			[1, 1],
-			[2, 2],
-			[3, 3],
-			[4, 4],
+		expect(buildTableRows([min, max])).toEqual([
+			{stationId: 1, date: at(1), values: [1, null]},
+			{stationId: 1, date: at(2), values: [2, 2]},
+			{stationId: 1, date: at(2), values: [2, 2]},
+			{stationId: 1, date: at(3), values: [null, 3]},
 		]);
+	});
+
+	it("keeps readings at different times of both passes in order", () => {
+		const hours = [1.9, 2.1, 2.4, 2.05, 2.5, 3];
+		expect(
+			buildTableRows([
+				series(
+					1,
+					"mean",
+					...hours.map((hour): [number, number] => [hour, hour]),
+				),
+			]).map(({values}) => values[0]),
+		).toEqual(hours);
+	});
+
+	it("finds the second pass also in values from new to old", () => {
+		expect(
+			buildTableRows([
+				series(1, "sum", [3, 4], [2, 3], [2, 2], [1, 1]),
+			]).map(({values}) => values[0]),
+		).toEqual([1, 2, 3, 4]);
 	});
 
 	it("adds no rows for gaps", () => {

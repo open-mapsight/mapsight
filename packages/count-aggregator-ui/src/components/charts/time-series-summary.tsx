@@ -47,7 +47,7 @@ export function TimeSeriesSummary(
 ): ReactElement | null {
 	const {chartSeries, rawValues = false, className} = props;
 	const [showAll, setShowAll] = useState(false);
-	const {t, labels, formatTime, formatValue, formatCount} =
+	const {t, labels, formatTime, formatValue, formatCount, period} =
 		useSeriesText(props);
 	const summaries = useMemo(
 		() =>
@@ -103,11 +103,17 @@ export function TimeSeriesSummary(
 	const textClassName = cn("msca:text-sm", className);
 
 	if (sentences.length === 1) {
-		return <p className={textClassName}>{sentences[0]}</p>;
+		return (
+			<div className={textClassName}>
+				<p>{period}</p>
+				<p>{sentences[0]}</p>
+			</div>
+		);
 	}
 
 	return (
 		<div className={textClassName}>
+			<p className="msca:mb-1">{period}</p>
 			<ul className="msca:space-y-1">
 				{(showAll
 					? sentences

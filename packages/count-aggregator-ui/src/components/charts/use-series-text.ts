@@ -48,7 +48,8 @@ export function useSeriesText({
 	});
 	const timeRange = useMemo(() => getTimeRange(chartSeries), [chartSeries]);
 	const timeFormatter = useMemo(() => {
-		const format = getTooltipDateFormat(resolution);
+		// Readings have a time of day, whatever the resolution of the axis is.
+		const format = getTooltipDateFormat(rawValues ? "5min" : resolution);
 		return createTimeFormatter(
 			locale,
 			timeRange.needsSeconds && format.minute !== undefined
@@ -56,7 +57,7 @@ export function useSeriesText({
 				: format,
 			dateFields,
 		);
-	}, [dateFields, locale, resolution, timeRange.needsSeconds]);
+	}, [dateFields, locale, rawValues, resolution, timeRange.needsSeconds]);
 	const numberFormatter = useMemo(
 		() => new Intl.NumberFormat(locale),
 		[locale],
@@ -71,6 +72,10 @@ export function useSeriesText({
 	);
 
 	const periodOptions = {resolution, dateFields, locale, t};
+	// The values say what is shown; without any, the axis does.
+	const period =
+		formatPeriod(timeRange.startDate, timeRange.endDate, periodOptions) ??
+		formatPeriod(startDate, endDate, periodOptions);
 
 	return {
 		t,
@@ -79,19 +84,14 @@ export function useSeriesText({
 		metricName,
 		formatTime: (time: number) => timeFormatter.format(time),
 		formatValue,
+		period,
 		formatCount: (count: number) => numberFormatter.format(count),
 		subject: describeSubject({
 			stationLabels: [
 				...new Set(chartSeries?.map(({stationId}) => stationId)),
 			].map(labels.station),
 			metricNames: getSeriesMetrics(chartSeries ?? []).map(metricName),
-			// The values say what is shown; without any, the axis does.
-			period:
-				formatPeriod(
-					timeRange.startDate,
-					timeRange.endDate,
-					periodOptions,
-				) ?? formatPeriod(startDate, endDate, periodOptions),
+			period,
 			locale,
 			t,
 		}),

@@ -94,7 +94,7 @@ describe("mapTimeSeriesMap", () => {
 		expect(station?.valuesByMetric.max?.[0]?.value).toBe(58);
 	});
 
-	it("numbers the values only if a time occurs more than once", () => {
+	it("marks the second pass of the hour that repeats in autumn", () => {
 		const map = (...datetimes: string[]) =>
 			mapTimeSeriesMap(
 				{
@@ -118,7 +118,11 @@ describe("mapTimeSeriesMap", () => {
 			{date: new Date(Date.UTC(2026, 9, 25, 2)), value: 1},
 		]);
 		expect(map("2026-10-25 02:00:00", "2026-10-25 02:00:00")).toEqual([
-			{date: new Date(Date.UTC(2026, 9, 25, 2)), value: 1, row: 1},
+			{
+				date: new Date(Date.UTC(2026, 9, 25, 2)),
+				value: 1,
+				isRepeated: true,
+			},
 		]);
 	});
 

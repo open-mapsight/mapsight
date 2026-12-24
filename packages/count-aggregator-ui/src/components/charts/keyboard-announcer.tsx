@@ -23,6 +23,8 @@ export function KeyboardAnnouncer<DataPoint>({
 	const [usesKeyboard, setUsesKeyboard] = useState(false);
 	// Ahead of the state, which may change only after Recharts has selected the point under the pointer.
 	const usesKeyboardRef = useRef(false);
+	// Whether Recharts can still show a point that was under the pointer.
+	const hasPointerRef = useRef(false);
 	const isAnnounced = usesKeyboard && dataPoint !== undefined;
 	const id = isAnnounced ? getId(dataPoint) : undefined;
 	const text = isAnnounced ? describe(dataPoint) : "";
@@ -40,9 +42,16 @@ export function KeyboardAnnouncer<DataPoint>({
 		const startAnnouncing = (event: Event) => {
 			usesKeyboardRef.current = true;
 			setUsesKeyboard(true);
+			if (!hasPointerRef.current) {
+				return;
+			}
+			hasPointerRef.current = false;
 			// Recharts prefers a point under the pointer over the keyboard, so take the pointer away.
-			// It keeps a tapped point until the next pointer event outside of the chart.
-			region.dispatchEvent(new PointerEvent("pointermove"));
+			// It keeps a tapped point until the next pointer event outside of the chart, which it
+			// looks for in the document, so the event has to leave a shadow root.
+			region.dispatchEvent(
+				new PointerEvent("pointermove", {composed: true}),
+			);
 			event.target?.dispatchEvent(
 				new MouseEvent("mouseout", {
 					bubbles: true,
@@ -54,6 +63,11 @@ export function KeyboardAnnouncer<DataPoint>({
 			usesKeyboardRef.current = false;
 			setUsesKeyboard(false);
 			region.textContent = "";
+		};
+
+		const handlePointer = () => {
+			hasPointerRef.current = true;
+			stopAnnouncing();
 		};
 
 		container.addEventListener(
@@ -88,14 +102,14 @@ export function KeyboardAnnouncer<DataPoint>({
 			(event) => {
 				// Also without a move, when scrolling puts the chart under the pointer.
 				if (!container.contains(event.relatedTarget as Node | null)) {
-					stopAnnouncing();
+					handlePointer();
 				}
 			},
 			options,
 		);
-		for (const type of ["focusout", "pointermove", "pointerdown"]) {
-			container.addEventListener(type, stopAnnouncing, options);
-		}
+		container.addEventListener("pointermove", handlePointer, options);
+		container.addEventListener("pointerdown", handlePointer, options);
+		container.addEventListener("focusout", stopAnnouncing, options);
 
 		return () => listeners.abort();
 	}, [regionRef]);

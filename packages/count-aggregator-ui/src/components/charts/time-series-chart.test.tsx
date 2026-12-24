@@ -574,27 +574,6 @@ describe("accessible chart", () => {
 		);
 	});
 
-	it("announces one of two readings with the same time as a whole", async () => {
-		const metric = (
-			name: "min" | "max",
-			...values: Array<[row: number, value: number]>
-		): ChartSeries => ({
-			key: `station_1_${name}`,
-			stationId: 1,
-			metric: name,
-			values: values.map(([row, value]) => ({date: at(2), value, row})),
-		});
-		renderChart({
-			selectedMetrics: ["min", "max"],
-			chartSeries: [metric("min", [2, 1]), metric("max", [2, 5], [3, 7])],
-		});
-
-		focusChart();
-		await expectAnnouncement(
-			/2 AM\. Gauge 1 \(Minimum\): no value; Gauge 1 \(Maximum\): 7\.00 mNN$/,
-		);
-	});
-
 	it("shows seconds for readings less than a minute apart", async () => {
 		const readings = (...seconds: number[]): ChartSeries[] => [
 			{
@@ -698,6 +677,7 @@ describe("accessible chart", () => {
 		renderChart();
 		const texts = recordAnnouncements();
 
+		fireEvent.pointerDown(getChart());
 		fireEvent.mouseMove(getWrapper(), {clientX: 600, clientY: 100});
 		fireEvent(
 			getChart(),
@@ -709,6 +689,20 @@ describe("accessible chart", () => {
 		press("ArrowRight");
 		await expectAnnouncement(/, 1 AM\. /);
 		expect(texts).toHaveLength(2);
+	});
+
+	it("sends no pointer events of its own without a pointer", async () => {
+		renderChart();
+		const onPointer = vi.fn();
+		document.addEventListener("mouseout", onPointer);
+		document.addEventListener("pointermove", onPointer, true);
+
+		focusChart();
+		press("ArrowRight");
+		await expectAnnouncement(/, 1 AM\. /);
+		document.removeEventListener("mouseout", onPointer);
+		document.removeEventListener("pointermove", onPointer, true);
+		expect(onPointer).not.toHaveBeenCalled();
 	});
 
 	it("falls silent when the chart moves under the pointer", async () => {
@@ -733,6 +727,7 @@ describe("accessible chart", () => {
 		["en", "de", "1,600", "Thursday, 01/01/2026, 12 AM", "Jan 1"],
 		["de", "en", "1.600", "Donnerstag, 01.01.2026, 00 Uhr", "1. Jan"],
 		[undefined, "en-GB", "1,600", "Thursday, 01/01/2026, 00", "1 Jan"],
+		["en", "en-GB", "1,600", "Thursday, 01/01/2026, 00", "1 Jan"],
 		[undefined, "", "1.600", "Donnerstag, 01.01.2026, 00 Uhr", "1. Jan"],
 	] as const)(
 		'formats dates and numbers for locale %s on a page in "%s"',

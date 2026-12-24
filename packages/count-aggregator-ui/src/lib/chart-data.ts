@@ -94,25 +94,12 @@ export function mergeSeriesData(
 	const byTimestamp = new Map<number, ChartDataRow>();
 	const emptyValues = Object.fromEntries(series.map(({key}) => [key, null]));
 	const createRow = (date: number): ChartDataRow => ({...emptyValues, date});
-	const latestSourceRows = new Map<string, number>();
 
 	for (const entry of series) {
-		for (const {date, value, row: sourceRow} of entry.values) {
+		for (const {date, value} of entry.values) {
 			const ts = date.getTime();
 			if (!Number.isFinite(ts)) continue;
 			const row = byTimestamp.get(ts) ?? createRow(ts);
-			if (sourceRow !== undefined) {
-				// Of two readings with the same time, show the later one with all its metrics.
-				const id = `${entry.stationId}/${ts}`;
-				const latest = latestSourceRows.get(id) ?? sourceRow;
-				if (sourceRow < latest) continue;
-				if (sourceRow > latest) {
-					for (const {key, stationId} of series) {
-						if (stationId === entry.stationId) row[key] = null;
-					}
-				}
-				latestSourceRows.set(id, sourceRow);
-			}
 			row[entry.key] = Number.isFinite(value) ? value : null;
 			byTimestamp.set(ts, row);
 		}

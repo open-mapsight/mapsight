@@ -66,11 +66,20 @@ export function useCountAggregatorI18n(): {
 	return {locale, t: createTranslate(locale, config.translations)};
 }
 
-/** Locale for dates and numbers: `config.locale`, or else the full language of the page. */
+/**
+ * Locale for dates and numbers: `config.locale`, or else the language of the page. If both are the
+ * same language, the region of the page counts, such as `en-GB` with its order of day and month.
+ */
 export function useFormatLocale(): string {
 	const config = useCountAggregatorConfig();
 
-	return isDefined(config.locale)
-		? resolveCountAggregatorLocale(config.locale)
-		: getDocumentLocale();
+	const pageLocale = getDocumentLocale();
+	if (!isDefined(config.locale)) {
+		return pageLocale;
+	}
+
+	const locale = resolveCountAggregatorLocale(config.locale);
+	return new Intl.Locale(pageLocale).language === locale
+		? pageLocale
+		: locale;
 }

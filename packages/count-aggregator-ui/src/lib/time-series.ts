@@ -7,6 +7,7 @@ import {
 
 import type {StationValue} from "../types";
 import {resolveBucketValue} from "./bucket-metrics.js";
+import {findRepeatedTimes} from "./repeated-times.js";
 
 export function mapDataValuePointsToChartPoints(
 	points: readonly DataValuePoint[],
@@ -14,19 +15,19 @@ export function mapDataValuePointsToChartPoints(
 	mapValue: (value: number) => number = (value) => value,
 ): StationValue[] {
 	const values: StationValue[] = [];
-	const hasRepeatedTimes =
-		new Set(points.map(({datetime}) => datetime)).size < points.length;
+	const dates = points.map(({datetime}) => parseLocalDateTime(datetime));
+	const repeated = findRepeatedTimes(dates.map((date) => date.getTime()));
 
-	for (const [row, point] of points.entries()) {
+	for (const [index, point] of points.entries()) {
 		const rawValue = resolveBucketValue(point, metric);
 		if (rawValue === null) {
 			continue;
 		}
 
 		values.push({
-			date: parseLocalDateTime(point.datetime),
+			date: dates[index]!,
 			value: mapValue(rawValue),
-			...(hasRepeatedTimes ? {row} : {}),
+			...(repeated[index] ? {isRepeated: true} : {}),
 		});
 	}
 

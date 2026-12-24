@@ -28,11 +28,10 @@ export interface StationValue {
 	date: Date;
 	value: number;
 	/**
-	 * Position in the API response. The mappers set it if a time occurs more than once, as in the
-	 * hour that repeats when clocks go back. Values of several metrics with the same position belong
-	 * together.
+	 * Whether the value is from the second pass of the hour that repeats when clocks go back. The
+	 * mappers set it. Without it, the table takes the pass from the order of the values.
 	 */
-	row?: number;
+	isRepeated?: boolean;
 }
 
 export interface ChartSeries {

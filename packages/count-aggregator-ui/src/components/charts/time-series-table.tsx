@@ -46,7 +46,8 @@ function Paging({
 		const paging = pagingRef.current;
 		const table = tableRef.current;
 		return () => {
-			if (paging?.contains(document.activeElement)) {
+			// Also inside a shadow root, which `document.activeElement` does not look into.
+			if (paging?.matches(":focus-within")) {
 				table?.focus();
 			}
 		};
@@ -63,11 +64,19 @@ function Paging({
 }
 
 function TableContent(props: TimeSeriesTextProps): ReactElement {
-	const {chartSeries = [], resolution, startDate, endDate, rawValues} = props;
+	const {
+		appId,
+		chartSeries = [],
+		resolution,
+		startDate,
+		endDate,
+		rawValues,
+	} = props;
 	const captionId = useId();
 	const scrollRef = useRef<HTMLDivElement>(null);
 	// New values for the same selection, such as after a refresh, keep the page.
 	const selection = JSON.stringify([
+		appId,
 		chartSeries.map(({stationId, metric}) => [stationId, metric]),
 		resolution,
 		rawValues,
