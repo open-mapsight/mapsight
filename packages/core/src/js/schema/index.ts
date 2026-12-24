@@ -1,2 +1,8 @@
 export {createMapsightConfigSchema} from "./create-config-schema";
-export {formatZodError, validateConfig} from "./validate-config";
+export {
+	formatConfigProblems,
+	formatZodError,
+	getConfigProblems,
+	validateConfig,
+	type ConfigProblem,
+} from "./validate-config";

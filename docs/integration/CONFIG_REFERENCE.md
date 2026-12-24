@@ -274,6 +274,16 @@ In development, invalid config logs a Zod warning; production behaviour is host-
 
 Messages list one `path: message` entry per issue, separated by `;`. For union fields the message describes the most relevant branch instead of a generic "Invalid input", for example `map.layers.base.options.source: "options.source" is reserved for a source description ({type, options}). Name the style source of a MapboxVectorLayer with "options.sourceId" instead.` or `map.layers.base.options.source.type: Invalid input: expected string, received undefined`. Validation outcomes are unchanged; only the messages are more specific.
 
+Development builds also warn about probable mistakes that the schema accepts, because the same config could be right for a
+host with its own controllers or OpenLayers types:
+
+- misspelled keys, for example `featureSource` instead of `featureSources`
+- a layer, a combined source or a list that refers to a feature source that does not exist
+- a remote source without a URL, and values of the wrong type in `map.view`, `featureSelections` and the options of known
+  sources
+- options that a layer, source, view or interaction does not support, and unknown types
+- a map center in degrees instead of metres
+
 ---
 
 ## Examples

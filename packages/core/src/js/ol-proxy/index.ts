@@ -1,5 +1,6 @@
 import isEqual from "lodash/isEqual";
 
+import {findSimilarName} from "@/lib/helpers/findSimilarName";
 import {isDevelopment} from "@/lib/helpers/isDevelopment";
 import type {
 	Description,
@@ -239,6 +240,55 @@ export function setOptions<C extends OlConstructor>(
 	}
 }
 
+/** Options that are used, but not by the OpenLayers object itself. */
+const OPTIONS_USED_ELSEWHERE = new Set(["selections", "centerSnapshot"]);
+
+const reportedOptions = new Set<string>();
+
+/** Options that no definition knows have no effect. Tell the developer once. */
+function warnAboutUnknownOptions(definition: Definition, options: Options) {
+	if (!isDevelopment()) {
+		return;
+	}
+
+	const {type, optionMap, initialOptionMap = {}} = definition;
+	for (const [name, value] of Object.entries(options)) {
+		const key = `${type}.${name}`;
+		if (
+			value === undefined ||
+			value === null ||
+			Object.hasOwn(optionMap, name) ||
+			Object.hasOwn(initialOptionMap, name) ||
+			OPTIONS_USED_ELSEWHERE.has(name) ||
+			reportedOptions.has(key)
+		) {
+			continue;
+		}
+		reportedOptions.add(key);
+		const similarName = findSimilarName(name, [
+			...Object.keys(optionMap),
+			...Object.keys(initialOptionMap),
+		]);
+		console.warn(
+			`[mapsight] ${type} does not support the option "${name}", so it has no effect.${similarName ? ` Did you mean "${similarName}"?` : ""}`,
+		);
+	}
+}
+
+/** Explains why an object of this type cannot be created. */
+function reportUnknownType(diInstance: DependencyManager, type: string) {
+	// The map controller always registers these two itself.
+	const knownTypes = diInstance
+		.getTypes()
+		.filter((knownType) => knownType !== "Map" && knownType !== "View");
+	const similarName = findSimilarName(type, knownTypes);
+	console.error(
+		knownTypes.length === 0
+			? `[mapsight] Cannot create "${type}", because no OpenLayers types are registered. Pass plugins that register them, such as createDefaultPlugins() from @mapsight/ui, or call di.injectDefinitions().`
+			: `[mapsight] Unknown type "${type}".${similarName ? ` Did you mean "${similarName}"?` : " Register it with di.injectDefinitions()."}`,
+	);
+}
+
 /**
  * Maps initial options for a proxy openlayers object
  *
@@ -310,10 +360,11 @@ export function createDependencyMapper(
 		const def = diInstance.getDefinition(type);
 
 		if (!def) {
-			console.error(
-				`dependency mapper could not get dependency: ${type}.`,
-			);
+			reportUnknownType(diInstance, type);
 			return {};
+		}
+		if (options !== undefined) {
+			warnAboutUnknownOptions(def, options);
 		}
 
 		const constructorOptions =
@@ -450,9 +501,7 @@ export function updateProxyObject<
 	const definition = diInstance.getDefinition(type);
 
 	if (!definition) {
-		console.error(
-			`ol-proxy: Cannot update proxy object. Dependency unknown/not injected: ${type}.`,
-		);
+		reportUnknownType(diInstance, type);
 		return;
 	}
 
@@ -472,6 +521,7 @@ export function updateProxyObject<
 	}
 
 	if (creationReason !== null) {
+		warnAboutUnknownOptions(definition, newOptions);
 		const obj = createOrReplaceObject(
 			definition,
 			object,

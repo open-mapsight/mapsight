@@ -13,6 +13,7 @@ import View from "@/ol-proxy/definitions/View";
 import {async, controlled, quiet, setAll} from "../../base/actions";
 import {BaseController} from "../../base/controller";
 import throttleDispatch from "./throttleDispatch";
+import {warnIfCenterIsInDegrees} from "./warnIfCenterIsInDegrees";
 
 // Legacy. We always need Map and View, so we inject it by default. This should not be done here.
 di.injectDefinitions([Map, View]);
@@ -98,6 +99,7 @@ export default class WithMap extends BaseController<MapState> {
 					},
 					adder: (nextView: OlView) => {
 						view = nextView;
+						warnIfCenterIsInDegrees(newOptions);
 
 						if (this._map) {
 							this._map.setView(view);
