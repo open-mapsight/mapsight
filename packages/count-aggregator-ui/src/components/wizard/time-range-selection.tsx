@@ -8,8 +8,8 @@ import {
 } from "react";
 import Flatpickr from "react-flatpickr";
 
-import {German as flatpickrGermanLocale} from "flatpickr/dist/l10n/de";
-import type {Instance as FlatpickrInstance} from "flatpickr/dist/types/instance";
+import {German as flatpickrGermanLocale} from "flatpickr-ce/dist/l10n/de";
+import type {Instance as FlatpickrInstance} from "flatpickr-ce/dist/types/instance";
 
 import {useCountAggregatorI18n} from "../../context/count-aggregator-provider.js";
 import {useCountAggregatorPortal} from "../../context/count-aggregator-root.js";
