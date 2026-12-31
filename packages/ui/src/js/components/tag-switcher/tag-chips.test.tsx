@@ -107,8 +107,9 @@ describe("TagSwitcher with chips", () => {
 	});
 
 	it("shows groups and tags with the names of object properties", () => {
+		const groupName: string = "constructor";
 		const places: TagGroups[] = [
-			{constructor: {tags: ["toString"]}, Kind: {tags: ["Museum"]}},
+			{[groupName]: {tags: ["toString"]}, Kind: {tags: ["Museum"]}},
 			{Kind: {tags: ["Library", "constructor"]}},
 		];
 		renderSwitcher(places, {
