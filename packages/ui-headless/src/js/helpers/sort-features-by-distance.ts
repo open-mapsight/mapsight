@@ -20,10 +20,11 @@ const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 /**
  * Great-circle (haversine) distance in meters between two `[lon, lat]` pairs.
  * Matches `ol/sphere.getDistance` without depending on OpenLayers.
+ * Only longitude and latitude (the first two coordinates) are used.
  */
 export function haversineDistance(
-	c1: readonly [number, number] | readonly number[],
-	c2: readonly [number, number] | readonly number[],
+	c1: readonly number[],
+	c2: readonly number[],
 	radius = EARTH_MEAN_RADIUS_METERS,
 ): number {
 	const lat1 = toRadians(c1[1] ?? 0);
