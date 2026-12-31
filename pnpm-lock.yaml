@@ -536,14 +536,14 @@ importers:
         specifier: workspace:*
         version: link:../traffic-style/dist
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: ^5.52.1
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      flatpickr:
-        specifier: ^4.6.13
-        version: 4.6.13
+      flatpickr-ce:
+        specifier: ^4.14.0
+        version: 4.14.0
       react-flatpickr:
         specifier: ^4.1.0
         version: 4.1.0(react@19.3.1)
