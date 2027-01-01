@@ -33,6 +33,10 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"license": "MIT",
+	"overrides": {
+		"css-select@<7.0.0": "^7.0.0",
+		"css-what@<8.1.0": "^8.1.0"
+	},
 	"scripts": {
 		"build": "npm-run-all prebuild copy build:mapsightStyle --sequential build:app",
 		"build:app": "next build --webpack",

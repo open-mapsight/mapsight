@@ -245,12 +245,15 @@ function prepareStarterPackageJson(
 		...pkg,
 		dependencies: rewriteMapsightDeps(pkg.dependencies, tarballs),
 		devDependencies: rewriteMapsightDeps(pkg.devDependencies, tarballs),
-		overrides: Object.fromEntries(
-			[...tarballs].map(([dependencyName, tarballPath]) => [
-				dependencyName,
-				`file:${tarballPath}`,
-			]),
-		),
+		overrides: {
+			...pkg.overrides,
+			...Object.fromEntries(
+				[...tarballs].map(([dependencyName, tarballPath]) => [
+					dependencyName,
+					`file:${tarballPath}`,
+				]),
+			),
+		},
 	};
 
 	writeFileSync(packageJsonPath, `${JSON.stringify(next, null, "\t")}\n`);

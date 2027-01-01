@@ -1,0 +1,18 @@
+# Settings for pnpm. If this folder is part of a pnpm workspace, move them to the file in its root.
+
+# pnpm 9 needs this list.
+packages:
+  - .
+
+# Comes with Sass. It has a prebuilt binary, so its install script has nothing to do.
+allowBuilds:
+  "@parcel/watcher": false
+
+# svgo still asks for versions with security advisories. For npm, the same list is in package.json.
+overrides:
+  css-select@<7.0.0: ^7.0.0
+  css-what@<8.1.0: ^8.1.0
+
+# Only the Mapsight repository needs this: an automatic install would replace its packages with
+# the published ones. You can remove it from your copy.
+verifyDepsBeforeRun: false
