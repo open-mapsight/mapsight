@@ -183,6 +183,12 @@ Run before opening PRs. CI runs the same `check` job.
 `pnpm run check:published-types` is separate, because it needs a build. It fails if the type declarations of a
 published package import a package that its users do not get. CI runs it after the type check.
 
+`pnpm run check:bundle-budget` needs a build of the starters. It adds up the JavaScript and CSS (gzip) that their pages
+load at the start, without code behind `import()`, and fails above the budgets in
+[`scripts/check-bundle-budget.mts`](../../scripts/check-bundle-budget.mts). CI runs it in the `Starters e2e` job and shows
+the sizes in the summary. Load code that the first view does not need later. Raise a budget only in the change that needs
+it, and say why there.
+
 ---
 
 ## Node scripts (TypeScript)

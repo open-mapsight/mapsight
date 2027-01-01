@@ -30,7 +30,7 @@ const feature = {
 } as unknown as MapsightUiFeature;
 
 describe("ShareFeatureLinkModal", () => {
-	it("exposes a non-empty accessible dialog name linked to its heading", () => {
+	it("exposes a non-empty accessible dialog name linked to its heading", async () => {
 		const onRequestClose = vi.fn();
 		render(
 			<ShareFeatureLinkModal
@@ -41,7 +41,9 @@ describe("ShareFeatureLinkModal", () => {
 			{container: appRoot},
 		);
 
-		const dialog = screen.getByRole("dialog", {name: "Link teilen..."});
+		const dialog = await screen.findByRole("dialog", {
+			name: "Link teilen...",
+		});
 		const heading = screen.getByRole("heading", {name: "Link teilen..."});
 		expect(dialog.getAttribute("aria-labelledby")).toBe(heading.id);
 		expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe(
@@ -56,14 +58,12 @@ describe("ShareFeatureLinkModal", () => {
 		expect(onRequestClose).toHaveBeenCalledOnce();
 	});
 
-	it("uses the localized title in English", () => {
+	it("uses the localized title in English", async () => {
 		setDocumentLanguage("en");
 		render(<ShareFeatureLinkModal isOpen={true} feature={feature} />, {
 			container: appRoot,
 		});
 
-		expect(
-			screen.getByRole("dialog", {name: "share link ..."}),
-		).toBeTruthy();
+		await screen.findByRole("dialog", {name: "share link ..."});
 	});
 });

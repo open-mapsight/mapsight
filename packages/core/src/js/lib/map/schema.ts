@@ -70,11 +70,22 @@ export const tileWmsSourceStateSchema = z.looseObject({
 	}),
 });
 
+export const vectorTileSourceStateSchema = z.looseObject({
+	type: z.literal("VectorTileSource"),
+	options: z
+		.looseObject({
+			timer: z.number().optional(),
+			doRefresh: z.boolean().optional(),
+		})
+		.optional(),
+});
+
 /** Source types whose options are described above. */
 export const knownSourceSchemas: Record<string, z.ZodType> = {
 	VectorFeatureSource: vectorFeatureSourceStateSchema,
 	OsmSource: osmSourceStateSchema,
 	TileWMSSource: tileWmsSourceStateSchema,
+	VectorTileSource: vectorTileSourceStateSchema,
 };
 
 /** Known ol-proxy source shapes plus a fallback for other source types. */

@@ -129,9 +129,7 @@ describe("PointInputControls", () => {
 		expect(help.getAttribute("aria-haspopup")).toBe("dialog");
 		help.focus();
 		fireEvent.click(help);
-		expect(
-			screen.getByRole("dialog", {name: "Tastaturhilfe"}),
-		).toBeTruthy();
+		await screen.findByRole("dialog", {name: "Tastaturhilfe"});
 		fireEvent.click(
 			screen.getByRole("button", {name: "Tastaturhilfe schließen"}),
 		);

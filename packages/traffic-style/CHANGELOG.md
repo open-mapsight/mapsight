@@ -1,5 +1,20 @@
 # @mapsight/traffic-style
 
+## 5.10.2
+
+### Patch Changes
+
+- 15a8b01: Show the classic traffic signs (`stau`, `ampel`, `baustelle`, `parkhaus`, `ort` and others) again. The compiled styles asked for `sprite.png`, which the package does not contain, so these signs were invisible.
+
+    The sprite file name now comes from `$MAPSIGHT_TRAFFIC_STYLE__SPRITE_PATH`. It is still loaded from `imagesUrl`. If you copied a sprite to `sprite.png` as a workaround, serve the file under its original name as well.
+
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7227671`]:
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+
 ## 5.10.1
 
 ### Patch Changes

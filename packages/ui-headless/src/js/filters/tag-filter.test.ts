@@ -47,12 +47,56 @@ function filtered(visibleTags: Choice, visibleTagGroups = {}) {
 	) as MapsightUiFeature[];
 }
 
+describe("createTagFilterFunction", () => {
+	it.each(["constructor", "toString", "__proto__"])(
+		"finds no feature for the unknown group %s",
+		(group) => {
+			const tags = Object.fromEntries([[group, {any: true}]]);
+			const groups = Object.fromEntries([[group, true]]);
+			expect(filtered(tags)).toEqual([]);
+			expect(filtered({}, groups)).toEqual([]);
+		},
+	);
+});
+
 describe("countMatchingFeaturesPerTag", () => {
 	it("counts all features per tag without a choice", () => {
 		expect(countMatchingFeaturesPerTag(places)).toEqual(
 			getGroupedTagsWithCountFromFeatures(places),
 		);
 	});
+
+	it.each(["constructor", "toString", "__proto__"])(
+		"counts a group and a tag called %s",
+		(name) => {
+			const named = (tags: string[]) => ({
+				...places[0]!,
+				properties: {
+					id: "named",
+					tagGroups: Object.fromEntries([[name, {tags}]]),
+				},
+			});
+			const choice = Object.fromEntries([
+				[name, Object.fromEntries([[name, true]])],
+			]);
+			const entries = (features: MapsightUiFeature[]) =>
+				Object.entries(countMatchingFeaturesPerTag(features, choice));
+
+			expect(entries(places)).toEqual([]);
+			expect(entries([named([name, "x"]), named(["x"])])).toEqual([
+				[
+					name,
+					{
+						count: 2,
+						tags: Object.fromEntries([
+							[name, 1],
+							["x", 2],
+						]),
+					},
+				],
+			]);
+		},
+	);
 
 	it("keeps the counts of alternatives in the group of a chosen tag", () => {
 		const counts = countMatchingFeaturesPerTag(places, {

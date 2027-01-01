@@ -31,6 +31,7 @@ import {
 	LIST_PAGE_NEXT,
 	LIST_PAGE_PREVIOUS,
 	LIST_PAGE_SET,
+	REPLACE_TAG_FILTER,
 	SEARCH,
 	SELECT_SEARCH_RESULT,
 	SET_APP_TITLE,
@@ -74,6 +75,7 @@ import {
 	type hideTagAndTagGroup,
 	type nextListPage,
 	type previousListPage,
+	type replaceTagFilter,
 	type selectSearchResult,
 	type setAppTitle,
 	type setLastListScrollPosition,
@@ -190,6 +192,7 @@ type MapsightUiAppAction =
 type MapsightUiTagFilterAction =
 	| TypedAction<typeof SET_TAG_VISIBLE, typeof setTagVisible>
 	| TypedAction<typeof SET_TAG_GROUP_VISIBLE, typeof setTagGroupVisible>
+	| TypedAction<typeof REPLACE_TAG_FILTER, typeof replaceTagFilter>
 	| TypedAction<typeof HIDE_TAG_AND_TAG_GROUP, typeof hideTagAndTagGroup>;
 
 /** Request state that `fetchText` / `fetchJson` keep under `key`. */
@@ -606,6 +609,13 @@ function mapsightUiTagFilterReducer(
 
 		case SET_TAG_GROUP_VISIBLE:
 			return reduceSetGroupVisible(state, action);
+
+		case REPLACE_TAG_FILTER:
+			return {
+				...state,
+				visibleTags: action.visibleTags,
+				visibleTagGroups: action.visibleTagGroups,
+			} as UiState;
 
 		case HIDE_TAG_AND_TAG_GROUP:
 			return {};

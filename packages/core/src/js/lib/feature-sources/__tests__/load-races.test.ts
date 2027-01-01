@@ -485,7 +485,8 @@ describe("feature-source load ownership", () => {
 			await tick();
 			expect(current(store)?.error).toBe(failure);
 
-			await tick(100);
+			// After a failure the next request waits longer, at most 240 ms here.
+			await tick(240);
 			expect(fetch).toHaveBeenCalledTimes(3);
 			expect(pending[2]?.url).toContain("/new.geojson");
 			pending[2]!.resolve(collection("polled"));

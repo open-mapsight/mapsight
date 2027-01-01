@@ -61,7 +61,7 @@ jobs:
                 # Workspace install / Playwright tooling — not copy-out's npm installs.
                 starters_e2e=true
                 ;;
-              e2e/starters/*|docs/getting-started.md)
+              e2e/starters/*|docs/getting-started.md|scripts/check-bundle-budget.mts)
                 starters_e2e=true
                 ;;
               scripts/smoke-starter-copy-out.mts)
@@ -359,6 +359,10 @@ jobs:
 
       - name: Run starter smoke tests
         run: pnpm run test:starters:e2e
+        shell: bash
+
+      - name: Check the size of the first load
+        run: pnpm run check:bundle-budget
         shell: bash
 
   accessibility:

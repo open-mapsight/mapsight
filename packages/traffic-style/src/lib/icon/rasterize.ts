@@ -1,3 +1,5 @@
+import {svgToDataUrl} from "./svg-data-url.ts";
+
 function loadImage(url: string): Promise<HTMLImageElement> {
 	return new Promise((resolve, reject) => {
 		const image = new Image();
@@ -37,26 +39,19 @@ export async function rasterizeSvg(
 	const width = Math.round(logicalWidth * pixelRatio);
 	const height = Math.round(logicalHeight * pixelRatio);
 	const rasterSvg = prepareSvgForRasterization(svg, width, height);
-	const blob = new Blob([rasterSvg], {type: "image/svg+xml;charset=utf-8"});
-	const url = URL.createObjectURL(blob);
-
-	try {
-		const image = await loadImage(url);
-		const canvas = document.createElement("canvas");
-		canvas.width = width;
-		canvas.height = height;
-		const context = canvas.getContext("2d");
-		if (!context) {
-			throw new Error("Canvas 2D context unavailable");
-		}
-		context.imageSmoothingEnabled = false;
-		context.drawImage(image, 0, 0, width, height);
-		return {
-			dataUrl: canvas.toDataURL("image/png"),
-			width,
-			height,
-		};
-	} finally {
-		URL.revokeObjectURL(url);
+	const image = await loadImage(svgToDataUrl(rasterSvg));
+	const canvas = document.createElement("canvas");
+	canvas.width = width;
+	canvas.height = height;
+	const context = canvas.getContext("2d");
+	if (!context) {
+		throw new Error("Canvas 2D context unavailable");
 	}
+	context.imageSmoothingEnabled = false;
+	context.drawImage(image, 0, 0, width, height);
+	return {
+		dataUrl: canvas.toDataURL("image/png"),
+		width,
+		height,
+	};
 }

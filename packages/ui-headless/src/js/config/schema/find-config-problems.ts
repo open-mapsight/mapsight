@@ -90,6 +90,42 @@ function checkFeatureSourceId(
 	];
 }
 
+/** Settings for refreshing that have no effect, or not the expected one. */
+function checkRefreshing(source: UnknownObject, path: Path): ConfigProblem[] {
+	const {type, doRefresh, timer, pauseWhenHidden, staleAfter} = source;
+	const interval =
+		doRefresh === true && typeof timer === "number" && timer > 0
+			? timer
+			: undefined;
+	const problems: ConfigProblem[] = [];
+
+	if (pauseWhenHidden === true && interval === undefined) {
+		problems.push({
+			path: [...path, "pauseWhenHidden"],
+			message:
+				'This has no effect without "doRefresh" and "timer", because the source does not refresh.',
+		});
+	}
+	if (type === "combined" && staleAfter !== undefined) {
+		problems.push({
+			path: [...path, "staleAfter"],
+			message:
+				"This has no effect here. Set it for the sources that this one combines.",
+		});
+	} else if (
+		interval !== undefined &&
+		typeof staleAfter === "number" &&
+		staleAfter <= interval
+	) {
+		problems.push({
+			path: [...path, "staleAfter"],
+			message:
+				'This has to be longer than "timer". Otherwise the data is out of date before each refresh.',
+		});
+	}
+	return problems;
+}
+
 function checkLayer(
 	layer: UnknownObject,
 	featureSources: UnknownObject | undefined,
@@ -145,7 +181,7 @@ function checkLayer(
  * config could be right for a host with its own controllers or OpenLayers types.
  *
  * With `isPartial`, the config is an update of an existing state, so references
- * to feature sources are not checked.
+ * to feature sources and settings that depend on each other are not checked.
  */
 export function findConfigProblems(
 	config: unknown,
@@ -186,7 +222,11 @@ export function findConfigProblems(
 				message: 'A source of the type "xhr-json" needs a URL.',
 			});
 		}
-		if (!isPartial && Array.isArray(source.featureSourceNames)) {
+		if (isPartial) {
+			continue;
+		}
+		problems.push(...checkRefreshing(source, path));
+		if (Array.isArray(source.featureSourceNames)) {
 			problems.push(
 				...source.featureSourceNames.flatMap((name, index) =>
 					checkFeatureSourceId(name, featureSources, [

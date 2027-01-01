@@ -20,6 +20,7 @@ import {
 	FEATURE_SELECTION_SELECT,
 } from "../config/feature/selections";
 import {validateMapsightConfig} from "../config/schema/validate";
+import type {TagFilterState} from "../filters/tag-filter";
 import {updateQueryStringParameter} from "../helpers/query-string";
 import {asSafeHttpHref} from "../helpers/safe-url";
 import {track} from "../tracking";
@@ -36,6 +37,7 @@ import {
 	listUiOptionSelectionSelectionSelector,
 	regionsSelector,
 } from "./selectors";
+import {getServerThunkArgument} from "./server-details";
 
 function ensureFullUrl(url: string) {
 	let requestUrl = url.trim();
@@ -426,8 +428,14 @@ export const FETCH_TEXT_STATUS_LOADING = "loading";
 export const FETCH_TEXT_STATUS_ERROR = "error";
 export const FETCH_TEXT_STATUS_SUCCESS = "success";
 
+/**
+ * Loads a text document into the `app` state slot `key`. On the server, feature
+ * details only come from the origins that the host allows. If a limit or the end
+ * of the render keeps the server from loading them, the slot stays empty, so
+ * that the browser loads them after hydration.
+ */
 export function fetchText(key: string, url: string): ThunkAction {
-	return function (dispatch, getState) {
+	return function (dispatch, getState, extraArgument) {
 		const selectState = () =>
 			((getState() as RootStateSlice).app as FetchStateSlots)[key] as
 				FetchTextState | undefined;
@@ -447,29 +455,56 @@ export function fetchText(key: string, url: string): ThunkAction {
 			return;
 		}
 
+		const server =
+			key === DETAILS_CONTENT_STATE_KEY
+				? getServerThunkArgument(extraArgument)
+				: undefined;
+		const renderSignal = server?.getRenderSignal?.();
+		const load = server
+			? server.loadDetailsOnServer(safeUrl, renderSignal)
+			: // TODO: Fix this magic!
+				() => fetch(ensureFullUrl(safeUrl)).then(readOkResponseText);
+		if (!load) {
+			if (state?.url) {
+				dispatch(fetchTextReset(key));
+			}
+			return;
+		}
+
 		dispatch(fetchTextRequest(key, safeUrl));
 
-		// TODO: Fix this magic!
-		const requestUrl = ensureFullUrl(safeUrl);
+		// At once, because the page is rendered right after this.
+		renderSignal?.addEventListener("abort", () => {
+			if (selectState()?.status === FETCH_TEXT_STATUS_LOADING) {
+				dispatch(fetchTextReset(key));
+			}
+		});
+
+		// A later render may already load the same address again.
+		const isDiscarded = () =>
+			renderSignal?.aborted || selectState()?.url !== safeUrl;
 
 		// Do not dispatch from a catch, because that will also catch
 		// any errors in the dispatch and resulting render,
 		// causing a loop of 'Unexpected batch number' errors.
 		// https://github.com/facebook/react/issues/6895
-		fetch(requestUrl)
-			.then(readOkResponseText)
+		load()
 			.then(
 				(data) => {
 					// discard response if url changed
-					if (selectState()?.url !== safeUrl) {
+					if (isDiscarded()) {
 						return;
 					}
 
-					dispatch(fetchTextSuccess(key, data));
+					dispatch(
+						data === undefined
+							? fetchTextReset(key)
+							: fetchTextSuccess(key, data),
+					);
 				},
 				(error: unknown) => {
 					// discard response if url changed
-					if (selectState()?.url !== safeUrl) {
+					if (isDiscarded()) {
 						return;
 					}
 
@@ -660,6 +695,18 @@ export const setTagGroupVisible = (
 	featureSourceId: featureSourceId,
 	tagGroup: tagGroup,
 	visible: visible,
+});
+
+export const REPLACE_TAG_FILTER = "REPLACE_TAG_FILTER";
+
+/** Replaces the whole choice of tags and tag groups, for all feature sources. */
+export const replaceTagFilter = ({
+	visibleTags = {},
+	visibleTagGroups = {},
+}: Pick<TagFilterState, "visibleTags" | "visibleTagGroups">) => ({
+	type: REPLACE_TAG_FILTER,
+	visibleTags,
+	visibleTagGroups,
 });
 
 export const HIDE_TAG_AND_TAG_GROUP = "HIDE_TAG_AND_TAG_GROUP";

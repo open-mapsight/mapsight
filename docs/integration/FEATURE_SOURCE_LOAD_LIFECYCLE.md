@@ -33,7 +33,8 @@ data written by a controlled edit, `setData`, or a real generic `set`/`merge` da
 
 Changing a source's type, or an `xhr-json` source's URL, retires its old payload
 and load state together: data, IDs, lookup index, fingerprints, error, loading
-flag, update metadata, refresh pause, and undo/redo history.
+flag, update metadata (including `loadedAt`), refresh pause, and undo/redo
+history.
 History belongs to the old definition and cannot restore that collection into
 the replacement. `doRefresh`, `timer`, filters, and other configuration are
 retained. Unrelated configuration changes keep existing data and history.
@@ -43,9 +44,26 @@ A definition change retains that number so the existing timer can load the
 replacement definition, even when nothing else calls `load`. Clearing the loading
 flag rejects the old completion. An explicit new load assigns a new number and
 retires the previous timer, preventing duplicate polling chains. The current
-source continues its normal polling and error-retry behavior. This does not
-cancel the underlying fetch or remove an otherwise valid URL-keyed document
-cache entry; the request can still populate the existing cache for that URL.
+source continues polling. After failures it waits longer, see
+[Live data](FEATURE_SOURCES.md#longer-waits-after-errors). A definition change
+ends such a wait. The replacement neither waits for the answer of the old
+request nor counts its late failure. This does not cancel the underlying fetch
+or remove an otherwise valid URL-keyed document cache entry; the request can
+still populate the existing cache for that URL.
+
+Changes of the refresh settings take effect at once. A new `timer` applies to
+the running wait. Without `doRefresh` or `timer`, the source has no timer; when
+it is switched on again, a refresh that is due by then starts right away. If
+something loaded the source while it was switched off, it refreshes only after
+the next `load`. A `set` that replaces a whole source also removes its request
+number, so the source refreshes only after the next `load`, too.
+`pauseRefreshUntilNextLoad` ends the refreshing until something calls `load`.
+
+`loadedAt` is the time at which the data was fetched, or confirmed by the server
+with a 304. If the document cache answers, it is the time at which the cached
+document was fetched. `setData` and a manual `loadSuccess` set it to now, while
+edits, undo and a `load` that only reuses the data in the state keep it. In
+contrast, `lastUpdate` changes with every write.
 
 The public `loadSuccess` and `loadFailure` helpers remain usable without a
 request number for hosts that deliberately write a completion. For a source that

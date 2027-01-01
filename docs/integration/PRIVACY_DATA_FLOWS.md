@@ -18,6 +18,10 @@ This is **host documentation**, not legal advice. Your privacy policy and DSGVO 
 By default, `@mapsight/ui` puts searches (with the search text), selected feature IDs, fullscreen changes and time filter
 use into the page's Matomo queue (`window._paq`). Nothing is sent unless the page loads a Matomo tracker.
 
+The [view permalink plugin](../../packages/ui/docs/VIEW_PERMALINK.md#filters) writes the search text of the list into the
+page address if you set `listQueryParameter`. It is then part of shared links and the browser history, and possibly of
+your web statistics and server logs.
+
 ---
 
 ## Typical requests (by pattern)

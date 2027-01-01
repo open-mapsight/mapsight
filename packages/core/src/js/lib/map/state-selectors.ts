@@ -138,12 +138,13 @@ export const viewResolutionSelector = (state: MapState) =>
 /**
  * Pure-math equivalent of `ol/extent.getForViewAndSize`.
  * Returns `[minX, minY, maxX, maxY]` in the same projection as `center`.
+ * Only the first two center coordinates (X and Y) are used.
  */
 export function calculateViewExtent(
-	center: readonly [number, number] | readonly number[],
+	center: readonly number[],
 	resolution: number,
 	rotation: number,
-	size: readonly [number, number] | readonly number[],
+	size: readonly [width: number, height: number],
 ): MapExtent {
 	const cx = center[0] ?? 0;
 	const cy = center[1] ?? 0;

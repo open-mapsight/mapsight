@@ -1,7 +1,5 @@
-import {readFile} from "node:fs/promises";
+import {readFile, writeFile} from "node:fs/promises";
 import {resolve} from "node:path";
-
-import {type ReplaceInFileConfig, replaceInFile} from "replace-in-file";
 
 function escapeRegExp(value: string): string {
 	// $& means the whole matched string
@@ -15,38 +13,19 @@ type CustomCssProperty = {
 	sinceVersion: string;
 };
 
-type ReplaceOptions = Omit<ReplaceInFileConfig, "files" | "processor"> &
-	Required<Pick<ReplaceInFileConfig, "from" | "to">>;
-
-async function replaceWithLog(file: string, options: ReplaceOptions) {
-	try {
-		const changes = await replaceInFile({files: file, ...options});
-		const changedFiles = changes
-			.filter(({hasChanged}) => hasChanged)
-			.map(({file}) => file);
-
-		if (changedFiles.length) {
-			console.log("Modified files:", changedFiles.join(", "));
-		} else {
-			console.log("No changes!");
-		}
-	} catch (error) {
-		console.error("Error occurred:", error);
-	}
-}
-
-function replaceTagContents(tagName: string, to: string): ReplaceOptions {
+function replaceTagContents(contents: string, tagName: string, to: string) {
 	const tagNameEscaped = escapeRegExp(tagName);
+	const pattern = new RegExp(
+		`<!--\\s*?${tagNameEscaped}:\\s*?-->[\\w\\W]*?<!--\\s*?:${tagNameEscaped}\\s*?-->`,
+		"gi",
+	);
 
-	return {
-		from: new RegExp(
-			`<!--\\s*?${tagNameEscaped}:\\s*?-->[\\w\\W]*?<!--\\s*?:${tagNameEscaped}\\s*?-->`,
-			"gi",
-		),
-		to: `<!-- ${tagName}: -->
+	return contents.replace(
+		pattern,
+		() => `<!-- ${tagName}: -->
 
 ${to}<!-- :${tagName} -->`,
-	};
+	);
 }
 
 const docsTemplate = (a: CustomCssProperty) =>
@@ -83,20 +62,26 @@ async function main(): Promise<void> {
 		.map(docsTemplate)
 		.join("");
 
-	await replaceWithLog(
-		"README.md",
-		replaceTagContents(
-			"CUSTOM_CSS_PROPERTIES_LIST",
-			customCssPropertiesList,
-		),
+	const readmePath = resolve(import.meta.dirname, "../README.md");
+	const original = await readFile(readmePath, "utf8");
+	const withList = replaceTagContents(
+		original,
+		"CUSTOM_CSS_PROPERTIES_LIST",
+		customCssPropertiesList,
 	);
-	await replaceWithLog(
-		"README.md",
-		replaceTagContents(
-			"CUSTOM_CSS_PROPERTIES_DOCS",
-			customCssPropertiesDocs,
-		),
+	const updated = replaceTagContents(
+		withList,
+		"CUSTOM_CSS_PROPERTIES_DOCS",
+		customCssPropertiesDocs,
 	);
+
+	if (updated === original) {
+		console.log("No changes!");
+		return;
+	}
+
+	await writeFile(readmePath, updated);
+	console.log("Modified files: README.md");
 }
 
-main().catch(console.error);
+await main();

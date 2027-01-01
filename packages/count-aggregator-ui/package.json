@@ -1,15 +1,15 @@
 {
 	"name": "@mapsight/count-aggregator-ui",
 	"description": "React chart and wizard UI for Mapsight count aggregator applications",
-	"version": "3.3.2",
+	"version": "3.5.0",
 	"type": "module",
 	"dependencies": {
 		"@mapsight/count-aggregator-api": "workspace:^",
 		"@mapsight/traffic-style": "workspace:^",
 		"@tanstack/react-query": "^5.52.1",
 		"clsx": "^2.1.1",
-		"flatpickr": "^4.6.13",
-		"react-flatpickr": "^4.0.11",
+		"flatpickr-ce": "^4.14.0",
+		"react-flatpickr": "^4.1.0",
 		"recharts": "^3.11.3",
 		"tailwind-merge": "^3.7.3",
 		"zod": "catalog:"

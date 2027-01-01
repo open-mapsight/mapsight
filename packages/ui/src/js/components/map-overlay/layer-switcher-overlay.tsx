@@ -118,28 +118,30 @@ function LayerSwitcherOverlay() {
 	const panelId = useId();
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);
 
-	const handleToggle = useCallback(
-		() => setIsExpanded((expanded) => !expanded),
-		[],
+	// The dialog on mobile covers the button. A second click there came before
+	// the dialog and does not mean to close it.
+	const isPanelExpanded = isExpanded && !isMobileOrMapOnly;
+	const handlePress = useCallback(
+		() => setIsExpanded(!isPanelExpanded),
+		[isPanelExpanded],
 	);
 	const handleClose = useCallback(() => setIsExpanded(false), []);
 
 	const handleTriggerKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLButtonElement>) => {
 			if (
-				isExpanded &&
-				!isMobileOrMapOnly &&
+				isPanelExpanded &&
 				shouldDismissOnEscape(event.nativeEvent, event.currentTarget)
 			) {
 				event.preventDefault();
 				handleClose();
 			}
 		},
-		[handleClose, isExpanded, isMobileOrMapOnly],
+		[handleClose, isPanelExpanded],
 	);
 
 	const {pressProps} = usePress({
-		onPress: handleToggle,
+		onPress: handlePress,
 	});
 
 	const handleOutsideDismiss = useCallback(() => {
@@ -150,7 +152,7 @@ function LayerSwitcherOverlay() {
 
 	// Mobile uses a portaled Modal (backdrop / close / Esc); panelRef is desktop-only.
 	useOverlayDismiss({
-		isActive: isExpanded && !isMobileOrMapOnly,
+		isActive: isPanelExpanded,
 		onDismiss: handleOutsideDismiss,
 		excludeRefs: [triggerRef, panelRef],
 		dismissOnEscape: false,
@@ -169,8 +171,7 @@ function LayerSwitcherOverlay() {
 						"ms3-map-overlay__button ms3-map-overlay__button--with-icon ms3-map-overlay__button--layers",
 					"aria-expanded": isExpanded,
 					"aria-haspopup": "dialog" as const,
-					"aria-controls":
-						isExpanded && !isMobileOrMapOnly ? panelId : undefined,
+					"aria-controls": isPanelExpanded ? panelId : undefined,
 					onKeyDown: handleTriggerKeyDown,
 				})}
 				ref={triggerRef}
@@ -181,14 +182,11 @@ function LayerSwitcherOverlay() {
 					</span>
 
 					<span className="ms3-visuallyhidden">
-						{isExpanded &&
-							translate(
-								"ui.map-overlay.layer-switcher.closeLayers",
-							)}
-						{!isExpanded &&
-							translate(
-								"ui.map-overlay.layer-switcher.openLayers",
-							)}
+						{translate(
+							isPanelExpanded
+								? "ui.map-overlay.layer-switcher.closeLayers"
+								: "ui.map-overlay.layer-switcher.openLayers",
+						)}
 					</span>
 				</span>
 			</button>

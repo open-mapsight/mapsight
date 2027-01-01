@@ -1,4 +1,4 @@
-import {type ReactElement, useMemo} from "react";
+import {type ReactElement, useMemo, useRef} from "react";
 
 import type {BucketMetric} from "@mapsight/count-aggregator-api";
 import {
@@ -15,10 +15,7 @@ import {
 	YAxis,
 } from "recharts";
 
-import {
-	useAppConfig,
-	useCountAggregatorI18n,
-} from "../../context/count-aggregator-provider.js";
+import {useAppConfig} from "../../context/count-aggregator-provider.js";
 import {
 	chartSeriesKey,
 	normalizeSelectedMetrics,
@@ -29,15 +26,12 @@ import {
 } from "../../lib/chart-axis-label.js";
 import {type ChartDataRow, mergeSeriesData} from "../../lib/chart-data.js";
 import {getColorForStationIndex} from "../../lib/colors.js";
-import {formatChartAxisDate, getTooltipDateFormat} from "../../lib/dates.js";
+import {formatChartAxisDate} from "../../lib/dates.js";
 import {
 	formatMetricAxisValue,
-	formatMetricValue,
 	metricValueFormatFromAppConfig,
 } from "../../lib/format-metric-value.js";
-import {getMetricLabels} from "../../lib/i18n.js";
-import {buildStationLabels} from "../../lib/stations.js";
-import {cn, getDocumentLocale, isDefined} from "../../lib/utils.js";
+import {cn, isDefined} from "../../lib/utils.js";
 import type {
 	AggregatedValuesData,
 	ChartSeries,
@@ -48,6 +42,11 @@ import {
 	ChartContainer,
 	ChartTooltipContent,
 } from "../ui/chart.js";
+import {
+	KeyboardAnnouncer,
+	KeyboardAnnouncerRegion,
+} from "./keyboard-announcer.js";
+import {useSeriesText} from "./use-series-text.js";
 
 const DATA_LIMIT = 5_000;
 
@@ -110,6 +109,7 @@ function limitChartSeries(series: readonly ChartSeries[]): {
 			return {
 				...entry,
 				values: entry.values.slice(0, perSeriesDataLimit),
+				completeValues: entry.values,
 			};
 		}
 
@@ -119,17 +119,16 @@ function limitChartSeries(series: readonly ChartSeries[]): {
 	return {tooMuchData, limitedSeries};
 }
 
-function buildSeriesLabel(
-	stationLabel: string,
-	metric: BucketMetric,
-	metricLabels: Record<BucketMetric, string>,
-	showMetricInLabel: boolean,
-): string {
-	if (!showMetricInLabel) {
-		return stationLabel;
-	}
+/** Measurement that the chart does not draw because its series was cut off before. */
+function getCutOffValue(
+	{values, completeValues}: ChartSeries,
+	time: number,
+): number | null {
+	const value = completeValues?.findLast(
+		({date}, index) => index >= values.length && date.getTime() === time,
+	)?.value;
 
-	return `${stationLabel} (${metricLabels[metric]})`;
+	return Number.isFinite(value) ? value! : null;
 }
 
 export function TimeSeriesChart({
@@ -144,99 +143,85 @@ export function TimeSeriesChart({
 	stationsById,
 	breakAtGaps = true,
 	dateFields = "local",
+	rawValues,
 	className = "msca:h-[calc(100vh-400px)] msca:min-h-[300px] msca:max-h-[700px]",
 	emptyMessage = "No measurements are available for the current selection.",
 }: TimeSeriesChartProps): ReactElement {
 	const appConfig = useAppConfig(appId);
-	const {t} = useCountAggregatorI18n();
-	const metricLabels = getMetricLabels(t);
+	const {t, locale, labels, metricName, subject, formatTime, formatValue} =
+		useSeriesText({
+			appId,
+			selectedStationIds,
+			selectedMetrics,
+			chartSeries,
+			resolution,
+			startDate,
+			endDate,
+			stationsById,
+			dateFields,
+			rawValues,
+		});
+	const announcerRegionRef = useRef<HTMLDivElement>(null);
 	const valueFormat = metricValueFormatFromAppConfig(appConfig);
-	const locale = getDocumentLocale();
-	const showMetricInLabel =
-		(selectedMetrics?.length ?? chartSeries?.length ?? 0) > 1 ||
-		new Set(chartSeries?.map((entry) => entry.stationId)).size !==
-			(chartSeries?.length ?? 0);
-
-	const tooltipFormatter = useMemo(
-		() =>
-			new Intl.DateTimeFormat(locale, {
-				...getTooltipDateFormat(resolution),
-				timeZone: dateFields === "utc" ? "UTC" : undefined,
-			}),
-		[dateFields, locale, resolution],
-	);
 	const formatAxisValue = useMemo(
 		() => (value: number) =>
 			formatMetricAxisValue(value, valueFormat, locale),
-		[locale, valueFormat],
-	);
-	const formatTooltipValue = useMemo(
-		() => (value: number) => formatMetricValue(value, valueFormat, locale),
 		[locale, valueFormat],
 	);
 
 	const compactTooltip =
 		appConfig.comparisonTooltip === "compact" &&
 		(chartSeries?.length ?? 0) > 1;
-	const {chartConfig, chartData} = useMemo(() => {
-		if (chartSeries === undefined) {
-			return {chartConfig: {}, chartData: []};
-		}
-
-		const config: ChartConfig = {};
-		const stationLabels = buildStationLabels(stationsById?.values() ?? []);
-		const comparedIds = new Set(
-			chartSeries.map(({stationId}) => stationId),
-		);
-		const shortLabels = [...comparedIds].map((id) =>
-			stationsById?.get(id)?.originId.trim(),
-		);
-
-		for (const entry of chartSeries) {
-			const station = stationsById?.get(entry.stationId);
-			const stationLabel =
-				station === undefined
-					? entry.stationId.toString()
-					: stationLabels.get(station.id)!;
-
-			const originId = station?.originId.trim();
-			const shortLabel =
-				originId &&
-				originId.length <= 20 &&
-				!originId.startsWith("#") &&
-				shortLabels.filter((label) => label === originId).length === 1
-					? originId
-					: `#${entry.stationId}`;
-			config[entry.key] = {
-				tooltipLabel: `${shortLabel} · ${metricLabels[entry.metric]}`,
-				label: buildSeriesLabel(
-					stationLabel,
-					entry.metric,
-					metricLabels,
-					showMetricInLabel,
-				),
-				color: getColorForStationIndex(
-					selectedStationIds.indexOf(entry.stationId),
-				),
-			};
-		}
-
-		return {
-			chartConfig: config,
-			chartData: mergeSeriesData(
-				chartSeries,
+	const chartData = useMemo(
+		() =>
+			mergeSeriesData(
+				chartSeries ?? [],
 				breakAtGaps ? resolution : undefined,
 			),
+		[breakAtGaps, chartSeries, resolution],
+	);
+
+	const chartConfig: ChartConfig = {};
+	const shortLabels = [
+		...new Set(chartSeries?.map(({stationId}) => stationId)),
+	].map((id) => stationsById?.get(id)?.originId.trim());
+
+	for (const entry of chartSeries ?? []) {
+		const originId = stationsById?.get(entry.stationId)?.originId.trim();
+		const shortLabel =
+			originId &&
+			originId.length <= 20 &&
+			!originId.startsWith("#") &&
+			shortLabels.filter((label) => label === originId).length === 1
+				? originId
+				: `#${entry.stationId}`;
+		chartConfig[entry.key] = {
+			tooltipLabel: `${shortLabel} · ${metricName(entry.metric)}`,
+			label: labels.series(entry),
+			color: getColorForStationIndex(
+				selectedStationIds.indexOf(entry.stationId),
+			),
 		};
-	}, [
-		breakAtGaps,
-		chartSeries,
-		metricLabels,
-		resolution,
-		selectedStationIds,
-		showMetricInLabel,
-		stationsById,
-	]);
+	}
+
+	const describePoint = (row: ChartDataRow): string => {
+		const time = formatTime(row.date);
+		const values = (chartSeries ?? []).map((entry) => ({
+			label: labels.series(entry),
+			value: row[entry.key] ?? getCutOffValue(entry, row.date),
+		}));
+
+		if (values.every(({value}) => value === null)) {
+			return `${time}. ${t("chart.noValue")}`;
+		}
+
+		return `${time}. ${values
+			.map(
+				({label, value}) =>
+					`${label}: ${value === null ? t("chart.noValue") : formatValue(value)}`,
+			)
+			.join("; ")}`;
+	};
 
 	const xDomain = useMemo(() => {
 		const start = startDate.getTime();
@@ -335,6 +320,8 @@ export function TimeSeriesChart({
 				<ResponsiveContainer width="100%" height="100%">
 					<ChartComponent
 						data={chartData}
+						aria-label={t("chart.name", {subject})}
+						desc={t("chart.keyboardHint")}
 						margin={{
 							top: valueFormat.unit
 								? Y_AXIS_UNIT_LABEL_TOP_MARGIN
@@ -371,16 +358,20 @@ export function TimeSeriesChart({
 							content={
 								<ChartTooltipContent
 									compact={compactTooltip}
-									labelFormatter={(label) =>
-										tooltipFormatter.format(new Date(label))
-									}
-									valueFormatter={formatTooltipValue}
+									labelFormatter={formatTime}
+									valueFormatter={formatValue}
 								/>
 							}
 						/>
 						{seriesElements}
+						<KeyboardAnnouncer
+							regionRef={announcerRegionRef}
+							getId={({date}: ChartDataRow) => date}
+							describe={describePoint}
+						/>
 					</ChartComponent>
 				</ResponsiveContainer>
+				<KeyboardAnnouncerRegion ref={announcerRegionRef} />
 			</ChartContainer>
 		</div>
 	);
@@ -393,10 +384,19 @@ export function prepareChartValues(
 	fallbackMetric: BucketMetric,
 ): {
 	tooMuchData: boolean;
+	/** Series to draw, limited to `DATA_LIMIT` points in total. */
 	chartSeries: ChartSeries[] | undefined;
+	/** The same series with all points, for totals, tables and other text. */
+	completeSeries?: ChartSeries[] | undefined;
 } {
+	const empty = {
+		tooMuchData: false,
+		chartSeries: undefined,
+		completeSeries: undefined,
+	};
+
 	if (data === undefined || selectedStationIds.length === 0) {
-		return {tooMuchData: false, chartSeries: undefined};
+		return empty;
 	}
 
 	const metrics = normalizeSelectedMetrics(selectedMetrics, fallbackMetric);
@@ -405,7 +405,7 @@ export function prepareChartValues(
 		.filter(isDefined);
 
 	if (stations.length === 0) {
-		return {tooMuchData: false, chartSeries: undefined};
+		return empty;
 	}
 
 	const chartSeries: ChartSeries[] = [];
@@ -431,7 +431,11 @@ export function prepareChartValues(
 
 	const {tooMuchData, limitedSeries} = limitChartSeries(chartSeries);
 
-	return {tooMuchData, chartSeries: limitedSeries};
+	return {
+		tooMuchData,
+		chartSeries: limitedSeries,
+		completeSeries: chartSeries,
+	};
 }
 
 export {DATA_LIMIT};

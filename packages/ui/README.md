@@ -195,6 +195,10 @@ omit derived lookup indexes from wire JSON. Core restores the indexes before
 hydration. See [Compact SSR state](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/COMPACT_SSR.md)
 for the API and compatibility requirements.
 
+A server render only loads feature details (`detailsUrl`) from the origin of `createOptions.baseUrl` and from
+`createOptions.detailsUrlOrigins`. The browser loads the others. See
+[What a server render loads](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md#what-a-server-render-loads).
+
 ## SCSS (host builds)
 
 The npm package includes `src/scss/` (variables, reset, default theme partials). Host apps compile their own stylesheet
@@ -515,7 +519,7 @@ When shown, use the artwork unmodified (no opacity, filters or cropping). See th
 | [Documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md)                                        | —                         | Architecture, ecosystem, integration overview         |
 | [Mapsight Redux Architecture](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/REDUX_ARCHITECTURE.md)    | `@mapsight/core`          | GIS state layer — store, controllers, OpenLayers sync |
 | [Mapsight Action API — Decision Guide](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/ACTION_GUIDE.md) | `@mapsight/core`          | Which action API to dispatch for a given task         |
-| [View permalink plugin](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/VIEW_PERMALINK.md)                | `@mapsight/ui`            | Map view and layer state in the page address          |
+| [View permalink plugin](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/VIEW_PERMALINK.md)                | `@mapsight/ui`            | Map view, layers and filters in the page address      |
 | [SSR and hydration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md)                     | —                         | CMS embed + `data-dehydrated-state` contract          |
 | [CMS PHP integration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CMS_PHP.md)                         | —                         | Classic PHP host pattern                              |
 | [React SPA](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/REACT_SPA.md)                                 | —                         | Standalone React apps                                 |

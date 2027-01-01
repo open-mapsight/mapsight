@@ -125,6 +125,10 @@ const de: Record<string, string> = {
 	"ui.feature-list.query-input.placeholder": "In Liste suchen …",
 
 	"ui.time-filter.span": "Vorschauzeitraum festlegen",
+	"ui.time-filter.invalid-date":
+		"Bitte geben Sie ein Datum wie 31.12.2026 ein.",
+	"ui.time-filter.invalid-range":
+		"Das Ende darf nicht vor dem Anfang liegen.",
 
 	"ui.search.send": "Suchen",
 
@@ -142,6 +146,10 @@ const de: Record<string, string> = {
 	"ui.map-overlay.search.modal.headline": "Suche",
 
 	"ui.map-overlay.logo.copyright": "Erstellt mit Mapsight",
+
+	// time of loading: when the data was measured or edited is not known
+	"ui.map-overlay.data-age.loaded": "Daten geladen: {time}",
+	"ui.map-overlay.data-age.stale": "Daten sind möglicherweise veraltet",
 
 	"ui.region-selector.label": "Gebiet auf Karte zentrieren …",
 
@@ -238,6 +246,8 @@ const de: Record<string, string> = {
 	"ui.pagination.status": "Seite {n} von {total}",
 	"ui.feature-list.filter.status": "{n} von {total} Einträgen",
 	"ui.feature-list.filter.empty": "Keine Einträge",
+	"ui.feature-list.filter.reset": "Filter zurücksetzen",
+	"ui.feature-list.filter.reset-status": "Filter zurückgesetzt",
 	"ui.feature-list.cycling.status": "Station {n} von {total}: {name}",
 
 	"ui.pagination.nextPage": ">",
@@ -256,6 +266,8 @@ const de: Record<string, string> = {
 	"ui.map-point.marked": "Stecknadel gesetzt",
 	"ui.map-point.geocoded": "Nächste Adresse: {name}",
 	"ui.map-point.copied": "Koordinaten kopiert",
+
+	"ui.share-view.title": "Diese Ansicht teilen",
 
 	"ui.share-position-link.title": "Ort teilen",
 	"ui.share-position-link.shareTitle": "Ort auf der Karte",

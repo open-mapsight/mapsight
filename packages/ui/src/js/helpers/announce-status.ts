@@ -1,5 +1,12 @@
+import {createLazyModule} from "./lazy-module";
+
+const liveAnnouncer = createLazyModule(
+	"announcements for screen readers",
+	() => import("@react-aria/live-announcer"),
+);
+
 export function announceStatus(message: string): void {
-	void import("@react-aria/live-announcer").then(({announce}) => {
-		announce(message, "polite");
-	});
+	void liveAnnouncer
+		.load()
+		.then((loaded) => loaded?.announce(message, "polite"));
 }

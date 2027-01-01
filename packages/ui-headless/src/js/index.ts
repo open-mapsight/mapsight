@@ -11,6 +11,7 @@ export {
 export {useDelayedShow, useAsyncStatusDisplay} from "./lib/async-status";
 export {default as useCallbackRef} from "./hooks/useCallbackRef";
 export {default as useControllableState} from "./hooks/useControllableState";
+export {default as useDataAge, type UseDataAgeResult} from "./hooks/useDataAge";
 export {default as useDebounce} from "./hooks/useDebounce";
 export {default as useFeatureSourceLoadState} from "./hooks/useFeatureSourceLoadState";
 export {default as useLayerVisibility} from "./hooks/useLayerVisibility";

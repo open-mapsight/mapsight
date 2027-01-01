@@ -7,6 +7,7 @@ import {
 	findFeatureInFeatureSourcesById,
 	findFeatureSourceIdForFeatureId,
 	getFeatureSourceStatus,
+	getGroupedTagsWithCountFromFeatures,
 	hasFeatureSourceLoadError,
 } from "@/lib/feature-sources/selectors";
 import type {FeatureSourcesState} from "@/lib/feature-sources/types";
@@ -314,5 +315,38 @@ describe("feature source selectors", () => {
 
 		expect(first?.data?.features).toEqual([visibleFeature]);
 		expect(reordered?.data?.features).toEqual([hiddenFeature]);
+	});
+});
+
+describe("getGroupedTagsWithCountFromFeatures", () => {
+	it("counts features per group and tag, whatever their names are", () => {
+		const names = ["constructor", "toString", "__proto__", "Kind"];
+		const place = (tagNames: string[]): Feature => ({
+			...visibleFeature,
+			properties: {
+				tagGroups: Object.fromEntries(
+					names.map((name) => [name, {tags: tagNames}]),
+				),
+			},
+		});
+		const counts = getGroupedTagsWithCountFromFeatures([
+			place(names),
+			place(["Kind"]),
+			place([]),
+		]);
+
+		expect(Object.keys(counts)).toEqual(names);
+		for (const {count, tags} of Object.values(counts)) {
+			expect(count).toBe(2);
+			expect(Object.entries(tags)).toEqual([
+				["constructor", 1],
+				["toString", 1],
+				["__proto__", 1],
+				["Kind", 2],
+			]);
+			expect(Object.getPrototypeOf(tags)).toBe(Object.prototype);
+		}
+		expect(Object.getPrototypeOf(counts)).toBe(Object.prototype);
+		expect(getGroupedTagsWithCountFromFeatures([])).toStrictEqual({});
 	});
 });

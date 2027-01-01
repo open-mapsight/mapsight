@@ -1,5 +1,69 @@
 # @mapsight/core
 
+## 14.13.0
+
+### Minor Changes
+
+- 0676308: Calmer live data for feature sources with `doRefresh` and `timer`:
+
+    - **Longer waits after errors.** After each failed refresh, a source waits twice as long as before, up to eight times the interval but at most five minutes (or one interval, if that is longer), plus a random part of up to 20 percent. It follows `Retry-After` for the status codes 429 and 503. The first success brings back the normal interval. This needs no setting. A source can therefore recover later than before, at most by five minutes and the random part unless the server asks for more. `load(…, {forceRefresh: true})` still asks at once.
+    - **Changes take effect at once.** A new `timer` applies to the running wait, and a new URL no longer waits for the answer of the old one. A source that is switched off with `doRefresh: false` continues when it is switched on again, also after a long time. As before, it needs a new `load()` if something loaded it in between.
+    - **Pause in hidden pages.** Set `pauseWhenHidden: true` on a source to stop refreshing in background tabs. If a refresh is due when the visitor comes back, it starts at once. Without the setting, sources keep refreshing as before.
+    - **Age of the data.** Set `staleAfter` (milliseconds) on a source to show a small line on the map: "Data loaded: 14:05", and "Data may be out of date" once the last successful load is older than that. Screen readers announce only the change between the two. Replace the line with the component slot `MapOverlayDataAge`, or build your own with the hook `useDataAge()`.
+
+    `xhrJsonRefreshing(url, timer, {pauseWhenHidden, staleAfter})` accepts the new settings. The state of a source has a new field `loadedAt`. Unlike `lastUpdate`, it does not change with edits. Development builds warn about settings that have no effect.
+
+### Patch Changes
+
+- 9b33f7b: - The search field of the list no longer clears a search text that was set before the field appeared, for example on server-rendered pages. It also no longer reports such a text to analytics as a search of the visitor.
+    - A dialog that opens from a control on the map reacts to clicks.
+    - The tag filter and the counts of the tag switcher no longer fail for groups and tags with names such as `constructor`.
+    - The options of the list also offer to reset the filters if the chosen tags belong to another source than that of the tag switcher.
+    - If the link to a place cannot be copied, the dialog says so. Before, only screen readers got the message.
+- 0676308: The options `timer` and `doRefresh` of a `VectorTileSource` now work. Before, they were ignored if they came from the layer configuration, so the tiles were loaded only once. **If your configuration contains both, the map now requests its visible tiles again in that interval.** OpenLayers removes the shown tiles when it reloads them, so such a layer can flicker, or stay empty while its server is down. Remove the two options if you do not want that.
+
+    The interval starts when the map asks for tiles. Hidden pages, hidden layers and unmounted maps request nothing. The source waits longer if all tiles fail, and keeps the shown tiles while the browser is offline. It stops when `timer` or `doRefresh` is switched off or removed, or when no layer uses it any more.
+
+## 14.12.0
+
+### Minor Changes
+
+- c4dc710: Development builds now explain common config mistakes that used to end in an empty map without a message: misspelled keys and option names, layers and lists that refer to a feature source that does not exist, remote sources without a URL, values of the wrong type, unknown OpenLayers types, missing plugins, and a map center in degrees. Messages suggest the right name. What a config does has not changed, and production builds only log what they logged before.
+
+    `validateMapsightConfig()` accepts `isPartial: true` for configs that update an existing state. `@mapsight/core/schema` exports `getConfigProblems()` and `formatConfigProblems()`.
+
+- 53c7738: Refreshing feature sources (`xhrJsonRefreshing`, `doRefresh` with `timer`) now fetch at the configured interval. Before, small sources fetched only every second time, larger ones often stopped after the first response, and sources whose responses took longer than the interval never showed data. **Expect at least twice as many requests as before**, and check that the configured intervals suit your server.
+
+    A refresh waits for a running request of its source, for at most a minute.
+
+    `<Instance>` stops the refreshing of its sources when it unmounts. New actions `suspendRefresh()` and `resumeRefresh()` do the same for stores that a host creates itself.
+
+### Patch Changes
+
+- 7820ec8: Make `showExpansion` optional in the `ClusterOptions` type. Since 14.11.0, TypeScript rejected complete options objects written for older versions. `setClusterFeaturesOptions()` now also accepts only some of the options, as it already did at runtime.
+- 75a6023: `projections` in the config now works. Each entry is `[code, definition]` with a proj4 string, for example `["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]`. Before, Mapsight ignored the setting, and hosts had to call `proj4.defs()` and `register()` themselves. That still works.
+
+    A code without a definition, such as `["EPSG:25832"]`, now logs a warning if proj4 does not know it.
+
+- 60c30a4: The list stays on a page that exists. Before, a list built with `createFeatureListSelector()` or `usePaginatedFilteredFeatures()` was empty if a filter left fewer pages than the current one.
+
+    If a visitor switches off the layer that fills the list, the list is now empty and shows "no list selected". Before, it kept the entries of that layer.
+
+- 24eed25: Hovering or selecting a feature on an OpenLayers map no longer reads, filters and clusters all features of every layer again. Only the features that are or were selected, and the clusters around them, get their new state. Layers still redraw so styles can respond to selections in other layers.
+- 5b98958: Install the type packages that the published types need: `@types/geojson`, `@types/lodash`, `@types/react-modal` and `@redux-devtools/extension` (types only, nothing of it ends up in your bundle). Without them, GeoJSON types silently became `any`, and TypeScript projects that check libraries (`skipLibCheck: false`) did not compile.
+
+    `@types/react-redux` is no longer installed, because `react-redux` 9 has its own types. If you installed `@redux-devtools/extension` only for `@mapsight/core`, you can remove it.
+
+- ac8a0a3: Fix React Native apps that did not start because Hermes rejects `import.meta`, which the development check of `@mapsight/core` contained.
+- b52a539: A feature with an invalid geometry no longer hides its whole layer. The map leaves out only the features it cannot read and names them in a console warning. Before, nothing was shown and nothing was logged.
+- 7227671: Messages in the console now point to real problems. In development, a style name that the compiled style sheet does not have gets a warning with the names it has; so far such a layer often just stayed invisible. Server rendering and a normal start no longer log errors such as "Could not initialize WithInteractions" or "mount failed, no target", and debug output such as "UPDATE MAP SIZE ON RENDER" is gone.
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7227671`]:
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+
 ## 14.11.0
 
 ### Minor Changes

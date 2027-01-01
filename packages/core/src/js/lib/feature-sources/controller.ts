@@ -75,6 +75,7 @@ type FeatureSourcesControllerAction =
 	  > & {
 			data: FeatureSourceData;
 			requestId?: number;
+			loadedAt?: number | null;
 	  })
 	| FeatureSourceActionWithId<
 			| typeof PAUSE_FEATURE_SOURCE_REFRESH_UNTIL_NEXT_LOAD
@@ -309,6 +310,7 @@ function reduceUncontrolledFeatureSourceChanges(
 				isLoading: false,
 				refreshPaused: undefined,
 				lastUpdate: null,
+				loadedAt: null,
 				lastActionType: null,
 				dataHistory: undefined,
 			});
@@ -648,11 +650,20 @@ export class FeatureSourcesController extends BaseController {
 
 			case FEATURE_SOURCE_DATA:
 			case LOAD_FEATURE_SOURCE_SUCCESS:
-				return updateSourceData(
-					state,
+				return mergeSource(
+					updateSourceData(
+						state,
+						featureSourceAction.id,
+						() => featureSourceAction.data,
+						"DATA_LOADED",
+					),
 					featureSourceAction.id,
-					() => featureSourceAction.data,
-					"DATA_LOADED",
+					{
+						loadedAt:
+							featureSourceAction.loadedAt === undefined
+								? Date.now()
+								: featureSourceAction.loadedAt,
+					},
 				);
 
 			case PAUSE_FEATURE_SOURCE_REFRESH_UNTIL_NEXT_LOAD:

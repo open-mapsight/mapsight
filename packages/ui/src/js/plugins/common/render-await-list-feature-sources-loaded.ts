@@ -14,9 +14,11 @@ import {
 	FEATURE_LIST,
 	FEATURE_SOURCES,
 } from "../../config/constants/controllers";
-import createActionWatcher from "../../helpers/create-action-watcher";
+import type createActionWatcher from "../../helpers/create-action-watcher";
 import get from "../../helpers/get-path";
 import type {MapsightUiContext, PluginInstance} from "../../types";
+import {settleWithin} from "./await-deadline";
+import {createWatcherPerContext} from "./watcher-per-context";
 
 const defaultLoadOptions: LoadOptions = {};
 const defaultListControllerName = FEATURE_LIST;
@@ -27,29 +29,33 @@ const defaultListControllerName = FEATURE_LIST;
  * @param [options] options
  * @param [options.loadOptions] options passed to the load function (depending on source type)
  * @param [options.listControllerName="list"] list controller name
+ * @param [options.awaitTimeoutMs=60000] render with the data that is there after this time, 0 for no limit
  * @returns plugin instance
  */
 export default function createPlugin(
 	options: {
 		loadOptions?: LoadOptions;
 		listControllerName?: string;
+		awaitTimeoutMs?: number;
 	} = {},
 ): PluginInstance {
 	const {
 		loadOptions = defaultLoadOptions,
 		listControllerName = defaultListControllerName,
+		awaitTimeoutMs,
 	} = options;
 
-	const actionWatcher = createActionWatcher();
+	const getActionWatcher = createWatcherPerContext();
 
 	return {
 		afterInit: function renderAwaitListFeatureSourcesLoadedInitPlugin(
 			context,
 		) {
+			const {enhancer} = getActionWatcher(context);
 			// @ts-expect-error TODO
 			context.storeEnhancer = context.storeEnhancer
-				? compose(context.storeEnhancer, actionWatcher.enhancer)
-				: actionWatcher.enhancer;
+				? compose(context.storeEnhancer, enhancer)
+				: enhancer;
 		},
 
 		beforeRender: function renderAwaitListFeatureSourcesLoadedRenderPlugin(
@@ -67,6 +73,7 @@ export default function createPlugin(
 				return Promise.resolve(undefined);
 			}
 
+			const actionWatcher = getActionWatcher(context);
 			const memberIds = getCombinedMemberIds(
 				context,
 				listFeatureSourceId,
@@ -78,7 +85,7 @@ export default function createPlugin(
 			const initialIds =
 				memberIds.length > 0 ? memberIds : [listFeatureSourceId];
 
-			return waitForFeatureSourceLoads(
+			const loads = waitForFeatureSourceLoads(
 				context,
 				actionWatcher,
 				initialIds,
@@ -94,6 +101,15 @@ export default function createPlugin(
 					{...loadOptions, forceRefresh: true},
 				);
 			});
+
+			return settleWithin(
+				context,
+				loads,
+				[actionWatcher],
+				awaitTimeoutMs,
+				(timeoutMs) =>
+					`The list source "${listFeatureSourceId}" did not load within ${timeoutMs} ms (awaitTimeoutMs). Rendering without waiting for it.`,
+			);
 		},
 	};
 }

@@ -24,6 +24,8 @@ confirmed while the stored point is at the centre.
 The **Keyboard help** button opens the full instructions in a dialog, keeping
 the controls usable on small map cards. Configure the modal app element in the
 host with `configureReactModalAppElement` from `@mapsight/ui/react-modal-app-element`.
+It only covers Mapsight's dialogs: if the host has `react-modal` dialogs of its own,
+call `ReactModal.setAppElement()` for them as well.
 The instructions also remain attached to the focused map's accessible description.
 
 Three props adapt the controls to the host's map. All defaults keep the existing

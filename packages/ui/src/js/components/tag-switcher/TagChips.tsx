@@ -102,7 +102,10 @@ function TagChipGroup({
 			<ul className="ms3-tag-chips__list" aria-label={group}>
 				{shownTags.map((tag) => {
 					const visible = visibleTags?.[tag] === true;
-					const matchingCount = matching?.[tag] ?? 0;
+					const matchingCount =
+						matching && Object.hasOwn(matching, tag)
+							? matching[tag]!
+							: 0;
 					const disabled = matchingCount === 0 && !visible;
 					const toggle = () =>
 						dispatch(

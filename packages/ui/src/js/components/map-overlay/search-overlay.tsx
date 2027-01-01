@@ -22,8 +22,8 @@ function SearchOverlay({renderForm}: SearchOverlayProps) {
 	const searchInMap = useSelector(haveSearchInMapSelector);
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);
 
-	const toggleIsExpanded = useCallback(() => {
-		setIsExpanded((prevVal) => !prevVal);
+	const openSearch = useCallback(() => {
+		setIsExpanded(true);
 	}, [setIsExpanded]);
 
 	const closeSearch = useCallback(() => {
@@ -41,15 +41,11 @@ function SearchOverlay({renderForm}: SearchOverlayProps) {
 				<button
 					type="button"
 					className="ms3-map-overlay__button ms3-map-overlay__button--with-icon ms3-map-overlay__button--search"
-					onClick={toggleIsExpanded}
+					onClick={openSearch}
 				>
 					<span className="ms3-map-overlay__button__label">
 						<span className="ms3-visuallyhidden">
-							{translate(
-								isExpanded
-									? "ui.map-overlay.search.close"
-									: "ui.map-overlay.search.open",
-							)}
+							{translate("ui.map-overlay.search.open")}
 						</span>
 					</span>
 				</button>

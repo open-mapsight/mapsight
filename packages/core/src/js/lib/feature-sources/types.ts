@@ -25,7 +25,13 @@ export interface FeatureSourceState extends FeatureSourceConfig {
 	ids?: Array<FeatureId>;
 	featuresById?: Record<FeatureId, Feature>;
 	error?: string;
+	/** Last change of `data`, by a load or by an edit. */
 	lastUpdate: number | null;
+	/**
+	 * When `data` was fetched from the server or passed to `setData()`. Edits do
+	 * not change it. Empty if the data was part of the configuration.
+	 */
+	loadedAt?: number | null;
 	lastActionType: string | null;
 	isLoading?: boolean;
 	requestId?: number;

@@ -4,7 +4,6 @@ import {useDispatch, useSelector, useStore} from "react-redux";
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {announceStatus} from "../../helpers/announce-status";
-import useDebounce from "../../hooks/useDebounce";
 import {filterListQuery} from "../../store/actions";
 import {listQueryEpochSelector, listQuerySelector} from "../../store/selectors";
 import type {MapsightUiStore} from "../../types";
@@ -19,6 +18,7 @@ function FeatureFilter() {
 	const listQueryEpoch = useSelector(listQueryEpochSelector);
 	const isOwnWriteRef = useRef(false);
 	const seenEpochRef = useRef(listQueryEpoch);
+	const typingTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const {
 		state: {featureCount, features},
 	} = useFeatureListContext();
@@ -33,8 +33,7 @@ function FeatureFilter() {
 	const [input, setInput] = useState(listQuery);
 
 	// Follow queries written by anyone else, even if the text is unchanged: an
-	// external reset must also discard keystrokes that are still debounced.
-	// Subscribe before the effects below dispatch this field's own writes.
+	// external reset must also discard keystrokes that are not sent on yet.
 	useEffect(() => {
 		const syncInput = () => {
 			const state = store.getState();
@@ -44,12 +43,17 @@ function FeatureFilter() {
 			}
 			seenEpochRef.current = epoch;
 			if (!isOwnWriteRef.current) {
+				clearTimeout(typingTimerRef.current);
 				setInput(listQuerySelector(state) ?? "");
 			}
 		};
 		// The query may have changed between rendering and subscribing.
 		syncInput();
-		return store.subscribe(syncInput);
+		const unsubscribe = store.subscribe(syncInput);
+		return () => {
+			unsubscribe();
+			clearTimeout(typingTimerRef.current);
+		};
 	}, [store]);
 
 	const writeQuery = useCallback(
@@ -65,26 +69,27 @@ function FeatureFilter() {
 		[dispatch],
 	);
 
-	const debouncedInput = useDebounce(input, 200);
+	// Only what is typed here is sent on, never a text the field took over.
+	const handleChange = useCallback(
+		(query: string) => {
+			setInput(query);
+			clearTimeout(typingTimerRef.current);
+			// Clearing the field does not wait.
+			if (query === "") {
+				writeQuery("");
+				return;
+			}
+			typingTimerRef.current = setTimeout(() => {
+				if (query !== listQuerySelector(store.getState())) {
+					writeQuery(query);
+				}
+			}, 200);
+		},
+		[store, writeQuery],
+	);
 
 	useEffect(() => {
-		if (debouncedInput !== input) {
-			return;
-		}
-		if (debouncedInput !== "") {
-			writeQuery(debouncedInput);
-		}
-	}, [writeQuery, debouncedInput, input]);
-
-	// needed to "override" debounce if the value is ""
-	useEffect(() => {
-		if (input === "") {
-			writeQuery("");
-		}
-	}, [writeQuery, input]);
-
-	useEffect(() => {
-		// Wait for the query debounce and the resulting list render. In
+		// Wait until the query is sent on and for the resulting list render. In
 		// particular, never announce an older query while typing continues.
 		if (input !== listQuery || announcedResult.current === resultKey) {
 			return;
@@ -111,7 +116,7 @@ function FeatureFilter() {
 
 	return (
 		<div className="ms3-list__filter-box">
-			<FeaturesQueryInput query={input} onChange={setInput} />
+			<FeaturesQueryInput query={input} onChange={handleChange} />
 		</div>
 	);
 }

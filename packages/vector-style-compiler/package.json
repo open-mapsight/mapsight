@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/vector-style-compiler",
 	"description": "Mapsight Vector Style Compiler",
-	"version": "13.4.1",
+	"version": "13.5.0",
 	"type": "module",
 	"bin": {
 		"vector-style-compiler": "./bin/vector-style-compiler.js"
@@ -25,8 +25,7 @@
 		"pidtree": "^1.0.0",
 		"pidusage": "catalog:",
 		"playwright": "catalog:",
-		"replace-in-file": "^9.0.0",
-		"vite": "^8.4.4",
+		"vite": "^8.4.5",
 		"vitest": "catalog:"
 	},
 	"exports": {

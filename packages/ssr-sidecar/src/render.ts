@@ -11,6 +11,9 @@
  * `renderEnvelope()` is the same fragment plus pageMeta (null in this stub).
  * `renderOgImage()` is the PNG of the request's place (null in this stub).
  * `/v1/render` also accepts `{ html, state }` from the module.
+ *
+ * All three render functions get `{ signal }` as second argument, see
+ * `SsrRenderContext`.
  */
 
 export type SsrRequestBody = {
@@ -27,6 +30,14 @@ export type SsrRequestBody = {
 		ogImage?: string;
 		[key: string]: unknown;
 	};
+};
+
+export type SsrRenderContext = {
+	/**
+	 * Aborts when the render took too long and the client got `RENDER_TIMEOUT`.
+	 * Pass it to `fetch()` and other work that should not continue then.
+	 */
+	signal: AbortSignal;
 };
 
 export type PlacePageMeta = {

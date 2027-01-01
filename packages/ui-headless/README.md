@@ -28,6 +28,10 @@ if (first) store.dispatch(selectListFeature(first.id));
 
 See the [plain browser example](https://github.com/open-mapsight/mapsight/blob/main/packages/maplibre/e2e/fixture.ts) for a list linked to MapLibre GL JS. The [React Native package](https://github.com/open-mapsight/mapsight/tree/main/packages/react-native) uses the same selector and action.
 
+## Feature details on a server
+
+If there is no `window`, `setFeatureDetailsUrl()` only loads documents from the origin of `createOptions.baseUrl` and from `createOptions.detailsUrlOrigins`. Otherwise the details stay empty, so that the browser can load them. See [What a server render loads](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md#what-a-server-render-loads).
+
 ## Custom maps
 
 Import `bindMapRenderer` from `@mapsight/ui-headless/map-renderer` to connect a

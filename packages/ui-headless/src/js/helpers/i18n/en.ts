@@ -123,6 +123,8 @@ const en: Record<string, string> = {
 	"ui.feature-list.query-input.placeholder": "search in list …",
 
 	"ui.time-filter.span": "set preview period", // FIXME prüfen
+	"ui.time-filter.invalid-date": "Please enter a date like 31.12.2026.",
+	"ui.time-filter.invalid-range": "The end must not be before the start.",
 
 	"ui.search.send": "search",
 
@@ -140,6 +142,10 @@ const en: Record<string, string> = {
 	"ui.map-overlay.search.modal.headline": "Search",
 
 	"ui.map-overlay.logo.copyright": "Built with Mapsight",
+
+	// time of loading: when the data was measured or edited is not known
+	"ui.map-overlay.data-age.loaded": "Data loaded: {time}",
+	"ui.map-overlay.data-age.stale": "Data may be out of date",
 
 	"ui.region-selector.label": "Center map on a region",
 
@@ -232,6 +238,8 @@ const en: Record<string, string> = {
 	"ui.pagination.status": "Page {n} of {total}",
 	"ui.feature-list.filter.status": "{n} of {total} entries",
 	"ui.feature-list.filter.empty": "No entries",
+	"ui.feature-list.filter.reset": "Reset filters",
+	"ui.feature-list.filter.reset-status": "Filters reset",
 	"ui.feature-list.cycling.status": "Station {n} of {total}: {name}",
 
 	"ui.pagination.nextPage": ">",
@@ -250,6 +258,8 @@ const en: Record<string, string> = {
 	"ui.map-point.marked": "Pin dropped",
 	"ui.map-point.geocoded": "Nearest address: {name}",
 	"ui.map-point.copied": "Coordinates copied",
+
+	"ui.share-view.title": "Share this view",
 
 	"ui.share-position-link.title": "Share position",
 	"ui.share-position-link.shareTitle": "Place on the map",

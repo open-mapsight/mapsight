@@ -63,6 +63,17 @@ describe("viewExtentSelector", () => {
 		]);
 	});
 
+	it("ignores additional center coordinates when computing the extent", () => {
+		expect(
+			viewExtentSelector(
+				makeState(
+					{...view, center: [1000, 2000, 3000, 4000]},
+					[800, 600],
+				),
+			),
+		).toEqual([200, 1400, 1800, 2600]);
+	});
+
 	it("takes rotation into account and treats it as 0 when missing", () => {
 		const rotated = {...view, rotation: Math.PI / 4};
 		expect(viewExtentSelector(makeState(rotated, [800, 600]))).toEqual(

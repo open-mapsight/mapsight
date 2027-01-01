@@ -17,7 +17,8 @@ APIs — hosts pass labels, children, and `className`.
 
 Existing (keep / migrate toward):
 
-- `components/modal` — react-modal shell (search/layers today)
+- `components/modal` — react-modal shell (search/layers today). react-modal loads when a dialog opens for the first time.
+  Import it from `components/lazy-react-modal`, otherwise it is part of the first load again.
 - `hooks/useOverlayDismiss` — outside click + Escape for non-modal panels
 - `components/close-overlay-button`
 

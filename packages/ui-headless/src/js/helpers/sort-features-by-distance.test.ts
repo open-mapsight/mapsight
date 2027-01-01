@@ -1,7 +1,15 @@
 import {expect, it} from "vitest";
 
 import type {MapsightUiFeature} from "../types";
-import sortFeaturesByDistance from "./sort-features-by-distance";
+import sortFeaturesByDistance, {
+	haversineDistance,
+} from "./sort-features-by-distance";
+
+it("ignores additional coordinate values when computing distance", () => {
+	expect(haversineDistance([10, 52, 100, 1], [11, 53, 200, 2])).toBe(
+		haversineDistance([10, 52], [11, 53]),
+	);
+});
 
 const places = {center: {title: "Center", x: 10, y: 52}};
 

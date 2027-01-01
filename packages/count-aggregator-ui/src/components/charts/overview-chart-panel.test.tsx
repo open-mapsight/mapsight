@@ -4,7 +4,13 @@ import type {
 } from "@mapsight/count-aggregator-api";
 import type * as CountAggregatorApi from "@mapsight/count-aggregator-api";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {cleanup, render, screen, waitFor} from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {CountAggregatorProvider} from "../../context/count-aggregator-provider.js";
@@ -39,9 +45,13 @@ vi.mock("./time-series-chart.js", async (importActual) => {
 
 	return {
 		...actual,
-		TimeSeriesChart({type}: {type: string}) {
+		TimeSeriesChart({type, endDate}: {type: string; endDate: Date}) {
 			return (
-				<div data-testid="time-series-chart" data-chart-type={type} />
+				<div
+					data-testid="time-series-chart"
+					data-chart-type={type}
+					data-end={endDate.toISOString()}
+				/>
 			);
 		},
 	};
@@ -100,10 +110,13 @@ const lastValuesResponse: TimeSeriesMapResponse = {
 	},
 };
 
-function renderOverview(queryClient: QueryClient) {
+function renderOverview(
+	queryClient: QueryClient,
+	configOverride: Partial<CountAggregatorConfig> = {},
+) {
 	return render(
 		<QueryClientProvider client={queryClient}>
-			<CountAggregatorProvider config={config}>
+			<CountAggregatorProvider config={{...config, ...configOverride}}>
 				<OverviewChartPanel
 					appId={appId}
 					stationIds={[150]}
@@ -176,5 +189,70 @@ describe("OverviewChartPanel", () => {
 			),
 		);
 		expect(screen.getByTestId("time-series-chart")).toBeTruthy();
+	});
+
+	it("shows a summary before and a table after each chart", async () => {
+		mocks.getLastValues.mockResolvedValueOnce(lastValuesResponse);
+		renderOverview(new QueryClient());
+
+		const chart = await screen.findByTestId("time-series-chart");
+		const summary = screen.getByText(/^Example Counter A: one value, 18 /);
+		const button = screen.getByRole("button", {name: "Show as table"});
+		expect(summary.compareDocumentPosition(chart)).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+		expect(chart.compareDocumentPosition(button)).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+
+		fireEvent.click(button);
+		expect(
+			screen.getAllByRole("cell").map(({textContent}) => textContent),
+		).toEqual(["18"]);
+	});
+
+	it("names the whole period in the table of a shortened chart", async () => {
+		const start = Date.UTC(2026, 0, 1);
+		mocks.getLastValues.mockResolvedValueOnce({
+			"150": {
+				...lastValuesResponse["150"]!,
+				resolution: "hourly",
+				values: Array.from({length: 8760}, (_, hour) => ({
+					datetime: new Date(start + hour * 3_600_000)
+						.toISOString()
+						.slice(0, 19)
+						.replace("T", " "),
+					value: hour,
+				})),
+			},
+		});
+		renderOverview(new QueryClient());
+
+		const chart = await screen.findByTestId("time-series-chart");
+		expect(chart.dataset.end).toBe("2026-07-28T07:00:00.000Z");
+		fireEvent.click(screen.getByRole("button", {name: "Show as table"}));
+		expect(
+			screen.getByRole("table", {
+				name: "Measurements: Example Counter A; Sum; January 1, 2026 to December 31, 2026",
+			}),
+		).toBeTruthy();
+	});
+
+	it("leaves out the summary and the table when their features are off", async () => {
+		mocks.getLastValues.mockResolvedValueOnce(lastValuesResponse);
+		renderOverview(new QueryClient(), {
+			apps: {
+				[appId]: {
+					...config.apps[appId]!,
+					features: {chartSummary: false, chartTable: false},
+				},
+			},
+		});
+
+		await screen.findByTestId("time-series-chart");
+		expect(screen.queryByText(/^Example Counter A:/)).toBeNull();
+		expect(
+			screen.queryByRole("button", {name: "Show as table"}),
+		).toBeNull();
 	});
 });

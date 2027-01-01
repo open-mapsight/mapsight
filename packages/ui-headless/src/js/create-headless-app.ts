@@ -1,7 +1,7 @@
 import type {Reducer, StoreEnhancer} from "@reduxjs/toolkit";
 import {applyMiddleware, compose} from "@reduxjs/toolkit";
 import merge from "lodash/merge";
-import {thunk} from "redux-thunk";
+import {thunk, withExtraArgument} from "redux-thunk";
 
 import {createMapsightStore} from "@mapsight/core";
 import type {BaseController} from "@mapsight/core/lib/base/controller";
@@ -15,6 +15,7 @@ import {runWithMapsightRuntime} from "./runtime/ssr-context";
 import {createSourceStatusMiddleware} from "./source-status";
 import {defaultHeadlessUiState} from "./store/default-ui-state";
 import uiReducers from "./store/reducers";
+import {createServerThunkArgument} from "./store/server-details";
 import {createTrackingMiddleware} from "./tracking";
 import type {
 	HeadlessCreateOptions,
@@ -124,7 +125,9 @@ export function createHeadlessMapsightStore(
 
 		const {tracking, onSourceStatus} = createOptions;
 		const thunkEnhancer = applyMiddleware(
-			thunk,
+			typeof window === "undefined"
+				? withExtraArgument(createServerThunkArgument(createOptions))
+				: thunk,
 			...(tracking ? [createTrackingMiddleware(tracking)] : []),
 			...(onSourceStatus
 				? [createSourceStatusMiddleware(onSourceStatus)]

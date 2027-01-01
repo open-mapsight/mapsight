@@ -234,6 +234,12 @@
 			}
 		}
 
+		&--share-view {
+			&::before {
+				@include icon.shape("sharing.svg");
+			}
+		}
+
 		&--measure-distance {
 			&::before {
 				@include icon.shape("measure-distance.svg");

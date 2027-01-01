@@ -407,7 +407,11 @@ type TagGroupWithCount = {
  * @returns grouped tags with count
  */
 export function getGroupedTagsWithCountFromFeatures(features: Array<Feature>) {
-	const result: Record<string, TagGroupWithCount> = {};
+	// The names come from the data. An object already has a `constructor`.
+	const result = new Map<
+		string,
+		{count: number; tags: Map<string, number>}
+	>();
 	if (features) {
 		features.forEach((entry) => {
 			const featureTagGroups = entry.properties?.tagGroups as
@@ -418,24 +422,32 @@ export function getGroupedTagsWithCountFromFeatures(features: Array<Feature>) {
 
 			Object.entries(featureTagGroups).forEach(([name, group]) => {
 				const tagsForGroup = group.tags;
-				const tagGroupWithCount: TagGroupWithCount = result[name] ?? {
+				const tagGroupWithCount = result.get(name) ?? {
 					count: 0,
-					tags: {},
+					tags: new Map<string, number>(),
 				};
-				result[name] = tagGroupWithCount;
+				result.set(name, tagGroupWithCount);
 
 				if (tagsForGroup && tagsForGroup.length) {
 					tagGroupWithCount.count += 1;
 					tagsForGroup.forEach((tag) => {
-						tagGroupWithCount.tags[tag] =
-							tagGroupWithCount.tags[tag] ?? 0;
-						tagGroupWithCount.tags[tag] += 1;
+						tagGroupWithCount.tags.set(
+							tag,
+							(tagGroupWithCount.tags.get(tag) ?? 0) + 1,
+						);
 					});
 				}
 			});
 		});
 	}
-	return result;
+	return Object.fromEntries(
+		[...result].map(
+			([name, {count, tags}]): [string, TagGroupWithCount] => [
+				name,
+				{count, tags: Object.fromEntries(tags)},
+			],
+		),
+	);
 }
 
 export function createTagsWithCountFromFeatureSourceSelector(

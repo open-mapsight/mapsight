@@ -22,16 +22,20 @@ import type {
 	FeatureSourceCacheEntry,
 	FeatureSourceCacheExtra,
 } from "@/lib/feature-sources/cache/types";
+import {getLoadTime, rememberLoadTime} from "@/lib/feature-sources/load-time";
 import * as combined from "@/lib/feature-sources/loaders/combined-loader";
 import * as local from "@/lib/feature-sources/loaders/local-state-loader";
 import type {LocalStateLoaderOptions} from "@/lib/feature-sources/loaders/local-state-loader";
 import * as noop from "@/lib/feature-sources/loaders/noop-loader";
 import * as xhrJson from "@/lib/feature-sources/loaders/xhr-json-loader";
 import {
+	type FailedRequest,
 	RESUME_FEATURE_SOURCE_REFRESH,
 	SUSPEND_FEATURE_SOURCE_REFRESH,
 	getRefreshSchedule,
+	isRefreshing,
 } from "@/lib/feature-sources/refresh-schedule";
+import {isDeviceOffline} from "@/lib/feature-sources/retry-delay";
 import {
 	ERROR_COLD_CACHE,
 	hasFeatureSourceLoadError,
@@ -342,11 +346,16 @@ export const pauseRefreshUntilNextLoad = (controllerName: string, id: string) =>
 		[controllerName],
 	);
 
+/**
+ * `loadedAt` says when the data was fetched, `null` if that is not known. It
+ * defaults to now.
+ */
 export const loadSuccess = (
 	controllerName: string,
 	id: string,
 	data: unknown,
 	requestId?: number,
+	loadedAt?: number | null,
 ) =>
 	async(
 		withPath(
@@ -355,6 +364,7 @@ export const loadSuccess = (
 				id: id,
 				data: data,
 				...(requestId === undefined ? {} : {requestId}),
+				...(loadedAt === undefined ? {} : {loadedAt}),
 			},
 			[controllerName],
 		),
@@ -420,14 +430,20 @@ export const load = (
 			),
 		);
 
-		const request = loadWithCache(
+		// The cache can hand out its data although the server fails.
+		let revalidation: Promise<unknown> | undefined;
+		const loading = loadWithCache(
 			currentState,
 			getState,
 			id,
 			controllerName,
 			options,
 			asFeatureSourceCacheExtra(extraArgument),
-		)
+			(running) => {
+				revalidation = running;
+			},
+		);
+		const request = loading
 			.then(
 				function handleLoadResolved(data) {
 					try {
@@ -437,6 +453,7 @@ export const load = (
 								id,
 								data,
 								nextRequestId,
+								getDataLoadedAt(data, currentState),
 							),
 						);
 					} catch (err) {
@@ -462,13 +479,19 @@ export const load = (
 				}
 			});
 
-		if (isRefreshing(currentState)) {
-			getRefreshSchedule(getState).add(
+		if (typeof window !== "undefined" && isRefreshing(currentState)) {
+			getRefreshSchedule(getState).add({
 				controllerName,
-				id,
-				currentState.timer,
-				request,
-				function handleRefreshDue() {
+				sourceId: id,
+				source: currentState,
+				request: loading
+					.then(() => revalidation)
+					.then(
+						() => undefined,
+						(error: unknown) =>
+							getFailedRequest(currentState, error),
+					),
+				refresh: function handleRefreshDue() {
 					const sourceState = (
 						getState()[controllerName] as FeatureSourcesState
 					)[id];
@@ -485,7 +508,7 @@ export const load = (
 						);
 					}
 				},
-			);
+			});
 		}
 
 		return request;
@@ -523,14 +546,38 @@ export function setDataOrError(
 	return setData(controllerName, id, data);
 }
 
-function isRefreshing(
-	state: FeatureSourceState,
-): state is FeatureSourceState & {timer: number} {
+/**
+ * What a failed load means for the next one. Only a request that reached the
+ * server counts: neither a source that asks no server, nor a device without a
+ * connection, which should catch up as soon as it is online again.
+ */
+function getFailedRequest(
+	source: FeatureSourceState,
+	error: unknown,
+): FailedRequest | undefined {
+	if (
+		source.type !== "xhr-json" ||
+		(error instanceof Error && error.message === ERROR_COLD_CACHE) ||
+		isDeviceOffline()
+	) {
+		return undefined;
+	}
+	return {
+		retryAfterMs:
+			error instanceof xhrJson.XhrJsonHttpError
+				? error.retryAfterMs
+				: undefined,
+	};
+}
+
+/** When `data` was fetched. Data that is only used again keeps its time. */
+function getDataLoadedAt(
+	data: FeatureSourceData | undefined,
+	source: FeatureSourceState,
+): number | null {
+	const isReused = !!data && data === source.data;
 	return (
-		typeof window !== "undefined" &&
-		!!state.doRefresh &&
-		!!state.timer &&
-		state.timer > 0
+		getLoadTime(data) ?? (isReused ? (source.loadedAt ?? null) : Date.now())
 	);
 }
 
@@ -728,6 +775,7 @@ async function revalidateDocumentCache(
 			writeGeneration,
 			url,
 		);
+		rememberLoadTime(entry.data, result.fetchedAt);
 		return {data: entry.data, share};
 	}
 
@@ -786,6 +834,7 @@ async function readDocumentCacheEntry(
 		) {
 			return null;
 		}
+		rememberLoadTime(entry.data, entry.fetchedAt);
 		return entry;
 	} catch {
 		return null;
@@ -879,6 +928,7 @@ async function serveCachedDocument(
 	entry: FeatureSourceCacheEntry,
 	url: string,
 	writeGeneration: CacheWriteGeneration,
+	onRevalidate: (revalidation: Promise<unknown>) => void,
 ): Promise<FeatureSourceData | undefined> {
 	const freshness = documentEntryFreshness(entry, extra);
 	const decision = evaluateFreshness(freshness);
@@ -888,26 +938,21 @@ async function serveCachedDocument(
 	if (decision === "fresh") {
 		return entry.data;
 	}
+	const revalidation = revalidateDocumentFlight(
+		cache,
+		extra,
+		key,
+		entry,
+		url,
+		writeGeneration,
+	);
+	onRevalidate(revalidation);
 	if (decision === "stale-while-revalidate") {
-		void revalidateDocumentFlight(
-			cache,
-			extra,
-			key,
-			entry,
-			url,
-			writeGeneration,
-		).catch(() => undefined);
+		revalidation.catch(() => undefined);
 		return entry.data;
 	}
 	try {
-		return await revalidateDocumentFlight(
-			cache,
-			extra,
-			key,
-			entry,
-			url,
-			writeGeneration,
-		);
+		return await revalidation;
 	} catch (error) {
 		if (
 			xhrJson.allowsStaleIfErrorForFailure(error) &&
@@ -1047,6 +1092,7 @@ async function loadWithCache(
 	controllerName: string,
 	options: LoadOptions = {},
 	extra?: FeatureSourceCacheExtra,
+	onRevalidate: (revalidation: Promise<unknown>) => void = () => undefined,
 ) {
 	const {
 		forceRefresh = false,
@@ -1098,6 +1144,7 @@ async function loadWithCache(
 			entry,
 			url,
 			writeGeneration,
+			onRevalidate,
 		);
 	}
 	if (useCache === USE_CACHE_ONLY) {

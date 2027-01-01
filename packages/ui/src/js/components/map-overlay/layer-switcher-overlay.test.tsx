@@ -164,13 +164,15 @@ describe("LayerSwitcherOverlay", () => {
 		});
 	});
 
-	it("opens a named modal dialog in mobile view", () => {
+	it("opens a named modal dialog in mobile view", async () => {
 		renderOverlay(VIEW_MOBILE);
 
 		const trigger = screen.getByRole("button", {name: "open layer picker"});
 		fireEvent.click(trigger);
+		// impatient, because the dialog is not there yet
+		fireEvent.click(trigger);
 
-		expect(screen.getByRole("dialog", {name: "Layers"})).toBeTruthy();
+		await screen.findByRole("dialog", {name: "Layers"});
 		expect(trigger.getAttribute("aria-controls")).toBeNull();
 	});
 
@@ -201,7 +203,7 @@ describe("LayerSwitcherOverlay", () => {
 		}
 	});
 
-	it("keeps initial focus inside a nested ReactModal without retries", () => {
+	it("keeps initial focus inside a nested ReactModal without retries", async () => {
 		function OverlayWithModal() {
 			const [open, setOpen] = useState(false);
 			return (
@@ -239,9 +241,10 @@ describe("LayerSwitcherOverlay", () => {
 			screen.getByRole("button", {name: "open nested modal"}),
 		);
 
-		const modalContent = document.querySelector(".ReactModal__Content");
-		expect(modalContent).toBeTruthy();
-		expect(modalContent?.contains(document.activeElement)).toBe(true);
+		const modalContent = await screen.findByRole("dialog", {
+			name: "nested",
+		});
+		expect(modalContent.contains(document.activeElement)).toBe(true);
 
 		const modalButton = screen.getByRole("button", {name: "inside modal"});
 		modalButton.focus();
@@ -252,7 +255,7 @@ describe("LayerSwitcherOverlay", () => {
 			screen.getByRole("dialog", {name: "Layers", hidden: true}),
 		).toBeTruthy();
 
-		fireEvent.keyDown(modalContent as HTMLElement, {
+		fireEvent.keyDown(modalContent, {
 			key: "Escape",
 			code: "Escape",
 		});

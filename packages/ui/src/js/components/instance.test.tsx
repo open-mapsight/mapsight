@@ -7,13 +7,19 @@ import {load} from "@mapsight/core/lib/feature-sources/actions";
 
 import {FEATURE_SOURCES} from "../config/constants/controllers";
 import {xhrJsonRefreshing} from "../config/feature/sources";
-import type {CreateOptions} from "../types";
+import type {CreateOptions, PluginInstance} from "../types";
 import MapsightUi from "./instance";
 
 const INTERVAL = 100;
 const mapsightConfig = {
 	featureSources: {
 		places: xhrJsonRefreshing("https://example.org/places.json", INTERVAL),
+	},
+};
+
+const loadPlaces: PluginInstance = {
+	afterCreate: ({store}) => {
+		store?.dispatch(load(FEATURE_SOURCES, "places"));
 	},
 };
 
@@ -37,18 +43,7 @@ afterEach(() => {
 });
 
 it("stops refreshing sources after unmount, also in Strict Mode", async () => {
-	const createOptions: CreateOptions = {
-		plugins: [
-			[
-				"load",
-				{
-					afterCreate: ({store}) => {
-						store?.dispatch(load(FEATURE_SOURCES, "places"));
-					},
-				},
-			],
-		],
-	};
+	const createOptions: CreateOptions = {plugins: [["load", loadPlaces]]};
 	const {unmount} = render(
 		<StrictMode>
 			<MapsightUi
@@ -65,4 +60,40 @@ it("stops refreshing sources after unmount, also in Strict Mode", async () => {
 	unmount();
 	await vi.advanceTimersByTimeAsync(10 * INTERVAL);
 	expect(fetch).toHaveBeenCalledTimes(callsBeforeUnmount);
+});
+
+it("does not refresh after an unmount in a hidden page", async () => {
+	const visibility = vi
+		.spyOn(document, "visibilityState", "get")
+		.mockReturnValue("visible");
+	const setVisibility = (state: DocumentVisibilityState) => {
+		visibility.mockReturnValue(state);
+		document.dispatchEvent(new Event("visibilitychange"));
+	};
+	const {unmount} = render(
+		<MapsightUi
+			styleFunction={() => undefined}
+			baseMapsightConfig={{
+				featureSources: {
+					places: xhrJsonRefreshing(
+						"https://example.org/places.json",
+						INTERVAL,
+						{pauseWhenHidden: true},
+					),
+				},
+			}}
+			createOptions={{plugins: [["load", loadPlaces]]}}
+		/>,
+	);
+	await act(() => vi.advanceTimersByTimeAsync(2 * INTERVAL + 40));
+	const callsBeforeHiding = fetch.mock.calls.length;
+	expect(callsBeforeHiding).toBeGreaterThanOrEqual(2);
+
+	setVisibility("hidden");
+	await act(() => vi.advanceTimersByTimeAsync(10 * INTERVAL));
+	unmount();
+	setVisibility("visible");
+	await vi.advanceTimersByTimeAsync(10 * INTERVAL);
+	expect(fetch).toHaveBeenCalledTimes(callsBeforeHiding);
+	visibility.mockRestore();
 });

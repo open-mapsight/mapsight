@@ -1,5 +1,46 @@
 # @mapsight/count-aggregator-ui
 
+## 3.5.0
+
+### Minor Changes
+
+- f955427: Charts can now be read without seeing them. Each chart has a name with its stations, metric and the period it draws. The left and right arrow keys announce date, series and value, once per move. The small charts in feature details do the same; before, they had no name and ran date and value together.
+
+    The wizard and the overview charts also show a summary before each chart (period, total, highest and lowest value with their times) and a "Show as table" button below it. The table has the rows of the CSV export, including both readings of the hour that repeats in autumn. Both use all measurements, even when the chart is cut off at 5,000 points.
+
+    To keep the previous layout, set `features.chartSummary` and `features.chartTable` to `false`. For standalone charts, render the new `TimeSeriesSummary` and `TimeSeriesTable` with the props of `TimeSeriesChart`.
+
+    The dates and numbers of the axis and the tooltip now follow `config.locale` if it is set. Until now they always followed `document.documentElement.lang`. They change for you if the two are different languages: a page with `lang="de"` and `locale: "en"` now shows English dates and numbers in its charts. If the language is the same, the region of the page still counts, such as `en-GB`. Leave `locale` out to keep the format of the page.
+
+    A standalone `TimeSeriesChart` without `selectedMetrics` no longer adds the metric to each series in the tooltip when all series have the same one. If two values fall into the same minute, the tooltip shows seconds.
+
+    All new texts are in German and English and can be overridden with `translations`. `mountSmartCityMetrics` now accepts `translations` too.
+
+### Patch Changes
+
+- Updated dependencies [`0676308`, `6e1dc8f`, `9b33f7b`, `0ec80ef`]:
+    - `@mapsight/ui@7.22.0 → 7.23.0` (minor)
+
+## 3.4.0
+
+### Minor Changes
+
+- cf6513d: Charts now show the local time of the station, as the API sends it. Before, visitors in Germany saw times one hour late in winter and two hours late in summer, and visitors west of Greenwich saw days, months and years shifted back by one. Axis labels now follow the page language instead of the browser language.
+
+    Standalone `TimeSeriesChart` still uses browser-local dates by default. Set `dateFields="utc"` for dates from the package's hooks and mappers.
+
+    A missing minimum, maximum or average is no longer replaced by the station's default metric.
+
+### Patch Changes
+
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`75a6023`, `60c30a4`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `53c7738`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
 ## 3.3.2
 
 ### Patch Changes

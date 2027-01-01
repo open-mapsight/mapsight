@@ -16,6 +16,8 @@ import browserEmbed from "../embed/browser";
 import nodeEmbed from "../embed/node";
 import {create} from "../index";
 import createViewsPlugin from "../plugins/browser/views";
+import createFeatureDetailsUrlPlugin from "../plugins/common/feature-selection-details-url";
+import createDefaultServerPlugins from "../plugins/server-defaults";
 import {setViewBreakpoints} from "../store/actions";
 import {viewSelector} from "../store/selectors";
 import type {
@@ -156,6 +158,73 @@ describe("app hydration", () => {
 			}
 			expect(container.querySelector("button")).toBe(serverButton);
 			expect(serverButton?.textContent).toBe("No overlay");
+			expect(errors).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each(["render", "renderAsync"] as const)(
+		"has a visible time filter in the HTML of %s() and keeps what is typed there",
+		async (method) => {
+			const errors = vi
+				.spyOn(console, "error")
+				.mockImplementation(() => {});
+			const styleFunction = vi.fn(() => undefined);
+			const server = nodeEmbed({
+				styleFunction,
+				baseMapsightConfig: {
+					...config,
+					timeFilter: {
+						options: {
+							fromDate: "2026-05-05T00:00:00.000Z",
+							toDate: null,
+						},
+					},
+				},
+				createOptions: {
+					uiState: {...uiState, timeFilter: {show: true}},
+					validateConfig: false,
+				},
+			});
+			await server[method]();
+			const fixture = document.createElement("div");
+			fixture.innerHTML = server.emitFragment({id: "time-filter"});
+			document.body.append(fixture);
+			const container = fixture.firstElementChild as HTMLElement;
+			const fields = Array.from(
+				container.querySelectorAll<HTMLInputElement>(
+					".ms3-timefilter input",
+				),
+			);
+			expect(fields.map(({value}) => value)).toEqual(["2026-05-05", ""]);
+			// a visitor is faster than the scripts
+			fields[1]!.value = "2026-05-21";
+
+			await act(async () => {
+				await Promise.resolve();
+				browserEmbed(container, {
+					styleFunction,
+					baseMapsightConfig: config,
+					createOptions: {
+						validateConfig: false,
+						renderer: (target, props, hydrate) => {
+							const root = browserDomRenderer(
+								target,
+								props,
+								hydrate,
+							);
+							roots.push(root!);
+							return root;
+						},
+					},
+				});
+			});
+			expect(
+				Array.from(container.querySelectorAll(".ms3-timefilter input")),
+			).toEqual(fields);
+			expect(fields.map(({value}) => value)).toEqual([
+				"2026-05-05",
+				"2026-05-21",
+			]);
 			expect(errors).not.toHaveBeenCalled();
 		},
 	);
@@ -434,6 +503,111 @@ describe("app hydration", () => {
 		expect(button?.textContent).toBe("mobile");
 		expect(errors).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		["shown", true],
+		["hidden", false],
+	])(
+		"loads a %s list whose source did not answer the server in time",
+		async (_name, showList) => {
+			vi.spyOn(console, "warn").mockImplementation(() => {});
+			const detailsUrl = "https://example.org/museum.html";
+			const answers: Record<string, () => Response> = {
+				"https://example.org/pois.geojson": () =>
+					Response.json({
+						type: "FeatureCollection",
+						features: [
+							{
+								type: "Feature",
+								id: "museum",
+								properties: {name: "Museum", detailsUrl},
+								geometry: {
+									type: "Point",
+									coordinates: [10, 52],
+								},
+							},
+						],
+					}),
+				[detailsUrl]: () => new Response("<p>Open daily</p>"),
+			};
+			const fetch = vi.fn(
+				(_url: string) => new Promise<Response>(() => {}),
+			);
+			vi.stubGlobal("fetch", fetch);
+			const embedOptions = (createOptions: CreateOptions) => ({
+				styleFunction: vi.fn(() => undefined),
+				baseMapsightConfig: {
+					map: {layers: {}},
+					list: {featureSource: "pois"},
+					featureSources: {
+						pois: {
+							type: "xhr-json" as const,
+							url: "https://example.org/pois.geojson",
+						},
+					},
+					featureSelections: {select: {features: ["museum"]}},
+				},
+				createOptions: {
+					baseUrl: "https://example.org",
+					uiState: {...uiState, list: {show: showList}},
+					validateConfig: false,
+					...createOptions,
+				},
+			});
+			const server = nodeEmbed(
+				embedOptions({
+					plugins: createDefaultServerPlugins({
+						renderAwaitListFeatureSourcesLoaded: {
+							awaitTimeoutMs: 50,
+						},
+						renderAwaitFeatureDetailsLoaded: {awaitTimeoutMs: 50},
+					}),
+				}),
+			);
+			await server.renderAsync();
+			const fixture = document.createElement("div");
+			fixture.innerHTML = server.emitFragment({id: "slow-source"});
+			document.body.append(fixture);
+			const container = fixture.firstElementChild as HTMLElement;
+
+			fetch.mockClear();
+			fetch.mockImplementation((url) => Promise.resolve(answers[url]!()));
+			const errors = vi.fn();
+			await act(async () => {
+				browserEmbed(
+					container,
+					embedOptions({
+						plugins: [
+							["featureDetails", createFeatureDetailsUrlPlugin()],
+						],
+						renderer: (_target, props) => {
+							const root = hydrateRoot(
+								container,
+								<AppContext {...props}>
+									<App />
+								</AppContext>,
+								{onRecoverableError: errors},
+							);
+							roots.push(root);
+							return root;
+						},
+					}),
+				);
+				await Promise.resolve();
+			});
+
+			expect(errors).not.toHaveBeenCalled();
+			await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+			expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+				Object.keys(answers),
+			);
+			if (showList) {
+				await vi.waitFor(() =>
+					expect(container.textContent).toContain("Museum"),
+				);
+			}
+		},
+	);
 
 	it("commits client-only renders and reuses the default root for later renders", async () => {
 		const errors = vi.spyOn(console, "error").mockImplementation(() => {});

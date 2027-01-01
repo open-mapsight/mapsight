@@ -9,6 +9,9 @@ import {setDocumentLanguage} from "../../helpers/i18n";
 import {DEFAULT_MARKED_POINT_FEATURE_ID} from "../../plugins/browser/marked-point";
 import MapPointContextMenu, {originNavHref} from "./map-point-context-menu";
 
+// The component loads it later. On a busy machine that takes long.
+import "./map-point-menu";
+
 vi.mock("ol/proj", () => ({
 	toLonLat: (coordinate: number[]) => coordinate,
 }));
@@ -86,9 +89,7 @@ describe("MapPointContextMenu", () => {
 
 		fireEvent.contextMenu(mapTarget, {clientX: 40, clientY: 50});
 
-		expect(
-			screen.getByRole("menuitem", {name: "Koordinaten kopieren"}),
-		).toBeTruthy();
+		await screen.findByRole("menuitem", {name: "Koordinaten kopieren"});
 		expect(screen.getByRole("menuitem", {name: "Von hier…"})).toBeTruthy();
 		expect(screen.getByRole("menuitem", {name: "Nach hier…"})).toBeTruthy();
 		expect(
@@ -111,7 +112,7 @@ describe("MapPointContextMenu", () => {
 		mapTarget.remove();
 	});
 
-	it("writes the shared point as soon as the menu opens", () => {
+	it("writes the shared point as soon as the menu opens", async () => {
 		const mapTarget = document.createElement("div");
 		mapTarget.className = "ms3-map-target";
 		mapTarget.tabIndex = 0;
@@ -141,9 +142,7 @@ describe("MapPointContextMenu", () => {
 
 		fireEvent.contextMenu(mapTarget, {clientX: 40, clientY: 50});
 
-		expect(
-			screen.getByRole("menuitem", {name: "Koordinaten kopieren"}),
-		).toBeTruthy();
+		await screen.findByRole("menuitem", {name: "Koordinaten kopieren"});
 
 		const inner: unknown[] = [];
 		const innerDispatch = vi.fn((action: unknown) => {
@@ -215,7 +214,7 @@ describe("MapPointContextMenu", () => {
 
 		fireEvent.contextMenu(mapTarget, {clientX: 40, clientY: 50});
 		fireEvent.click(
-			screen.getByRole("menuitem", {name: "Koordinaten kopieren"}),
+			await screen.findByRole("menuitem", {name: "Koordinaten kopieren"}),
 		);
 
 		await vi.waitFor(() => {
@@ -257,7 +256,7 @@ describe("MapPointContextMenu", () => {
 
 		fireEvent.contextMenu(mapTarget, {clientX: 40, clientY: 50});
 		fireEvent.click(
-			screen.getByRole("menuitem", {name: "Koordinaten kopieren"}),
+			await screen.findByRole("menuitem", {name: "Koordinaten kopieren"}),
 		);
 
 		await vi.waitFor(() => {
@@ -296,7 +295,7 @@ describe("MapPointContextMenu", () => {
 		mapTarget.focus();
 		fireEvent.keyDown(mapTarget, {key: "F10", shiftKey: true});
 		fireEvent.click(
-			screen.getByRole("menuitem", {name: "Koordinaten kopieren"}),
+			await screen.findByRole("menuitem", {name: "Koordinaten kopieren"}),
 		);
 		await vi.waitFor(() => {
 			expect(writeText).toHaveBeenCalledWith("53.000000, 11.000000");
@@ -314,7 +313,7 @@ describe("MapPointContextMenu", () => {
 		expect(originNavHref("osmand", 10.52, 52.26)).toBeNull();
 	});
 
-	it("moves the pin when right-clicking the map while the menu is open", () => {
+	it("moves the pin when right-clicking the map while the menu is open", async () => {
 		const mapTarget = document.createElement("div");
 		mapTarget.className = "ms3-map-target";
 		mapTarget.getBoundingClientRect = () => ({
@@ -351,7 +350,7 @@ describe("MapPointContextMenu", () => {
 		);
 
 		fireEvent.contextMenu(mapTarget, {clientX: 40, clientY: 50});
-		expect(screen.getByRole("menu")).toBeTruthy();
+		await screen.findByRole("menu");
 
 		const overlay = document.createElement("div");
 		overlay.dataset.testid = "underlay";

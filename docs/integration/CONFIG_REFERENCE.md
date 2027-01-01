@@ -67,6 +67,17 @@ The state of the interface, such as which parts are visible, is not part of this
 
 Loader helpers live in `@mapsight/ui/config/feature/sources` (`xhrJson`, `plain`, …).
 
+For data that changes while the page is open:
+
+| Key               | Type    | Default | Meaning                                                                                                                    |
+| ----------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `doRefresh`       | boolean | `false` | Fetch the data again every `timer` milliseconds. After errors, the source waits longer.                                    |
+| `timer`           | number  | –       | Interval in milliseconds                                                                                                   |
+| `pauseWhenHidden` | boolean | `false` | Do not refresh while the page is hidden, for example in a background tab                                                   |
+| `staleAfter`      | number  | –       | Show on the map when the data was loaded, and a note if that is longer ago than this. In milliseconds, longer than `timer` |
+
+See [Live data](FEATURE_SOURCES.md#live-data).
+
 `plain()` creates a source without a loader (`type: "noop"`) that the host fills. Pass initial GeoJSON with
 `plain(featureCollection)`; it is indexed when the store is created.
 
@@ -198,7 +209,8 @@ trusted content; escape or sanitize text you do not control before it reaches th
 - Feature property `description`: feature details, when no details URL is set.
 - Feature property `listInformation`: extra HTML in list rows.
 - Feature property `tooltip`: map tooltip.
-- The HTML document that a feature's `detailsUrl` returns: feature details body.
+- The HTML document that a feature's `detailsUrl` returns: feature details body. A server render only loads it from
+  [origins that you allow](#createoptionsdetailsurlorigins).
 - The translation string `ui.map.usage.html`: keyboard usage text for the map (visually hidden).
 
 ### `createOptions.headings`
@@ -221,6 +233,21 @@ For feature lists, change a fixed `uiState.list.renderGroupAs: "h3"` to `"auto"`
 falsy values still disable grouping. `<Instance>` and default renderers share the same context. Supply identical
 options during SSR and hydration. See the [heading guide](../../packages/ui/docs/HEADINGS.md) for slots, composition,
 dialogs, limits, and migration.
+
+### `createOptions.detailsUrlOrigins`
+
+Only for hosts that render on the server. The server loads the document behind a feature's `detailsUrl` only from the
+origin of `createOptions.baseUrl` and from the origins in this list. The browser loads the others after hydration.
+
+```ts
+createOptions: {
+	baseUrl: "https://www.example.org",
+	detailsUrlOrigins: ["https://data.example.org"],
+}
+```
+
+Default `[]`. `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin. Use it only if you control the data of all
+feature sources. See [What a server render loads](SSR_HYDRATION.md#what-a-server-render-loads) for the other limits.
 
 ### `createOptions.uiState.skipLinks`
 
@@ -263,6 +290,8 @@ host with its own controllers or OpenLayers types:
 - a layer, a combined source or a list that refers to a feature source that does not exist
 - a remote source without a URL, and values of the wrong type in `map.view`, `featureSelections` and the options of known
   sources
+- `pauseWhenHidden` for a source that does not refresh, and a `staleAfter` that is not longer than `timer` or belongs to a
+  combined source
 - options that a layer, source, view or interaction does not support, and unknown types
 - a map center in degrees instead of metres
 
