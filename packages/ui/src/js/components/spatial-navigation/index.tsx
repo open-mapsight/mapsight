@@ -1,4 +1,9 @@
-import {type KeyboardEvent as ReactKeyboardEvent, useId} from "react";
+import {
+	type KeyboardEvent as ReactKeyboardEvent,
+	useCallback,
+	useId,
+	useRef,
+} from "react";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
@@ -72,6 +77,17 @@ export default function SpatialNavigationControl({
 	const hintId = useId();
 	const statusId = useId();
 
+	const mainButtonRef = useRef<HTMLButtonElement>(null);
+	// The stack button goes away with the stack; its focus stays in the control.
+	const stackButtonRef = useCallback(
+		(button: HTMLButtonElement) => () => {
+			if (button.matches(":focus")) {
+				mainButtonRef.current?.focus();
+			}
+		},
+		[],
+	);
+
 	// On each button, so keys elsewhere (list, map, page) are never handled.
 	const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
 		if (
@@ -131,6 +147,7 @@ export default function SpatialNavigationControl({
 			</p>
 			<div className="ms3-spatial-nav__pad">
 				<button
+					ref={mainButtonRef}
 					type="button"
 					className="ms3-spatial-nav__current"
 					aria-describedby={`${statusId} ${hintId}`}
@@ -172,6 +189,7 @@ export default function SpatialNavigationControl({
 				</button>
 				{stacked && (
 					<button
+						ref={stackButtonRef}
 						type="button"
 						tabIndex={-1}
 						className="ms3-spatial-nav__action"

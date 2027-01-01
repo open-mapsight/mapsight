@@ -305,7 +305,7 @@ const de: Record<string, string> = {
 
 	"ui.spatial-navigation.title": "Nach Richtung erkunden",
 	"ui.spatial-navigation.hint":
-		"Pfeiltasten springen zur nächsten sichtbaren Station in dieser Richtung. Eingabe öffnet ihre Details. Pos1 springt zur nächstgelegenen Station, Bild ab wechselt zwischen Stationen am selben Ort.",
+		"Pfeiltasten springen zur nächsten sichtbaren Station in dieser Richtung. Eingabe öffnet ihre Details. Pos1 springt zu der Station, die der Kartenmitte am nächsten ist, Bild ab wechselt zwischen Stationen am selben Ort.",
 	"ui.spatial-navigation.current": "Aktuelle Station: {name}",
 	"ui.spatial-navigation.current.none": "Noch keine Station gewählt",
 	"ui.spatial-navigation.current.hidden":
@@ -350,7 +350,7 @@ const de: Record<string, string> = {
 	"ui.spatial-navigation.announce.none-visible":
 		"Im Kartenausschnitt sind keine Stationen sichtbar. Karte verschieben, herauszoomen oder Filter ändern.",
 	"ui.spatial-navigation.announce.hidden":
-		"{name} ist nicht mehr sichtbar. Pfeiltasten gehen von ihrer letzten Position aus weiter, Pos1 springt zur nächstgelegenen sichtbaren Station.",
+		"{name} ist nicht mehr sichtbar. Pfeiltasten gehen von ihrer letzten Position aus weiter, Pos1 beginnt wieder in der Kartenmitte.",
 	"ui.spatial-navigation.announce.not-ready":
 		"Die Karte ist noch nicht bereit.",
 	"ui.spatial-navigation.announce.stack-hint":

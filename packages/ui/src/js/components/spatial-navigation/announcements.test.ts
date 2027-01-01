@@ -199,7 +199,7 @@ describe("announcements", () => {
 			),
 		).toBe("the last position of East Gate");
 		expect(hiddenAnnouncement("East Gate")).toBe(
-			"East Gate is no longer visible. Arrow keys continue from its last position; Home jumps to the nearest visible stop.",
+			"East Gate is no longer visible. Arrow keys continue from its last position; Home starts over from the map centre.",
 		);
 	});
 

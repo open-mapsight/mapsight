@@ -58,7 +58,10 @@ import {
 export type SpatialNavigationSettings = {
 	/** Feature source to explore. Defaults to the source of the feature list. */
 	featureSourceId?: string;
-	/** Layer that renders the source; no stop is visible while it is hidden. */
+	/**
+	 * Layer that renders the source. No stop is visible while it is hidden,
+	 * removed or outside its zoom range.
+	 */
 	layerId?: string;
 	listControllerName?: string;
 	featureSourcesControllerName?: string;
@@ -114,8 +117,10 @@ function useExplorerFeatures(
 	listControllerName: string,
 	featureSourcesControllerName: string,
 ): MapsightUiFeature[] {
-	const {featureSource: listSource} =
-		useFeatureListFeatureSource(listControllerName);
+	const {featureSource: listSource} = useFeatureListFeatureSource(
+		listControllerName,
+		featureSourcesControllerName,
+	);
 	const explicitSelector = useMemo(
 		() =>
 			featureSourceId
@@ -208,13 +213,18 @@ export default function useSpatialNavigation({
 							string,
 							{options?: {visible?: boolean}} | undefined
 						>;
+						visibleLayers?: string[];
 				  }
 				| undefined,
 	);
 	const viewKey = mapState?.view;
 	const sizeKey = mapState?.size;
+	// The layers that the map draws. They say nothing about a custom view reader.
+	const drawnLayers = getViewState ? undefined : mapState?.visibleLayers;
 	const layerVisible =
-		!layerId || mapState?.layers?.[layerId]?.options?.visible !== false;
+		!layerId ||
+		(mapState?.layers?.[layerId]?.options?.visible !== false &&
+			(!drawnLayers || drawnLayers.includes(layerId)));
 
 	const readView = useCallback((): SpatialViewSnapshot | null => {
 		if (getViewState) {
@@ -423,18 +433,21 @@ export default function useSpatialNavigation({
 			announce(texts.notReadyAnnouncement());
 			return;
 		}
-		const result = nearestStop(navigationState(current));
+		// Without the current stop, the search starts from the map centre.
+		const result = nearestStop({
+			stops: current.stops,
+			view: current.view,
+			options,
+		});
 		if (result.type === "none-visible") {
 			announce(texts.noneVisibleAnnouncement());
 			return;
 		}
-		// Name the origin before choosing: choosing replaces the last known stop.
-		const origin = texts.originText(result.origin, nameOf);
 		choose(result.target);
 		announce(
 			texts.nearestAnnouncement({
 				name: nameOf(result.target.id),
-				origin,
+				origin: texts.originText(result.origin, nameOf),
 				compass: result.compass,
 				distance: result.compass
 					? geodesicDistance(
@@ -448,7 +461,7 @@ export default function useSpatialNavigation({
 				stack: result.stack,
 			}),
 		);
-	}, [announce, buildSnapshot, choose, nameOf, navigationState, texts]);
+	}, [announce, buildSnapshot, choose, nameOf, options, texts]);
 
 	const cycle = useCallback(
 		(step: 1 | -1 = 1) => {

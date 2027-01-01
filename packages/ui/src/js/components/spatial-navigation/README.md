@@ -39,8 +39,8 @@ activated with a pointer or from a screen reader's browse mode.
 
 - **Visibility** is read from OpenLayers at each key press: the filtered point
   features of the source, projected with the live view (centre, resolution,
-  rotation, padding) and clipped to the map size. A hidden `layerId` makes
-  nothing visible.
+  rotation, padding) and clipped to the map size. Nothing is visible while the
+  layer `layerId` is hidden, removed or outside its zoom range.
 - **Ranking** happens in screen pixels, in `@mapsight/core/lib/spatial-navigation/engine`:
   candidates lie within 45° of the direction and are ranked by distance
   plus twice the off-axis offset. Ties fall back to a natural order
@@ -74,4 +74,5 @@ count) and `data-ms3-spatial-nav-current` (current feature id). Tests and the
 
 `useSpatialNavigation(settings)` exposes the same state and actions (`move`,
 `nearest`, `cycle`, `openDetails`) for a custom UI; `getViewState` replaces the
-OpenLayers reader in tests or custom renderers.
+OpenLayers reader in tests or custom renderers. Of `layerId`, only the `visible`
+option counts then.

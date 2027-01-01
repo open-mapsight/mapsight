@@ -614,6 +614,7 @@ export const highlightSelectionSelector = createFeatureSelectionSelector(
 
 export const createFeatureSourceSelector = (
 	listControllerName = FEATURE_LIST,
+	featureSourcesControllerName = FEATURE_SOURCES,
 ): Selector<
 	RootStateSlice,
 	{featureSourceId?: string; featureSource?: FeatureSourceState}
@@ -624,7 +625,7 @@ export const createFeatureSourceSelector = (
 	);
 	const listFeatureSourceSelector = createListFeatureSelector(
 		listControllerName,
-		FEATURE_SOURCES,
+		featureSourcesControllerName,
 	);
 
 	const selectWithRegistry = createSelector(

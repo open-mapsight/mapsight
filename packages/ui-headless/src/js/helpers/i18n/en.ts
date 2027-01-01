@@ -297,7 +297,7 @@ const en: Record<string, string> = {
 
 	"ui.spatial-navigation.title": "Explore by direction",
 	"ui.spatial-navigation.hint":
-		"Arrow keys move to the nearest visible stop in that direction. Enter opens its details. Home jumps to the nearest stop, Page Down steps through stops at the same location.",
+		"Arrow keys move to the nearest visible stop in that direction. Enter opens its details. Home jumps to the stop nearest to the map centre, Page Down steps through stops at the same location.",
 	"ui.spatial-navigation.current": "Current stop: {name}",
 	"ui.spatial-navigation.current.none": "No stop chosen yet",
 	"ui.spatial-navigation.current.hidden":
@@ -341,7 +341,7 @@ const en: Record<string, string> = {
 	"ui.spatial-navigation.announce.none-visible":
 		"No stops are visible in the map view. Pan, zoom out or change the filter.",
 	"ui.spatial-navigation.announce.hidden":
-		"{name} is no longer visible. Arrow keys continue from its last position; Home jumps to the nearest visible stop.",
+		"{name} is no longer visible. Arrow keys continue from its last position; Home starts over from the map centre.",
 	"ui.spatial-navigation.announce.not-ready": "The map is not ready yet.",
 	"ui.spatial-navigation.announce.stack-hint":
 		"{stack}, Page Down for the next",

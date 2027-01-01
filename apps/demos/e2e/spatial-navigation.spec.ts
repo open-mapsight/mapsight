@@ -230,3 +230,18 @@ test("leaves keyboard behaviour outside the control unchanged", async ({
 		/^East Gate: nearest visible stop, \d+ m [a-z-]+ of the map centre\. 6 visible stops\.$/,
 	);
 });
+
+test("fits into a 320 px wide page with larger text", async ({page}) => {
+	await page.setViewportSize({width: 320, height: 800});
+	await page.goto("/ui/spatial-navigation");
+	const explorer = page.getByRole("group", {name: "Explore by direction"});
+	await expect(explorer).toBeVisible();
+	// 150 % of the browser default; the demo itself uses smaller text.
+	await page.addStyleTag({content: ":root {font-size: 24px !important}"});
+	const overflow = await explorer.evaluate(
+		(control) =>
+			control.getBoundingClientRect().right -
+			control.parentElement!.getBoundingClientRect().right,
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+});

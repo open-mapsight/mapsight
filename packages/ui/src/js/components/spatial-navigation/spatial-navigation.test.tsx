@@ -1,6 +1,8 @@
 import type {ComponentType, ReactNode} from "react";
 import {Provider} from "react-redux";
 
+import View from "ol/View";
+
 import {MapsightRuntimeProvider} from "@mapsight/ui-headless/runtime/react";
 import {createMapsightRuntimeScope} from "@mapsight/ui-headless/runtime/ssr-context";
 import {configureStore} from "@reduxjs/toolkit";
@@ -11,6 +13,7 @@ import type {ViewProjectionState} from "@mapsight/core/lib/spatial-navigation/en
 
 import {VIEW_DESKTOP} from "../../config/constants/app";
 import {
+	FEATURE_LIST,
 	FEATURE_SELECTIONS,
 	FEATURE_SOURCES,
 	MAP,
@@ -89,6 +92,15 @@ function makeStore(features = STOPS) {
 		[FEATURE_SOURCES]: {
 			stops: {data: {type: "FeatureCollection", features}},
 		},
+		otherSources: {
+			stops: {
+				data: {
+					type: "FeatureCollection",
+					features: features.slice(0, 2),
+				},
+			},
+		},
+		[FEATURE_LIST]: {featureSource: "stops"},
 		[MAP]: {layers: {stops: {options: {visible: true}}}},
 	};
 	const reducer = (
@@ -117,10 +129,20 @@ function makeStore(features = STOPS) {
 		}
 		return state;
 	};
-	return configureStore({
+	const store = configureStore({
 		reducer: reducer as never,
 		middleware: (getDefault) =>
 			getDefault({serializableCheck: false, immutableCheck: false}),
+	});
+	const {center, resolution, size} = BASE_VIEW;
+	const olView = new View({
+		center: [...center],
+		resolution,
+		projection: "EPSG:4326",
+	});
+	const map = {getView: () => olView, getSize: () => size};
+	return Object.assign(store, {
+		getController: () => ({getMap: () => map}),
 	});
 }
 
@@ -303,7 +325,7 @@ describe("SpatialNavigationControl", () => {
 			});
 		});
 		expect(text(status)).toContain(
-			"East Gate is no longer visible. Arrow keys continue from its last position; Home jumps to the nearest visible stop.",
+			"East Gate is no longer visible. Arrow keys continue from its last position; Home starts over from the map centre.",
 		);
 		expect(text(main)).toContain(
 			"East Gate is hidden. Moves continue from its last position.",
@@ -318,7 +340,7 @@ describe("SpatialNavigationControl", () => {
 		);
 	});
 
-	it("recovers to the nearest visible stop with Home after filtering", () => {
+	it("starts over from the map centre with Home after filtering", () => {
 		const {store, status, press} = setup();
 		press("Home");
 		press("ArrowRight");
@@ -330,11 +352,55 @@ describe("SpatialNavigationControl", () => {
 		});
 		press("Home");
 		expect(selection(store, FEATURE_SELECTION_PRESELECT)).toEqual([
-			"far-east",
+			"central",
 		]);
-		expect(text(status)).toMatch(
-			/^Far East: nearest visible stop, 5\d0 m east of the last position of East Gate\./,
+		expect(text(status)).toBe(
+			"Central Station: nearest visible stop, at the map centre. 6 visible stops.",
 		);
+	});
+
+	it("finds the same stop when Home is pressed again", () => {
+		const {store, status, press} = setup(
+			{},
+			STOPS.filter((s) => s.id.startsWith("market")),
+		);
+		for (const _press of [1, 2]) {
+			press("Home");
+			expect(selection(store, FEATURE_SELECTION_PRESELECT)).toEqual([
+				"market-a",
+			]);
+			expect(text(status)).toMatch(
+				/^Market Square A: nearest visible stop, \d+ m west of the map centre\. 2 visible stops\./,
+			);
+		}
+	});
+
+	it("keeps focus in the control when the stack button goes away", () => {
+		const {store, main, press} = setup();
+		const focusStackButton = () =>
+			act(() =>
+				screen
+					.getByRole("button", {name: "Next stop at this location"})
+					.focus(),
+			);
+		press("Home");
+		press("ArrowLeft");
+		focusStackButton();
+		press("ArrowRight");
+		expect(selection(store, FEATURE_SELECTION_PRESELECT)).toEqual([
+			"central",
+		]);
+		expect(document.activeElement).toBe(main);
+
+		press("ArrowLeft");
+		focusStackButton();
+		act(() => {
+			store.dispatch({
+				type: "test/features",
+				features: STOPS.filter((s) => s.id !== "market-b"),
+			});
+		});
+		expect(document.activeElement).toBe(main);
 	});
 
 	it("does not announce filter changes while focus is elsewhere", () => {
@@ -463,6 +529,37 @@ describe("SpatialNavigationControl", () => {
 		view = null;
 		press("ArrowDown");
 		expect(text(status)).toBe("The map is not ready yet.");
+	});
+
+	it("explores the list source of another feature sources controller", () => {
+		const {group} = setup({
+			featureSourceId: undefined,
+			featureSourcesControllerName: "otherSources",
+		});
+		expect(text(group)).toContain("2 visible stops");
+	});
+
+	it("has no visible stops while the map does not draw the layer", () => {
+		const drawLayers = (store: Store, layers: string[]) =>
+			act(() => {
+				store.dispatch({
+					type: "MAPSIGHT_SET",
+					meta: {path: [MAP, "visibleLayers"]},
+					value: layers,
+				});
+			});
+		const live = setup({getViewState: undefined});
+		expect(text(live.group)).toContain("7 visible stops");
+		drawLayers(live.store, ["base"]);
+		expect(text(live.group)).toContain("0 visible stops");
+		drawLayers(live.store, ["base", "stops"]);
+		expect(text(live.group)).toContain("7 visible stops");
+		cleanup();
+
+		// A custom reader has its own renderer.
+		const custom = setup();
+		drawLayers(custom.store, []);
+		expect(text(custom.group)).toContain("7 visible stops");
 	});
 
 	it("reports when the map is not ready or nothing is visible", () => {

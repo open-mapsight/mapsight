@@ -24,7 +24,7 @@
 
 	&__pad {
 		display: grid;
-		grid-template-columns: 2.75em minmax(10em, 1fr) 2.75em;
+		grid-template-columns: 2.75em minmax(0, 1fr) 2.75em;
 		grid-template-rows: 2.75em minmax(2.75em, auto) 2.75em;
 		grid-template-areas:
 			". up ."
@@ -60,6 +60,7 @@
 		grid-area: current;
 		padding: 0.35em 0.6em;
 		text-align: center;
+		overflow-wrap: anywhere;
 		border-width: 2px;
 		border-color: var(--ms3-spatial-nav-accent);
 	}
