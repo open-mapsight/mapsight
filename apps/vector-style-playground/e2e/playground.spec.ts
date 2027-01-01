@@ -1,5 +1,7 @@
 import type {Page} from "@playwright/test";
 
+import type {CompileFailure} from "../src/lib/protocol.ts";
+import {COMPILE_ENDPOINT} from "../src/lib/protocol.ts";
 import {expect, test} from "./fixtures.ts";
 
 type Rgba = [number, number, number, number];
@@ -22,6 +24,7 @@ async function waitForCompile(page: Page, previousRevision = 0) {
 async function openPlayground(page: Page) {
 	await page.goto("/");
 	await waitForCompile(page);
+	await page.getByTestId("allow-editing").check();
 }
 
 /** Selects the unique occurrence of `search` in the editor. */
@@ -38,6 +41,16 @@ async function selectInEditor(page: Page, search: string) {
 		textarea.setSelectionRange(start, start + text.length);
 	}, search);
 }
+
+/** Replaces the unique occurrence of `search` in the editor. */
+async function replaceInEditor(page: Page, search: string, text: string) {
+	await selectInEditor(page, search);
+	await page.keyboard.insertText(text);
+}
+
+/** Inserts `text` before the unique occurrence of `search`. */
+const insertInEditor = (page: Page, text: string, search: string) =>
+	replaceInEditor(page, search, text + search);
 
 const editorValue = (page: Page) =>
 	page.getByTestId("scss-editor").inputValue();
@@ -153,6 +166,7 @@ test("a missing image-type warning jumps to its SCSS line and clears after the r
 	);
 
 	// Clicking the warning moves the cursor to the exact SCSS line and column.
+	await page.getByTestId("tab-indents").check();
 	await selectInEditor(page, "$brand: #0b6e99;");
 	await inlineWarnings.click();
 	await expect
@@ -305,6 +319,249 @@ test("the generated JS view compares diagnostics: false with diagnostics: true",
 	await expect(
 		added.filter({hasText: "stroke-width: 7 <- playground.scss:27:2"}),
 	).toHaveCount(1);
+});
+
+test("editing has to be allowed first, and the Tab key leaves the editor", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await waitForCompile(page);
+	const editor = page.getByTestId("scss-editor");
+	const original = await editorValue(page);
+
+	// The reader learns that a style can run code before changing it.
+	await expect(editor).not.toBeEditable();
+	await expect(editor).toHaveAccessibleDescription(
+		/can run JavaScript in this page, so only use styles that you trust/,
+	);
+	await page.getByTestId("allow-editing").check();
+	await expect(editor).toBeEditable();
+
+	await editor.press("Tab");
+	await expect(editor).not.toBeFocused();
+	expect(await editorValue(page)).toBe(original);
+
+	// The Tab key only indents on request. Shift+Tab still leaves the editor.
+	await page.getByTestId("tab-indents").check();
+	await selectInEditor(page, "$brand: #0b6e99;");
+	await page.keyboard.press("ArrowLeft");
+	await page.keyboard.press("Tab");
+	await expect(editor).toBeFocused();
+	expect(await editorValue(page)).toContain("\t$brand: #0b6e99;");
+	await page.keyboard.press("Shift+Tab");
+	await expect(editor).not.toBeFocused();
+});
+
+test("an endless loop is stopped and does not block the dev server", async ({
+	page,
+	request,
+}) => {
+	const loop = "@while true {}\n";
+	const startLoop = async () => {
+		const sent = page.waitForRequest(`**${COMPILE_ENDPOINT}`);
+		await insertInEditor(page, loop, "$brand: #0b6e99;");
+		await sent;
+	};
+	const removeLoop = async () => {
+		await selectInEditor(page, loop);
+		await page.keyboard.press("Delete");
+	};
+	await openPlayground(page);
+	const revision = await revisionOf(page);
+
+	await startLoop();
+	expect((await request.get("/", {timeout: 2000})).ok()).toBe(true);
+	await expect(page.getByTestId("compile-error")).toContainText(
+		"Stopped after 5 seconds.",
+	);
+	await expect(page.getByTestId("compile-status")).toContainText(
+		"compile error",
+	);
+	await removeLoop();
+	await waitForCompile(page, revision);
+	await expect(page.getByTestId("compile-error")).toHaveCount(0);
+
+	// A repaired style does not wait until the broken one is stopped.
+	await startLoop();
+	const repaired = Date.now();
+	await removeLoop();
+	await waitForCompile(page, revision + 1);
+	expect(Date.now() - repaired).toBeLessThan(4000);
+});
+
+test("an invalid selector jumps to its rule", async ({page}) => {
+	await openPlayground(page);
+	await insertInEditor(
+		page,
+		"#features :not(#features) {\n\tfill-color: red;\n}\n\n",
+		"#features [cluster] {",
+	);
+	const problem = page.getByTestId("diagnostic-item");
+	await expect(problem).toContainText("Compiler:");
+	const line = await lineOf(page, "#features :not(#features)");
+	await expect(problem).toContainText(`playground.scss:${line}:1`);
+	await problem.click();
+	await expect.poll(() => caret(page)).toMatchObject({line, focused: true});
+});
+
+test("only the page of the playground can compile", async ({
+	request,
+	baseURL,
+}) => {
+	const status = async (headers: Record<string, string>, source = "") => {
+		const response = await request.post(COMPILE_ENDPOINT, {
+			headers,
+			data: {source},
+		});
+		return response.status();
+	};
+	const origin = {Origin: baseURL!};
+	expect(await status(origin)).toBe(200);
+	expect(await status({})).toBe(403);
+	expect(await status({Origin: "https://example.com"})).toBe(403);
+	expect(await status({Origin: "http://127.0.0.1:5173"})).toBe(403);
+	expect(await status({...origin, "Content-Type": "text/plain"})).toBe(415);
+	expect(await status(origin, "/".repeat(600_000))).toBe(413);
+	expect((await request.get(COMPILE_ENDPOINT)).status()).toBe(405);
+});
+
+test("source positions are only links while they fit the text", async ({
+	page,
+}) => {
+	await openPlayground(page);
+	await page.getByTestId("legend-point").click();
+	const links = page.getByTestId("inspector").getByTestId("source-link");
+	const winningRadius = page.locator(
+		'[data-testid="winning-declaration"][data-property="circle-radius"]',
+	);
+	const problem = page.getByTestId("diagnostic-item");
+	const badge = page.getByTestId("inline-diagnostic");
+	const line = await lineOf(page, "circle-radius: 9;");
+	await expect(links).not.toHaveCount(0);
+
+	// The inspector keeps the last working style, whose lines are now wrong.
+	await insertInEditor(page, "$broken: ;\n", "$brand: #0b6e99;");
+	await expect(problem).toContainText("Sass:");
+	await expect(problem).toHaveRole("button");
+	await expect(badge).toHaveCount(1);
+	await expect(winningRadius).toContainText(`playground.scss:${line}:2`);
+	await expect(links).toHaveCount(0);
+
+	// A position in another file is not a position in this text.
+	await page.route(`**${COMPILE_ENDPOINT}`, async (route) => {
+		const response = await route.fetch();
+		const failure = (await response.json()) as CompileFailure;
+		failure.error.source!.source = "theme/_colors.scss";
+		await route.fulfill({response, json: failure});
+	});
+	await replaceInEditor(page, "$broken: ;", "$broken2: ;");
+	await expect(problem).toContainText("theme/_colors.scss:");
+	await expect(problem).not.toHaveRole("button");
+	await expect(badge).toHaveCount(0);
+	await page.unroute(`**${COMPILE_ENDPOINT}`);
+
+	const revision = await revisionOf(page);
+	await selectInEditor(page, "$broken2: ;\n");
+	await page.keyboard.press("Delete");
+	await waitForCompile(page, revision);
+	await expect(links).not.toHaveCount(0);
+});
+
+test("a failed request is not shown as compiled", async ({
+	page,
+	pageErrors,
+}) => {
+	pageErrors.ignore(/Failed to (fetch|load resource)/);
+	await page.route(`**${COMPILE_ENDPOINT}`, (route) => route.abort());
+	await page.goto("/");
+	const app = page.getByTestId("app");
+	await expect(app).toHaveAttribute("data-compiling", "false");
+	await expect(app).toHaveAttribute("data-compile-status", "error");
+	await expect(page.getByTestId("compile-status")).toHaveText(
+		"request failed",
+	);
+	await expect(page.getByTestId("compile-error")).toBeVisible();
+	await expect(page.getByTestId("problems-empty")).toHaveCount(0);
+
+	await page.unroute(`**${COMPILE_ENDPOINT}`);
+	await page.getByTestId("allow-editing").check();
+	await insertInEditor(page, "\n", "$brand: #0b6e99;");
+	await waitForCompile(page);
+	await expect(page.getByTestId("compile-error")).toHaveCount(0);
+});
+
+test("the arrow keys change the feature state", async ({page}) => {
+	await openPlayground(page);
+	await page.getByTestId("legend-polygon").click();
+	const states = page.getByRole("group", {name: "Feature state"});
+	await expect(states.getByRole("radio")).toHaveCount(3);
+	await states.getByLabel("Selected").focus();
+	await page.keyboard.press("ArrowLeft");
+	await expect(states.getByLabel("Hover")).toBeFocused();
+	await expect(states.getByLabel("Hover")).toBeChecked();
+	await expect(page.getByTestId("legend-polygon")).toContainText("highlight");
+
+	// The group is one Tab stop.
+	await page.keyboard.press("Tab");
+	await expect(
+		states.getByRole("radio").and(page.locator(":focus")),
+	).toHaveCount(0);
+});
+
+test("rendered styles are labelled with the group that drew them", async ({
+	page,
+}) => {
+	await openPlayground(page);
+	const rendered = page.getByTestId("rendered-style");
+	const groups = () =>
+		rendered.evaluateAll((elements) =>
+			elements.map((element) => element.getAttribute("data-group")),
+		);
+	await page.getByTestId("legend-cluster").click();
+	await expect.poll(groups).toEqual(["default", "clusterLabel"]);
+
+	// A hidden group gives no style.
+	await insertInEditor(page, "display: none;\n\t", "circle-radius: 18;");
+	await expect.poll(groups).toEqual(["clusterLabel"]);
+
+	// A group with derived geometries gives several, here for both ends of the
+	// three segments.
+	const vertex = (name: string) =>
+		`.${name} {\n\t\tgeometry: vertices;\n\t\timage-type: circle;\n\t\tcircle-radius: 4;\n\t}\n\t`;
+	await page.getByTestId("legend-line").click();
+	await insertInEditor(page, vertex("vertex"), "stroke-color: $accent;");
+	await expect
+		.poll(groups)
+		.toEqual(["default", ...Array.from({length: 6}, () => "vertex")]);
+
+	// Two such groups cannot be told apart.
+	await insertInEditor(page, vertex("other"), "stroke-color: $accent;");
+	await expect.poll(groups).toEqual(Array.from({length: 13}, () => ""));
+	await expect(rendered.first()).toContainText("Style 1");
+	await expect(rendered.first()).not.toContainText("group");
+});
+
+test("runtime icons are drawn as soon as they are ready", async ({page}) => {
+	await openPlayground(page);
+	// The background and the symbol have the same color, so each pixel has it.
+	const icon = (color: string) =>
+		`icon-src: calc(mapsightRuntimeIcon("museum/${color}/${color}", "default"));`;
+	await replaceInEditor(
+		page,
+		"image-type: circle;",
+		`image-type: icon;\n\t${icon("#e4572e")}`,
+	);
+	await expectPixel(page, "point", SELECT);
+	// OpenLayers draws again when the first transparent placeholder is loaded.
+	// For a second icon, only the icon itself can ask for that.
+	await replaceInEditor(page, icon("#e4572e"), icon("#2a9d8f"));
+	await expectPixel(page, "point", TEAL);
+
+	await page.getByTestId("legend-point").click();
+	await expect(page.getByTestId("rendered-style").first()).toHaveAttribute(
+		"data-image-type",
+		"icon",
+	);
 });
 
 test("the network guard blocks and reports requests leaving loopback", async ({

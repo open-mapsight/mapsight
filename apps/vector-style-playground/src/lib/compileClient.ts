@@ -10,6 +10,8 @@ import {
 } from "./protocol.ts";
 
 export type LoadedStyle = {
+	/** The SCSS text that was compiled. Source ranges are positions in it. */
+	sourceText: string;
 	result: CompileSuccess;
 	/** Default export of the production module; draws the map. */
 	styleFunction: MapsightStyleFunction;
@@ -17,8 +19,14 @@ export type LoadedStyle = {
 	provenance: StyleProvenance;
 };
 
+export type FailedStyle = {
+	/** The SCSS text that was compiled. Source ranges are positions in it. */
+	sourceText: string;
+	error: CompileFailure["error"];
+};
+
 export type CompileOutcome =
-	{ok: true; loaded: LoadedStyle} | {ok: false; failure: CompileFailure};
+	{ok: true; loaded: LoadedStyle} | {ok: false; failure: FailedStyle};
 
 /** Compiles the SCSS on the dev server and imports both generated modules. */
 export async function compileAndLoad(
@@ -36,7 +44,10 @@ export async function compileAndLoad(
 		throw new Error(body.error);
 	}
 	if (!body.ok) {
-		return {ok: false, failure: body};
+		return {
+			ok: false,
+			failure: {sourceText: source, error: body.error},
+		};
 	}
 
 	const [production, diagnostics] = await Promise.all([
@@ -51,6 +62,7 @@ export async function compileAndLoad(
 	return {
 		ok: true,
 		loaded: {
+			sourceText: source,
 			result: body,
 			styleFunction: production.default,
 			provenance: diagnostics.mapsightStyleDiagnostics,

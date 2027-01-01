@@ -159,7 +159,7 @@ export default function MapView({
 
 		return () => {
 			resizeObserver.disconnect();
-			map.setTarget(undefined);
+			playground.dispose();
 			mapRef.current = null;
 			delete window.__styleDebugger;
 		};

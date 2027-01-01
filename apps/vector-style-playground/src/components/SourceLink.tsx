@@ -2,22 +2,25 @@ import type {SourceRange} from "@mapsight/vector-style-compiler";
 
 import {formatRange} from "../lib/sourceText.ts";
 
+/**
+ * Returns what moves the cursor to a source range. Undefined if the range is in
+ * another file or the text has changed since it was compiled.
+ */
+export type GetJump = (
+	range: SourceRange | null | undefined,
+) => (() => void) | undefined;
+
 type SourceLinkProps = {
 	range: SourceRange | null | undefined;
-	onJump: (range: SourceRange) => void;
-	/** Only ranges in the edited file can be jumped to. */
-	editableSource: string;
+	getJump: GetJump;
 };
 
-export default function SourceLink({
-	range,
-	onJump,
-	editableSource,
-}: SourceLinkProps) {
+export default function SourceLink({range, getJump}: SourceLinkProps) {
 	if (!range) {
 		return <span className="source-link is-missing">no source</span>;
 	}
-	if (range.source !== editableSource) {
+	const jump = getJump(range);
+	if (!jump) {
 		return (
 			<span className="source-link is-static">{formatRange(range)}</span>
 		);
@@ -29,7 +32,7 @@ export default function SourceLink({
 			data-testid="source-link"
 			data-line={range.start.line}
 			title={`Jump to ${formatRange(range)}`}
-			onClick={() => onJump(range)}
+			onClick={jump}
 		>
 			{formatRange(range)}
 		</button>

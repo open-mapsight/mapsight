@@ -410,6 +410,9 @@ importers:
       '@mapsight/lib-ol':
         specifier: workspace:*
         version: link:../../packages/lib-ol
+      '@mapsight/traffic-style':
+        specifier: workspace:*
+        version: link:../../packages/traffic-style/dist
       '@mapsight/vector-style-compiler':
         specifier: workspace:*
         version: link:../../packages/vector-style-compiler

@@ -15,7 +15,7 @@
 	--ok-soft: #dcfae6;
 	--code-bg: #0f1729;
 	--code-text: #e4e9f2;
-	--code-muted: #66758f;
+	--code-muted: #8b98b3;
 	--mono:
 		ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono",
 		Menlo, Consolas, monospace;
@@ -191,6 +191,31 @@ button {
 
 .panel-header h2 {
 	font: 600 13px var(--mono);
+}
+
+.option {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	cursor: pointer;
+}
+
+.option input {
+	margin: 2px 0 0;
+	accent-color: var(--accent);
+}
+
+.trust-notice {
+	padding: 8px 14px;
+	border-bottom: 1px solid var(--border);
+	background: var(--panel-2);
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.trust-notice:has(input:not(:checked)) {
+	background: var(--warning-soft);
+	color: var(--warning);
 }
 
 /* Editor */
@@ -407,10 +432,13 @@ button {
 	border: 0;
 	background: none;
 	text-align: left;
+}
+
+button.problem {
 	cursor: pointer;
 }
 
-.problem:hover {
+button.problem:hover {
 	background: var(--panel-2);
 }
 
@@ -427,8 +455,12 @@ button {
 }
 
 .problem-location {
-	color: var(--accent);
+	color: var(--muted);
 	font: 12px var(--mono);
+}
+
+button.problem .problem-location {
+	color: var(--accent);
 }
 
 .problem-message {
@@ -581,27 +613,42 @@ button {
 
 .segmented {
 	display: inline-flex;
+	min-width: 0;
+	margin: 0;
 	padding: 2px;
 	border: 1px solid var(--border);
 	border-radius: 8px;
 	background: var(--panel-2);
 }
 
-.segmented button {
+.segmented label {
+	position: relative;
 	padding: 4px 10px;
-	border: 0;
 	border-radius: 6px;
-	background: none;
 	color: var(--muted);
 	font-size: 12px;
 	font-weight: 600;
 	cursor: pointer;
 }
 
-.segmented button.is-active {
+.segmented label:has(input:checked) {
 	background: var(--panel);
 	color: var(--text);
 	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+}
+
+.segmented label:has(input:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* Covers its label, so it gets the clicks and stays usable by touch. */
+.segmented input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
 }
 
 /* Inspector */
@@ -826,6 +873,10 @@ button {
 .source-link.is-missing {
 	color: var(--muted);
 	cursor: default;
+}
+
+.warning .source-link.is-static {
+	color: inherit;
 }
 
 /* Generated code */

@@ -22,12 +22,14 @@ import {
 	STATE_VALUES,
 	STYLE_ENV,
 } from "../lib/playgroundMap.ts";
+import {groupOfStyles} from "../lib/styleGroups.ts";
 import {
 	type RenderedStyleSummary,
 	type StrokeSummary,
 	summarizeStyle,
 } from "../lib/styleSummary.ts";
-import SourceLink from "./SourceLink.tsx";
+import SegmentedControl from "./SegmentedControl.tsx";
+import SourceLink, {type GetJump} from "./SourceLink.tsx";
 
 type InspectorProps = {
 	feature: PlaygroundFeature;
@@ -35,8 +37,7 @@ type InspectorProps = {
 	onStateChange: (state: FeatureState) => void;
 	styleFunction: MapsightStyleFunction;
 	provenance: StyleProvenance;
-	sourceName: string;
-	onJump: (range: SourceRange) => void;
+	getJump: GetJump;
 };
 
 const STATE_LABELS: Array<[FeatureState, string, string]> = [
@@ -115,17 +116,20 @@ function strokeText(stroke: StrokeSummary | null | undefined) {
 
 function RenderedStyle({
 	summary,
+	number,
 	group,
 }: {
 	summary: RenderedStyleSummary;
-	group: string;
+	number: number;
+	/** Null if the group is unknown. */
+	group: string | null;
 }) {
 	const image = summary.image;
 	return (
 		<div
 			className="rendered-style"
 			data-testid="rendered-style"
-			data-group={group}
+			data-group={group ?? ""}
 			data-image-type={image?.type ?? "none"}
 			data-image-fill={image?.fill ?? ""}
 			data-image-radius={image?.radius ?? ""}
@@ -133,7 +137,13 @@ function RenderedStyle({
 			data-z-index={summary.zIndex ?? ""}
 		>
 			<div className="rendered-title">
-				<code>{group}</code> group
+				Style {number}
+				{group !== null && (
+					<>
+						{" "}
+						· <code>{group}</code> group
+					</>
+				)}
 			</div>
 			<dl>
 				<dt>zIndex</dt>
@@ -157,7 +167,8 @@ function RenderedStyle({
 							{image.radius !== undefined &&
 								` · r=${image.radius}`}
 							{image.fill && ` · ${image.fill}`}
-							{image.src && ` · ${image.src}`}
+							{image.src &&
+								` · ${image.src.startsWith("data:") ? "embedded image" : image.src}`}
 						</>
 					) : (
 						"none (no point symbol)"
@@ -215,8 +226,7 @@ export default function Inspector({
 	onStateChange,
 	styleFunction,
 	provenance,
-	sourceName,
-	onJump,
+	getJump,
 }: InspectorProps) {
 	const subject = useMemo(
 		() => featureInState(feature, state),
@@ -228,9 +238,10 @@ export default function Inspector({
 		provenance,
 	);
 	const rendered = renderStyles(styleFunction, subject);
+	const renderedGroups = groupOfStyles(explanation, rendered.styles.length);
 	const runtimeError = rendered.error ?? explanation.runtimeError;
 	const link = (range: SourceRange | null | undefined) => (
-		<SourceLink range={range} onJump={onJump} editableSource={sourceName} />
+		<SourceLink range={range} getJump={getJump} />
 	);
 	const allProperties = Object.entries(subject.getProperties()).filter(
 		([key]) => key !== "geometry",
@@ -251,26 +262,13 @@ export default function Inspector({
 						<code>#{explanation.style}</code>
 					</p>
 				</div>
-				<div
-					className="segmented"
-					role="radiogroup"
-					aria-label="Feature state"
-				>
-					{STATE_LABELS.map(([value, label, hint]) => (
-						<button
-							key={value}
-							type="button"
-							role="radio"
-							aria-checked={state === value}
-							className={state === value ? "is-active" : ""}
-							data-testid={`state-${value}`}
-							title={hint}
-							onClick={() => onStateChange(value)}
-						>
-							{label}
-						</button>
-					))}
-				</div>
+				<SegmentedControl
+					label="Feature state"
+					options={STATE_LABELS}
+					value={state}
+					onChange={onStateChange}
+					testIdPrefix="state"
+				/>
 			</header>
 
 			{runtimeError && (
@@ -311,7 +309,8 @@ export default function Inspector({
 							<RenderedStyle
 								key={index}
 								summary={summary}
-								group={explanation.groups[index] ?? `#${index}`}
+								number={index + 1}
+								group={renderedGroups[index] ?? null}
 							/>
 						))}
 					</div>
@@ -385,7 +384,13 @@ export default function Inspector({
 									<td>{link(d.source)}</td>
 									<td className="overridden-by">
 										→{" "}
-										<code>{d.overriddenBy?.cssValue}</code>{" "}
+										<code>
+											{d.overriddenBy &&
+												d.overriddenBy.property !==
+													d.property &&
+												`${d.overriddenBy.property}: `}
+											{d.overriddenBy?.cssValue}
+										</code>{" "}
 										by{" "}
 										<code>{d.overriddenBy?.selector}</code>{" "}
 										{link(d.overriddenBy?.source)}

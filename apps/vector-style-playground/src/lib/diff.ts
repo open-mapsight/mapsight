@@ -7,16 +7,32 @@ export type DiffLine = {
 	newLine?: number;
 };
 
+/** More changes than this are shown as one replaced block. */
+const MAX_EDITS = 1000;
+
+/** The diff if all lines of `a` are in `b` in the same order, otherwise null. */
+function diffAdditions(a: string[], b: string[]): DiffLine[] | null {
+	let matched = 0;
+	const result = b.map((text, index): DiffLine => {
+		const newLine = index + 1;
+		return text === a[matched]
+			? {type: "equal", text, oldLine: ++matched, newLine}
+			: {type: "add", text, newLine};
+	});
+	return matched === a.length ? result : null;
+}
+
 type Snapshot = {base: number; values: Int32Array};
 
 /**
  * Line diff with Myers' O((N+M)·D) algorithm. Keeps a window of the
- * furthest-reaching paths per edit distance for backtracking.
+ * furthest-reaching paths per edit distance for backtracking, so the memory
+ * grows with the square of the edit distance. Null above `MAX_EDITS`.
  */
-export function diffLines(a: string[], b: string[]): DiffLine[] {
+function diffEdits(a: string[], b: string[]): DiffLine[] | null {
 	const n = a.length;
 	const m = b.length;
-	const max = n + m;
+	const max = Math.min(n + m, MAX_EDITS);
 	const offset = max + 1;
 	const v = new Int32Array(2 * max + 3);
 	const trace: Snapshot[] = [];
@@ -45,6 +61,9 @@ export function diffLines(a: string[], b: string[]): DiffLine[] {
 				break;
 			}
 		}
+	}
+	if (found === -1) {
+		return null;
 	}
 
 	const result: DiffLine[] = [];
@@ -81,6 +100,46 @@ export function diffLines(a: string[], b: string[]): DiffLine[] {
 	}
 
 	return result.reverse();
+}
+
+/** Replaces everything between the first and the last difference. */
+function diffBlock(a: string[], b: string[]): DiffLine[] {
+	const shortest = Math.min(a.length, b.length);
+	let start = 0;
+	while (start < shortest && a[start] === b[start]) {
+		start++;
+	}
+	let end = 0;
+	while (end < shortest - start && a.at(-end - 1) === b.at(-end - 1)) {
+		end++;
+	}
+	const equal = (text: string, oldIndex: number): DiffLine => ({
+		type: "equal",
+		text,
+		oldLine: oldIndex + 1,
+		newLine: oldIndex + 1 + (oldIndex < start ? 0 : b.length - a.length),
+	});
+	return [
+		...a.slice(0, start).map(equal),
+		...a.slice(start, a.length - end).map((text, index): DiffLine => ({
+			type: "remove",
+			text,
+			oldLine: start + index + 1,
+		})),
+		...b.slice(start, b.length - end).map((text, index): DiffLine => ({
+			type: "add",
+			text,
+			newLine: start + index + 1,
+		})),
+		...a
+			.slice(a.length - end)
+			.map((text, index) => equal(text, a.length - end + index)),
+	];
+}
+
+/** Line diff from `a` to `b`. Diagnostics normally only add lines. */
+export function diffLines(a: string[], b: string[]): DiffLine[] {
+	return diffAdditions(a, b) ?? diffEdits(a, b) ?? diffBlock(a, b);
 }
 
 export type DiffHunk = {

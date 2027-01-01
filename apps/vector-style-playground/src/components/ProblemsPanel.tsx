@@ -1,18 +1,43 @@
-import type {
-	SourceRange,
-	StyleDiagnostic,
-} from "@mapsight/vector-style-compiler";
+import type {StyleDiagnostic} from "@mapsight/vector-style-compiler";
 
 import {formatRange} from "../lib/sourceText.ts";
+import type {GetJump} from "./SourceLink.tsx";
 
 type ProblemsPanelProps = {
 	diagnostics: StyleDiagnostic[];
-	onJump: (range: SourceRange) => void;
+	/** False before the first result and after a failed request. */
+	compiled: boolean;
+	getJump: GetJump;
 };
+
+function Problem({
+	diagnostic,
+	jump,
+}: {
+	diagnostic: StyleDiagnostic;
+	jump: (() => void) | undefined;
+}) {
+	const Element = jump ? "button" : "div";
+	return (
+		<Element
+			{...(jump && {type: "button", onClick: jump})}
+			className={`problem problem-${diagnostic.severity}`}
+			data-testid="diagnostic-item"
+			data-code={diagnostic.code}
+		>
+			<span className="problem-code">{diagnostic.code}</span>
+			<span className="problem-location">
+				{formatRange(diagnostic.source)}
+			</span>
+			<span className="problem-message">{diagnostic.message}</span>
+		</Element>
+	);
+}
 
 export default function ProblemsPanel({
 	diagnostics,
-	onJump,
+	compiled,
+	getJump,
 }: ProblemsPanelProps) {
 	return (
 		<section
@@ -28,35 +53,19 @@ export default function ProblemsPanel({
 					{diagnostics.length}
 				</span>
 			</header>
-			{diagnostics.length === 0 ? (
+			{diagnostics.length === 0 && compiled && (
 				<p className="problems-empty" data-testid="problems-empty">
 					No warnings. Every declaration can take effect.
 				</p>
-			) : (
+			)}
+			{diagnostics.length > 0 && (
 				<ul className="problems-list">
 					{diagnostics.map((diagnostic, index) => (
 						<li key={index}>
-							<button
-								type="button"
-								className={`problem problem-${diagnostic.severity}`}
-								data-testid="diagnostic-item"
-								data-code={diagnostic.code}
-								disabled={!diagnostic.source}
-								onClick={() =>
-									diagnostic.source &&
-									onJump(diagnostic.source)
-								}
-							>
-								<span className="problem-code">
-									{diagnostic.code}
-								</span>
-								<span className="problem-location">
-									{formatRange(diagnostic.source)}
-								</span>
-								<span className="problem-message">
-									{diagnostic.message}
-								</span>
-							</button>
+							<Problem
+								diagnostic={diagnostic}
+								jump={getJump(diagnostic.source)}
+							/>
 						</li>
 					))}
 				</ul>

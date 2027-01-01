@@ -2,6 +2,7 @@ import {useMemo, useState} from "react";
 
 import {diffLines, toHunks} from "../lib/diff.ts";
 import type {CompileSuccess} from "../lib/protocol.ts";
+import SegmentedControl from "./SegmentedControl.tsx";
 
 type CodePanelProps = {
 	result: CompileSuccess;
@@ -23,7 +24,14 @@ const formatBytes = (text: string) => {
 function CodeListing({code, testId}: {code: string; testId: string}) {
 	const lines = code.split("\n");
 	return (
-		<pre className="code-listing" data-testid={testId}>
+		<pre
+			className="code-listing"
+			data-testid={testId}
+			role="region"
+			aria-label="Generated JavaScript"
+			// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard users scroll.
+			tabIndex={0}
+		>
 			{lines.map((line, index) => (
 				<div key={index} className="code-line">
 					<span className="code-line-number">{index + 1}</span>
@@ -52,25 +60,13 @@ export default function CodePanel({result}: CodePanelProps) {
 	return (
 		<div className="code-panel" data-testid="code-panel">
 			<div className="code-toolbar">
-				<div
-					className="segmented"
-					role="tablist"
-					aria-label="Generated JavaScript"
-				>
-					{MODES.map(([value, label]) => (
-						<button
-							key={value}
-							type="button"
-							role="tab"
-							aria-selected={mode === value}
-							className={mode === value ? "is-active" : ""}
-							data-testid={`code-mode-${value}`}
-							onClick={() => setMode(value)}
-						>
-							{label}
-						</button>
-					))}
-				</div>
+				<SegmentedControl
+					label="Generated JavaScript"
+					options={MODES}
+					value={mode}
+					onChange={setMode}
+					testIdPrefix="code-mode"
+				/>
 				<div className="code-stats" data-testid="code-stats">
 					<span>
 						production {formatBytes(result.production)} ·{" "}
@@ -109,6 +105,10 @@ export default function CodePanel({result}: CodePanelProps) {
 				<pre
 					className="code-listing diff-listing"
 					data-testid="code-diff"
+					role="region"
+					aria-label="Difference between both outputs"
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard users scroll.
+					tabIndex={0}
 				>
 					{diff.hunks.map((hunk, index) => (
 						<div key={index} className="diff-hunk">

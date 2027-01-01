@@ -21,7 +21,12 @@ export type JumpRequest = {range: SourceRange; nonce: number};
 type EditorProps = {
 	value: string;
 	onChange: (value: string) => void;
-	/** Diagnostics located in this file. */
+	readOnly: boolean;
+	/** Id of the text that says how to enable editing. */
+	describedBy: string;
+	/** The Tab key indents instead of moving the focus. */
+	tabIndents: boolean;
+	/** Diagnostics located in this text. */
 	diagnostics: StyleDiagnostic[];
 	jump: JumpRequest | null;
 	onDiagnosticClick: (diagnostic: StyleDiagnostic) => void;
@@ -59,6 +64,9 @@ function squiggleOnLine(
 export default function Editor({
 	value,
 	onChange,
+	readOnly,
+	describedBy,
+	tabIndents,
 	diagnostics,
 	jump,
 	onDiagnosticClick,
@@ -108,7 +116,13 @@ export default function Editor({
 	}, [jump, syncScroll]);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-		if (event.key !== "Tab" || event.shiftKey || event.altKey) {
+		if (
+			!tabIndents ||
+			readOnly ||
+			event.key !== "Tab" ||
+			event.shiftKey ||
+			event.altKey
+		) {
 			return;
 		}
 		event.preventDefault();
@@ -225,7 +239,9 @@ export default function Editor({
 					className="editor-textarea"
 					data-testid="scss-editor"
 					aria-label="SCSS source of the playground style"
+					aria-describedby={describedBy}
 					value={value}
+					readOnly={readOnly}
 					spellCheck={false}
 					autoCapitalize="off"
 					autoComplete="off"

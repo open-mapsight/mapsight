@@ -1,18 +1,17 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
 
-import type {
-	SourceRange,
-	StyleDiagnostic,
-} from "@mapsight/vector-style-compiler";
+import type {StyleDiagnostic} from "@mapsight/vector-style-compiler";
 
 import CodePanel from "./components/CodePanel.tsx";
 import Editor, {type JumpRequest} from "./components/Editor.tsx";
 import Inspector from "./components/Inspector.tsx";
 import MapView from "./components/MapView.tsx";
 import ProblemsPanel from "./components/ProblemsPanel.tsx";
+import type {GetJump} from "./components/SourceLink.tsx";
 import initialSource from "./fixtures/playground.scss?raw";
 import {
 	type CompileOutcome,
+	type FailedStyle,
 	type LoadedStyle,
 	compileAndLoad,
 } from "./lib/compileClient.ts";
@@ -20,7 +19,6 @@ import {
 	type FeatureState,
 	createPlaygroundFeatures,
 } from "./lib/playgroundMap.ts";
-import type {CompileFailure} from "./lib/protocol.ts";
 
 const SOURCE_NAME = "playground.scss";
 const COMPILE_DELAY_MS = 250;
@@ -30,8 +28,11 @@ type Tab = "inspector" | "code";
 export default function App() {
 	const features = useMemo(() => createPlaygroundFeatures(), []);
 	const [source, setSource] = useState(initialSource);
+	const [editable, setEditable] = useState(false);
+	const editableId = useId();
+	const [tabIndents, setTabIndents] = useState(false);
 	const [loaded, setLoaded] = useState<LoadedStyle | null>(null);
-	const [failure, setFailure] = useState<CompileFailure | null>(null);
+	const [failure, setFailure] = useState<FailedStyle | null>(null);
 	// Source text of the last finished compile request.
 	const [settledSource, setSettledSource] = useState<string | null>(null);
 	const compiling = settledSource !== source;
@@ -80,15 +81,22 @@ export default function App() {
 		};
 	}, [source]);
 
-	const diagnostics: StyleDiagnostic[] = useMemo(
-		() =>
-			failure ? [failure.error] : (loaded?.provenance.diagnostics ?? []),
-		[failure, loaded],
-	);
-	const editorDiagnostics = useMemo(
-		() => diagnostics.filter((d) => d.source?.source === SOURCE_NAME),
-		[diagnostics],
-	);
+	const diagnostics: StyleDiagnostic[] = failure
+		? [failure.error]
+		: (loaded?.provenance.diagnostics ?? []);
+
+	// A source range only fits the text that it was compiled from.
+	const getJumpIn =
+		(sourceText: string | undefined): GetJump =>
+		(range) =>
+			range?.source === SOURCE_NAME && sourceText === source
+				? () =>
+						setJump((previous) => ({
+							range,
+							nonce: (previous?.nonce ?? 0) + 1,
+						}))
+				: undefined;
+	const getProblemJump = getJumpIn((failure ?? loaded)?.sourceText);
 
 	const effectiveStates = useMemo(() => {
 		const result = {...states};
@@ -97,10 +105,6 @@ export default function App() {
 		}
 		return result;
 	}, [states, hoveredId]);
-
-	const jumpTo = useCallback((range: SourceRange) => {
-		setJump((previous) => ({range, nonce: (previous?.nonce ?? 0) + 1}));
-	}, []);
 
 	const select = useCallback((id: string | null) => {
 		setStates((previous) => {
@@ -128,7 +132,9 @@ export default function App() {
 			data-testid="app"
 			data-revision={revision}
 			data-compiling={compiling ? "true" : "false"}
-			data-compile-status={failure ? "error" : loaded ? "ok" : "pending"}
+			data-compile-status={
+				requestError || failure ? "error" : loaded ? "ok" : "pending"
+			}
 		>
 			<header className="topbar">
 				<div className="brand">
@@ -144,6 +150,10 @@ export default function App() {
 				<div className="status" data-testid="compile-status">
 					{compiling ? (
 						<span className="status-pill is-busy">compiling…</span>
+					) : requestError ? (
+						<span className="status-pill is-error">
+							request failed
+						</span>
 					) : failure ? (
 						<span className="status-pill is-error">
 							compile error
@@ -166,14 +176,44 @@ export default function App() {
 				<section className="pane pane-editor" aria-label="Style source">
 					<header className="panel-header">
 						<h2>{SOURCE_NAME}</h2>
-						<span className="muted">edit to recompile</span>
+						<label className="option">
+							<input
+								type="checkbox"
+								checked={tabIndents}
+								data-testid="tab-indents"
+								onChange={(event) =>
+									setTabIndents(event.target.checked)
+								}
+							/>
+							Tab key indents
+						</label>
 					</header>
+					<label id={editableId} className="option trust-notice">
+						<input
+							type="checkbox"
+							checked={editable}
+							data-testid="allow-editing"
+							onChange={(event) =>
+								setEditable(event.target.checked)
+							}
+						/>
+						<span>
+							<strong>Allow editing.</strong> A style can run
+							JavaScript in this page, so only use styles that you
+							trust.
+						</span>
+					</label>
 					<Editor
 						value={source}
 						onChange={setSource}
-						diagnostics={editorDiagnostics}
+						readOnly={!editable}
+						describedBy={editableId}
+						tabIndents={tabIndents}
+						diagnostics={diagnostics.filter((d) =>
+							getProblemJump(d.source),
+						)}
 						jump={jump}
-						onDiagnosticClick={(d) => d.source && jumpTo(d.source)}
+						onDiagnosticClick={(d) => getProblemJump(d.source)?.()}
 					/>
 					{(failure || requestError) && (
 						<div
@@ -182,12 +222,15 @@ export default function App() {
 							data-testid="compile-error"
 						>
 							{requestError ?? failure?.error.message}
-							{failure &&
-								loaded &&
+							{loaded &&
 								" The map shows the last successful revision."}
 						</div>
 					)}
-					<ProblemsPanel diagnostics={diagnostics} onJump={jumpTo} />
+					<ProblemsPanel
+						diagnostics={diagnostics}
+						compiled={Boolean(loaded) && !requestError}
+						getJump={getProblemJump}
+					/>
 				</section>
 
 				<section className="pane pane-right">
@@ -207,13 +250,12 @@ export default function App() {
 
 					<div
 						className="tabs"
-						role="tablist"
+						role="group"
 						aria-label="Debugger panels"
 					>
 						<button
 							type="button"
-							role="tab"
-							aria-selected={tab === "inspector"}
+							aria-pressed={tab === "inspector"}
 							className={tab === "inspector" ? "is-active" : ""}
 							data-testid="tab-inspector"
 							onClick={() => setTab("inspector")}
@@ -222,8 +264,7 @@ export default function App() {
 						</button>
 						<button
 							type="button"
-							role="tab"
-							aria-selected={tab === "code"}
+							aria-pressed={tab === "code"}
 							className={tab === "code" ? "is-active" : ""}
 							data-testid="tab-code"
 							onClick={() => setTab("code")}
@@ -248,8 +289,7 @@ export default function App() {
 									}
 									styleFunction={loaded.styleFunction}
 									provenance={loaded.provenance}
-									sourceName={SOURCE_NAME}
-									onJump={jumpTo}
+									getJump={getJumpIn(loaded.sourceText)}
 								/>
 							) : (
 								<div

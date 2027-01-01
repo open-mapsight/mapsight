@@ -12,7 +12,17 @@ import VectorLayer from "ol/layer/Vector";
 import Projection from "ol/proj/Projection";
 import VectorSource from "ol/source/Vector";
 
+import {
+	addRuntimeIconMapRenderCallback,
+	bindRuntimeIconStyleFeatureScope,
+} from "@mapsight/traffic-style/runtime";
+
+import {addStyleFeatureScopeHooks} from "@mapsight/lib-ol/style/styleFeatureScope";
 import type {MapsightStyleFunction} from "@mapsight/lib-ol/style/styleFunction";
+
+// Icons of `mapsightRuntimeIcon()` are ready later. Then only their features
+// get a new style.
+bindRuntimeIconStyleFeatureScope(addStyleFeatureScopeHooks);
 
 /** Style function environment of the playground layer. */
 export const STYLE_ENV = {style: "features"} as const;
@@ -153,5 +163,13 @@ export function createPlaygroundMap(
 	};
 	fit();
 
-	return {map, layer, source, fit};
+	const removeIconCallback = addRuntimeIconMapRenderCallback(() =>
+		map.render(),
+	);
+	const dispose = () => {
+		removeIconCallback();
+		map.setTarget(undefined);
+	};
+
+	return {map, layer, source, fit, dispose};
 }
