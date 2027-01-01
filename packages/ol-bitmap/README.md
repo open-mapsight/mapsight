@@ -18,7 +18,7 @@ It is **not** the HTML embed sidecar. For dehydrated Redux state and
 pnpm add @mapsight/ol-bitmap ol
 ```
 
-Requires Node `^24.15.0` and OpenLayers `^10.10`. `@napi-rs/canvas` is a native
+Requires Node `^24.15.0` or `^26.0.0`, and OpenLayers `^10.10`. `@napi-rs/canvas` is a native
 addon (prebuilt binaries for common platforms).
 
 ## Import order

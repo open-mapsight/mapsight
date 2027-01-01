@@ -8,7 +8,7 @@ Conventions for contributing to the Mapsight monorepo.
 
 | Tool           | Version / note                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------------- |
-| **Node**       | ^24.15.0 (see root `package.json` `engines`)                                                            |
+| **Node**       | ^24.15.0 or ^26.0.0 (see root `package.json` `engines`); CI uses `.nvmrc` and also tests on 24          |
 | **pnpm**       | ^11.1.2 — workspace package manager                                                                     |
 | **Turborepo**  | `turbo build`, `turbo test`, `turbo typecheck`, etc.                                                    |
 | **TypeScript** | Native 7.0 compiler; 6.0 compatibility API and UI declaration emit; shared `configs/tsconfig-base.json` |

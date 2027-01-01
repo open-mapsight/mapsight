@@ -1,6 +1,6 @@
 {
 	"$schema": "https://v2-9-14.turborepo.dev/schema.json",
-	"globalDependencies": ["configs/tsconfig*.json"],
+	"globalDependencies": ["configs/tsconfig*.json", ".nvmrc"],
 	"tasks": {
 		"lint": {
 			"outputLogs": "new-only",
