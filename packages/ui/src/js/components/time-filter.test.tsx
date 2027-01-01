@@ -1,3 +1,4 @@
+import {renderToString} from "react-dom/server";
 import {Provider} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
@@ -244,6 +245,83 @@ describe("TimeFilter", () => {
 				(feature) => feature.id,
 			),
 		).toEqual(["on the day"]);
+	});
+
+	describe("on a page that the server rendered", () => {
+		/** Like a visitor who is faster than the scripts of the page. */
+		function enterDatesAndHydrate(
+			dates: {from?: string; to?: string},
+			options: TimeFilterSlice["options"] = {},
+		) {
+			const store = createTestStore({[TIME_FILTER]: {options}});
+			const ui = (
+				<Provider store={store}>
+					<TimeFilter />
+				</Provider>
+			);
+			const container = document.createElement("div");
+			container.innerHTML = renderToString(ui);
+			document.body.append(container);
+			const from = screen.getByLabelText<HTMLInputElement>("von");
+			const to = screen.getByLabelText<HTMLInputElement>("bis");
+			from.value = dates.from ?? from.value;
+			to.value = dates.to ?? to.value;
+			render(ui, {container, hydrate: true});
+			return {from, to, store};
+		}
+
+		it("filters with the dates that were entered before the scripts ran", () => {
+			const {from, to, store} = enterDatesAndHydrate(
+				{to: "2026-05-21"},
+				{fromDate: "2026-05-05T00:00:00.000Z", toDate: null},
+			);
+			expect([from.value, to.value]).toEqual([
+				"2026-05-05",
+				"2026-05-21",
+			]);
+			fireEvent.submit(from.form!);
+			expect(store.getState()[TIME_FILTER]?.options).toEqual({
+				fromDate: "2026-05-05T00:00:00.000Z",
+				toDate: "2026-05-21T23:59:59.999Z",
+			});
+		});
+
+		it("removes a date that was cleared before the scripts ran", () => {
+			const {from, store} = enterDatesAndHydrate(
+				{from: ""},
+				{
+					fromDate: "2026-05-05T00:00:00.000Z",
+					toDate: "2026-05-10T00:00:00.000Z",
+				},
+			);
+			fireEvent.submit(from.form!);
+			expect(store.getState()[TIME_FILTER]?.options).toEqual({
+				fromDate: null,
+				toDate: "2026-05-10T23:59:59.999Z",
+			});
+		});
+
+		it("does not touch a date that is only half typed", () => {
+			// It has no value yet, and the browser clears it if React sets one.
+			const {from} = enterDatesAndHydrate({});
+			expect(from.hasAttribute("value")).toBe(false);
+		});
+
+		it("keeps an early date when the other one changes, and checks the range", () => {
+			const {from, to, store} = enterDatesAndHydrate({
+				to: "2026-05-10",
+			});
+			expect(from.max).toBe("2026-05-10");
+			// still no date, only written differently
+			act(() => {
+				store.dispatch(mergeFilterOptions(TIME_FILTER, {toDate: null}));
+			});
+			fireEvent.change(from, {target: {value: "2026-05-11"}});
+			expect(to.value).toBe("2026-05-10");
+			expect(from.form!.checkValidity()).toBe(false);
+			fireEvent.change(from, {target: {value: "2026-05-09"}});
+			expect(from.form!.checkValidity()).toBe(true);
+		});
 	});
 
 	it("follows changes and resets that come from elsewhere", () => {

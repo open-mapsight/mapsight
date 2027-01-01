@@ -163,7 +163,7 @@ describe("app hydration", () => {
 	);
 
 	it.each(["render", "renderAsync"] as const)(
-		"has a visible time filter in the HTML of %s() and keeps what is typed there",
+		"has a visible time filter in the HTML of %s() and uses what is typed there",
 		async (method) => {
 			const errors = vi
 				.spyOn(console, "error")
@@ -199,6 +199,7 @@ describe("app hydration", () => {
 			// a visitor is faster than the scripts
 			fields[1]!.value = "2026-05-21";
 
+			let store: MapsightUiRendererProps["store"] | undefined;
 			await act(async () => {
 				await Promise.resolve();
 				browserEmbed(container, {
@@ -207,6 +208,7 @@ describe("app hydration", () => {
 					createOptions: {
 						validateConfig: false,
 						renderer: (target, props, hydrate) => {
+							store = props.store;
 							const root = browserDomRenderer(
 								target,
 								props,
@@ -225,6 +227,11 @@ describe("app hydration", () => {
 				"2026-05-05",
 				"2026-05-21",
 			]);
+			act(() => fields[1]!.form!.requestSubmit());
+			expect(store?.getState()).toHaveProperty("timeFilter.options", {
+				fromDate: "2026-05-05T00:00:00.000Z",
+				toDate: "2026-05-21T23:59:59.999Z",
+			});
 			expect(errors).not.toHaveBeenCalled();
 		},
 	);

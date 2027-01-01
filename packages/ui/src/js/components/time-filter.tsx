@@ -1,5 +1,12 @@
-import type {ElementType, FormEvent} from "react";
-import {memo, useContext, useId, useState} from "react";
+import type {ChangeEvent, ElementType, FormEvent} from "react";
+import {
+	memo,
+	useContext,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
@@ -35,15 +42,37 @@ const toInputValue = (date: string | null | undefined) => {
 	return isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
 };
 
-/** A date the user can edit. It follows changes that come from elsewhere. */
+/**
+ * A date the user can edit, and the props of its input. It follows changes that
+ * come from elsewhere.
+ *
+ * The browser keeps the text of the input, not React. A visitor can enter a date
+ * in the HTML of the server before React has started, and the browser restores
+ * dates when they come back to the page. React does not report either.
+ */
 function useDateDraft(date: string | null | undefined) {
-	const [draft, setDraft] = useState(() => toInputValue(date));
-	const [previousDate, setPreviousDate] = useState(date);
-	if (date !== previousDate) {
-		setPreviousDate(date);
-		setDraft(toInputValue(date));
-	}
-	return [draft, setDraft] as const;
+	const value = toInputValue(date);
+	const previousValue = useRef(value);
+	const ref = useRef<HTMLInputElement>(null);
+	const [draft, setDraft] = useState(value);
+
+	useLayoutEffect(() => {
+		const input = ref.current!;
+		if (value !== previousValue.current) {
+			previousValue.current = value;
+			input.value = value;
+		}
+		setDraft(input.value);
+	}, [value]);
+
+	const inputProps = {
+		ref,
+		// An empty string would clear a date that is only half typed.
+		defaultValue: value || undefined,
+		onChange: (e: ChangeEvent<HTMLInputElement>) =>
+			setDraft(e.target.value),
+	};
+	return [draft, setDraft, inputProps] as const;
 }
 
 function fromDateSelector(state: TimeFilterRootState) {
@@ -73,8 +102,10 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 	const dispatch = useDispatch();
 	const isMatomoEnabled = useContext(MatomoEnabledContext);
 
-	const [from, setFrom] = useDateDraft(useSelector(fromDateSelector));
-	const [to, setTo] = useDateDraft(useSelector(toDateSelector));
+	const [from, setFrom, fromProps] = useDateDraft(
+		useSelector(fromDateSelector),
+	);
+	const [to, setTo, toProps] = useDateDraft(useSelector(toDateSelector));
 
 	// The browser does not submit incomplete dates or a range that ends before
 	// it starts. It tells the user why instead.
@@ -116,12 +147,11 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 						{translate("from")}
 					</span>
 					<input
+						{...fromProps}
 						type="date"
 						id={fromId}
 						name={NAME_FROM}
 						max={to || undefined}
-						value={from}
-						onChange={(e) => setFrom(e.target.value)}
 					/>
 				</label>
 
@@ -132,12 +162,11 @@ function TimeFilter({headlineAs}: {headlineAs?: ElementType} = {}) {
 						{translate("to")}
 					</span>
 					<input
+						{...toProps}
 						type="date"
 						id={toId}
 						name={NAME_TO}
 						min={from || undefined}
-						value={to}
-						onChange={(e) => setTo(e.target.value)}
 					/>
 				</label>
 

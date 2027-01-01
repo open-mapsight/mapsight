@@ -1,3 +1,4 @@
+import {TIME_FILTER} from "../../../packages/ui/dist/config/constants/controllers.js";
 import {
 	featureList,
 	features,
@@ -17,6 +18,7 @@ export const createEmbedOptions = (
 			places: {
 				type: "xhr-json" as const,
 				url: `${origin}/places.geojson`,
+				filters: [TIME_FILTER],
 			},
 		}),
 		...featureList("places", true),
@@ -26,6 +28,7 @@ export const createEmbedOptions = (
 		uiState: {
 			map: {show: true},
 			list: {show: true},
+			timeFilter: {show: true},
 			searchInMap: false,
 		},
 		...createOptions,
