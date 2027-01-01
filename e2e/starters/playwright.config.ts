@@ -5,6 +5,11 @@ const nextPort = 3100;
 const spaPort = 4191;
 const guidePort = 5192;
 
+/** CI only installs Chromium. */
+const cspDevices = process.env.STARTERS_TEST_ALL_BROWSERS
+	? ["Desktop Chrome", "Desktop Firefox", "Desktop Safari"]
+	: ["Desktop Chrome"];
+
 export default defineConfig({
 	testDir: ".",
 	fullyParallel: false,
@@ -80,5 +85,13 @@ export default defineConfig({
 			testMatch: "server-details.spec.ts",
 			use: devices["Desktop Chrome"],
 		},
+		...cspDevices.map((device) => ({
+			name: `strict-csp (${device})`,
+			testMatch: "strict-csp.spec.ts",
+			use: {
+				...devices[device],
+				baseURL: `http://127.0.0.1:${spaPort}`,
+			},
+		})),
 	],
 });

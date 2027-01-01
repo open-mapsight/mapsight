@@ -225,6 +225,45 @@ See [Ecosystem § basemaps](../architecture/ECOSYSTEM.md).
 
 ---
 
+## Content Security Policy
+
+If the map files, tiles and data all come from your server, this policy is enough for the map:
+
+```http
+Content-Security-Policy: default-src 'self'; img-src 'self' data:; object-src 'none'
+```
+
+Mapsight draws map symbols such as `museum` in the browser and needs `data:` images for that. It does not need `blob:`
+images, `'unsafe-inline'` or `'unsafe-eval'`.
+
+**This policy blocks the inline script of the snippet.** You have two options:
+
+- **Move the script into a file of your build** and load it with `<script type="module" src="…">`. The page then contains
+  no inline script, and caches can store it as usual.
+- **Give the script a nonce:** `<script type="module" nonce="…">` in the page and `script-src 'self' 'nonce-…'` in the
+  policy. Your server has to send a new value with every response, so shared caches must not store the page.
+
+Some features need more:
+
+| If you use                                                                                   | Add to the policy                         |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Tiles, images or sprites from another server                                                 | That server in `img-src`                  |
+| GeoJSON, vector tiles, vector styles, sprites or a search from another server                | That server in `connect-src`              |
+| [Web fonts of a vector style](TILE_PROXY.md#vector-styles-and-web-fonts) from another server | That server in `style-src` and `font-src` |
+| Your own `tileLoadFunction` that creates `blob:` images                                      | `blob:` in `img-src`                      |
+| OpenLayers `WebGLVectorLayer` or `RasterSource`                                              | `worker-src 'self' blob:`                 |
+| `@mapsight/maplibre` with its worker file on your server                                     | Nothing                                   |
+| `@mapsight/maplibre` with its worker file on another server                                  | `worker-src 'self' blob:` and that server |
+
+Test the policy with `Content-Security-Policy-Report-Only` first. Two reports are harmless, because the map works without
+what the browser blocks: Zod tests once whether `eval` is allowed (`script-src`), and React Aria adds a small `<style>`
+element when a menu opens (`style-src-elem`).
+
+If the list shows places, but the map shows no symbols, look for a blocked `blob:` image in the console. Older versions of
+`@mapsight/traffic-style` load symbols that way. Update the package instead of allowing `blob:`.
+
+---
+
 ## Optional SSR
 
 For faster first paint, a PHP controller can POST embed options to a small Node render service and inject HTML +
@@ -250,6 +289,7 @@ See [SSR_HYDRATION.md](SSR_HYDRATION.md).
 - [ ] `imagesUrl` and GeoJSON URLs correct for target environment
 - [ ] Stylesheet linked explicitly
 - [ ] Cache headers split hashed vs stable assets
+- [ ] Content Security Policy tested with the snippet, all symbols visible
 - [ ] SSR fallback tested if using hydration
 - [ ] Reference snippet copied from current build (`dist/snippets/*.html`)
 
