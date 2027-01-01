@@ -85,6 +85,29 @@ export type CompileScssStringOptions = CompileScssOptions & {
 
 const ROOTED_SCHEME = "vector-style-root:";
 
+const withPartial = (file: string) => [
+	path.join(path.dirname(file), `_${path.basename(file)}`),
+	file,
+];
+
+/**
+ * The files that Sass tries for a path, in its order. Only one file of a group
+ * may exist. `@import` prefers import-only files such as `_colors.import.scss`.
+ */
+function candidateGroups(file: string, fromImport: boolean): string[][] {
+	const extension = /\.(s[ac]ss|css)$/.exec(file)?.[0];
+	if (extension) {
+		const importOnly = `${file.slice(0, -extension.length)}.import${extension}`;
+		return [...(fromImport ? [importOnly] : []), file].map(withPartial);
+	}
+	return [file, path.join(file, "index")]
+		.flatMap((base) => (fromImport ? [`${base}.import`, base] : [base]))
+		.flatMap((base) => [
+			[`${base}.sass`, `${base}.scss`].flatMap(withPartial),
+			withPartial(`${base}.css`),
+		]);
+}
+
 /** Importer that serves files below `root` under a URL scheme that cannot escape it. */
 function createRootedImporter(root: string): sass.Importer<"sync"> {
 	const realRoot = realpathSync(root);
@@ -102,33 +125,33 @@ function createRootedImporter(root: string): sass.Importer<"sync"> {
 		);
 
 	return {
-		canonicalize(url) {
+		canonicalize(url, {fromImport}) {
 			const parsed = new URL(url);
 			if (parsed.protocol !== ROOTED_SCHEME) {
 				return null;
 			}
-			const file = toFile(parsed);
-			const directory = path.dirname(file);
-			const name = path.basename(file);
-			const candidates = /\.(s[ac]ss|css)$/.test(name)
-				? [name, `_${name}`]
-				: [".scss", ".sass", ".css"].flatMap((ext) => [
-						`${name}${ext}`,
-						`_${name}${ext}`,
-						`${name}/_index${ext}`,
-						`${name}/index${ext}`,
-					]);
-			for (const candidate of candidates) {
-				const resolved = path.join(directory, candidate);
-				if (
-					isInside(resolved, root) &&
-					existsSync(resolved) &&
-					statSync(resolved).isFile() &&
-					// Symbolic links must not lead out of the root either.
-					isInside(realpathSync(resolved), realRoot)
-				) {
-					return toUrl(resolved);
+			const isAllowed = (file: string) =>
+				isInside(file, root) &&
+				existsSync(file) &&
+				statSync(file).isFile() &&
+				// Symbolic links must not lead out of the root either.
+				isInside(realpathSync(file), realRoot);
+			for (const group of candidateGroups(toFile(parsed), fromImport)) {
+				const [found, ...others] = group.filter(isAllowed);
+				if (found === undefined) {
+					continue;
 				}
+				if (others.length) {
+					throw new Error(
+						`It's not clear which file to import. Found:\n${[
+							found,
+							...others,
+						]
+							.map((file) => `  ${path.relative(root, file)}`)
+							.join("\n")}`,
+					);
+				}
+				return toUrl(found);
 			}
 			return null;
 		},

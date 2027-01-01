@@ -54,7 +54,12 @@ describe("diagnostics output", () => {
 		(name) => {
 			const css = readFixture(name);
 			const production = compile(css);
-			const diagnostics = compile(css, {diagnostics: true});
+			const diagnostics = compile(css, {
+				diagnostics: true,
+				// A comment can contain any text, also calls of helpers.
+				sourceFile:
+					"get(replace(mapsightRuntimeIcon(switch (state) {.css",
+			});
 
 			const markerIndex = diagnostics.indexOf(DIAGNOSTICS_EXPORT_MARKER);
 			expect(markerIndex).toBeGreaterThan(0);

@@ -88,6 +88,7 @@ function compileWithDiagnostics(
 		__meta: {
 			...rules.__meta,
 			diagnostics: serializeProvenance(provenance),
+			uncommentedProgram2: treeToProgram(tree, "declaration", baseIndent),
 		},
 		program0:
 			rules.__meta.volatileCalcExpressions.length > 0

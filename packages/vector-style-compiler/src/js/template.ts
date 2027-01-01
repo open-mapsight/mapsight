@@ -22,6 +22,11 @@ export type TemplateArgs<
 		 * The default template exports it as `mapsightStyleDiagnostics`.
 		 */
 		diagnostics?: string;
+		/**
+		 * `program2` without the comments of diagnostics mode. Look for helper
+		 * calls in this one, because a comment can contain any text.
+		 */
+		uncommentedProgram2?: string;
 	};
 	program1: string;
 	program2: string;
@@ -50,14 +55,19 @@ const unwrapTag = (content: string, tag: string) => {
 	);
 };
 
-const withStateBinding = (program: string) =>
-	program.includes("switch (state) {")
+const withStateBinding = (program: string, uncommented = program) =>
+	uncommented.includes("switch (state) {")
 		? `const state = props["state"];${program}`
 		: program;
 
 /** Standalone declaration program for renderers that do their own symbolization. */
-export const declarationTemplate: Template = ({program2}) => {
-	const helpers = findLocalHelpersInProgram(program2).map((name) => {
+export const declarationTemplate: Template = ({
+	__meta: {uncommentedProgram2},
+	program2,
+}) => {
+	const helpers = findLocalHelpersInProgram(
+		uncommentedProgram2 ?? program2,
+	).map((name) => {
 		const start = "/* helper-" + name + "-start: */";
 		const end = "/* :helper-" + name + "-end */";
 		const index = templateSource.indexOf(start);
@@ -73,7 +83,7 @@ export const declarationTemplate: Template = ({program2}) => {
 		"export default function declarations(env, props, geometryType, style = env.style) {",
 		"  const {mapsightRuntimeIcon, mapsightRuntimeIconSize} = env;",
 		"  const d = {};",
-		"  " + withStateBinding(program2),
+		"  " + withStateBinding(program2, uncommentedProgram2),
 		"  return d;",
 		"}",
 		"",
@@ -86,10 +96,16 @@ const defaultTemplate = ({
 	program2,
 	program0 = "",
 }: TemplateArgs) => {
-	const {declarationNames, styleProps, styleNames, diagnostics} = __meta;
+	const {
+		declarationNames,
+		styleProps,
+		styleNames,
+		diagnostics,
+		uncommentedProgram2 = program2,
+	} = __meta;
 	const {map: constructorMap, imports: styleImports} =
 		createModulesMapFromDependencies(declarationNames);
-	const programs = `${program0}\n${program1}\n${program2}`;
+	const programs = `${program0}\n${program1}\n${uncommentedProgram2}`;
 	const helperImports = createHelperImportsFromProgram(programs);
 	const usedHelpers = findLocalHelpersInProgram(programs);
 	const combinedImports = [styleImports, helperImports]
@@ -109,7 +125,11 @@ const defaultTemplate = ({
 	result = replaceTag(result, "styleProps", JSON.stringify(styleProps));
 	result = replaceTag(result, "program0", withStateBinding(program0));
 	result = replaceTag(result, "program1", withStateBinding(program1));
-	result = replaceTag(result, "program2", withStateBinding(program2));
+	result = replaceTag(
+		result,
+		"program2",
+		withStateBinding(program2, uncommentedProgram2),
+	);
 
 	// Strip source map comments injected by tsc or other tooling.
 	result = result.replace(/\/\/# sourceMappingURL=[^\n]*/g, "");

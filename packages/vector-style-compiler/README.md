@@ -466,8 +466,10 @@ the `source` range of the failing rule.
 function for one feature and returns the matched selectors in cascade order,
 overridden declarations, the winning declaration per visual property (`fill`,
 `stroke`, `image`, `text`, `zIndex`, `other`) with its source range, the
-properties the style function actually sees, and the warnings that apply. It has
-no Node.js dependencies and can run in the browser:
+properties the style function actually sees, and the warnings that apply. If a
+check or a value throws, the style function draws nothing for the feature, and
+`runtimeError` has the message. The function has no Node.js dependencies and can
+run in the browser:
 
 ```ts
 import explainFeatureStyle from "@mapsight/vector-style-compiler/explainFeatureStyle";

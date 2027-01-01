@@ -163,6 +163,9 @@ export function treeToPlan(tree: Tree): EvaluationStep[] {
 					state,
 					ruleId: child.ruleId,
 					condition: conditionsToExpression(child.conditions),
+					checks: child.conditions
+						.flat()
+						.map((check) => checkToExpression(check)),
 				});
 			}
 		}

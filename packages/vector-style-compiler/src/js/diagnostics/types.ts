@@ -78,6 +78,11 @@ export type EvaluationStep = {
 	ruleId: number;
 	/** JavaScript predicate of the generated `if`, null when the rule always applies in its branch. */
 	condition: string | null;
+	/**
+	 * The single checks of `condition`. On entering a branch, the generated
+	 * function evaluates those of all its steps, before any rule applies.
+	 */
+	checks?: string[];
 };
 
 export type StyleDiagnosticCode =

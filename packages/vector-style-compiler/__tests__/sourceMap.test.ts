@@ -8,8 +8,9 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 
+import {scanNodeEnd} from "../src/js/diagnostics/sourceLocator.ts";
 import {
 	createSourceMapLookup,
 	decodeMappings,
@@ -174,6 +175,22 @@ describe("Sass source map provenance", () => {
 		);
 	});
 
+	it("does not end a declaration inside a comment", () => {
+		const end = (...args: Parameters<typeof scanNodeEnd>) =>
+			args[0].slice(args[1], scanNodeEnd(...args));
+		const block = "a: b /* it's; } */ c; d: e;";
+		expect(end(block, 0, "decl")).toBe("a: b /* it's; } */ c;");
+		const line = "a: b // it's; }\n\tc; d: e;";
+		expect(end(line, 0, "decl", "scss")).toBe("a: b // it's; }\n\tc;");
+		// A double slash is no comment in CSS and in a URL.
+		expect(end("a: b//c; d: e;", 0, "decl")).toBe("a: b//c;");
+		const url = "a: url(http://example.com/b;c); d: e;";
+		expect(end(url, 0, "decl", "scss")).toBe(
+			"a: url(http://example.com/b;c);",
+		);
+		expect(end("a: b // c\nd: e", 0, "decl", "indented")).toBe("a: b // c");
+	});
+
 	it("keeps CSS ranges next to the SCSS ranges", () => {
 		const {css, provenance} = analyzeFixture();
 		const radius = declaration(
@@ -255,6 +272,59 @@ describe("Sass source map provenance", () => {
 			expect(() => load("link")).toThrow(/Can't find stylesheet/);
 		} finally {
 			rmSync(base, {recursive: true, force: true});
+		}
+	});
+
+	it("resolves @use and @import inside importRoot like Sass", () => {
+		const root = mkdtempSync(path.join(os.tmpdir(), "vsc-import-only-"));
+		// Sass warns about every @import.
+		const log = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+		try {
+			for (const file of [
+				"_colors.scss",
+				"_colors.import.scss",
+				"plain.css",
+				"plain/_index.scss",
+				"theme/_index.scss",
+				"theme/_index.import.scss",
+				"_twice.scss",
+				"twice.scss",
+			]) {
+				mkdirSync(path.join(root, path.dirname(file)), {
+					recursive: true,
+				});
+				writeFileSync(
+					path.join(root, file),
+					`.from { text-text: "${file}"; }\n`,
+				);
+			}
+			const load = (rule: string, importRoot?: string) => {
+				try {
+					const {css} = compileScssString(
+						`${rule};\n`,
+						path.join(root, "entry.scss"),
+						{importRoot},
+					);
+					return /"(.+)"/.exec(css)?.[1];
+				} catch (error) {
+					return /It's not clear which file/.exec(String(error))?.[0];
+				}
+			};
+			for (const [rule, file] of [
+				['@use "colors"', "_colors.scss"],
+				['@import "colors"', "_colors.import.scss"],
+				['@import "colors.scss"', "_colors.import.scss"],
+				['@use "theme"', "theme/_index.scss"],
+				['@import "theme"', "theme/_index.import.scss"],
+				['@use "plain"', "plain.css"],
+				['@use "twice"', "It's not clear which file"],
+			] as const) {
+				expect(load(rule), rule).toBe(file);
+				expect(load(rule, root), `${rule} with importRoot`).toBe(file);
+			}
+		} finally {
+			log.mockRestore();
+			rmSync(root, {recursive: true, force: true});
 		}
 	});
 

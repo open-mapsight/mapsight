@@ -70,17 +70,26 @@ function trimmedEnd(text: string, start: number, end: number) {
 	return result;
 }
 
+type Syntax = "css" | "scss" | "indented";
+
+const syntaxOf = (source: string): Syntax =>
+	source.endsWith(".sass")
+		? "indented"
+		: source.endsWith(".css")
+			? "css"
+			: "scss";
+
 /**
  * Finds the exclusive end offset of a selector (up to `{`) or a declaration
  * (up to and including `;`, or up to `}`) starting at `start`. In the indented
  * syntax, a declaration also ends with its line.
- * Strings, brackets, parentheses and Sass interpolation are skipped.
+ * Comments, strings, brackets, parentheses and Sass interpolation are skipped.
  */
 export function scanNodeEnd(
 	text: string,
 	start: number,
 	kind: "rule" | "decl",
-	indented = false,
+	syntax: Syntax = "css",
 ): number {
 	let depth = 0;
 	let quote = "";
@@ -97,6 +106,19 @@ export function scanNodeEnd(
 		}
 		if (char === '"' || char === "'") {
 			quote = char;
+			continue;
+		}
+		const comment = char === "/" ? text[i + 1] : undefined;
+		// In parentheses, two slashes are most likely part of a URL.
+		if (
+			comment === "*" ||
+			(comment === "/" && syntax !== "css" && depth === 0)
+		) {
+			const end = text.indexOf(comment === "*" ? "*/" : "\n", i + 2);
+			if (end === -1) {
+				break;
+			}
+			i = comment === "*" ? end + 1 : end - 1;
 			continue;
 		}
 		if (char === "#" && text[i + 1] === "{") {
@@ -124,7 +146,11 @@ export function scanNodeEnd(
 		if (char === ";") {
 			return i + 1;
 		}
-		if (char === "}" || char === "{" || (indented && char === "\n")) {
+		if (
+			char === "}" ||
+			char === "{" ||
+			(syntax === "indented" && char === "\n")
+		) {
 			return trimmedEnd(text, start, i);
 		}
 	}
@@ -207,7 +233,7 @@ export function createSourceLocator(
 						content.text,
 						startOffset,
 						nodeKind(node),
-						original.source.endsWith(".sass"),
+						syntaxOf(original.source),
 					),
 				);
 			} else {

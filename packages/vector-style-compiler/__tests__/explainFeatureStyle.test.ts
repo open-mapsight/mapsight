@@ -255,6 +255,32 @@ describe("explainFeatureStyle", () => {
 		expect(explanation.warnings).toEqual([]);
 	});
 
+	it("warns about point symbols only where the style draws points", () => {
+		const line = new Feature(
+			new LineString([
+				[0, 0],
+				[1, 1],
+			]),
+		);
+		const warningsOf = (css: string, feature: Feature) =>
+			explainFeatureStyle(
+				feature,
+				{style: "s"},
+				analyzeMapsightVectorStyle(css),
+			).warnings.map((w) => w.code);
+
+		const symbol = "#s { stroke-width: 1; circle-radius: 5; }";
+		expect(warningsOf(symbol, point())).toEqual(["missing-image-type"]);
+		expect(warningsOf(symbol, line)).toEqual([]);
+		expect(
+			warningsOf(`${symbol}\n#s { geometry: vertices; }`, line),
+		).toEqual(["missing-image-type"]);
+		// The style asks for no symbol, so none is missing.
+		expect(warningsOf(`${symbol}\n#s { circle: none; }`, point())).toEqual(
+			[],
+		);
+	});
+
 	it("accepts a bare selection state string", () => {
 		const explanation = explainFeatureStyle(
 			{properties: {}, geometryType: "Point"},
@@ -347,15 +373,174 @@ describe("explainFeatureStyle", () => {
 		}
 	});
 
-	it("reports condition errors instead of throwing", () => {
-		const provenance = analyzeMapsightVectorStyle(
-			`#s [|js="props.missing.deep"] { stroke-color: red; }`,
-		);
-		const explanation = explainFeatureStyle({}, {style: "s"}, provenance);
-		expect(explanation.skipped[0]).toMatchObject({
-			reason: "condition-error",
+	it.each([
+		["the same rule", "#s { fill: none; fill-color: red; }"],
+		[
+			"an earlier rule of the same block",
+			"#s { fill-color: red; }\n#s { fill: none; }",
+		],
+		[
+			"a later rule of the same block",
+			"#s { fill: none; }\n#s { fill-color: red; }",
+		],
+		["an earlier block", "#s { fill-color: red; }\n#s [x] { fill: none; }"],
+		["a later block", "#s { fill: none; }\n#s [x] { fill-color: red; }"],
+	])(
+		"lets `fill: none` win over a `fill-color` in %s, like the style function",
+		async (_, css) => {
+			const style = await loadStyleModule(compile(css));
+			const feature = new Feature({
+				geometry: new LineString([
+					[0, 0],
+					[1, 1],
+				]),
+				x: 1,
+			});
+			const [drawn] = style({style: "s"}, feature);
+			expect(drawn?.getFill()).toBeNull();
+
+			const explanation = explainFeatureStyle(
+				feature,
+				{style: "s"},
+				analyzeMapsightVectorStyle(css),
+			);
+			expect(explanation.winning.map((d) => d.property)).toEqual([
+				"fill",
+			]);
+			expect(
+				explanation.overridden.map((d) => [
+					d.property,
+					d.overriddenBy?.cssValue,
+				]),
+			).toEqual([["fill-color", "none"]]);
+		},
+	);
+
+	it("passes the same properties as the style function, also falsy ones", async () => {
+		const css =
+			'#s { stroke-color: red; }\n#s [count="0"] { stroke-color: blue; }\n';
+		const style = await loadStyleModule(compile(css));
+		const feature = new Feature({
+			geometry: new LineString([
+				[0, 0],
+				[1, 1],
+			]),
+			count: 0,
 		});
-		expect(explanation.runtimeError).toBe(explanation.skipped[0]?.detail);
+		const explanation = explainFeatureStyle(
+			feature,
+			{style: "s"},
+			analyzeMapsightVectorStyle(css),
+		);
+		const [drawn] = style({style: "s"}, feature);
+		expect(drawn?.getStroke()?.getColor()).toBe("blue");
+		expect(winner(explanation, "stroke-color")?.evaluated).toBe("blue");
+		expect(explanation.properties).toEqual({count: 0});
+	});
+
+	it.each([
+		[
+			"a check that throws",
+			'#s { stroke-color: red; }\n#s [|js="props.a.b"] { stroke-color: blue; }',
+			'#s [|js="props.a.b"]',
+		],
+		[
+			"a check behind one that is false",
+			'#s { stroke-color: red; }\n#s [x] [|js="props.a.b"] { stroke-color: blue; }',
+			'#s [x] [|js="props.a.b"]',
+		],
+		[
+			"a check behind an alternative that is true",
+			'#s { stroke-color: red; }\n#s [y], #s [|js="props.a.b"] { stroke-color: blue; }',
+			'#s [|js="props.a.b"]',
+		],
+		[
+			"the first of two checks that throw",
+			'#s [|js="props.a.b"] { zIndex: 1; }\n#s [|js="env.c.d"] { zIndex: 2; }',
+			'#s [|js="props.a.b"]',
+		],
+	])(
+		"applies nothing after %s, like the style function",
+		async (_, css, selector) => {
+			const style = await loadStyleModule(compile(css));
+			const feature = new Feature({
+				geometry: new Point([0, 0]),
+				y: 1,
+			});
+			let thrown: unknown;
+			try {
+				style({style: "s"}, feature);
+			} catch (error) {
+				thrown = error;
+			}
+			expect(thrown).toBeInstanceOf(TypeError);
+
+			const explanation = explainFeatureStyle(
+				feature,
+				{style: "s"},
+				analyzeMapsightVectorStyle(css),
+			);
+			expect(explanation.runtimeError).toBe((thrown as Error).message);
+			expect(explanation.matched).toEqual([]);
+			expect(explanation.declarations).toEqual([]);
+			expect(explanation.groups).toEqual([]);
+			expect(explanation.skipped).toMatchObject([
+				{matchedSelector: selector, reason: "condition-error"},
+			]);
+		},
+	);
+
+	it("ignores the checks of a state that the feature does not have", async () => {
+		const css =
+			'#s { zIndex: 1; }\n#s :hover [|js="props.a.b"] { zIndex: 2; }\n';
+		const style = await loadStyleModule(compile(css));
+		const provenance = analyzeMapsightVectorStyle(css);
+		const explain = (state?: string) =>
+			explainFeatureStyle(point({state}), {style: "s"}, provenance);
+
+		expect(style({style: "s"}, point())[0]?.getZIndex()).toBe(1);
+		expect(explain().runtimeError).toBeNull();
+		expect(winner(explain(), "zIndex")?.evaluated).toBe(1);
+
+		expect(() => style({style: "s"}, point({state: "hover"}))).toThrow(
+			TypeError,
+		);
+		expect(explain("hover").runtimeError).not.toBeNull();
+	});
+
+	it("reports a value that throws, unless another value replaces it first", async () => {
+		const value = "stroke-width: calc(props.a.b);";
+		for (const [css, throws] of [
+			[`#s { ${value} }`, true],
+			[`#s { ${value} }\n#s { stroke-width: 2; }`, false],
+			[`#s { ${value} }\n#s [y] { stroke-width: 2; }`, true],
+		] as const) {
+			const style = await loadStyleModule(compile(css));
+			const draw = () => style({style: "s"}, point({y: 1}));
+			if (throws) {
+				expect(draw).toThrow(TypeError);
+			} else {
+				expect(draw).not.toThrow();
+			}
+			const {runtimeError} = explainFeatureStyle(
+				point({y: 1}),
+				{style: "s"},
+				analyzeMapsightVectorStyle(css),
+			);
+			expect(runtimeError !== null, css).toBe(throws);
+		}
+	});
+
+	it("does not call a helper of the runtime an error", () => {
+		const {runtimeError, winning} = explainFeatureStyle(
+			point(),
+			{style: "s"},
+			analyzeMapsightVectorStyle(
+				'#s { icon-src: calc(mapsightRuntimeIcon("a")); }',
+			),
+		);
+		expect(winning[0]?.evaluationError).toMatch(/mapsightRuntimeIcon/);
+		expect(runtimeError).toBeNull();
 	});
 });
 
