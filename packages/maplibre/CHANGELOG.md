@@ -1,5 +1,18 @@
 # @mapsight/maplibre
 
+## 0.2.2
+
+### Patch Changes
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `maplibre-gl` `^6.22.0` → `^6.23.1` (minor)
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- Updated dependencies [`2f97256`, `c15c943`]:
+    - `@mapsight/core@14.13.0 → 14.13.1` (patch)
+    - `@mapsight/ui-headless@0.5.0 → 0.5.1` (patch)
+
 ## 0.2.1
 
 ### Patch Changes

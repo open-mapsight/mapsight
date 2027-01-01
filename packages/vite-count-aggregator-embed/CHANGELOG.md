@@ -1,5 +1,16 @@
 # @mapsight/vite-count-aggregator-embed
 
+## 0.2.11
+
+### Patch Changes
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- Updated dependencies [`c15c943`]:
+    - `@mapsight/vite-host-embed@1.1.12 → 1.1.13` (patch)
+
 ## 0.2.10
 
 ### Patch Changes

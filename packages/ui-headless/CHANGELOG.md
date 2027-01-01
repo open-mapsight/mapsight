@@ -1,5 +1,18 @@
 # @mapsight/ui-headless
 
+## 0.5.1
+
+### Patch Changes
+
+- 2f97256: Bump dependencies from Dependabot ([#651](https://github.com/open-mapsight/mapsight/pull/651)):
+
+    - `@reduxjs/toolkit` `^2.16.0` → `^2.17.0` (minor)
+    - `react-redux` `^9.3.1` → `^9.3.2` (patch)
+
+- Updated dependencies [`2f97256`, `c15c943`]:
+    - `@mapsight/core@14.13.0 → 14.13.1` (patch)
+    - `@mapsight/lib-redux@2.4.3 → 2.4.4` (patch)
+
 ## 0.5.0
 
 ### Minor Changes

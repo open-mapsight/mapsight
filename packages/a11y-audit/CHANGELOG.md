@@ -1,5 +1,13 @@
 # @mapsight/a11y-audit
 
+## 0.2.5
+
+### Patch Changes
+
+- a13e300: Bump dependencies from Dependabot ([#652](https://github.com/open-mapsight/mapsight/pull/652)):
+
+    - `playwright` `^1.66.0` → `^1.66.1` (patch)
+
 ## 0.2.4
 
 ### Patch Changes

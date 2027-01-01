@@ -1,5 +1,19 @@
 # mapsight-host-starter
 
+## 0.1.17
+
+### Patch Changes
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `rimraf` `^6.1.5` → `^6.1.6` (patch)
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- Updated dependencies [`2f97256`, `a13e300`, `c15c943`, `3526316`, `7734b0d`]:
+    - `@mapsight/ui@7.23.1 → 7.23.2` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+    - `@mapsight/vite-host-embed@1.1.12 → 1.1.13` (patch)
+
 ## 0.1.16
 
 ### Patch Changes

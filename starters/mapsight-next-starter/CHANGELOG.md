@@ -1,5 +1,21 @@
 # mapsight-next-starter
 
+## 0.1.15
+
+### Patch Changes
+
+- 00e864a: Bump dependencies from Dependabot ([#646](https://github.com/open-mapsight/mapsight/pull/646)):
+
+    - `next` `^16.5.2` → `^16.5.3` (patch)
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `rimraf` `^6.1.5` → `^6.1.6` (patch)
+
+- Updated dependencies [`2f97256`, `a13e300`, `3526316`, `7734b0d`]:
+    - `@mapsight/ui@7.23.1 → 7.23.2` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+
 ## 0.1.14
 
 ### Patch Changes

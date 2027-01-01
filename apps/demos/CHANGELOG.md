@@ -1,5 +1,35 @@
 # @mapsight/demos
 
+## 0.3.4
+
+### Patch Changes
+
+- 983cb83: Bump dependencies from Dependabot ([#647](https://github.com/open-mapsight/mapsight/pull/647)):
+
+    - `react-router-dom` `^7.18.7` → `^7.18.8` (patch)
+
+- 2f97256: Bump dependencies from Dependabot ([#651](https://github.com/open-mapsight/mapsight/pull/651)):
+
+    - `react-redux` `^9.3.1` → `^9.3.2` (patch)
+    - `reselect` `^5.3.0` → `^5.4.0` (minor)
+
+- a13e300: Bump dependencies from Dependabot ([#652](https://github.com/open-mapsight/mapsight/pull/652)):
+
+    - `@tanstack/react-query` `^5.108.7` → `^5.108.9` (patch)
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `rimraf` `^6.1.5` → `^6.1.6` (patch)
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- Updated dependencies [`2f97256`, `a13e300`, `c15c943`, `3526316`, `7734b0d`]:
+    - `@mapsight/core@14.13.0 → 14.13.1` (patch)
+    - `@mapsight/lib-redux@2.4.3 → 2.4.4` (patch)
+    - `@mapsight/ui@7.23.1 → 7.23.2` (patch)
+    - `@mapsight/count-aggregator-ui@3.5.0 → 3.5.1` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+    - `@mapsight/count-aggregator-api@1.5.4 → 1.5.5` (patch)
+
 ## 0.3.3
 
 ### Patch Changes

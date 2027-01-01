@@ -1,5 +1,20 @@
 # @mapsight/count-aggregator-ui
 
+## 3.5.1
+
+### Patch Changes
+
+- a13e300: Bump dependencies from Dependabot ([#652](https://github.com/open-mapsight/mapsight/pull/652)):
+
+    - `flatpickr` `^4.6.13` → `(removed)` (unknown)
+    - `flatpickr-ce` `(none)` → `^4.14.0` (unknown)
+    - `react-flatpickr` `^4.0.11` → `^4.1.0` (minor)
+
+- Updated dependencies [`2f97256`, `a13e300`, `c15c943`, `3526316`, `7734b0d`]:
+    - `@mapsight/ui@7.23.1 → 7.23.2` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+    - `@mapsight/count-aggregator-api@1.5.4 → 1.5.5` (patch)
+
 ## 3.5.0
 
 ### Minor Changes
