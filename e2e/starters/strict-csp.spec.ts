@@ -89,13 +89,12 @@ test("rasterizeSvg draws any SVG under a strict policy", async ({page}) => {
 
 	const result = await page.evaluate(async () => {
 		// Characters that have a meaning in a URL, or more than one byte.
-		const svg =
-			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-			<title>100 % "Grün" & 'größer' – 駐車場 🅿️ + ?a=b#c</title>
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+			<title>100 % "Grün" &amp; 'größer' – 駐車場 🅿️ + ?a=b#c</title>
 			<linearGradient id="grün"><stop stop-color="#00ff00"/></linearGradient>
 			<rect width="50%" height="100%" fill="#ff0000"/>
 			<rect x="50%" width="50%" height="100%" fill='url(#grün)'/>
-		</svg>`.replace("&", "&amp;");
+		</svg>`;
 		const url = "/traffic-style/lib/icon/rasterize.js";
 		const {rasterizeSvg} = (await import(url)) as typeof Rasterize;
 		const {dataUrl, width, height} = await rasterizeSvg(svg, 20, 20, 2);
