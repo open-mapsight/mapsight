@@ -47,18 +47,7 @@ import getFeatureProperty from "../../helpers/get-feature-property";
 import type {MapsightUiFeature, MapsightUiStore} from "../../types";
 import useFeatureListFeatureSource from "../feature-list/hooks/useFeatureListFeatureSource";
 import useSelectFeature from "../feature-list/hooks/useSelectFeature";
-import {
-	compassOfScreenDirection,
-	cycledAnnouncement,
-	emptyAnnouncement,
-	hiddenAnnouncement,
-	moveAnnouncement,
-	nearestAnnouncement,
-	noneVisibleAnnouncement,
-	notReadyAnnouncement,
-	originText,
-	singleAnnouncement,
-} from "./announcements";
+import {compassOfScreenDirection, useAnnouncements} from "./announcements";
 import {
 	type SpatialViewSnapshot,
 	createToViewCoordinate,
@@ -174,6 +163,7 @@ export default function useSpatialNavigation({
 	const dispatch = useDispatch<MapsightUiStore["dispatch"]>();
 	const selectFeature = useSelectFeature();
 	const containerRef = useRef<HTMLDivElement | null>(null);
+	const texts = useAnnouncements();
 
 	const features = useExplorerFeatures(
 		featureSourceId,
@@ -367,7 +357,7 @@ export default function useSpatialNavigation({
 		(direction: ScreenDirection) => {
 			const current = buildSnapshot(featuresRef.current);
 			if (!current) {
-				announce(notReadyAnnouncement());
+				announce(texts.notReadyAnnouncement());
 				return;
 			}
 			const request: DirectionRequest =
@@ -378,13 +368,13 @@ export default function useSpatialNavigation({
 				...navigationState(current),
 				direction: request,
 			});
-			const origin = originText(result.origin, nameOf);
+			const origin = texts.originText(result.origin, nameOf);
 			const rotation = current.view.rotation;
 			const screen = directionFrame === "screen" ? direction : undefined;
 			if (result.type === "moved") {
 				choose(result.target);
 				announce(
-					moveAnnouncement({
+					texts.moveAnnouncement({
 						name: nameOf(result.target.id),
 						origin,
 						compass: result.compass,
@@ -405,10 +395,15 @@ export default function useSpatialNavigation({
 						? compassOfScreenDirection(direction, rotation)
 						: NORTH_UP_CARDINAL[direction];
 				announce(
-					emptyAnnouncement({origin, compass, screen, rotation}),
+					texts.emptyAnnouncement({
+						origin,
+						compass,
+						screen,
+						rotation,
+					}),
 				);
 			} else {
-				announce(noneVisibleAnnouncement());
+				announce(texts.noneVisibleAnnouncement());
 			}
 		},
 		[
@@ -418,25 +413,26 @@ export default function useSpatialNavigation({
 			directionFrame,
 			nameOf,
 			navigationState,
+			texts,
 		],
 	);
 
 	const nearest = useCallback(() => {
 		const current = buildSnapshot(featuresRef.current);
 		if (!current) {
-			announce(notReadyAnnouncement());
+			announce(texts.notReadyAnnouncement());
 			return;
 		}
 		const result = nearestStop(navigationState(current));
 		if (result.type === "none-visible") {
-			announce(noneVisibleAnnouncement());
+			announce(texts.noneVisibleAnnouncement());
 			return;
 		}
 		// Name the origin before choosing: choosing replaces the last known stop.
-		const origin = originText(result.origin, nameOf);
+		const origin = texts.originText(result.origin, nameOf);
 		choose(result.target);
 		announce(
-			nearestAnnouncement({
+			texts.nearestAnnouncement({
 				name: nameOf(result.target.id),
 				origin,
 				compass: result.compass,
@@ -452,28 +448,41 @@ export default function useSpatialNavigation({
 				stack: result.stack,
 			}),
 		);
-	}, [announce, buildSnapshot, choose, nameOf, navigationState]);
+	}, [announce, buildSnapshot, choose, nameOf, navigationState, texts]);
 
 	const cycle = useCallback(
 		(step: 1 | -1 = 1) => {
 			const current = buildSnapshot(featuresRef.current);
 			if (!current) {
-				announce(notReadyAnnouncement());
+				announce(texts.notReadyAnnouncement());
 				return;
 			}
 			const result = cycleStack({...navigationState(current), step});
 			if (result.type === "cycled") {
 				choose(result.target);
 				announce(
-					cycledAnnouncement(nameOf(result.target.id), result.stack),
+					texts.cycledAnnouncement(
+						nameOf(result.target.id),
+						result.stack,
+					),
 				);
 			} else if (result.type === "single") {
-				announce(singleAnnouncement(nameOf(result.stack.ids[0]!)));
+				announce(
+					texts.singleAnnouncement(nameOf(result.stack.ids[0]!)),
+				);
 			} else {
 				nearest();
 			}
 		},
-		[announce, buildSnapshot, choose, nameOf, navigationState, nearest],
+		[
+			announce,
+			buildSnapshot,
+			choose,
+			nameOf,
+			navigationState,
+			nearest,
+			texts,
+		],
 	);
 
 	const openDetails = useCallback(() => {
@@ -508,9 +517,9 @@ export default function useSpatialNavigation({
 			!activeInSource &&
 			container?.contains(container.ownerDocument.activeElement)
 		) {
-			announce(hiddenAnnouncement(nameOf(activeId)));
+			announce(texts.hiddenAnnouncement(nameOf(activeId)));
 		}
-	}, [activeId, activeInSource, announce, nameOf]);
+	}, [activeId, activeInSource, announce, nameOf, texts]);
 
 	return {
 		containerRef,

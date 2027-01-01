@@ -2,14 +2,23 @@ import {afterEach, describe, expect, it} from "vitest";
 
 // Read the dictionaries through the i18n module: importing `en.ts` first
 // would enter its import cycle with the switcher component.
-import {getDictionary, setDocumentLanguage} from "../../helpers/i18n";
+import {
+	getDictionary,
+	setDocumentLanguage,
+	translate,
+} from "../../helpers/i18n";
 import {
 	compassOfScreenDirection,
+	createAnnouncements,
+	formatDistance,
+} from "./announcements";
+
+// `translate` reads the page language at each call, see `setDocumentLanguage()`.
+const {
 	countText,
 	cycledAnnouncement,
 	directionLabel,
 	emptyAnnouncement,
-	formatDistance,
 	hiddenAnnouncement,
 	moveAnnouncement,
 	nearestAnnouncement,
@@ -17,7 +26,7 @@ import {
 	notReadyAnnouncement,
 	originText,
 	singleAnnouncement,
-} from "./announcements";
+} = createAnnouncements(translate, "de");
 
 const QUARTER = Math.PI / 2;
 

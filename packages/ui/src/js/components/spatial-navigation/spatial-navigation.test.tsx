@@ -1,5 +1,8 @@
+import type {ComponentType, ReactNode} from "react";
 import {Provider} from "react-redux";
 
+import {MapsightRuntimeProvider} from "@mapsight/ui-headless/runtime/react";
+import {createMapsightRuntimeScope} from "@mapsight/ui-headless/runtime/ssr-context";
 import {configureStore} from "@reduxjs/toolkit";
 import {act, cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
@@ -138,6 +141,7 @@ function text(element: Element | null) {
 function setup(
 	props: Partial<Parameters<typeof SpatialNavigationControl>[0]> = {},
 	features = STOPS,
+	wrapper?: ComponentType<{children: ReactNode}>,
 ) {
 	const store = makeStore(features);
 	const result = render(
@@ -150,6 +154,7 @@ function setup(
 				{...props}
 			/>
 		</Provider>,
+		{wrapper},
 	);
 	const main = result.container.querySelector<HTMLButtonElement>(
 		".ms3-spatial-nav__current",
@@ -424,6 +429,40 @@ describe("SpatialNavigationControl", () => {
 			document.activeElement!.dispatchEvent(event);
 		});
 		expect(event.defaultPrevented).toBe(true);
+	});
+
+	it("speaks the language of the app instance instead of the page", () => {
+		setDocumentLanguage("de");
+		const scope = createMapsightRuntimeScope({language: "en"});
+		const {group, main, status, press} = setup({}, STOPS, ({children}) => (
+			<MapsightRuntimeProvider scope={scope}>
+				{children}
+			</MapsightRuntimeProvider>
+		));
+		expect(screen.getByRole("group", {name: "Explore by direction"})).toBe(
+			group,
+		);
+		expect(text(main)).toBe("Start at the stop nearest to the map centre");
+		expect(screen.getByRole("button", {name: "Move east"})).toBeTruthy();
+		expect(text(group)).toContain("7 visible stops");
+		press("Home");
+		expect(text(main)).toBe("Current stop: Central Station");
+		press("ArrowUp");
+		// Distances of 1 km and more have a decimal separator.
+		expect(text(status)).toBe(
+			"North Hill: 1.1 km north of Central Station. 7 visible stops.",
+		);
+		press("ArrowUp");
+		expect(text(status)).toBe(
+			"No visible stop north of North Hill. Try another direction.",
+		);
+		press("PageDown");
+		expect(text(status)).toBe(
+			"North Hill is the only stop at this location.",
+		);
+		view = null;
+		press("ArrowDown");
+		expect(text(status)).toBe("The map is not ready yet.");
 	});
 
 	it("reports when the map is not ready or nothing is visible", () => {

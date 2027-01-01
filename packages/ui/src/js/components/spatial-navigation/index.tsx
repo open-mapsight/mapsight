@@ -1,13 +1,14 @@
 import {type KeyboardEvent as ReactKeyboardEvent, useId} from "react";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {
 	SCREEN_DIRECTIONS,
 	type ScreenDirection,
 	screenDirectionForKey,
 } from "@mapsight/core/lib/spatial-navigation/engine";
 
-import {translate} from "../../helpers/i18n";
-import {countText, directionLabel, stackText} from "./announcements";
+import {useAnnouncements} from "./announcements";
 import useSpatialNavigation, {
 	type SpatialNavigationSettings,
 } from "./useSpatialNavigation";
@@ -64,6 +65,8 @@ export default function SpatialNavigationControl({
 	className = "",
 	...settings
 }: SpatialNavigationControlProps) {
+	const translate = useTranslate();
+	const {countText, directionLabel, stackText} = useAnnouncements();
 	const {containerRef, ...navigation} = useSpatialNavigation(settings);
 	const titleId = useId();
 	const hintId = useId();
