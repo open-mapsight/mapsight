@@ -31,9 +31,11 @@ React components. You bring every visible control and panel, the attribution lin
 ### Packages
 
 ```bash
-pnpm add @mapsight/ui @mapsight/core @mapsight/lib-ol ol react react-dom
+pnpm add --allow-build=@parcel/watcher @mapsight/ui @mapsight/core @mapsight/lib-ol ol react react-dom
 pnpm add -D @mapsight/vector-style-compiler
 ```
+
+[Getting started](../getting-started.md#1-install) explains `--allow-build`.
 
 `@mapsight/ui` provides `Instance`, `Map`, the config helpers and the plugins; `react` and `react-dom` are its peers.
 You import `@mapsight/core` actions and selectors directly. Generated style modules import `@mapsight/lib-ol` and
