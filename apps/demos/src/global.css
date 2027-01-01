@@ -221,6 +221,11 @@ body {
 	.ui-demo-embed__frame:has(.ms3-viewport-button) {
 		height: auto;
 	}
+
+	/* Focused controls stop above the fixed map button, not under it. */
+	#root:has(.ms3-viewport-button) {
+		scroll-padding-bottom: 60px;
+	}
 }
 
 .live-data-demo {
