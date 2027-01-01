@@ -10,7 +10,8 @@ See [Decision 011](architecture/decisions/011-license-and-brand-strategy.md).
 
 ## Public framework (MIT)
 
-The public monorepo — `packages/*`, `apps/*`, `starters/*`, and `docs/` — is under the **MIT License** (`MIT`).
+The public monorepo — `packages/*`, `apps/*`, `starters/*`, and `docs/` — is under the **MIT License** (`MIT`), apart
+from the [exceptions](#exceptions) below.
 
 Includes:
 
@@ -21,6 +22,23 @@ Includes:
 Full text: [LICENSE](../LICENSE) at repository root.
 
 **Trademark:** MIT does not grant use of the **Mapsight** name or logo — [TRADEMARK.md](TRADEMARK.md).
+
+---
+
+## Exceptions
+
+These files are not under the MIT License. If you copy them, copy their notice as well:
+
+| Files                                                                | From                                                                                                                                                                                          | License             | Notice                                                                              |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| Icons in `apps/vector-editor/src/icons/`                             | [iD](https://github.com/openstreetmap/iD) and [Lucide](https://lucide.dev), three of them originally from [Font Awesome Free](https://fontawesome.com) or [Feather](https://feathericons.com) | ISC, CC BY 4.0, MIT | [Vector editor](../apps/vector-editor/THIRD_PARTY_NOTICES.md)                       |
+| `globe.svg`, `phone.svg` and `route.svg` in `@mapsight/ui`           | [Lucide](https://lucide.dev)                                                                                                                                                                  | ISC                 | [`@mapsight/ui`](../packages/ui/THIRD_PARTY_NOTICES.md)                             |
+| Optional `fa-*` symbols in the npm package `@mapsight/traffic-style` | [Font Awesome Free](https://fontawesome.com)                                                                                                                                                  | CC BY 4.0           | [`@mapsight/traffic-style`](../packages/traffic-style/THIRD_PARTY_NOTICES.md)       |
+| `CODE_OF_CONDUCT.md`                                                 | [Contributor Covenant](https://www.contributor-covenant.org/version/3/0/)                                                                                                                     | CC BY-SA 4.0        | [In the file](../CODE_OF_CONDUCT.md#attribution)                                    |
+| Mapsight logos and “Built with Mapsight” images                      | Mapsight                                                                                                                                                                                      | Not open source     | [Trademark policy](TRADEMARK.md), [`TrademarkReplacement`](../TrademarkReplacement) |
+
+[`REUSE.toml`](../REUSE.toml) has the same information for license scanners. [`LICENSES/`](../LICENSES/) contains the
+license texts.
 
 ---
 

@@ -1,0 +1,30 @@
+Trademarks in this repository
+
+The Mapsight name and logo are not covered by the MIT License. You may copy,
+distribute and publish the files below as part of the unchanged software. If you
+change the software and publish it under another name, remove or replace them.
+Terms: LICENSES/LicenseRef-Mapsight-Brand.txt and docs/TRADEMARK.md
+
+
+Header images in README.md, packages/core/README.md and packages/ui/README.md
+
+    docs/assets/brand/org-header-en.png
+    docs/assets/brand/core-npm-header-en.png
+    docs/assets/brand/ui-npm-header-en.png
+
+To replace them: put your own images under the same names, or delete the files
+and the image line at the top of each README.
+
+
+Attribution mark on the map
+
+    packages/ui/src/img/attribution/built-with-mapsight-de-120x40-light.svg
+    packages/ui/src/img/attribution/built-with-mapsight-de-90x30-light.svg
+    packages/ui/src/img/attribution/built-with-mapsight-en-120x40-light.svg
+    packages/ui/src/img/attribution/built-with-mapsight-en-90x30-light.svg
+    packages/ui/src/img/attribution/watermark.svg
+
+To replace them: put your own SVG files of the same size under the same names
+and build the package again. To hide the mark without a new build, use the CSS
+rule ".ms3-logo { display: none; }". More options: "Attribution mark" in
+packages/ui/README.md.
