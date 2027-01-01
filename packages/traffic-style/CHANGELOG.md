@@ -1,5 +1,15 @@
 # @mapsight/traffic-style
 
+## 5.10.3
+
+### Patch Changes
+
+- a13e300: Bump dependencies from Dependabot ([#652](https://github.com/open-mapsight/mapsight/pull/652)):
+
+    - `lru-cache` `^11.6.0` → `^11.6.6` (patch)
+
+- 3526316: Map symbols such as `museum` no longer need `blob:` in the `img-src` of a Content Security Policy. Under a strict policy, they stayed invisible, although the list showed their places. They now load through `data:` URLs, like the symbols in the list, so `img-src 'self' data:` is enough. If you added `blob:` only for these symbols, you can remove it.
+
 ## 5.10.2
 
 ### Patch Changes

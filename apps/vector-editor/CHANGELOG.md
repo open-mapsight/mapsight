@@ -1,5 +1,28 @@
 # @mapsight/vector-editor
 
+## 1.2.17
+
+### Patch Changes
+
+- 2f97256: Bump dependencies from Dependabot ([#651](https://github.com/open-mapsight/mapsight/pull/651)):
+
+    - `@reduxjs/toolkit` `^2.16.0` → `^2.17.0` (minor)
+    - `react-redux` `^9.3.1` → `^9.3.2` (patch)
+
+- a13e300: Bump dependencies from Dependabot ([#652](https://github.com/open-mapsight/mapsight/pull/652)):
+
+    - `react-tooltip` `^6.0.13` → `^6.0.14` (patch)
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- 7734b0d: Replace the icons for selecting, deleting and centering features and for the version history with icons from Lucide, and remove the unused `icon-move.svg`.
+- Updated dependencies [`2f97256`, `a13e300`, `c15c943`, `3526316`]:
+    - `@mapsight/core@14.13.0 → 14.13.1` (patch)
+    - `@mapsight/lib-redux@2.4.3 → 2.4.4` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+
 ## 1.2.16
 
 ### Patch Changes

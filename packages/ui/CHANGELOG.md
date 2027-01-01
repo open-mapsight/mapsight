@@ -1,5 +1,25 @@
 # @mapsight/ui
 
+## 7.23.2
+
+### Patch Changes
+
+- 2f97256: Bump dependencies from Dependabot ([#651](https://github.com/open-mapsight/mapsight/pull/651)):
+
+    - `@reduxjs/toolkit` `^2.16.0` → `^2.17.0` (minor)
+    - `react-redux` `^9.3.1` → `^9.3.2` (patch)
+
+- a13e300: Bump dependencies from Dependabot ([#652](https://github.com/open-mapsight/mapsight/pull/652)):
+
+    - `@tanstack/react-query` `^5.108.7` → `^5.108.9` (patch)
+
+- 7734b0d: Add `THIRD_PARTY_NOTICES.md` with the license of the Lucide icons `globe.svg`, `phone.svg` and `route.svg`. If you copy these files into your own project, copy the notice as well.
+- Updated dependencies [`2f97256`, `a13e300`, `c15c943`, `3526316`]:
+    - `@mapsight/core@14.13.0 → 14.13.1` (patch)
+    - `@mapsight/lib-redux@2.4.3 → 2.4.4` (patch)
+    - `@mapsight/ui-headless@0.5.0 → 0.5.1` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+
 ## 7.23.1
 
 ### Patch Changes

@@ -1,5 +1,22 @@
 # mapsight-vite-spa-starter
 
+## 0.1.17
+
+### Patch Changes
+
+- 983cb83: Bump dependencies from Dependabot ([#647](https://github.com/open-mapsight/mapsight/pull/647)):
+
+    - `react-router-dom` `^7.18.7` → `^7.18.8` (patch)
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `rimraf` `^6.1.5` → `^6.1.6` (patch)
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- Updated dependencies [`2f97256`, `a13e300`, `3526316`, `7734b0d`]:
+    - `@mapsight/ui@7.23.1 → 7.23.2` (patch)
+    - `@mapsight/traffic-style@5.10.2 → 5.10.3` (patch)
+
 ## 0.1.16
 
 ### Patch Changes

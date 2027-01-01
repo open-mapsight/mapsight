@@ -1,5 +1,20 @@
 # @mapsight/core
 
+## 14.13.1
+
+### Patch Changes
+
+- 2f97256: Bump dependencies from Dependabot ([#651](https://github.com/open-mapsight/mapsight/pull/651)):
+
+    - `@reduxjs/toolkit` `^2.16.0` → `^2.17.0` (minor)
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- Updated dependencies [`2f97256`]:
+    - `@mapsight/lib-redux@2.4.3 → 2.4.4` (patch)
+
 ## 14.13.0
 
 ### Minor Changes

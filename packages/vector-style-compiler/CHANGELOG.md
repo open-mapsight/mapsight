@@ -1,5 +1,17 @@
 # @mapsight/vector-style-compiler
 
+## 13.5.1
+
+### Patch Changes
+
+- c15c943: Bump dependencies from Dependabot ([#653](https://github.com/open-mapsight/mapsight/pull/653)):
+
+    - `vite` `^8.4.4` → `^8.4.5` (patch)
+
+- 3246680: Use `node:fs/promises` instead of `replace-in-file` in the README update script to remove the transitive dependency on `glob@14.0.9`.
+- Updated dependencies [`2f97256`, `c15c943`]:
+    - `@mapsight/core@14.13.0 → 14.13.1` (patch)
+
 ## 13.5.0
 
 ### Minor Changes
