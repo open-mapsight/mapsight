@@ -19,6 +19,13 @@ const HARMLESS_AT_RULES = ["charset", "font-face", "namespace"];
  */
 const HARMLESS_PROPERTIES = ["cursor"];
 
+/** Color functions of Sass 1. Sass 2 leaves these calls in the CSS as they are. */
+const REMOVED_SASS_FUNCTION =
+	/(?:^|[\s,(])((?:adjust-hue|darken|desaturate|fade-in|fade-out|lighten|opacify|saturate|transparentize)\()/;
+
+/** A value that is only a division, unlike the "/" in a font such as 13px/1.5 Arial. */
+const DIVISION = /^-?[\d.]+[a-z%]*\s*\/\s*-?[\d.]+[a-z%]*$/i;
+
 const isPropertyName = (selector: string) => /^[A-Za-z_][\w-]*$/.test(selector);
 
 function isValidExpression(expression: string): boolean {
@@ -154,6 +161,17 @@ function checkValue({property, declaration}: StyleDeclaration): string[] {
 	if (/\bvar\(/.test(value)) {
 		warnings.push(
 			`var() is not supported in "${text}". Use a Sass variable.`,
+		);
+	}
+	const removedFunction = REMOVED_SASS_FUNCTION.exec(value)?.[1];
+	if (removedFunction) {
+		warnings.push(
+			`Sass 2 has no ${removedFunction}) function, so "${text}" is not a color. Use color.adjust() or color.scale() from "sass:color".`,
+		);
+	}
+	if (DIVISION.test(value)) {
+		warnings.push(
+			`"/" does not divide in "${text}". Use math.div() from "sass:math".`,
 		);
 	}
 	if (

@@ -16,6 +16,7 @@ describe("style sheets without mistakes", () => {
 		`#places [prop|a.b="x > y"] { icon { src: "a.png?b=1,2"; anchorX: 0.5; } }`,
 		`* { stroke-color: rgba(1, 2, 3, 0.5); stroke-lineDash: 5, 15; stroke-width: calc(env.zoom / 2); }`,
 		`@charset "utf-8"; * { --brand: red; fill: none; }`,
+		`* { text-font: 13px/1.5 Arial; fill-color: hsl(200 50% 40% / 50%); }`,
 	])("gives no warning for %s", (css) => {
 		expect(findSourceWarnings(css)).toEqual([]);
 	});
@@ -103,6 +104,9 @@ describe("declarations without the intended effect", () => {
 		["text-text: attr(name, none)", "attr() has no fallback value"],
 		["fill-color: var(--brand)", "Use a Sass variable"],
 		["stroke-width: calc(2px + 1px)", "not compile to valid JavaScript"],
+		["fill-color: darken(#06c, 10%)", "Sass 2 has no darken() function"],
+		["fill-color: fade-out(#06c, 0.5)", "Use color.adjust()"],
+		["circle-radius: 9px / 2", "Use math.div()"],
 		["text-align: center", `Did you mean "text-textAlign"?`],
 		["z-index: 1", `Did you mean "zIndex"?`],
 		["anchorX: 1", `Did you mean "icon-anchorX"?`],
