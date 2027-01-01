@@ -69,13 +69,8 @@
 	}
 
 	&__reset {
-		display: block;
+		display: flex;
 		width: 100%;
-		cursor: pointer;
-
-		&:disabled {
-			cursor: default;
-		}
 	}
 
 	&__popover {
@@ -100,11 +95,5 @@
 
 	&__select {
 		@include button.field;
-	}
-
-	&__reset {
-		@include button.secondary;
-		display: flex;
-		width: 100%;
 	}
 }

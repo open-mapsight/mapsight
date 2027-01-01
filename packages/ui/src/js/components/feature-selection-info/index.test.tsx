@@ -145,6 +145,7 @@ describe("selection details focus", () => {
 		const close = screen.getByRole("button", {
 			name: "Informationsdialog schließen",
 		});
+		expect(close.className).toContain("ms3-button ms3-button--close ");
 		close.focus();
 		await nextFrames();
 		expect(document.activeElement).toBe(close);

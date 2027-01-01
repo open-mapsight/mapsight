@@ -1,5 +1,3 @@
-@use "../mixins/button";
-
 // `CloseOverlayButton`: top right corner of tool overlays, dialogs, popovers and sheets.
 
 .ms3-dialog-close-button {
@@ -9,7 +7,6 @@
 	z-index: 1;
 	top: 4px;
 	right: 4px;
-	@include button.close;
 
 	@media print {
 		& {

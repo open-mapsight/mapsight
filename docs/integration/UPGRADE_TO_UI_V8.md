@@ -273,6 +273,10 @@ Then review host CSS written against the 7.x look:
   `.ms3-place-actions__copy` that restyled border, background, colour, size or
   focus may now fight the shared variants. Delete them, or move what you still
   need to the tokens. The classes stay as hooks for layout.
+- These button classes no longer style a button on their own. If your own markup
+  uses one, render `Button` from `@mapsight/ui/components/button`, or add the
+  classes of its variant:
+  `class="ms3-button ms3-button--close ms3-dialog-close-button"`.
 - The close buttons are a 36 × 36 × in the text colour. The blue `reset.svg`
   tab (42 × 34) and the `::before`/`::after` lines of the feature selection info
   close button are gone; colour the × with `color`.

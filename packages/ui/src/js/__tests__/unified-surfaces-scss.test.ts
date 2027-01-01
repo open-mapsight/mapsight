@@ -87,21 +87,6 @@ const buttons: [string, string][] = [
 	[".ms3-button--quiet", ".ms3-button--quiet"],
 	[".ms3-button--icon", ".ms3-button--icon"],
 	[".ms3-button--close", ".ms3-button--close"],
-	[".ms3-dialog-close-button", ".ms3-dialog-close-button"],
-	[
-		".ms3-feature-selection-info__close-button",
-		".ms3-feature-selection-info__close-button",
-	],
-	[".ms3-map-tool-action", ".ms3-map-tool-action"],
-	[".ms3-map-tool-action--secondary", ".ms3-map-tool-action"],
-	[".ms3-link-share__button", ".ms3-link-share__button"],
-	[
-		".ms3-point-input-controls__confirm",
-		".ms3-point-input-controls__confirm",
-	],
-	[".ms3-point-input-controls__help", ".ms3-point-input-controls__help"],
-	[".ms3-list-options__reset", ".ms3-list-options__reset"],
-	[".ms3-place-actions__copy", ".ms3-place-actions__copy"],
 	[".ms3-layer-switcher__button", ".ms3-layer-switcher__button"],
 	[
 		".ms3-layer-switcher__entry__text-button",
@@ -116,11 +101,23 @@ const buttons: [string, string][] = [
 	[".ms3-link-share__input", ".ms3-link-share__input"],
 ];
 
+// Own classes of the internal buttons that render `Button`.
+const buttonHooks = new RegExp(
+	`\\.ms3-(?:${[
+		"dialog-close-button",
+		"feature-selection-info__close-button",
+		"layer-switcher__close-button",
+		"link-share__button",
+		"list-options__reset",
+		"map-tool-action(?:--secondary)?",
+		"place-actions__copy",
+		"point-input-controls__(?:confirm|help)",
+	].join("|")})(?![-\\w])[^ )]*$`,
+);
+
 // Elements flush with the edge of a container that may clip its overflow.
 const flush = [
 	".ms3-button--close:focus-visible",
-	".ms3-dialog-close-button:focus-visible",
-	".ms3-feature-selection-info__close-button:focus-visible",
 	".ms3-surface__menu-item:focus-visible",
 	".ms3-map-point-menu__item:focus-visible",
 	".ms3-place-actions__navigate-target:focus-visible",
@@ -169,6 +166,23 @@ describe("shared surface and button primitives", () => {
 		).toEqual([]);
 	});
 
+	it("leaves the look of internal buttons to the variant of `Button`", () => {
+		// With each button repeating it, the CSS of the host starter was too large.
+		const look =
+			/^(?:background|border|box-shadow|color|cursor|font(?!-weight)|(?:min-)?(?:height|width)$|(?:-webkit-)?mask|outline|padding|text-)/;
+		const own = all.filter(({selector}) =>
+			selector.split(", ").some((part) => buttonHooks.test(part)),
+		);
+		expect(own.length).toBeGreaterThan(10);
+		expect(
+			own.filter(
+				({property, value}) =>
+					look.test(property) &&
+					`${property}: ${value}` !== "width: 100%",
+			),
+		).toEqual([]);
+	});
+
 	it("emits the independent tokens with today's values", () => {
 		const tokens = rootTokens(css);
 		expect(tokens).toMatchObject({
@@ -202,22 +216,15 @@ describe("shared surface and button primitives", () => {
 	});
 
 	it("draws the close × in the text colour without an icon file", () => {
-		for (const selector of [
-			".ms3-dialog-close-button::before",
-			".ms3-feature-selection-info__close-button::before",
-		]) {
-			expect(last(find, selector, "mask"), selector).toMatch(
-				/^url\("data:image\/svg\+xml/,
-			);
-			// (forced-colors mode names `ButtonText` in a later rule)
-			expect(find(selector, "background")[0]?.value, selector).toBe(
-				"currentColor",
-			);
-		}
+		const icon = ".ms3-button--close::before";
+		expect(last(find, icon, "mask")).toMatch(/^url\("data:image\/svg\+xml/);
+		// (forced-colors mode names `ButtonText` in a later rule)
+		expect(find(icon, "background")[0]?.value).toBe("currentColor");
 		expect(
 			all.filter(
 				({selector, value}) =>
-					/close-button/.test(selector) && /\.svg/.test(value),
+					/close-button|button--close/.test(selector) &&
+					/\.svg/.test(value),
 			),
 		).toEqual([]);
 		expect(

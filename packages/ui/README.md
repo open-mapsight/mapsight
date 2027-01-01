@@ -475,9 +475,10 @@ What the existing components take from the primitives:
 | Focus rings of the other UI controls                                                                                                                         | `--ms3-focus-ring-*`                                                                                   |
 
 The internal buttons render `Button`, so they carry `ms3-button ms3-button--{variant}` next to their own class
-(`.ms3-dialog-close-button`, `.ms3-map-tool-action`, `.ms3-link-share__button`, …), which hosts can still target. Host
-rules that restyled these components one by one are no longer needed and may fight the primitives; theme them through
-the tokens instead. See the
+(`.ms3-dialog-close-button`, `.ms3-map-tool-action`, `.ms3-link-share__button`, …), which hosts can still target. That
+class only adds layout: host markup that uses it needs `Button` or the `ms3-button` classes too. Host rules that
+restyled these components one by one are no longer needed and may fight the primitives; theme them through the tokens
+instead. See the
 [v7 to v8 upgrade guide](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/UPGRADE_TO_UI_V8.md#shared-surfaces-and-buttons).
 
 Scroll utilities (also from `default`): `.ms3-minimal-scrollbar`, `.ms3-scroll-container`, plus mixins under

@@ -64,6 +64,9 @@ describe("keyboard tool controls", () => {
 		const done = () => screen.queryByRole("button", {name: "Fertig"});
 		expect(done()).toBeNull();
 		act(() => draw.appendCoordinates([[0, 0]]));
+		expect(done()!.className).toBe(
+			"ms3-button ms3-button--secondary ms3-map-tool-action",
+		);
 		expect(done()!.getAttribute("aria-disabled")).toBe("true");
 		fireEvent.click(done()!);
 		expect(finish).not.toHaveBeenCalled();
@@ -128,9 +131,13 @@ describe("keyboard tool controls", () => {
 		expect(getKeyboardDraw(map, "sharePositionLink")?.getActive()).toBe(
 			true,
 		);
-		fireEvent.click(
-			screen.getByRole("button", {name: "Markierung entfernen"}),
+		const remove = screen.getByRole("button", {
+			name: "Markierung entfernen",
+		});
+		expect(remove.className).toBe(
+			"ms3-button ms3-button--quiet ms3-map-tool-action ms3-map-tool-action--secondary",
 		);
+		fireEvent.click(remove);
 		expect(
 			screen.getByRole<HTMLInputElement>("textbox", {
 				name: "Link zur Kartenmitte",

@@ -80,7 +80,9 @@ it("hydrates inline and portal dialogs and enables native sharing after commit",
 	expect(html).not.toContain("Portal content");
 	expect(html).not.toContain("ms3-link-share__button");
 	const container = await hydrate(ui, html);
-	expect(container.querySelector(".ms3-link-share__button")).not.toBeNull();
+	expect(container.querySelector(".ms3-link-share__button")?.className).toBe(
+		"ms3-button ms3-button--icon ms3-link-share__button",
+	);
 	expect(document.body.textContent).toContain("Portal content");
 });
 

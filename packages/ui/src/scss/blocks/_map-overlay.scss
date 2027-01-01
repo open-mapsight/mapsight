@@ -1,5 +1,4 @@
 @use "breakpoint-sass/stylesheets/breakpoint";
-@use "../mixins/button";
 @use "../mixins/visually-hidden";
 @use "../mixins/icon";
 @use "../variables";
@@ -295,7 +294,6 @@
 }
 
 .ms3-map-tool-action {
-	@include button.secondary;
 	display: flex;
 	max-width: calc(100% - #{2 * surface.$padding});
 	margin: 6px surface.$padding 10px;
@@ -304,7 +302,6 @@
 	// still recognisably a button, but compact and unfilled so the map click
 	// stays the obvious main path for pointer users.
 	&--secondary {
-		@include button.quiet($base: false);
 		display: inline-flex;
 		margin: 4px surface.$padding 10px;
 	}

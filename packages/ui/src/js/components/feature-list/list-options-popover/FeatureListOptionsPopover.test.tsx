@@ -75,6 +75,11 @@ describe("FeatureListOptionsPopover", () => {
 			}),
 		).toBeTruthy();
 		expect(screen.getByRole("combobox")).toBeTruthy();
+		expect(
+			screen.getByRole("button", {
+				name: translate("ui.feature-list.options.reset"),
+			}).className,
+		).toBe("ms3-button ms3-button--secondary ms3-list-options__reset");
 	});
 
 	it("offers filters only without showSorting", async () => {

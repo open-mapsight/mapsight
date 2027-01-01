@@ -161,7 +161,7 @@ describe("themed surfaces SCSS", () => {
 					".ms3-mini-legend select, .ms3-mini-legend button",
 					"background",
 				],
-				[".ms3-link-share__button", "background"],
+				[".ms3-button--icon", "background"],
 				[".ms3-query-input-with-label__input", "background"],
 			] as const) {
 				expect(
@@ -338,10 +338,10 @@ describe("themed surfaces SCSS", () => {
 					token("--ms3-page-background-color"),
 				],
 				[
-					"share icon",
+					"icon button",
 					// the icon is drawn in `currentColor`
-					colour(".ms3-link-share__button", "color"),
-					colour(".ms3-link-share__button", "background"),
+					colour(".ms3-button--icon", "color"),
+					colour(".ms3-button--icon", "background"),
 				],
 			];
 			for (const [name, fg, bg] of pairs) {

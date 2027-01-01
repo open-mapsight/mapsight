@@ -245,7 +245,11 @@ describe("PlaceActions", () => {
 			"https://example.de/plan?feature=schlosspark",
 		);
 
-		fireEvent.click(screen.getByRole("button", {name: "Link kopieren"}));
+		const copy = screen.getByRole("button", {name: "Link kopieren"});
+		expect(copy.className).toBe(
+			"ms3-button ms3-button--secondary ms3-place-actions__copy",
+		);
+		fireEvent.click(copy);
 		await vi.waitFor(() => {
 			expect(announceStatus).toHaveBeenCalledWith("Link kopiert");
 			expect(writeText).toHaveBeenCalledWith(

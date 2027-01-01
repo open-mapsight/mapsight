@@ -1,4 +1,3 @@
-@use "../mixins/button";
 @use "../mixins/icon";
 @use "../mixins/surface";
 @use "../variables";
@@ -73,10 +72,6 @@
 	&__share-url {
 		margin: 0 0 surface.$padding;
 		overflow-wrap: anywhere;
-	}
-
-	&__copy {
-		@include button.secondary;
 	}
 
 	&__copy-failed {
