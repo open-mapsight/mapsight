@@ -205,7 +205,8 @@
 	},
 	"files": [
 		"dist",
-		"src/scss"
+		"src/scss",
+		"THIRD_PARTY_NOTICES.md"
 	],
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/ui#readme",
 	"license": "MIT",
