@@ -94,6 +94,10 @@ its own:
 - **`overrides`** replace versions with security advisories that a dependency still asks for. npm reads them from
   `package.json`, pnpm from `pnpm-workspace.yaml`, so keep both lists the same. An entry can go when `npm audit` is
   clean without it.
+- **Sass 2:** `breakpoint-sass`, Vite and Next.js work with Sass 2, but their `peerDependencies` only list Sass 1. npm
+  then stops with `ERESOLVE`, pnpm warns. The entries with `"sass": "$sass"` in the `overrides` for npm and
+  `peerDependencyRules` for pnpm allow it for these packages only. The style compiler keeps the Sass version it is
+  tested with. Remove an entry as soon as `npm install` works without it; Vite 8.5 will list Sass 2.
 - **`allowBuilds`** in `pnpm-workspace.yaml` says for each install script whether it may run. Without an answer, the
   install fails with pnpm 11 and newer.
 

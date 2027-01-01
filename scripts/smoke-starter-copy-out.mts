@@ -45,7 +45,7 @@ const packageFilters = new Map<(typeof mapsightPackages)[number], string>([
 type PackageJson = {
 	dependencies?: Record<string, string>;
 	devDependencies?: Record<string, string>;
-	overrides?: Record<string, string>;
+	overrides?: Record<string, string | Record<string, string>>;
 };
 
 type RunOptions = {

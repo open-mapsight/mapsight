@@ -30,8 +30,14 @@
 	},
 	"license": "MIT",
 	"overrides": {
+		"breakpoint-sass": {
+			"sass": "$sass"
+		},
 		"css-select@<7.0.0": "^7.0.0",
-		"css-what@<8.1.0": "^8.1.0"
+		"css-what@<8.1.0": "^8.1.0",
+		"vite": {
+			"sass": "$sass"
+		}
 	},
 	"scripts": {
 		"build": "npm-run-all prebuild copy build:mapsightStyle --sequential build:app",
