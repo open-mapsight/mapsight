@@ -127,6 +127,7 @@ export function listMarkdownFilesToCheck(root: string = ROOT): string[] {
 				files.push(readme);
 			}
 			walkMarkdownFiles(path.join(pkgRoot, "docs"), files);
+			walkMarkdownFiles(path.join(pkgRoot, "skills"), files);
 		}
 	}
 

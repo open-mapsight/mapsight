@@ -1,0 +1,54 @@
+{
+	"name": "@mapsight/agent-skill",
+	"description": "Agent Skill for Mapsight maps in CMS pages, with mapsight-verify: checks embed markup, Content Security Policy and accessibility basics as a command or an MCP server",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"mapsight-verify": "./dist/cli.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/server": "^2.6.0",
+		"parse5": "^8.1.1",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@modelcontextprotocol/client": "^2.6.0",
+		"@types/node": "catalog:",
+		"@typescript/native": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": "^24.15.0 || ^26.0.0"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"skills"
+	],
+	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/agent-skill#readme",
+	"license": "MIT",
+	"publishConfig": {
+		"access": "public",
+		"tag": "beta"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/open-mapsight/mapsight",
+		"directory": "packages/agent-skill"
+	},
+	"scripts": {
+		"build": "tsc --project tsconfig.build.json",
+		"clean": "rm -rf dist",
+		"clean-build": "npm-run-all clean build",
+		"lint": "eslint",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	}
+}

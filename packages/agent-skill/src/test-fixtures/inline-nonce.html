@@ -1,0 +1,25 @@
+<link rel="stylesheet" href="/mapsight/plan/assets/mapsight.css" />
+<link
+	rel="modulepreload"
+	href="/mapsight/plan/assets/embed.js"
+	nonce="cmFuZG9tMTIz"
+/>
+<link
+	rel="modulepreload"
+	href="/mapsight/plan/assets/simpleMap.js"
+	nonce="cmFuZG9tMTIz"
+/>
+<div id="mapsight-embed-1" class="mapsight-embed"></div>
+<script type="module" nonce="cmFuZG9tMTIz">
+	import {mountEmbed} from "/mapsight/plan/assets/embed.js";
+	import {simpleMap} from "/mapsight/plan/assets/simpleMap.js";
+
+	mountEmbed(
+		"mapsight-embed-1",
+		simpleMap({
+			imagesUrl: "/mapsight/plan/img/",
+			featureSourceUrl: "/mapsight/plan/data/demo.geojson",
+			title: "Parkh\u00e4user \u0026 \u201ePl\u00e4tze\u201c \u003C/script\u003E",
+		}),
+	);
+</script>
