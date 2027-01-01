@@ -1,0 +1,24 @@
+name: Starters from npm
+
+# CI tests the starters with packages from the current commit. This also tests them as
+# users get them: with the published versions that their package.json asks for.
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  starters:
+    name: Starters
+    uses: $/.github/workflows/starter-copy-out.yml
+    with:
+      packages: published
+      package-managers: '["npm", "pnpm"]'
+      audit-level: low
