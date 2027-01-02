@@ -84,6 +84,10 @@ also drive MapLibre maps in the browser and in React Native.
 <td><nobr>♿ <strong><code>a11y-audit</code></strong></nobr><br><nobr><a href="https://www.npmjs.com/package/@mapsight/a11y-audit"><img alt="NPM Version" src="https://img.shields.io/npm/v/%40mapsight%2Fa11y-audit?style=flat"></a> | <a href="packages/a11y-audit/README.md">README</a></nobr></td>
 <td><strong>Accessibility audit CLI</strong><br>Rerunnable Playwright accessibility audit (axe-core plus keyboard, dialog, map, language, text-spacing, and reflow checks) with ownership attribution, baselines, and a WCAG coverage matrix. Beta.</td>
 </tr>
+<tr>
+<td><nobr>🧭 <strong><code>agent-skill</code></strong></nobr><br><nobr><a href="packages/agent-skill/README.md">README</a></nobr></td>
+<td><strong>Agent Skill and page checker</strong><br>Guides coding agents that put Mapsight maps into CMS pages. <code>mapsight-verify</code> checks embed markup, Content Security Policy, and basic accessibility of a page, as a command or an MCP server. Prototype, not on npm.</td>
+</tr>
 </tbody>
 </table>
 
