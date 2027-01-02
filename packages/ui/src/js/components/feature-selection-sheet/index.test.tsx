@@ -452,6 +452,34 @@ describe("FeatureSelectionSheet", () => {
 		await waitFor(() => expect(document.activeElement).toBe(opener));
 	});
 
+	it("returns focus to the opener, but lets Tab leave in page order", async () => {
+		const {store} = createTestStore([]);
+		render(
+			<Provider store={store}>
+				<button type="button">Next place</button>
+				<FeatureSelectionSheet />
+				<a href="#imprint">Imprint</a>
+			</Provider>,
+		);
+		const opener = screen.getByRole("button", {name: "Next place"});
+		opener.focus();
+		act(() => {
+			store.dispatch({type: "setFeatures", payload: [place]});
+		});
+
+		const close = await screen.findByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		close.focus();
+		const isLeftToTheBrowser = fireEvent.keyDown(close, {key: "Tab"});
+		expect(isLeftToTheBrowser).toBe(true);
+
+		const separator = screen.getByRole("separator");
+		separator.focus();
+		fireEvent.keyDown(separator, {key: "Escape"});
+		await waitFor(() => expect(document.activeElement).toBe(opener));
+	});
+
 	it("falls back to the map control when closing from the handle and the opener disappeared", async () => {
 		const {store} = createTestStore([]);
 		render(

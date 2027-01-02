@@ -144,6 +144,12 @@ export type FullUiState = {
 	lastListScrollPosition: number;
 
 	featureSelectionInfo: {
+		/**
+		 * Move the focus to the details of a place, or to its entry in the list,
+		 * when it gets selected. Default true. Set false if your own controls
+		 * select places and keep the focus. `trapFocus` has no effect then.
+		 */
+		autoFocus?: boolean;
 		/** Opt in to trapping Tab focus in the non-modal details region. Default false. */
 		trapFocus?: boolean;
 		stuckHeaderHeight: number;
@@ -247,6 +253,11 @@ export type SiteConfig = {
 	imagesUrl: string;
 	searchUrl: string;
 	searchQueryParameter: string;
+	/**
+	 * Height in px that your page covers at the top of the window in a view, for
+	 * example with a sticky header. The list header sticks below it. Not used in
+	 * `fullscreen`, where the app covers your page. Default 0.
+	 */
 	topOffsetForView: (view: string) => number;
 	lang?: string;
 };

@@ -6,7 +6,7 @@ import {
 	useId,
 	useRef,
 } from "react";
-import {FocusScope, mergeRefs, useFocusManager} from "react-aria";
+import {mergeRefs, useFocusManager} from "react-aria";
 import {useDispatch, useSelector} from "react-redux";
 
 import {removeFrom} from "@mapsight/core/lib/base/actions";
@@ -24,6 +24,7 @@ import type {MapsightUiFeature} from "../../types";
 import ErrorBoundary from "../error-boundary";
 import FeatureDetailsContent from "../feature-details-content";
 import CloseButton from "./close-button";
+import DetailsFocusScope from "./focus-scope";
 import Header from "./header";
 import WithStickyHeader from "./with-sticky-header";
 import WithoutStickyHeader from "./without-sticky-header";
@@ -56,6 +57,7 @@ export default function FeatureSelectionInfo({
 	const options = useSelector(featureSelectionInfoUiOptionsSelector);
 	const hasStickyHeader = options.stickyHeader;
 	const trapFocus = trapFocusProp ?? options.trapFocus ?? false;
+	const focusOnlyIfLost = options.autoFocus === false;
 	const headingId = useId();
 	const parentFocusManager = useFocusManager();
 	const fallbackFocus = useCallback(() => {
@@ -78,6 +80,7 @@ export default function FeatureSelectionInfo({
 		) => (
 			<Wrapper
 				enableKeyboardControl={isOpen && enableKeyboardControl}
+				focusOnlyIfLost={focusOnlyIfLost}
 				onKeyDown={(event) => {
 					if (
 						isOpen &&
@@ -104,6 +107,7 @@ export default function FeatureSelectionInfo({
 		),
 		[
 			enableKeyboardControl,
+			focusOnlyIfLost,
 			headingId,
 			landmark,
 			removeSelection,
@@ -144,13 +148,19 @@ export default function FeatureSelectionInfo({
 	return (
 		<ErrorBoundary resetKeys={[feature.id]} variant="region">
 			{isOpen ? (
-				<FocusScope
+				<DetailsFocusScope
 					key={feature.id}
-					restoreFocus={restoreFocus}
-					contain={enableKeyboardControl && trapFocus}
+					scopeRef={wrapperRef}
+					// Without autoFocus, the visitor did not come from the
+					// opener, so Tab should not go on there either.
+					restoreFocus={restoreFocus && !focusOnlyIfLost}
+					// A trap would also catch the focus outside the details.
+					contain={
+						enableKeyboardControl && trapFocus && !focusOnlyIfLost
+					}
 				>
 					{content}
-				</FocusScope>
+				</DetailsFocusScope>
 			) : (
 				content
 			)}

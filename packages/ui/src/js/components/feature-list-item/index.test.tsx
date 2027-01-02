@@ -1,5 +1,5 @@
 import {type HTMLAttributes, forwardRef} from "react";
-import {Provider} from "react-redux";
+import {Provider, useSelector} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {
@@ -71,10 +71,11 @@ function emptySelections() {
 function makeStore(
 	view: MapsightUiView = VIEW_DESKTOP,
 	list = listContext.listUiOptions,
+	featureSelectionInfo: {autoFocus?: boolean} = {},
 ) {
 	return configureStore({
 		reducer: {
-			app: (state = {view, list}) => state,
+			app: (state = {view, list, featureSelectionInfo}) => state,
 			[FEATURE_SELECTIONS]: (
 				state = emptySelections(),
 				action: {type: string; features?: string[]},
@@ -410,3 +411,75 @@ it("scrolls/focuses inline details only on selection, without disturbing an unre
 	});
 	expect(scroll).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+	{focused: "host control", scrolls: false, then: "host control"},
+	// Clicking a pin focuses the map. The visitor then wants to see the place.
+	{focused: "map", scrolls: true, then: "map"},
+	{focused: "nothing", scrolls: true, then: "nothing"},
+	{focused: "control that gets disabled", scrolls: true, then: "list entry"},
+	{focused: "link in other details", scrolls: true, then: "list entry"},
+])(
+	"with autoFocus: false and focus on $focused, scrolls: $scrolls, then focus on $then",
+	({focused, scrolls, then}) => {
+		const store = makeStore(VIEW_MOBILE, undefined, {autoFocus: false});
+		function FocusTargets() {
+			const isSelected = useSelector(
+				(state: ReturnType<typeof store.getState>) =>
+					state[FEATURE_SELECTIONS][FEATURE_SELECTION_SELECT].features
+						.length > 0,
+			);
+			return (
+				<>
+					<button type="button">host control</button>
+					<button type="button" disabled={isSelected}>
+						control that gets disabled
+					</button>
+					{isSelected ? null : (
+						<a href="#next">link in other details</a>
+					)}
+					<div className="ms3-map-target" tabIndex={-1}>
+						map
+					</div>
+				</>
+			);
+		}
+		const context = {
+			...listContext,
+			listUiOptions: {
+				...listContext.listUiOptions,
+				selectionBehavior: {
+					desktop: null,
+					mobile: "expandInList" as const,
+				},
+			},
+		};
+		const {container, getByText} = render(
+			<Provider store={store}>
+				<FocusTargets />
+				<FeatureListContextProvider value={context}>
+					<FeatureListItem
+						feature={museumFeature()}
+						enableKeyboardControl
+					/>
+				</FeatureListContextProvider>
+			</Provider>,
+		);
+		const row = container.querySelector<HTMLElement>(".ms3-list__item")!;
+		const scroll = vi.fn();
+		row.scrollIntoView = scroll;
+		const target = (name: string) =>
+			name === "nothing"
+				? document.body
+				: name === "list entry"
+					? row.querySelector<HTMLElement>("[data-ms3-list-nav]")!
+					: getByText(name);
+
+		target(focused).focus();
+		act(() => {
+			store.dispatch({type: "test/select", features: ["museum-1"]});
+		});
+		expect(scroll).toHaveBeenCalledTimes(scrolls ? 1 : 0);
+		expect(document.activeElement).toBe(target(then));
+	},
+);

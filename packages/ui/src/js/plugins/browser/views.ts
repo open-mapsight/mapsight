@@ -47,78 +47,71 @@ export default function createPlugin(
 		resizeThrottleWait = defaultResizeThrottleWait,
 	} = options;
 
-	// sorted {label: [min (included), max (included)]}
-	// -1 = Infinity
-	let currentBreakpoints: MapsightUiView[] = [];
-	let currentWidth: number;
-	let renderBreakpoints: Record<string, [number, number]> = {};
-
 	if (typeof window === "undefined") {
 		console.error("This plugin will only work as intended in the browser!");
 	}
 
-	let isInitialSetDone = false;
+	// Hosts may create several instances with the same plugin object, for example
+	// one per visit of a page, so each instance has its own state.
+	const initialized = new WeakSet<MapsightUiContext>();
+	// The resize listener and the first dispatch must start from the same
+	// viewport. During hydration that snapshot belongs to the first commit.
+	function initialize(context: MapsightUiContext) {
+		initialized.add(context);
+		let currentWidth = getViewportWidth();
+		let currentBreakpoints = calculateCurrentBreakpoints(
+			context,
+			currentWidth,
+		);
+
+		context.store?.dispatch(setViewBreakpoints(currentBreakpoints));
+
+		window.addEventListener(
+			"resize",
+			throttle(function handleWindowResize() {
+				const widthBefore = currentWidth;
+				currentWidth = getViewportWidth();
+				if (widthBefore === currentWidth) {
+					return;
+				}
+
+				const breakpointsBefore = currentBreakpoints;
+				currentBreakpoints = calculateCurrentBreakpoints(
+					context,
+					currentWidth,
+				);
+				if (
+					context.hasRendered &&
+					(diffBreakpoints(breakpointsBefore, currentBreakpoints)
+						.length ||
+						diffBreakpoints(currentBreakpoints, breakpointsBefore)
+							.length)
+				) {
+					context.store?.dispatch(
+						setViewBreakpoints(currentBreakpoints),
+					);
+				}
+			}, resizeThrottleWait),
+		);
+	}
+
 	return {
 		afterInit: function viewsInitPlugin(context) {
-			currentWidth = getViewportWidth();
-			renderBreakpoints = context.createOptions.renderBreakpoints ?? {};
-			currentBreakpoints = calculateCurrentBreakpoints(
-				renderBreakpoints,
-				currentWidth,
-			);
-
 			if (!context.isStateReHydrated && context.initialState?.app) {
 				context.initialState.app.view = determineInitialView(
-					currentBreakpoints,
+					calculateCurrentBreakpoints(context, getViewportWidth()),
 					context,
 				);
 			}
 		},
 		afterCreate: function viewsCreatePlugin(context) {
-			// We cannot change the state before we have not at least rendered the dehydrated html at least once
-			// to prevent a mixed up DOM when predicted (server-side) view and client-side determined view mismatch or has changed
-			// since page load. If the app is not rehydrated but initially rendered in the client we can omit the additional render
-			// and set the view breakpoints on creation (before render).
 			if (!context.isStateReHydrated) {
-				isInitialSetDone = true;
-				context.store?.dispatch(setViewBreakpoints(currentBreakpoints));
+				initialize(context);
 			}
-
-			window.addEventListener(
-				"resize",
-				throttle(function handleWindowResize() {
-					const widthBefore = currentWidth;
-					currentWidth = getViewportWidth();
-					if (widthBefore === currentWidth) {
-						return;
-					}
-
-					const breakpointsBefore = currentBreakpoints;
-					currentBreakpoints = calculateCurrentBreakpoints(
-						renderBreakpoints,
-						currentWidth,
-					);
-					if (
-						context.hasRendered &&
-						(diffBreakpoints(breakpointsBefore, currentBreakpoints)
-							.length ||
-							diffBreakpoints(
-								currentBreakpoints,
-								breakpointsBefore,
-							).length)
-					) {
-						context.store?.dispatch(
-							setViewBreakpoints(currentBreakpoints),
-						);
-						isInitialSetDone = true;
-					}
-				}, resizeThrottleWait),
-			);
 		},
 		afterRender: function (context) {
-			if (!isInitialSetDone) {
-				isInitialSetDone = true;
-				context.store?.dispatch(setViewBreakpoints(currentBreakpoints));
+			if (!initialized.has(context)) {
+				initialize(context);
 			}
 		},
 	};
@@ -129,10 +122,12 @@ function diffBreakpoints(a: string[], b: string[]): string[] {
 }
 
 function calculateCurrentBreakpoints(
-	breakpoints: Record<string, [number, number]>,
+	context: MapsightUiContext,
 	currentWidth: number,
 ) {
-	return Object.entries(breakpoints)
+	// sorted {label: [min (included), max (included)]}
+	// -1 = Infinity
+	return Object.entries(context.createOptions.renderBreakpoints ?? {})
 		.filter(([, [from, end]]) => {
 			return from <= currentWidth && (end === -1 || end >= currentWidth);
 		})

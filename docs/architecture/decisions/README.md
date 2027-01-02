@@ -25,6 +25,7 @@ Routine bug fixes, dependency bumps, and internal refactors without an external 
 | [012](012-future-flags-for-next-major-ui.md)      | Future flags for next-major UI behavior          | Documented                                      |
 | [013](013-ui-renderer-commit-lifecycle.md)        | UI renderer commit lifecycle                     | Documented                                      |
 | [014](014-automatic-ui-headings.md)               | Automatic UI heading hierarchy                   | Documented                                      |
+| [015](015-host-content-slots.md)                  | Slots for host content in the built-in app       | Proposed                                        |
 
 ---
 

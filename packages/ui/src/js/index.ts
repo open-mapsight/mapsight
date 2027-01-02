@@ -156,7 +156,8 @@ export function create(
 		styleFunction: styleFunction,
 		baseMapsightConfig: validatedBaseMapsightConfig,
 		createOptions: mergedCreateOptions,
-		appChannelListeners: [],
+		// A new array, because plugins add their own listeners.
+		appChannelListeners: [...(createOptions.appChannelListeners ?? [])],
 	};
 
 	const explicitRuntimeScope = context.createOptions.runtimeScope;
@@ -178,6 +179,9 @@ export function create(
 		siteConfig.searchQueryParameter =
 			context.createOptions.searchQueryParameter ||
 			siteConfig.searchQueryParameter;
+		siteConfig.topOffsetForView =
+			context.createOptions.topOffsetForView ??
+			siteConfig.topOffsetForView;
 
 		// initial state
 		context.initialState = merge({}, context.baseMapsightConfig, {

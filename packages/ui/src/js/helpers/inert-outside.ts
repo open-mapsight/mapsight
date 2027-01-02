@@ -50,7 +50,11 @@ export function isExemptFromInert(element: Element): boolean {
 		return true;
 	}
 
-	if (element.hasAttribute("aria-live")) {
+	if (
+		element.hasAttribute("aria-live") ||
+		// The container of the announcements of react-aria.
+		element.hasAttribute("data-live-announcer")
+	) {
 		return true;
 	}
 

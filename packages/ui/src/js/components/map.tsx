@@ -1,5 +1,5 @@
 import type {HTMLAttributes} from "react";
-import {memo, useEffect, useId, useMemo, useRef} from "react";
+import {memo, useCallback, useEffect, useId, useMemo, useRef} from "react";
 import {useStore} from "react-redux";
 
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
@@ -8,6 +8,10 @@ import type {EnhancedStore} from "@mapsight/core/types";
 
 import {MAP} from "../config/constants/controllers";
 import useMountable, {isMountable} from "../hooks/useMountable";
+import {
+	APP_EVENT_FOCUS_MAP,
+	useAppChannelEventListener,
+} from "./helping/app-channel";
 
 type MapsightMapProps = HTMLAttributes<HTMLDivElement> & {
 	controllerName?: string;
@@ -42,6 +46,15 @@ function MapsightMap({
 			handleMount(ref.current);
 		}
 	}, [ref, handleMount]);
+
+	useAppChannelEventListener(
+		APP_EVENT_FOCUS_MAP,
+		useCallback(() => {
+			if (controllerName === MAP) {
+				ref.current?.focus();
+			}
+		}, [controllerName]),
+	);
 
 	if (enableKeyboardControl) {
 		attributes.tabIndex = 0;

@@ -1,8 +1,12 @@
 import type {RefObject} from "react";
 import {useEffect} from "react";
+import {useStore} from "react-redux";
 
+import isFocusLost from "../../../helpers/is-focus-lost";
 import scrollBehavior from "../../../helpers/scroll-behavior";
 import usePrevious from "../../../hooks/usePrevious";
+import type {RootStateSlice} from "../../../store/selectors";
+import {featureSelectionInfoUiOptionsSelector} from "../../../store/selectors";
 
 type FeatureListItemScrollAndFocusOptions = {
 	scrollOnSelection?: boolean;
@@ -20,8 +24,14 @@ export default function useFeatureListItemScrollAndFocus(
 		enableKeyboardControl,
 	}: FeatureListItemScrollAndFocusOptions,
 ) {
+	const store = useStore<RootStateSlice>();
 	const lastShowDetails = usePrevious(showDetails);
 	const lastIsPreselectedOnly = usePrevious(isPreselectedOnly);
+	// Read before this update can remove what has the focus. Often nothing has
+	// it, because Safari does not focus clicked buttons.
+	const hadFocus =
+		typeof document !== "undefined" &&
+		document.activeElement !== document.body;
 
 	useEffect(() => {
 		if (typeof window === "undefined" || ref.current === null) {
@@ -51,12 +61,30 @@ export default function useFeatureListItemScrollAndFocus(
 		}
 
 		if (shouldScroll) {
+			const keepsFocus =
+				featureSelectionInfoUiOptionsSelector(store.getState())
+					.autoFocus === false;
+			const active = document.activeElement;
+			const isLost = isFocusLost();
+			if (
+				keepsFocus &&
+				!isLost &&
+				!ref.current.contains(active) &&
+				!active?.closest(".ms3-map-target")
+			) {
+				// Keep the control in view that selected the place.
+				return;
+			}
+
 			ref.current.scrollIntoView({
 				block: "start",
 				behavior: scrollBehavior(),
 			});
 
-			if (enableKeyboardControl) {
+			if (
+				enableKeyboardControl &&
+				(!keepsFocus || (isLost && hadFocus))
+			) {
 				ref.current
 					.querySelector<HTMLElement>("[data-ms3-list-nav]")
 					?.focus({preventScroll: true});
@@ -64,6 +92,7 @@ export default function useFeatureListItemScrollAndFocus(
 		}
 	}, [
 		enableKeyboardControl,
+		hadFocus,
 		isPreselectedOnly,
 		lastIsPreselectedOnly,
 		lastShowDetails,
@@ -71,5 +100,6 @@ export default function useFeatureListItemScrollAndFocus(
 		scrollOnPreselection,
 		scrollOnSelection,
 		showDetails,
+		store,
 	]);
 }

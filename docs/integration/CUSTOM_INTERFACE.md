@@ -16,7 +16,8 @@ panels, lists, attribution, styling — is yours.
 
 Choose this path when a design system or product shell dictates the interface and only the map should come from
 Mapsight. If you want the ready-made chrome, start with [Getting started](../getting-started.md) or
-[React SPA](REACT_SPA.md).
+[React SPA](REACT_SPA.md). To add a header, columns or map controls to it, see
+[Extend the built-in app](EXTEND_THE_APP.md).
 
 `Instance` and `Map` give you a Redux store with the map controller (layers and sources from config, view, pan and
 zoom, selection by click or hover, draw order, base-layer handling), feature sources with loading and refresh, feature

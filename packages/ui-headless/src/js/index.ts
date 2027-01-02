@@ -9,6 +9,7 @@ export {
 	type MapsightRuntimeProviderProps,
 } from "./runtime/react";
 export {useDelayedShow, useAsyncStatusDisplay} from "./lib/async-status";
+export {default as useAppView, type UseAppViewResult} from "./hooks/useAppView";
 export {default as useCallbackRef} from "./hooks/useCallbackRef";
 export {default as useControllableState} from "./hooks/useControllableState";
 export {default as useDataAge, type UseDataAgeResult} from "./hooks/useDataAge";

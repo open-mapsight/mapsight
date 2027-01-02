@@ -100,7 +100,7 @@ fresh again.
 | show it in your own map overlay | `<MapOverlayDataAge />` from `@mapsight/ui/components/map-overlay/data-age` (default export)                |
 | build your own display          | [`useDataAge()`](CUSTOM_INTERFACE.md), or `dataAgeSelector` from `@mapsight/ui-headless/selectors/data-age` |
 
-If a host replaces the component slot `MapOverlayBottomLeft`, it also replaces the area with this line.
+If a host fills the component slot `MapOverlayBottomLeft`, this line is gone, unless the component renders `fallback`.
 
 ### Vector tiles
 

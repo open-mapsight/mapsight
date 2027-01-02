@@ -7,6 +7,9 @@ import type {RootStateSlice} from "../../store/selectors";
 import {viewSelector} from "../../store/selectors";
 import type {PluginInstance} from "../../types";
 
+// A replacement app can lock the page before the old wrapper has finished unmounting.
+const locksByClass = new Map<string, number>();
+
 function onTouchMoveNoScroll(e: TouchEvent) {
 	e.preventDefault();
 }
@@ -22,27 +25,39 @@ export function createNoScrollHandler<TState = State>(
 	selector: (state: TState) => boolean,
 	noScrollCssClass = "ms3--map-no-scroll",
 ) {
+	let locked = false;
 	return (state: TState, forceAllow: boolean) => {
-		const isNoScroll = !forceAllow && selector(state);
-		if (isNoScroll) {
-			window.document.documentElement.classList.add(noScrollCssClass);
-			window.document.addEventListener("touchmove", onTouchMoveNoScroll);
-		} else {
-			window.document.documentElement.classList.remove(noScrollCssClass);
-			window.document.removeEventListener(
-				"touchmove",
-				onTouchMoveNoScroll,
-			);
+		const shouldLock = !forceAllow && selector(state);
+		if (locked === shouldLock) {
+			return locked;
 		}
-
-		return isNoScroll;
+		locked = shouldLock;
+		const count = locksByClass.get(noScrollCssClass) ?? 0;
+		if (locked) {
+			locksByClass.set(noScrollCssClass, count + 1);
+			document.documentElement.classList.add(noScrollCssClass);
+			document.addEventListener("touchmove", onTouchMoveNoScroll, {
+				passive: false,
+			});
+		} else if (count > 1) {
+			locksByClass.set(noScrollCssClass, count - 1);
+		} else {
+			locksByClass.delete(noScrollCssClass);
+			document.documentElement.classList.remove(noScrollCssClass);
+			if (!locksByClass.size) {
+				document.removeEventListener("touchmove", onTouchMoveNoScroll);
+			}
+		}
+		return locked;
 	};
 }
 
-export const defaultNoScrollHandler = createNoScrollHandler((state: State) => {
+function isEnlarged(state: State) {
 	const view = viewSelector(state as RootStateSlice);
 	return view === VIEW_MAP_ONLY || view === VIEW_FULLSCREEN;
-});
+}
+
+export const defaultNoScrollHandler = createNoScrollHandler(isEnlarged);
 export const defaultNoScrollObserveSelector = viewSelector;
 
 /**
@@ -65,10 +80,7 @@ export default function createPlugin(
 		) => void;
 	} = {},
 ): PluginInstance {
-	const {
-		noScrollHandler = defaultNoScrollHandler,
-		noScrollObserveSelector = defaultNoScrollObserveSelector,
-	} = options;
+	const {noScrollObserveSelector = defaultNoScrollObserveSelector} = options;
 
 	if (typeof window === "undefined") {
 		console.info(
@@ -81,6 +93,9 @@ export default function createPlugin(
 			const {store} = context;
 
 			if (store) {
+				const noScrollHandler =
+					options.noScrollHandler ??
+					createNoScrollHandler(isEnlarged, options.noScrollCssClass);
 				getAndObserveState<RootStateSlice>(
 					store,
 					noScrollObserveSelector,

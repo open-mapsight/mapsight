@@ -1,3 +1,5 @@
+@use "breakpoint-sass/stylesheets/breakpoint";
+@use "../variables";
 
 /*
 	Also see _marginal.scss!
@@ -27,6 +29,22 @@
 
 		> .ms3-additional-container__content {
 			min-width: 0;
+		}
+	}
+
+	&--with-sidebars {
+		// The columns keep their width next to long entries.
+		> .ms3-marginal {
+			flex-shrink: 0;
+		}
+
+		> .ms3-additional-container__content {
+			min-width: 0;
+		}
+
+		// Columns with host content do not fit beside the list on phones.
+		@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
+			flex-direction: column;
 		}
 	}
 

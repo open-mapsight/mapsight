@@ -1,6 +1,16 @@
 @use "../mixins/surface";
 
 .ms3-wrapper {
+	// Room for the built-in controls on the map.
+	$map-row-height: 250px;
+	// In low windows, a header and the middle of the map stay free above the
+	// details. The selected place is there.
+	$details: ".ms3-panel-container--docked-below";
+	$details-height: min(
+		var(--ms3-mobile-feature-select-info-height),
+		max(40svh, 100svh - 200px)
+	);
+
 	@if surface.$themed {
 		background: var(--ms3-page-background-color);
 		// Follow the host's `color-scheme` (inherited) unless the host sets
@@ -34,6 +44,89 @@
 		.ms3-marginal {
 			display: none;
 		}
+	}
+
+	// The host's header and footer keep their height, the map gets the rest. When
+	// that is too little, for example with zoomed text, the whole view scrolls.
+	&--with-regions.ms3-wrapper--mapOnly,
+	&--with-regions.ms3-wrapper--fullscreen {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden auto;
+
+		> .ms3-app-header,
+		> .ms3-app-footer {
+			flex-shrink: 0;
+		}
+
+		> .ms3-main-container {
+			flex: 1 1 0;
+			height: auto;
+
+			> .ms3-map-row {
+				min-height: $map-row-height;
+			}
+
+			// The bottom sheet takes its share of this height, so the height
+			// must not depend on the sheet. Small windows get all of theirs.
+			&:has(> .ms3-feature-selection-sheet) {
+				min-height: min(100%, 450px);
+
+				> .ms3-map-row {
+					min-height: 0;
+				}
+			}
+		}
+	}
+
+	// This view has one more button in the top right corner of the map.
+	&--with-regions.ms3-wrapper--fullscreen > .ms3-main-container {
+		> .ms3-map-row {
+			min-height: 290px;
+		}
+	}
+
+	// In low windows, the details stay at the bottom of the window. The map keeps
+	// its height behind them, and its controls scroll into view.
+	&--with-regions.ms3-wrapper--mapOnly > .ms3-main-container {
+		> #{$details} {
+			position: sticky;
+			bottom: 0;
+		}
+
+		> #{$details}:not(.ms3-panel-container--empty) {
+			max-height: $details-height;
+		}
+
+		&:has(> #{$details}:not(.ms3-panel-container--empty)) {
+			min-height: calc(#{$map-row-height} + #{$details-height});
+
+			> .ms3-map-row :is(a, button, input, select, [tabindex]) {
+				scroll-margin-bottom: calc(#{$details-height} + 5px);
+			}
+		}
+	}
+
+	// On the page, the map of a low window is too small for its buttons. They
+	// would end up behind the header.
+	&--with-regions.ms3-wrapper--mobile .ms3-map-wrapper {
+		min-height: 145px;
+	}
+}
+
+// Menus of the header open above everything else in the app.
+.ms3-app-header {
+	position: relative;
+	z-index: 1;
+	background: inherit;
+}
+
+// The z-indexes in here do not compete with the header's.
+.ms3-wrapper--with-regions {
+	> .ms3-main-container,
+	> .ms3-additional-container,
+	> .ms3-viewport-button-end {
+		isolation: isolate;
 	}
 }
 

@@ -31,3 +31,4 @@ export default makeReplaceableComponent(
 	"AdditionalContainerContent",
 	AdditionalContainerContent,
 );
+export {AdditionalContainerContent as NonReplaceableAdditionalContainerContent};

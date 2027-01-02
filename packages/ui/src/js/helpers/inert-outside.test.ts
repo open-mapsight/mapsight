@@ -24,6 +24,8 @@ describe("isExemptFromInert", () => {
 		marked.setAttribute("data-ms3-portal", "");
 		const live = document.createElement("div");
 		live.setAttribute("aria-live", "polite");
+		const announcer = document.createElement("div");
+		announcer.setAttribute("data-live-announcer", "true");
 		const status = document.createElement("div");
 		status.setAttribute("role", "status");
 		const host = document.createElement("header");
@@ -34,6 +36,7 @@ describe("isExemptFromInert", () => {
 		expect(isExemptFromInert(emptyOverlay)).toBe(false);
 		expect(isExemptFromInert(marked)).toBe(true);
 		expect(isExemptFromInert(live)).toBe(true);
+		expect(isExemptFromInert(announcer)).toBe(true);
 		expect(isExemptFromInert(status)).toBe(true);
 		expect(isExemptFromInert(document.createElement("script"))).toBe(true);
 		expect(isExemptFromInert(host)).toBe(false);

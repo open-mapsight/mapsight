@@ -5,11 +5,19 @@ import useFocusScopeTarget from "../../hooks/useFocusScopeTarget";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
 	enableKeyboardControl: boolean;
+	/** Move the focus here only if it would get lost otherwise. */
+	focusOnlyIfLost?: boolean;
 	fallbackFocus?: () => void;
 };
 
 const Wrapper = forwardRef<HTMLDivElement, Props>(function Wrapper(
-	{enableKeyboardControl, fallbackFocus, className = "", ...attrs},
+	{
+		enableKeyboardControl,
+		focusOnlyIfLost,
+		fallbackFocus,
+		className = "",
+		...attrs
+	},
 	forwardedRef,
 ) {
 	const ref = useObjectRef(forwardedRef);
@@ -17,6 +25,7 @@ const Wrapper = forwardRef<HTMLDivElement, Props>(function Wrapper(
 		scopeRef: ref,
 		initialFocusRef: enableKeyboardControl ? ref : undefined,
 		focusAfterPaint: true,
+		focusOnlyIfLost,
 		fallbackFocus,
 	});
 	return (

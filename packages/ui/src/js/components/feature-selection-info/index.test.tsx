@@ -39,6 +39,8 @@ const feature = {
 function setup({
 	stickyHeader = false,
 	trapFocus = false,
+	autoFocus = undefined as boolean | undefined,
+	opener = "origin row",
 	enableKeyboardControl = true,
 	retain = false,
 	headings = undefined as HeadingOptions | undefined,
@@ -47,7 +49,9 @@ function setup({
 		reducer: (
 			state = {
 				selected: false,
-				app: {featureSelectionInfo: {stickyHeader, trapFocus}},
+				app: {
+					featureSelectionInfo: {stickyHeader, trapFocus, autoFocus},
+				},
 			},
 			action,
 		) =>
@@ -102,7 +106,9 @@ function setup({
 		</Provider>,
 	);
 	const origin = screen.getByRole("button", {name: "origin row"});
-	origin.focus();
+	if (opener) {
+		screen.getByRole("button", {name: opener}).focus();
+	}
 	fireEvent.click(origin);
 	return {origin, store, ...result};
 }
@@ -153,6 +159,67 @@ describe("selection details focus", () => {
 		expect(document.activeElement).toBe(close);
 	});
 
+	it("leaves the focus with the opener if autoFocus is off", async () => {
+		const {origin} = setup({autoFocus: false});
+		await nextFrames();
+		screen.getByRole("region", {name: "Place"});
+		expect(document.activeElement).toBe(origin);
+	});
+
+	// A browser takes the focus from an element with `visibility: hidden` a little later.
+	it.each([
+		[
+			"before",
+			(origin: HTMLElement) =>
+				Object.assign(origin, {
+					checkVisibility: (options?: CheckVisibilityOptions) =>
+						!options?.visibilityProperty,
+				}),
+		],
+		["after", (origin: HTMLElement) => origin.blur()],
+	])(
+		"takes the focus of an opener that the details hide, even if autoFocus is off (%s the browser did)",
+		async (_when, hide) => {
+			const {origin} = setup({autoFocus: false});
+			hide(origin);
+			await nextFrames();
+			expect(document.activeElement).toBe(
+				screen.getByRole("region", {name: "Place"}),
+			);
+		},
+	);
+
+	// Like in Safari, where a clicked button does not get the focus.
+	it("moves no focus if nothing had it and autoFocus is off", async () => {
+		const {store} = setup({autoFocus: false, opener: ""});
+		await nextFrames();
+		screen.getByRole("region", {name: "Place"});
+		expect(document.activeElement).toBe(document.body);
+		act(() => {
+			store.dispatch({type: "REMOVE"});
+		});
+		await nextFrames();
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it.each([
+		{opener: "origin row", autoFocus: undefined, inPageOrder: true},
+		{opener: "origin row", autoFocus: false, inPageOrder: true},
+		{opener: "after details", autoFocus: undefined, inPageOrder: false},
+		{opener: "after details", autoFocus: false, inPageOrder: true},
+	])(
+		"lets Tab leave in page order: $inPageOrder (opener: $opener, autoFocus: $autoFocus)",
+		({opener, autoFocus, inPageOrder}) => {
+			setup({opener, autoFocus});
+			const lastControl = screen.getByRole("link", {name: "More"});
+			lastControl.focus();
+			const isLeftToTheBrowser = fireEvent.keyDown(lastControl, {
+				key: "Tab",
+			});
+			expect(isLeftToTheBrowser).toBe(inPageOrder);
+		},
+	);
+
 	it("leaves focus alone when it closes before the first paint", async () => {
 		const {origin, store} = setup();
 		act(() => {
@@ -162,34 +229,37 @@ describe("selection details focus", () => {
 		expect(document.activeElement).toBe(origin);
 	});
 
-	it("moves focus at once when other details replace the focused ones", async () => {
-		const store = configureStore({
-			reducer: () => ({app: {featureSelectionInfo: {}}}),
-		});
-		const view = (name: string) => (
-			<Provider store={store}>
-				<FeatureSelectionInfo
-					feature={{
-						...feature,
-						id: name,
-						properties: {id: name, name},
-					}}
-					enableKeyboardControl
-				/>
-			</Provider>
-		);
-		const {rerender} = render(view("First"));
-		await waitFor(() =>
-			expect(document.activeElement).toBe(
-				screen.getByRole("region", {name: "First"}),
-			),
-		);
-		rerender(view("Second"));
-		const second = screen.getByRole("region", {name: "Second"});
-		expect(document.activeElement).toBe(second);
-		await nextFrames();
-		expect(document.activeElement).toBe(second);
-	});
+	it.each([undefined, false])(
+		"moves focus at once when other details replace the focused ones (autoFocus %s)",
+		async (autoFocus) => {
+			const store = configureStore({
+				reducer: () => ({app: {featureSelectionInfo: {autoFocus}}}),
+			});
+			const view = (name: string) => (
+				<Provider store={store}>
+					<FeatureSelectionInfo
+						feature={{
+							...feature,
+							id: name,
+							properties: {id: name, name},
+						}}
+						enableKeyboardControl
+					/>
+				</Provider>
+			);
+			const {rerender} = render(view("First"));
+			const first = screen.getByRole("region", {name: "First"});
+			if (autoFocus === false) {
+				first.focus();
+			}
+			await waitFor(() => expect(document.activeElement).toBe(first));
+			rerender(view("Second"));
+			const second = screen.getByRole("region", {name: "Second"});
+			expect(document.activeElement).toBe(second);
+			await nextFrames();
+			expect(document.activeElement).toBe(second);
+		},
+	);
 
 	it("composes details in a named sheet without duplicate landmarks or banners", () => {
 		const store = configureStore({
@@ -233,16 +303,26 @@ describe("selection details focus", () => {
 					.contains(document.activeElement),
 			).toBe(true),
 		);
+		cleanup();
+		// The details do not get the focus here, so a trap would lock it outside.
+		setup({trapFocus: true, autoFocus: false});
+		const elsewhere = screen.getByRole("button", {name: "after details"});
+		elsewhere.focus();
+		await nextFrames();
+		expect(document.activeElement).toBe(elsewhere);
 	});
 
-	it("returns to the originating row after closing with Escape", async () => {
-		const {origin, store} = setup();
-		fireEvent.keyDown(screen.getByRole("region", {name: "Place"}), {
-			key: "Escape",
-		});
-		expect(store.getState().selected).toBe(false);
-		await waitFor(() => expect(document.activeElement).toBe(origin));
-	});
+	it.each([undefined, false])(
+		"returns to the originating row after closing with Escape (autoFocus %s)",
+		async (autoFocus) => {
+			const {origin, store} = setup({autoFocus});
+			const region = screen.getByRole("region", {name: "Place"});
+			region.focus();
+			fireEvent.keyDown(region, {key: "Escape"});
+			expect(store.getState().selected).toBe(false);
+			await waitFor(() => expect(document.activeElement).toBe(origin));
+		},
+	);
 
 	it("returns focus on button close without autofocus and keeps the closing snapshot inert", async () => {
 		const {origin, container} = setup({
@@ -274,6 +354,21 @@ describe("selection details focus", () => {
 				screen.getByRole("button", {name: "first row"}),
 			),
 		);
+	});
+
+	it("causes no error if the app is removed while the details have the focus", async () => {
+		const {unmount} = setup();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("region", {name: "Place"}),
+			),
+		);
+		const onError = vi.fn();
+		window.addEventListener("error", onError);
+		unmount();
+		await nextFrames();
+		window.removeEventListener("error", onError);
+		expect(onError).not.toHaveBeenCalled();
 	});
 
 	it("falls back to the map when the list is inert", async () => {

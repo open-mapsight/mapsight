@@ -31,6 +31,11 @@
 			"check": "Open the share-position and distance tools; switch between them and close them again.",
 			"scenarios": ["featureList", "layers", "mapTools", "overlays"]
 		},
+		"HostSlotsPage": {
+			"label": "Host slots",
+			"check": "Enlarge the map: the page's header and status line stay above and below it. Press “Next hut” and check that the focus stays on the button; turn “Show huts” off with the mouse.",
+			"scenarios": ["featureList", "overlays"]
+		},
 		"LiveDataPage": {
 			"label": "Live data",
 			"check": "Watch the request log, then check “The server is down”: the waits between requests grow, and after 20 seconds the map says that the data may be out of date. Uncheck it and wait for the next request."

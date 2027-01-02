@@ -106,6 +106,9 @@ These `createOptions.components` keys are wired again for legacy hosts:
 | `MainPanelContainer`         | Inner replace of the main panel (panel chrome / width classes stay) |
 | `MapWrapper`                 | Wraps map children inside the size/scroll shell                     |
 
+New work should use `AppHeader` instead of `AppWrapperStart`, and `SidebarLeft` or `SidebarRight` to add something
+beside the list. See [Extend the built-in app](EXTEND_THE_APP.md).
+
 Related runtime shims (also deprecated):
 
 | Surface                                                         | Prefer instead                                      |

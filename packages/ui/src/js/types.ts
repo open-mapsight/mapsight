@@ -277,6 +277,10 @@ export type CreateOptions = {
 	renderBreakpoints?: Record<string, [number, number]>;
 	partialChangeHandler?: EventListener;
 
+	/**
+	 * Listeners for events of the app, for code outside React. The names of the
+	 * events are in `@mapsight/ui/app-channel`.
+	 */
 	appChannelListeners?: AppChannelListenerDefinition[];
 
 	/**

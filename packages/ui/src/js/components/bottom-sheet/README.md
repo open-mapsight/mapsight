@@ -69,6 +69,7 @@ shrinks instead of being covered. Snap heights are clamped to a usable minimum
 and to the available layout height with room for the map. The details keep
 their heading, close button and Escape handling, and focus returns to the
 opener (or falls back to the map control) when closed from either the details
-or the resize handle. The region is named after the feature. Server and
+or the resize handle. Tab leaves this sheet in page order, not after the
+opener. The region is named after the feature. Server and
 hydrating renders use an 800px viewport for the snap heights; the browser
 measures the viewport and container after hydration.
