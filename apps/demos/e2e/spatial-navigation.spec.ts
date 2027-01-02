@@ -44,6 +44,11 @@ test.use({
 let external: string[] = [];
 
 test.beforeEach(async ({context}) => {
+	// Playwright blocks registration but still exposes serviceWorker. Model a
+	// browser without it so the static demo never waits for a blocked worker.
+	await context.addInitScript(() => {
+		Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
+	});
 	external = await blockExternalRequests(context);
 });
 

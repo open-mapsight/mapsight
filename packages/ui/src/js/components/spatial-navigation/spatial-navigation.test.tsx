@@ -375,25 +375,44 @@ describe("SpatialNavigationControl", () => {
 		}
 	});
 
-	it("keeps focus in the control when the stack button goes away", () => {
+	it.each(["ArrowRight", "Home"])(
+		"focuses the current stop before %s leaves the stack",
+		(key) => {
+			const {store, main, press} = setup();
+			press("Home");
+			press("ArrowLeft");
+			const next = screen.getByRole("button", {
+				name: "Next stop at this location",
+			});
+			act(() => next.focus());
+			fireEvent.click(next);
+			expect(document.activeElement).toBe(next);
+
+			let focusAtMove: Element | null = null;
+			const unsubscribe = store.subscribe(() => {
+				focusAtMove = document.activeElement;
+			});
+			press(key);
+			unsubscribe();
+			expect(focusAtMove).toBe(main);
+			expect(document.activeElement).toBe(main);
+			expect(next.isConnected).toBe(false);
+			press("ArrowRight");
+			expect(selection(store, FEATURE_SELECTION_PRESELECT)).toEqual([
+				"east-gate",
+			]);
+		},
+	);
+
+	it("keeps focus in the control when filtering removes the stack button", () => {
 		const {store, main, press} = setup();
-		const focusStackButton = () =>
-			act(() =>
-				screen
-					.getByRole("button", {name: "Next stop at this location"})
-					.focus(),
-			);
 		press("Home");
 		press("ArrowLeft");
-		focusStackButton();
-		press("ArrowRight");
-		expect(selection(store, FEATURE_SELECTION_PRESELECT)).toEqual([
-			"central",
-		]);
-		expect(document.activeElement).toBe(main);
-
-		press("ArrowLeft");
-		focusStackButton();
+		act(() =>
+			screen
+				.getByRole("button", {name: "Next stop at this location"})
+				.focus(),
+		);
 		act(() => {
 			store.dispatch({
 				type: "test/features",
@@ -549,11 +568,22 @@ describe("SpatialNavigationControl", () => {
 				});
 			});
 		const live = setup({getViewState: undefined});
+		expect(text(live.group)).toContain("0 visible stops");
+		drawLayers(live.store, ["stops"]);
 		expect(text(live.group)).toContain("7 visible stops");
 		drawLayers(live.store, ["base"]);
 		expect(text(live.group)).toContain("0 visible stops");
 		drawLayers(live.store, ["base", "stops"]);
 		expect(text(live.group)).toContain("7 visible stops");
+		// The rendered frame can still list a layer that has just been removed.
+		act(() => {
+			live.store.dispatch({
+				type: "MAPSIGHT_SET",
+				meta: {path: [MAP, "layers"]},
+				value: {},
+			});
+		});
+		expect(text(live.group)).toContain("0 visible stops");
 		cleanup();
 
 		// A custom reader has its own renderer.

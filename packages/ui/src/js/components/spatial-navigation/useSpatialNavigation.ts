@@ -220,11 +220,12 @@ export default function useSpatialNavigation({
 	const viewKey = mapState?.view;
 	const sizeKey = mapState?.size;
 	// The layers that the map draws. They say nothing about a custom view reader.
-	const drawnLayers = getViewState ? undefined : mapState?.visibleLayers;
+	const layer = layerId ? mapState?.layers?.[layerId] : undefined;
 	const layerVisible =
 		!layerId ||
-		(mapState?.layers?.[layerId]?.options?.visible !== false &&
-			(!drawnLayers || drawnLayers.includes(layerId)));
+		(layer?.options?.visible !== false &&
+			(getViewState !== undefined ||
+				(layer && mapState?.visibleLayers?.includes(layerId))));
 
 	const readView = useCallback((): SpatialViewSnapshot | null => {
 		if (getViewState) {

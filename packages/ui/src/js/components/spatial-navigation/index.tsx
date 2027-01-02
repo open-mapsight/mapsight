@@ -89,7 +89,10 @@ export default function SpatialNavigationControl({
 	);
 
 	// On each button, so keys elsewhere (list, map, page) are never handled.
-	const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+	const onKeyDown = (
+		event: ReactKeyboardEvent<HTMLButtonElement>,
+		fromStack = false,
+	) => {
 		if (
 			event.defaultPrevented ||
 			event.altKey ||
@@ -101,6 +104,9 @@ export default function SpatialNavigationControl({
 			return;
 		}
 		const direction = screenDirectionForKey(event.key);
+		if (fromStack && (direction || event.key === "Home")) {
+			mainButtonRef.current?.focus();
+		}
 		if (direction) {
 			event.preventDefault();
 			navigation.move(direction);
@@ -195,7 +201,7 @@ export default function SpatialNavigationControl({
 						className="ms3-spatial-nav__action"
 						aria-keyshortcuts="PageDown"
 						onClick={() => navigation.cycle(1)}
-						onKeyDown={onKeyDown}
+						onKeyDown={(event) => onKeyDown(event, true)}
 					>
 						{translate("ui.spatial-navigation.next-in-stack")}
 					</button>
