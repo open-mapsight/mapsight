@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 
+import type {Resolution, StationType} from "../types.js";
 import {
 	buildCsvExportUrl,
 	buildLastValuesCsvExportUrl,
@@ -203,5 +204,84 @@ describe("count aggregator URL builders", () => {
 		).toBe(
 			"/msp/public/count-aggregator/stations.geojson?type=bicycleSensorTotal",
 		);
+	});
+
+	it("percent-encodes special characters in dynamic path segments", () => {
+		const unsafeType =
+			"type/with space?x=1#frag%20" as unknown as StationType;
+		const encodedType = encodeURIComponent(unsafeType);
+
+		expect(buildStationsUrl(baseUrl, unsafeType)).toBe(
+			`${baseUrl}/${encodedType}/stations`,
+		);
+
+		expect(
+			buildStationSumsUrl(
+				baseUrl,
+				unsafeType,
+				"150/../../admin" as unknown as number,
+			),
+		).toBe(`${baseUrl}/${encodedType}/150%2F..%2F..%2Fadmin/sums`);
+
+		expect(
+			buildMultipleValuesUrl(baseUrl, {
+				type: unsafeType,
+				from: "2025-01-01 00:00:00",
+				to: "2025-01-07/extra?a=1#b",
+				resolution: "daily/raw" as unknown as Resolution,
+				stationIds: [150],
+			}),
+		).toBe(
+			`${baseUrl}/${encodedType}/values/2025-01-01%2000%3A00%3A00/2025-01-07%2Fextra%3Fa%3D1%23b/daily%2Fraw?stationIds=150`,
+		);
+
+		expect(
+			buildMultipleValuesQueryUrl(baseUrl, {
+				type: unsafeType,
+				from: "2025-01-01 00:00:00",
+				to: "2025-01-02 00:00:00",
+				resolution: "hourly",
+				stationIds: [150],
+			}),
+		).toBe(
+			`${baseUrl}/${encodedType}/values?stationIds=150&from=2025-01-01+00%3A00%3A00&to=2025-01-02+00%3A00%3A00&resolution=hourly`,
+		);
+
+		expect(
+			buildMultipleLastValuesUrl(baseUrl, {
+				type: unsafeType,
+				resolution: "15min?foo=bar" as unknown as Resolution,
+				stationIds: [150],
+			}),
+		).toBe(
+			`${baseUrl}/${encodedType}/last-values/15min%3Ffoo%3Dbar?stationIds=150`,
+		);
+
+		expect(
+			buildSingleStationValuesUrl(baseUrl, {
+				type: unsafeType,
+				stationId: "150#hash" as unknown as number,
+				from: "2025-01-01 08:30:00",
+				to: "2025-01-01 09:30:00",
+				resolution: "hourly%20" as unknown as Resolution,
+			}),
+		).toBe(
+			`${baseUrl}/${encodedType}/150%23hash/values/2025-01-01%2008%3A30%3A00/2025-01-01%2009%3A30%3A00/hourly%2520`,
+		);
+
+		expect(
+			buildSingleStationLastValuesUrl(baseUrl, {
+				type: unsafeType,
+				stationId: "150?a=b" as unknown as number,
+				resolution: "daily#1" as unknown as Resolution,
+			}),
+		).toBe(`${baseUrl}/${encodedType}/150%3Fa%3Db/last-values/daily%231`);
+
+		expect(
+			buildRawValuesUrl(baseUrl, {
+				type: unsafeType,
+				stationIds: [150],
+			}),
+		).toBe(`${baseUrl}/${encodedType}/raw-values?stationIds=150`);
 	});
 });

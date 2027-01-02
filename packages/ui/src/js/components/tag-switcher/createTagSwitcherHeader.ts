@@ -5,9 +5,11 @@ import {
 	type RootStateSlice,
 	createTagGroupVisibleSelector,
 } from "../../store/selectors";
-import SwitcherHeader from "../switcher/SwitcherHeader";
+import SwitcherHeader, {
+	type SwitcherHeaderProps,
+} from "../switcher/SwitcherHeader";
 
-type Props = {
+type Props = Omit<SwitcherHeaderProps, "label" | "active" | "toggleActive"> & {
 	toggleable?: boolean;
 };
 

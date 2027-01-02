@@ -13,9 +13,13 @@ import type {
 	StyleDiagnostic,
 	StyleProvenance,
 } from "./diagnostics/types.ts";
+import findSourceWarnings from "./findSourceWarnings.ts";
 import findStyleWarnings from "./findStyleWarnings.ts";
 import rulesToTree from "./rulesToTree.ts";
-import defaultTemplate, {type Template} from "./template.ts";
+import defaultTemplate, {
+	type Template,
+	declarationTemplate,
+} from "./template.ts";
 import treeToProgram from "./treeToProgram.ts";
 
 export type * from "./diagnostics/types.ts";
@@ -29,9 +33,10 @@ export type Options = {
 	additionalData?: Record<string, string | number>;
 	baseIndent?: number;
 	/**
-	 * Called once per warning about the style source, for example a style
-	 * that sets `circle-*` properties without `image-type`. Warnings never
-	 * change the generated output. Without a callback they are dropped.
+	 * Called once per warning about the style source, for example a selector
+	 * that never matches, an unknown property, or a style that sets `circle-*`
+	 * properties without `image-type`. Warnings never change the generated
+	 * output. Without a callback they are dropped.
 	 * In diagnostics mode messages are prefixed with their source location.
 	 */
 	onWarning?: (message: string) => void;
@@ -80,7 +85,10 @@ function compileWithDiagnostics(
 	}
 
 	return template({
-		__meta: rules.__meta,
+		__meta: {
+			...rules.__meta,
+			diagnostics: serializeProvenance(provenance),
+		},
 		program0:
 			rules.__meta.volatileCalcExpressions.length > 0
 				? treeToProgram(tree, "volatileHash", baseIndent)
@@ -92,7 +100,6 @@ function compileWithDiagnostics(
 			baseIndent,
 			createProgramAnnotations(provenance),
 		),
-		diagnostics: serializeProvenance(provenance),
 		...additionalData,
 	});
 }
@@ -113,7 +120,10 @@ export default function compileMapsightVectorStyle(
 	} = options;
 	const rules = cssToRules(content);
 	if (onWarning) {
-		findStyleWarnings(rules.rules).forEach((message) => onWarning(message));
+		[
+			...findStyleWarnings(rules.rules),
+			...findSourceWarnings(content),
+		].forEach((message) => onWarning(message));
 	}
 	const tree = rulesToTree(rules.rules);
 	return template({
@@ -125,6 +135,18 @@ export default function compileMapsightVectorStyle(
 		program1: treeToProgram(tree, "hash", baseIndent),
 		program2: treeToProgram(tree, "declaration", baseIndent),
 		...additionalData,
+	});
+}
+
+/** Compile trusted Mapsight CSS at build time, without a renderer dependency in the output. */
+export function compileStyleDeclarations(
+	content: string,
+	options: Pick<Options, "onWarning"> = {},
+) {
+	return compileMapsightVectorStyle(content, {
+		...options,
+		template: declarationTemplate,
+		baseIndent: 1,
 	});
 }
 

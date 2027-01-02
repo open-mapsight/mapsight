@@ -26,6 +26,7 @@ import type {CreateOptions} from "@mapsight/ui/types";
 import type {Point} from "geojson";
 
 import type {FeatureSourceData} from "@mapsight/core/lib/feature-sources/types";
+import WebGLVectorLayer from "@mapsight/core/ol-proxy/definitions/layer/WebGLVectorLayer";
 import type {Feature as MapsightFeature, State} from "@mapsight/core/types";
 
 import type {MapsightStyleFunction} from "@mapsight/lib-ol/style/styleFunction";
@@ -269,7 +270,6 @@ export const baseMapsightConfig: Partial<State> = {
 				type: "WebGLVectorLayer",
 				options: {
 					visible: false,
-					renderBuffer: 200,
 					webglStyle: webglFlatStyle,
 					source: {
 						type: "VectorFeatureSource",
@@ -314,7 +314,9 @@ export const baseMapsightConfig: Partial<State> = {
 };
 
 export const createOptions: CreateOptions = {
-	plugins: createDefaultPlugins(),
+	plugins: createDefaultPlugins({
+		olProxy: {dependencies: [WebGLVectorLayer]},
+	}),
 	uiState: {
 		map: {
 			show: true,

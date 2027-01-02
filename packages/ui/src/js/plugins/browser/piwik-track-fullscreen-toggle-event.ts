@@ -1,6 +1,6 @@
-import {trackEvent} from "@mapsight/lib-js/misc/piwik";
 import {observeState} from "@mapsight/lib-redux/observe-state";
 
+import {trackEvent} from "../../helpers/piwik";
 import {isFullscreenSelector} from "../../store/selectors";
 import type {PluginInstance} from "../../types";
 
@@ -11,7 +11,7 @@ const defaultActionDisabled = "FullscreenDisabled";
 /**
  * This plugin will track piwik actions when the fullscreen mode is en-/disabled.
  *
- * @see `@mapsight/lib-js/misc/piwik`
+ * @see `../../helpers/piwik`
  *
  * @param [options] options
  * @param [options.category="Mapsight"] piwik category to track
@@ -34,8 +34,8 @@ export default function createPlugin(
 
 	return {
 		afterCreate: function piwikTrackFullscreenToggleEvent(context) {
-			const {store} = context;
-			if (!store) return;
+			const {store, createOptions} = context;
+			if (!store || createOptions.tracking === false) return;
 
 			// track fullscreen toggles
 			observeState(store, isFullscreenSelector, (newValue) =>

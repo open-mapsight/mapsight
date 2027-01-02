@@ -18,6 +18,11 @@ Standardize on **OpenLayers** as the map engine synced to Redux in `@mapsight/co
 Use MapLibre/Leaflet only in experimental or host-specific code outside the core stack — not as the supported Mapsight
 runtime.
 
+**Update, December 2026:** OpenLayers is still the only map engine of `@mapsight/core` and `@mapsight/ui`. MapLibre is
+now supported outside of them: `@mapsight/maplibre` (browser) and `@mapsight/react-native` (iOS and Android) draw the
+state of a headless store from `@mapsight/ui-headless`. They have no part in the OpenLayers synchronization in core, so
+the reason against two engines in core still holds.
+
 ## Consequences
 
 ### Positive

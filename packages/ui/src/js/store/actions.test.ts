@@ -1,8 +1,10 @@
+import type {ThunkDispatch} from "@reduxjs/toolkit";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {createMapsightStore} from "@mapsight/core";
 import {BaseController} from "@mapsight/core/lib/base/controller";
 import {FeatureSourcesController} from "@mapsight/core/lib/feature-sources/controller";
+import type {Action, State} from "@mapsight/core/types";
 
 import {
 	FETCH_JSON_FAILURE,
@@ -114,7 +116,13 @@ function createThunkHarness() {
 		dispatch.mock.calls
 			.map(([action]) => action as TestAction & Record<string, unknown>)
 			.filter((action) => action.type === type);
-	return {app, dispatch, getState, actionsOfType};
+	return {
+		app,
+		dispatch: dispatch as unknown as typeof dispatch &
+			ThunkDispatch<State, unknown, Action>,
+		getState,
+		actionsOfType,
+	};
 }
 
 function stubFetchResponse(status: number, body: string) {

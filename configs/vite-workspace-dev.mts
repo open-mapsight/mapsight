@@ -15,7 +15,6 @@ export const workspacePackages = [
 	"@mapsight/count-aggregator-api",
 	"@mapsight/count-aggregator-ui",
 	"@mapsight/ui",
-	"@mapsight/lib-js",
 	"@mapsight/lib-ol",
 	"@mapsight/lib-redux",
 ] as const;
@@ -31,7 +30,6 @@ const packageSourceRoots = {
 		"packages/count-aggregator-ui/src",
 	),
 	"@mapsight/ui": path.join(repoRoot, "packages/ui/src/js"),
-	"@mapsight/lib-js": path.join(repoRoot, "packages/lib-js/src/js"),
 	"@mapsight/lib-ol": path.join(repoRoot, "packages/lib-ol/src/js"),
 	"@mapsight/lib-redux": path.join(repoRoot, "packages/lib-redux/src/js"),
 } as const;

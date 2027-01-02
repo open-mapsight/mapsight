@@ -1,7 +1,8 @@
 import {memo, useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {setOverlayModalVisible} from "../../store/actions";
 import {
 	isOverlayModalVisibleSelector,
@@ -10,6 +11,7 @@ import {
 import Logo from "./logo";
 
 function InfoOverlayLeft() {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);

@@ -81,7 +81,7 @@ export type EvaluationStep = {
 };
 
 export type StyleDiagnosticCode =
-	"missing-image-type" | "unbound-pseudo-state" | "compile-error";
+	"missing-image-type" | "source-warning" | "compile-error";
 
 export type StyleDiagnosticSeverity = "error" | "warning" | "info";
 
@@ -105,6 +105,7 @@ export type StyleDiagnostic = {
 	/** Primary location, e.g. the first declaration that has no effect. */
 	source: SourceRange | null;
 	related: RelatedSource[];
+	/** Rules the diagnostic is about; empty for a `source-warning`. */
 	ruleIds: number[];
 };
 

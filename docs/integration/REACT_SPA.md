@@ -51,9 +51,12 @@ development.
    `$ms3-future-v8-themedIcons: true` to colour them from the `--ms3-*` tokens
    ([themed chrome icons](../../packages/ui/README.md#themed-chrome-icons-ms3-future-v8-themedicons)).
 
-The vite-spa starter mounts the map only on `/`. Navigating to `/about` unmounts `Instance` and tears down its store. If
-you keep `Instance` at a layout level across routes, call `resetMapsightCore` when leaving map modules — see the starter
-README.
+The vite-spa starter mounts the map only on `/`. Navigating to `/about` unmounts `Instance`, which also stops the
+refreshing of its feature sources. If you keep `Instance` at a layout level across routes, call `resetMapsightCore` when
+leaving map modules — see the starter README.
+
+Hosts that call `create()` themselves stop and restart the refreshing with `store.dispatch(suspendRefresh())` and
+`store.dispatch(resumeRefresh())` from `@mapsight/core/lib/feature-sources/actions`.
 
 ---
 

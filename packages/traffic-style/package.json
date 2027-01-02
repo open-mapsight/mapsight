@@ -1,7 +1,7 @@
 {
 	"name": "@mapsight/traffic-style",
 	"description": "Mapsight Traffic Style",
-	"version": "5.8.0",
+	"version": "5.10.2",
 	"type": "module",
 	"bin": {
 		"traffic-composable-icons": "scripts/traffic-composable-icons.js",
@@ -10,12 +10,11 @@
 		"traffic-optimize-icons": "scripts/optimize-icons.js"
 	},
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
-		"chokidar": "^6.0.0",
-		"lru-cache": "^11.5.3",
+		"chokidar": "^6.0.1",
+		"lru-cache": "^11.6.6",
 		"ol": "catalog:",
-		"sharp": "^0.35.5",
+		"sharp": "^0.35.6",
 		"svgo": "^4.1.0",
 		"zod": "catalog:"
 	},
@@ -27,6 +26,14 @@
 		"vitest": "catalog:"
 	},
 	"exports": {
+		".": {
+			"types": "./default.d.ts",
+			"default": "./default.js"
+		},
+		"./default": {
+			"types": "./default.d.ts",
+			"default": "./default.js"
+		},
 		"./pictograms": {
 			"types": "./lib/pictograms/index.d.ts",
 			"default": "./lib/pictograms/index.js"
@@ -99,14 +106,10 @@
 		}
 	},
 	"peerDependencies": {
-		"ol": "catalog:",
-		"react": "catalog:"
+		"ol": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"ol": {
-			"optional": true
-		},
-		"react": {
 			"optional": true
 		}
 	},
@@ -146,7 +149,7 @@
 		"clean": "rimraf tmp/* dist/*",
 		"clean-build": "run-s clean build",
 		"copy": "run-p copy:src copy:misc",
-		"copy:misc": "node scripts/dev/write-dist-package.json.ts && cp README.md THIRD_PARTY_NOTICES.md base.scss full.scss dist/",
+		"copy:misc": "node scripts/dev/write-dist-package.json.ts && cp LICENSE README.md THIRD_PARTY_NOTICES.md base.scss full.scss default.d.ts dist/",
 		"copy:src": "mkdirp dist/src; cp -r src/scss dist/src/ && cp -r src/signs dist/src/",
 		"lint": "eslint scripts scripts/dev src/lib/icon src/lib/runtime",
 		"test": "vitest run",

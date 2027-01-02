@@ -1,5 +1,9 @@
+import {
+	useDocumentLanguage,
+	useTranslate,
+} from "@mapsight/ui-headless/runtime/react";
+
 import {makeReplaceableComponent} from "../../helpers/components";
-import {getDocumentLanguage, translate} from "../../helpers/i18n";
 
 export const ATTRIBUTION_URL = "https://open-mapsight.org/";
 
@@ -10,7 +14,8 @@ function attributionLanguage(language: string): "de" | "en" {
 }
 
 function MapOverlayLogo() {
-	const language = attributionLanguage(getDocumentLanguage());
+	const translate = useTranslate();
+	const language = attributionLanguage(useDocumentLanguage());
 
 	return (
 		<a

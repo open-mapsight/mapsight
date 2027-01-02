@@ -1,15 +1,16 @@
 import type {Selector} from "@reduxjs/toolkit";
 import {createSelector} from "@reduxjs/toolkit";
 
-import shallowEqualRecords from "@mapsight/lib-js/object/shallowEqualRecords";
-
 import type {
 	FeatureSourceData,
 	FeatureSourceState,
 	FeatureSourcesState,
 } from "@/lib/feature-sources/types";
-import {applyFilters} from "@/lib/filter/selectors";
+import {applyFilters, getActiveFilterRegistry} from "@/lib/filter/selectors";
+import type {FilterRegistry} from "@/lib/filter/types";
 import type {Feature, FeatureId, State} from "@/types";
+
+import shallowEqualRecords from "../../internal/shallowEqualRecords";
 
 export type FeatureSourceStatus =
 	typeof STATUS_OK | typeof STATUS_LOADING | typeof STATUS_ERROR;
@@ -195,6 +196,10 @@ type FilteredFeatureSourceSelectorCache = {
 	filters?: Record<string, string>;
 	featuresKey?: string;
 	state?: FeatureSourceState;
+	/** Filter registry the cached `state` was filtered with. */
+	registry?: FilterRegistry;
+	/** `registry.getVersion()` at the time `state` was filtered. */
+	registryVersion?: number;
 };
 
 const EMPTY_FILTERS: Record<string, string> = {};
@@ -217,6 +222,18 @@ export function createFilteredFeatureSourceSelector(
 	return function (state: State) {
 		let hasChanged = false;
 		let filterNamesUnchanged = true;
+
+		// Cached results are only valid for the filter registry (and its set of
+		// registered functions) they were computed with. A selector shared across
+		// requests/registries must never return another registry's result.
+		const registry = getActiveFilterRegistry();
+		const registryVersion = registry.getVersion();
+		const registryUnchanged =
+			cache.registry === registry &&
+			cache.registryVersion === registryVersion;
+		if (!registryUnchanged) {
+			hasChanged = true;
+		}
 
 		const source = featureSourceSelector(state);
 		if (source !== cache.source) {
@@ -274,6 +291,7 @@ export function createFilteredFeatureSourceSelector(
 			return cache.state;
 		}
 		if (
+			registryUnchanged &&
 			cache.state &&
 			source?.featuresKey &&
 			source.featuresKey === cache.featuresKey &&
@@ -307,6 +325,7 @@ export function createFilteredFeatureSourceSelector(
 							filters,
 							source.data.features,
 							featureSourceId,
+							registry,
 						)
 					: undefined;
 
@@ -327,6 +346,8 @@ export function createFilteredFeatureSourceSelector(
 					: source.featuresById,
 			};
 			cache.featuresKey = source?.featuresKey;
+			cache.registry = registry;
+			cache.registryVersion = registryVersion;
 		}
 
 		return cache.state;
@@ -386,7 +407,11 @@ type TagGroupWithCount = {
  * @returns grouped tags with count
  */
 export function getGroupedTagsWithCountFromFeatures(features: Array<Feature>) {
-	const result: Record<string, TagGroupWithCount> = {};
+	// The names come from the data. An object already has a `constructor`.
+	const result = new Map<
+		string,
+		{count: number; tags: Map<string, number>}
+	>();
 	if (features) {
 		features.forEach((entry) => {
 			const featureTagGroups = entry.properties?.tagGroups as
@@ -397,24 +422,32 @@ export function getGroupedTagsWithCountFromFeatures(features: Array<Feature>) {
 
 			Object.entries(featureTagGroups).forEach(([name, group]) => {
 				const tagsForGroup = group.tags;
-				const tagGroupWithCount: TagGroupWithCount = result[name] ?? {
+				const tagGroupWithCount = result.get(name) ?? {
 					count: 0,
-					tags: {},
+					tags: new Map<string, number>(),
 				};
-				result[name] = tagGroupWithCount;
+				result.set(name, tagGroupWithCount);
 
 				if (tagsForGroup && tagsForGroup.length) {
 					tagGroupWithCount.count += 1;
 					tagsForGroup.forEach((tag) => {
-						tagGroupWithCount.tags[tag] =
-							tagGroupWithCount.tags[tag] ?? 0;
-						tagGroupWithCount.tags[tag] += 1;
+						tagGroupWithCount.tags.set(
+							tag,
+							(tagGroupWithCount.tags.get(tag) ?? 0) + 1,
+						);
 					});
 				}
 			});
 		});
 	}
-	return result;
+	return Object.fromEntries(
+		[...result].map(
+			([name, {count, tags}]): [string, TagGroupWithCount] => [
+				name,
+				{count, tags: Object.fromEntries(tags)},
+			],
+		),
+	);
 }
 
 export function createTagsWithCountFromFeatureSourceSelector(

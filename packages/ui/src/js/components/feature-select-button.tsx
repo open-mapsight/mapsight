@@ -1,6 +1,8 @@
 import type {HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from "react";
 import {useCallback} from "react";
 
+import {asSafeHttpHref} from "@mapsight/ui-headless/helpers/safe-url";
+
 import {rememberDocumentScrollForSelection} from "../helpers/document-scroll";
 import type {MapsightUiFeatureId} from "../types";
 import type {
@@ -29,6 +31,8 @@ function FeatureSelectButton({
 	deselectOnClick = true,
 	...attributes
 }: FeatureSelectButtonProps) {
+	const safePermanentLink = asSafeHttpHref(permanentLink) ?? undefined;
+
 	const handlePointerDown = useCallback(() => {
 		// Before focus/click scrolls the row into view (list ↔ mapOnly restore).
 		rememberDocumentScrollForSelection();
@@ -36,7 +40,7 @@ function FeatureSelectButton({
 
 	const handleClick = useCallback(
 		(e: MouseEvent<HTMLElement>) => {
-			if (permanentLink) {
+			if (safePermanentLink) {
 				if (e.button === 1 || e.metaKey || e.ctrlKey) {
 					// Middle-click / modified clicks: let the browser open the link
 					return;
@@ -51,7 +55,7 @@ function FeatureSelectButton({
 			}
 		},
 		[
-			permanentLink,
+			safePermanentLink,
 			isSelected,
 			deselectOnClick,
 			selectOnClick,
@@ -91,10 +95,14 @@ function FeatureSelectButton({
 		onKeyDown: handleKeyDown,
 	};
 
-	if (permanentLink) {
+	if (safePermanentLink) {
 		return (
 			// eslint-disable-next-line jsx-a11y/anchor-has-content
-			<a href={permanentLink} role="button" {...interactiveAttributes} />
+			<a
+				href={safePermanentLink}
+				role="button"
+				{...interactiveAttributes}
+			/>
 		);
 	}
 

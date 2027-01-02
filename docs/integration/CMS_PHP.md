@@ -76,12 +76,16 @@ shared build serves all placements.
 			simpleMap({
 				imagesUrl: "/mapsight-assets/img/",
 				featureSourceUrl: "/mapsight-assets/data/demo.geojson",
-				startCoordinates: [10.5, 52.2],
+				basemapUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 			}),
 		);
 	});
 </script>
 ```
+
+`simpleMap()` in [`starters/mapsight-host-starter`](../../starters/mapsight-host-starter/src/presets/simpleMap.ts)
+accepts optional `imagesUrl`, `featureSourceUrl`, and `basemapUrl` overrides (its demo view extent is defined inside the
+preset). Your own host presets can expose additional snippet options such as map center or zoom.
 
 ### 2. Stable wrapper filenames for CMS imports
 
@@ -96,6 +100,16 @@ Snippet `<script>` tags import **stable** filenames (revalidated on deploy):
 Shared dependencies (OpenLayers, React/Redux, vector styles) land in **content-hashed chunks** safe for long cache.
 If a stable wrapper should support default imports, list its basename in `defaultEntryExports`; otherwise wrappers only
 re-export named exports.
+
+Dialogs, the menu of a right click or long press on the map, and the calendars of the time filter have chunks of their
+own, which load when a visitor needs them for the first time:
+
+- **Keep the chunks of the previous deployment for a while.** A page that is still open asks for them. If one is
+  missing, the map keeps working and the console says what is missing: the browser shows its own context menu, the time
+  filter takes typed dates, and a dialog does not open.
+- **A vendor group must not pull them back into the first load.** Rolldown's `codeSplitting.groups` with a pattern such
+  as `/node_modules\/(react|redux)/` also match `react-modal` and `react-aria`. Give the group `tags: ["$initial"]`, as
+  in the [host starter](../../starters/mapsight-host-starter/vite.config.mts). This needs Vite 8.1 or newer.
 
 ### 3. Asset paths are configurable at the call site
 
@@ -211,6 +225,45 @@ See [Ecosystem § basemaps](../architecture/ECOSYSTEM.md).
 
 ---
 
+## Content Security Policy
+
+If the map files, tiles and data all come from your server, this policy is enough for the map:
+
+```http
+Content-Security-Policy: default-src 'self'; img-src 'self' data:; object-src 'none'
+```
+
+Mapsight draws map symbols such as `museum` in the browser and needs `data:` images for that. It does not need `blob:`
+images, `'unsafe-inline'` or `'unsafe-eval'`.
+
+**This policy blocks the inline script of the snippet.** You have two options:
+
+- **Move the script into a file of your build** and load it with `<script type="module" src="…">`. The page then contains
+  no inline script, and caches can store it as usual.
+- **Give the script a nonce:** `<script type="module" nonce="…">` in the page and `script-src 'self' 'nonce-…'` in the
+  policy. Your server has to send a new value with every response, so shared caches must not store the page.
+
+Some features need more:
+
+| If you use                                                                                   | Add to the policy                         |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Tiles, images or sprites from another server                                                 | That server in `img-src`                  |
+| GeoJSON, vector tiles, vector styles, sprites or a search from another server                | That server in `connect-src`              |
+| [Web fonts of a vector style](TILE_PROXY.md#vector-styles-and-web-fonts) from another server | That server in `style-src` and `font-src` |
+| Your own `tileLoadFunction` that creates `blob:` images                                      | `blob:` in `img-src`                      |
+| OpenLayers `WebGLVectorLayer` or `RasterSource`                                              | `worker-src 'self' blob:`                 |
+| `@mapsight/maplibre` with its worker file on your server                                     | Nothing                                   |
+| `@mapsight/maplibre` with its worker file on another server                                  | `worker-src 'self' blob:` and that server |
+
+Test the policy with `Content-Security-Policy-Report-Only` first. Two reports are harmless, because the map works without
+what the browser blocks: Zod tests once whether `eval` is allowed (`script-src`), and React Aria adds a small `<style>`
+element when a menu opens (`style-src-elem`).
+
+If the list shows places, but the map shows no symbols, look for a blocked `blob:` image in the console. Older versions of
+`@mapsight/traffic-style` load symbols that way. Update the package instead of allowing `blob:`.
+
+---
+
 ## Optional SSR
 
 For faster first paint, a PHP controller can POST embed options to a small Node render service and inject HTML +
@@ -236,6 +289,7 @@ See [SSR_HYDRATION.md](SSR_HYDRATION.md).
 - [ ] `imagesUrl` and GeoJSON URLs correct for target environment
 - [ ] Stylesheet linked explicitly
 - [ ] Cache headers split hashed vs stable assets
+- [ ] Content Security Policy tested with the snippet, all symbols visible
 - [ ] SSR fallback tested if using hydration
 - [ ] Reference snippet copied from current build (`dist/snippets/*.html`)
 

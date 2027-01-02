@@ -74,6 +74,11 @@ export default class FeatureSelectionConnector {
 		return this._previousData.get(featureId);
 	}
 
+	/** Ids that are in a selection now or were before the last change. */
+	getAffectedFeatureIds() {
+		return new Set([...this._previousData.keys(), ...this._data.keys()]);
+	}
+
 	getAllFeaturesWithState(state: string) {
 		return this._reverseData.get(state) || [];
 	}

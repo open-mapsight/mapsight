@@ -3,10 +3,7 @@ import {useEffect, useMemo, useState} from "react";
 import type {AsyncStatusView} from "@mapsight/ui/async-status";
 import {AsyncStatusRegion} from "@mapsight/ui/async-status/components";
 
-import {
-	getCountAggregatorDictionary,
-	resolveCountAggregatorLocale,
-} from "../../lib/i18n.js";
+import {createTranslate, resolveCountAggregatorLocale} from "../../lib/i18n.js";
 import {getDocumentLocale} from "../../lib/utils.js";
 import {resolveMetricWidgetConfig} from "../config/metric-widgets.js";
 import {toCountAggregatorStationId} from "../lib/count-aggregator-station-id.js";
@@ -95,14 +92,16 @@ export default function SmartCityMetricWidget({
 	dataViewLabel,
 	getDownloadWizardHref,
 	downloadWizardLabel,
+	translations,
 }: Props) {
 	const fetchKey = `${apiBaseUrl}|${stationType}|${stationId}|${label}`;
 	const [state, setState] = useState<MetricFetchState>({
 		key: fetchKey,
 		data: null,
 	});
-	const dictionary = getCountAggregatorDictionary(
+	const t = createTranslate(
 		resolveCountAggregatorLocale(getDocumentLocale()),
+		translations,
 	);
 	const apiStationId = Number(toCountAggregatorStationId(stationId));
 	const view = useMemo(
@@ -214,20 +213,23 @@ export default function SmartCityMetricWidget({
 		<MetricWidgetShell {...shellProps} lastUpdatedAt={lastUpdatedAt}>
 			<AsyncStatusRegion
 				className="ms3-smart-city-metric__async-status"
-				errorMessage={dictionary["metrics.error"]}
-				loadingMessage={dictionary["metrics.loading"]}
+				errorMessage={t("metrics.error")}
+				loadingMessage={t("metrics.loading")}
 				variant="placeholder"
 				view={view}
 			>
 				{readyData?.kind === "timeSeries" ? (
 					<TimeSeriesMetricChart
 						config={readyData.config}
+						label={label}
 						points={readyData.points}
+						t={t}
 					/>
 				) : null}
 				{readyData?.kind === "sum" ? (
 					<ValueMetricDisplay
 						config={readyData.config}
+						t={t}
 						value={readyData.value}
 					/>
 				) : null}

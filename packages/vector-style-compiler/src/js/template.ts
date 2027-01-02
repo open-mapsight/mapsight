@@ -17,15 +17,15 @@ export type TemplateArgs<
 		declarationNames: string[];
 		styleProps: string[];
 		stylePropExpressions: string[];
+		/**
+		 * Serialized `StyleProvenance` object literal (diagnostics mode only).
+		 * The default template exports it as `mapsightStyleDiagnostics`.
+		 */
+		diagnostics?: string;
 	};
 	program1: string;
 	program2: string;
 	program0?: string;
-	/**
-	 * Serialized `StyleProvenance` object literal (diagnostics mode only).
-	 * The default template exports it as `mapsightStyleDiagnostics`.
-	 */
-	diagnostics?: string;
 };
 export type Template<
 	TAdditionalData extends Record<string, unknown> = Record<string, unknown>,
@@ -50,14 +50,43 @@ const unwrapTag = (content: string, tag: string) => {
 	);
 };
 
+const withStateBinding = (program: string) =>
+	program.includes("switch (state) {")
+		? `const state = props["state"];${program}`
+		: program;
+
+/** Standalone declaration program for renderers that do their own symbolization. */
+export const declarationTemplate: Template = ({program2}) => {
+	const helpers = findLocalHelpersInProgram(program2).map((name) => {
+		const start = "/* helper-" + name + "-start: */";
+		const end = "/* :helper-" + name + "-end */";
+		const index = templateSource.indexOf(start);
+		const limit = templateSource.indexOf(end);
+		if (index < 0 || limit <= index)
+			throw new Error("Missing helper " + name);
+		return templateSource.slice(index + start.length, limit).trim();
+	});
+	return [
+		// Untyped generated JS must not fail consumers that enable checkJs.
+		"// @ts-nocheck",
+		...helpers,
+		"export default function declarations(env, props, geometryType, style = env.style) {",
+		"  const {mapsightRuntimeIcon, mapsightRuntimeIconSize} = env;",
+		"  const d = {};",
+		"  " + withStateBinding(program2),
+		"  return d;",
+		"}",
+		"",
+	].join("\n");
+};
+
 const defaultTemplate = ({
 	__meta,
 	program1,
 	program2,
 	program0 = "",
-	diagnostics,
 }: TemplateArgs) => {
-	const {declarationNames, styleProps, styleNames} = __meta;
+	const {declarationNames, styleProps, styleNames, diagnostics} = __meta;
 	const {map: constructorMap, imports: styleImports} =
 		createModulesMapFromDependencies(declarationNames);
 	const programs = `${program0}\n${program1}\n${program2}`;
@@ -78,9 +107,9 @@ const defaultTemplate = ({
 	result = replaceTag(result, "constructorMap", constructorMap);
 	result = replaceTag(result, "styleNames", JSON.stringify(styleNames));
 	result = replaceTag(result, "styleProps", JSON.stringify(styleProps));
-	result = replaceTag(result, "program0", program0);
-	result = replaceTag(result, "program1", program1);
-	result = replaceTag(result, "program2", program2);
+	result = replaceTag(result, "program0", withStateBinding(program0));
+	result = replaceTag(result, "program1", withStateBinding(program1));
+	result = replaceTag(result, "program2", withStateBinding(program2));
 
 	// Strip source map comments injected by tsc or other tooling.
 	result = result.replace(/\/\/# sourceMappingURL=[^\n]*/g, "");

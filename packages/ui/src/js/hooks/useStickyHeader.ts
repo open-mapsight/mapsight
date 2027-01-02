@@ -10,16 +10,19 @@ export default function useStickyHeader<
 	TElement extends HTMLElement = HTMLElement,
 >({stuckHeaderHeight = 30, resetDeps = []}: Options) {
 	const [isHeaderStuck, setIsHeaderStuck] = useState(false);
-	const [stickThreshold, setStickThreshold] = useState(0);
 
 	const stickyHeaderRef = useRef<TElement | null>(null);
 	const stickyScrollAreaRef = useRef<{scrollTop: number} | null>(null);
 
 	const onScroll = useCallback(
 		(e: React.UIEvent<HTMLDivElement, UIEvent>) => {
-			setIsHeaderStuck(stickThreshold < e.currentTarget.scrollTop);
+			// Measured here because the header's content decides its height.
+			const headerSize = stickyHeaderRef.current?.offsetHeight ?? 0;
+			setIsHeaderStuck(
+				headerSize - stuckHeaderHeight < e.currentTarget.scrollTop,
+			);
 		},
-		[stickThreshold],
+		[stuckHeaderHeight],
 	);
 
 	useEffect(
@@ -33,13 +36,6 @@ export default function useStickyHeader<
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[...resetDeps],
 	);
-
-	useEffect(() => {
-		if (stickyHeaderRef.current) {
-			const headerSize = stickyHeaderRef.current.offsetHeight;
-			setStickThreshold(headerSize - stuckHeaderHeight);
-		}
-	}, [stickyHeaderRef.current?.offsetHeight, stuckHeaderHeight]);
 
 	return {
 		isHeaderStuck,

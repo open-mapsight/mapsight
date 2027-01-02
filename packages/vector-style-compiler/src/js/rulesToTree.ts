@@ -1,8 +1,7 @@
-import deepExtend from "@mapsight/lib-js/object/deep-extend";
-
 import type {Rules} from "./cssToRules.ts";
 import type {DeclarationNode} from "./cssToRules/mapDeclaration.ts";
 import type {Check} from "./cssToRules/mapSelectorPart.ts";
+import deepExtend from "./helpers/deepExtend.ts";
 
 export type TreeLeaf = {
 	declarations?: DeclarationNode;
@@ -44,6 +43,8 @@ export default function rulesToTree(
 			string,
 			Record<string, Array<Array<Check>>>
 		> = {};
+		// In a list like `#a, #a [x=1]`, the first selector always applies.
+		const unconditional = new Set<string>();
 
 		rule.conditions.forEach((condition) => {
 			const style = condition.style || "default";
@@ -54,6 +55,8 @@ export default function rulesToTree(
 
 			if (condition.checks) {
 				ruleTree[style][state].push(condition.checks);
+			} else {
+				unconditional.add(JSON.stringify([style, state]));
 			}
 		});
 
@@ -83,7 +86,9 @@ export default function rulesToTree(
 					}
 					stateTree.children.push(child);
 					styleTree[state] = stateTree;
-					return;
+					if (!unconditional.has(JSON.stringify([style, state]))) {
+						return;
+					}
 				}
 				if (trackRules) {
 					(stateTree.ruleIds ??= []).push(ruleIndex);
@@ -97,7 +102,8 @@ export default function rulesToTree(
 
 				stateTree.declarations = deepExtend(
 					stateTree.declarations || {},
-					rule.declarations,
+					// Every style in the selector list merges later rules into its own copy.
+					structuredClone(rule.declarations),
 				);
 
 				styleTree[state] = stateTree;

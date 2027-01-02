@@ -11,24 +11,25 @@ import {
 import {OverlayProvider} from "react-aria";
 import {useDispatch, useSelector} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {animate} from "@mapsight/core/lib/map/actions";
 
 import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {mapExtentFromFeature} from "../../helpers/geo";
-import {translate} from "../../helpers/i18n";
 import {isMapOutOfViewportSelector} from "../../store/selectors";
 import type {MapsightUiFeature} from "../../types";
 import {
 	APP_EVENT_SCROLL_TO_MAP,
 	useAppChannelDispatchEvent,
 } from "../helping/app-channel";
-import NativeDialog from "../native-dialog";
 import OutboundLink from "../outbound-link";
 import PopoverDialog from "../popover-dialog";
 import PlaceActionTooltip from "./place-action-tooltip";
 import {resolvePlaceActions} from "./resolve-place-actions";
 import type {PlaceAction, PlaceActionsConfig} from "./types";
+import useShareLink from "./use-share-link";
 
 type PlaceActionsContextValue = {
 	feature: MapsightUiFeature;
@@ -107,9 +108,10 @@ function Root({
 	children,
 	"aria-label": ariaLabel,
 }: PlaceActionsRootProps): ReactElement | null {
+	const translate = useTranslate();
 	const actions = useMemo(
-		() => resolvePlaceActions(feature, config),
-		[feature, config],
+		() => resolvePlaceActions(feature, config, translate),
+		[feature, config, translate],
 	);
 
 	const value = useMemo(() => ({feature, actions}), [feature, actions]);
@@ -145,53 +147,10 @@ function Share({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const share = ctx ? actionOf(ctx.actions, "share") : null;
-	const [dialogOpen, setDialogOpen] = useState(false);
-	const [copied, setCopied] = useState(false);
-
-	const closeDialog = useCallback(() => {
-		setDialogOpen(false);
-		setCopied(false);
-	}, []);
-
-	const copyPermalink = useCallback(async () => {
-		if (!share) {
-			return;
-		}
-		try {
-			await window.navigator.clipboard.writeText(share.href);
-			setCopied(true);
-			announceStatus(translate("ui.place-actions.share.copy-success"));
-		} catch {
-			setCopied(false);
-			announceStatus(translate("ui.place-actions.copy-failed"));
-		}
-	}, [share]);
-
-	const onShare = useCallback(async () => {
-		if (!share) {
-			return;
-		}
-		const canShare = typeof window.navigator.share === "function";
-		if (canShare) {
-			try {
-				await window.navigator.share({
-					title: share.title,
-					url: share.href,
-				});
-				return;
-			} catch (error) {
-				if (
-					error instanceof DOMException &&
-					error.name === "AbortError"
-				) {
-					return;
-				}
-			}
-		}
-		setDialogOpen(true);
-	}, [share]);
+	const {share: shareLink, dialog} = useShareLink(share?.href ?? "");
 
 	if (!share) {
 		return null;
@@ -213,34 +172,13 @@ function Share({
 						chrome.iconOnly && "ms3-place-actions__item--icon-only",
 					)}
 					aria-label={chrome.ariaLabel}
-					onClick={onShare}
+					onClick={() => shareLink(share)}
 				>
 					<ActionIcon icon={icon} />
 					{chrome.visible}
 				</T>
 			</PlaceActionTooltip>
-			<NativeDialog
-				isOpen={dialogOpen}
-				onClose={closeDialog}
-				className="ms3-place-actions__share-dialog"
-				title={translate("ui.place-actions.share.dialog")}
-				closeLabel={translate("ui.place-actions.share.close")}
-			>
-				<p className="ms3-place-actions__share-url">
-					<a href={share.href}>{share.href}</a>
-				</p>
-				<button
-					type="button"
-					className="ms3-place-actions__copy"
-					onClick={() => {
-						void copyPermalink();
-					}}
-				>
-					{copied
-						? translate("ui.place-actions.share.copied")
-						: translate("ui.place-actions.share.copy")}
-				</button>
-			</NativeDialog>
+			{dialog}
 		</span>
 	);
 }
@@ -256,6 +194,7 @@ function ShowOnMapButton({
 	feature: MapsightUiFeature;
 	maxZoom: number;
 }): ReactElement {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const isMapOutOfViewport = useSelector(isMapOutOfViewportSelector);
 	const dispatchAppChannelEvent = useAppChannelDispatchEvent();
@@ -314,6 +253,7 @@ function CopyCoords({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const copyCoords = ctx ? actionOf(ctx.actions, "copyCoords") : null;
 	const [copied, setCopied] = useState(false);
@@ -332,7 +272,7 @@ function CopyCoords({
 			setCopied(false);
 			announceStatus(translate("ui.place-actions.copy-failed"));
 		}
-	}, [copyCoords]);
+	}, [copyCoords, translate]);
 
 	if (!copyCoords) {
 		return null;
@@ -386,6 +326,7 @@ function Navigate({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const navigate = ctx ? actionOf(ctx.actions, "navigate") : null;
 	const [open, setOpen] = useState(false);
@@ -454,6 +395,7 @@ function Website({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const website = ctx ? actionOf(ctx.actions, "website") : null;
 
@@ -493,6 +435,7 @@ function Call({
 	label,
 	icon,
 }: PlaceActionPartProps): ReactElement | null {
+	const translate = useTranslate();
 	const ctx = usePlaceActions();
 	const call = ctx ? actionOf(ctx.actions, "call") : null;
 

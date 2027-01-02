@@ -6,7 +6,7 @@ import {
 	selectExclusively,
 } from "@mapsight/core/lib/feature-selections/actions";
 
-import {siteConfig} from "../../config";
+import {type MapsightSiteConfig, siteConfig} from "../../config";
 import {VIEW_MAP_ONLY} from "../../config/constants/app";
 import {FEATURE_SELECTIONS} from "../../config/constants/controllers";
 import {FEATURE_SELECTION_HIGHLIGHT} from "../../config/feature/selections";
@@ -37,6 +37,7 @@ export default function createSelectFeature(
 	selectionBehaviorSelection: string,
 	view: string,
 	dispatch: Dispatch<any>,
+	activeSiteConfig: Pick<MapsightSiteConfig, "topOffsetForView"> = siteConfig,
 ) {
 	return function handleFeatureSelection(featureId: string | number) {
 		const actions = [
@@ -50,7 +51,7 @@ export default function createSelectFeature(
 
 		if (!selectedOnly && selectionBehavior[view] === "scrollToMap") {
 			actions.push(setLastListScrollPosition(getDocumentScroll()));
-			scrollToMapTop(siteConfig.topOffsetForView(view));
+			scrollToMapTop(activeSiteConfig.topOffsetForView(view));
 		} else if (selectionBehavior[view] === "showInMapOnlyView") {
 			actions.push(setLastListScrollPosition(getDocumentScroll()));
 			actions.push(setView(VIEW_MAP_ONLY));

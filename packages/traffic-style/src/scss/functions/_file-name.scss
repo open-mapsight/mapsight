@@ -1,0 +1,7 @@
+@use "sass:list";
+@use "sass:string";
+
+/// "/img/sprite.png?v=1" -> "sprite.png?v=1"
+@function file-name($path) {
+	@return list.nth(string.split($path, "/"), -1);
+}

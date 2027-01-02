@@ -1,4 +1,5 @@
 @use "breakpoint-sass/stylesheets/breakpoint";
+@use "../mixins/surface";
 @use "../variables";
 
 .ms3-app-overlay {
@@ -8,7 +9,7 @@
 	right: 0;
 	bottom: 0;
 	z-index: var(--ms3-z-index-app-overlay);
-	background-color: var(--ms3-background-color-app-overlay);
+	@include surface.backdrop;
 	display: flex;
 	align-items: center;
 	justify-content: center;

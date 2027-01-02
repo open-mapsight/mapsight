@@ -4,7 +4,6 @@ import type {Selector} from "@reduxjs/toolkit";
 import {createSelector} from "@reduxjs/toolkit";
 import {batchActions} from "redux-batched-actions";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
 import type {MapsightStyleFunctionEnv} from "@mapsight/lib-ol/style/styleFunction";
 
 import {set} from "@/lib/base/actions";
@@ -16,20 +15,15 @@ import {
 	setInteractionStatus,
 	setLayerStyle,
 } from "@/lib/map/actions";
+import {EDITOR_MODE} from "@/lib/map/editor-mode";
 import type {InteractionsSelections} from "@/lib/map/types";
 import type {State} from "@/types";
 
+import {ensureNonNullable} from "../internal/nonNullable";
+
 type Style = string | MapsightStyleFunctionEnv;
 
-export const EDITOR_MODE = {
-	NAVIGATE: "NAVIGATE",
-	DRAW_POINT: "DRAW_POINT",
-	DRAW_LINESTRING: "DRAW_LINESTRING",
-	DRAW_POLYGON: "DRAW_POLYGON",
-	SELECT: "SELECT",
-	MODIFY: "MODIFY",
-	TRANSLATE: "TRANSLATE",
-};
+export {EDITOR_MODE} from "@/lib/map/editor-mode";
 
 export const DEFAULT_SELECTIONS = {
 	mousedown: "select",
@@ -120,7 +114,7 @@ export default class EditorMixin extends Mixin<EditorMixinOptions> {
 			translate: {active: translate},
 		});
 
-		const MODE_ACTION_MAP = {
+		const MODE_ACTION_MAP: Record<string, ReturnType<typeof modeMap>> = {
 			[EDITOR_MODE.NAVIGATE]: modeMap(false, false, false, false),
 			[EDITOR_MODE.DRAW_POINT]: modeMap(
 				true,

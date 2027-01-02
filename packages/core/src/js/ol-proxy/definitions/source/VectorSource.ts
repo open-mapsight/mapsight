@@ -2,7 +2,9 @@ import Collection from "ol/Collection";
 import type Feature from "ol/Feature";
 import {type FeatureLike} from "ol/Feature";
 import type Geometry from "ol/geom/Geometry";
-import OlVectorSource from "ol/source/Vector";
+import OlVectorSource, {
+	type Options as OlVectorSourceOptions,
+} from "ol/source/Vector";
 
 import type {Definition} from "@/ol-proxy";
 import {
@@ -20,14 +22,13 @@ class VectorSource<
 		Record<string, unknown>
 	>,
 > extends OlVectorSource<FeatureType> {
-	constructor(options: ConstructorParameters<typeof OlVectorSource>[0]) {
+	constructor(options?: OlVectorSourceOptions<FeatureType>) {
 		const features = new Collection<FeatureType>();
 
 		super({
 			// NOTE: We pass an empty Collection to make sure
 			// we have getFeaturesCollection() available to
 			// be able to replace features dynamically:
-			// @ts-expect-error TODO FIXME
 			features,
 			...options,
 		});

@@ -1,9 +1,11 @@
 import type {PropsWithChildren, ReactNode} from "react";
 import {memo, useCallback, useContext, useEffect, useRef} from "react";
 
+import {asSafeHttpHref} from "@mapsight/ui-headless/helpers/safe-url";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {ComponentsContext} from "../../helpers/components";
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import type {MapsightUiFeature} from "../../types";
 import AsyncStatusIndicator from "../async-status/AsyncStatusIndicator";
 
@@ -11,7 +13,7 @@ export type Props = PropsWithChildren<{
 	feature: MapsightUiFeature;
 	url?: string;
 	hasError: boolean;
-	html?: string;
+	html?: string | null;
 	handleContentChange?: (element: HTMLElement | null) => void;
 	/** Pass `null` to hide actions on this surface. Omit to use `FeaturePlaceActions`. */
 	actions?: ReactNode;
@@ -25,6 +27,7 @@ function FeatureDetailsContentInner({
 	handleContentChange,
 	actions,
 }: Props) {
+	const translate = useTranslate();
 	const comps = useContext(ComponentsContext);
 
 	// NOTE(PG): using useCallback in addition to useRef alone so we actually get called when node changes
@@ -49,8 +52,9 @@ function FeatureDetailsContentInner({
 		handleContentChange?.(containerRef.current);
 	}, [handleContentChange, html, hasError, desc, feature]);
 
+	const safeUrl = asSafeHttpHref(url);
 	let content: ReactNode = null;
-	if (url) {
+	if (safeUrl) {
 		if (html) {
 			// success
 			content = (
@@ -70,7 +74,7 @@ function FeatureDetailsContentInner({
 					{translate("ui.feature-details.content-inner.error")}
 					<br />
 
-					<a href={url}>
+					<a href={safeUrl}>
 						{translate("ui.feature-details.content-inner.gotoPage")}
 					</a>
 				</div>

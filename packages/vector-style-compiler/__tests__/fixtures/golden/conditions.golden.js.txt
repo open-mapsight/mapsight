@@ -72,73 +72,75 @@ style: __vectorStyle_style,},
 		switch (style) {
 			case 'features': {
 				{
-				const $a = props['state'];
-				const $b = $a/* props['state'] */ == 'highlight';
-				const $c = $a/* props['state'] */ == 'select';
-				const $d = props['cluster'];
-				const $e = $d/* props['cluster'] */;
-				const $f = geometryType == 'Point';
-				const $g = geometryType == 'LineString';
-				const $h = get(props, ['road', 'kind']);
-				const $i = $h/* get(props, ['road', 'kind']) */ == 'motorway';
-				const $j = props['stroke-width'];
-				const $k = $j/* props['stroke-width'] */;
-				const $l = env['zoom'];
-				const $m = $l/* env['zoom'] */ == 12;
-				const $n = env['dark-mode'];
-				const $o = $n/* env['dark-mode'] */ == 1;
-				const $p = props['id'] > 100;
-				const $q = props['closed'];
-				const $r = $q/* props['closed'] */;
+				const $a = props['closed'];
+				const $b = props['state'];
+				const $c = $b/* props['state'] */ == 'highlight';
+				const $d = $b/* props['state'] */ == 'select';
+				const $e = props['cluster'];
+				const $f = $e/* props['cluster'] */;
+				const $g = geometryType == 'Point';
+				const $h = geometryType == 'LineString';
+				const $i = get(props, ['road', 'kind']);
+				const $j = $i/* get(props, ['road', 'kind']) */ == 'motorway';
+				const $k = props['stroke-width'];
+				const $l = $k/* props['stroke-width'] */;
+				const $m = env['zoom'];
+				const $n = $m/* env['zoom'] */ == 12;
+				const $o = env['dark-mode'];
+				const $p = $o/* env['dark-mode'] */ == 1;
+				const $q = props['id'] > 100;
+				const $r = $a/* props['closed'] */;
 				
-				if ($b) {
-						h(2);
-						h('@' + createHash($a));
-				}
+				h(2);
+				h('@' + createHash($a));
 				if ($c) {
 						h(3);
-						h('@' + createHash($a));
+						h('@' + createHash($b));
 				}
-				if ($e) {
+				if ($d) {
 						h(4);
-						h('@' + createHash($d));
-				}
-				if (($e && $c)) {
-						h(5);
-						h('@' + createHash($d));
-						h('@' + createHash($a));
-				}
-				if (!$c) {
-						h(6);
-						h('@' + createHash($a));
+						h('@' + createHash($b));
 				}
 				if ($f) {
-						h(7);
+						h(5);
+						h('@' + createHash($e));
 				}
-				if (!$g) {
+				if (($f && $d)) {
+						h(6);
+						h('@' + createHash($e));
+						h('@' + createHash($b));
+				}
+				if (!$d) {
+						h(7);
+						h('@' + createHash($b));
+				}
+				if ($g) {
 						h(8);
 				}
-				if ($i) {
+				if (!$h) {
 						h(9);
-						h('@' + createHash($h));
 				}
-				if ($k) {
+				if ($j) {
 						h(10);
-						h('@' + createHash($j));
-						h('@' + createHash($j));
+						h('@' + createHash($i));
 				}
-				if ($m) {
+				if ($l) {
 						h(11);
+						h('@' + createHash($k));
+						h('@' + createHash($k));
 				}
-				if ($o) {
+				if ($n) {
 						h(12);
 				}
 				if ($p) {
 						h(13);
 				}
-				if ($r) {
+				if ($q) {
 						h(14);
-						h('@' + createHash($q));
+				}
+				if ($r) {
+						h(15);
+						h('@' + createHash($a));
 				}
 				}
 			}
@@ -187,6 +189,11 @@ style: __vectorStyle_style,},
 				const $q = props['closed'];
 				const $r = $q/* props['closed'] */;
 				
+				const _default = (
+				d.default ??= {});
+				const _default_stroke = (
+				_default.stroke ??= {});
+				_default_stroke.lineDash = { value: '4,4' };
 				if ($b) {
 						const _default = (
 						d.default ??= {});

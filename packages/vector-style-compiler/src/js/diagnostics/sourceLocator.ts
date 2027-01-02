@@ -1,4 +1,4 @@
-import type {Declaration, Rule} from "postcss";
+import type {AtRule, Declaration, Rule} from "postcss";
 
 import {type SourceMapLookup, createSourceMapLookup} from "./sourceMap.ts";
 import type {RawSourceMap, SourcePosition, SourceRange} from "./types.ts";
@@ -10,6 +10,8 @@ export type LocatedNode = {
 	css: SourceRange | null;
 };
 
+type LocatableNode = AtRule | Rule | Declaration;
+
 export type SourceLocatorOptions = {
 	/** Source map from the CSS back to its sources, e.g. Sass `result.sourceMap`. */
 	sourceMap?: RawSourceMap | string;
@@ -18,7 +20,7 @@ export type SourceLocatorOptions = {
 };
 
 export type SourceLocator = {
-	locate(node: Rule | Declaration): LocatedNode;
+	locate(node: LocatableNode): LocatedNode;
 	/** Source files that were referenced by located ranges, in first-use order. */
 	usedSources(): string[];
 };
@@ -70,13 +72,15 @@ function trimmedEnd(text: string, start: number, end: number) {
 
 /**
  * Finds the exclusive end offset of a selector (up to `{`) or a declaration
- * (up to and including `;`, or up to `}` / end of line) starting at `start`.
+ * (up to and including `;`, or up to `}`) starting at `start`. In the indented
+ * syntax, a declaration also ends with its line.
  * Strings, brackets, parentheses and Sass interpolation are skipped.
  */
 export function scanNodeEnd(
 	text: string,
 	start: number,
 	kind: "rule" | "decl",
+	indented = false,
 ): number {
 	let depth = 0;
 	let quote = "";
@@ -120,7 +124,7 @@ export function scanNodeEnd(
 		if (char === ";") {
 			return i + 1;
 		}
-		if (char === "}" || char === "{" || char === "\n") {
+		if (char === "}" || char === "{" || (indented && char === "\n")) {
 			return trimmedEnd(text, start, i);
 		}
 	}
@@ -128,7 +132,7 @@ export function scanNodeEnd(
 	return trimmedEnd(text, start, text.length);
 }
 
-function nodeKind(node: Rule | Declaration) {
+function nodeKind(node: LocatableNode) {
 	return node.type === "rule" ? "rule" : "decl";
 }
 
@@ -159,7 +163,7 @@ export function createSourceLocator(
 		return sourceIndexes.get(index)!;
 	}
 
-	function cssRange(node: Rule | Declaration): SourceRange | null {
+	function cssRange(node: LocatableNode): SourceRange | null {
 		const start = node.source?.start;
 		if (!start) {
 			return null;
@@ -199,7 +203,12 @@ export function createSourceLocator(
 			if (content && startOffset !== null) {
 				end = toPosition(
 					content,
-					scanNodeEnd(content.text, startOffset, nodeKind(node)),
+					scanNodeEnd(
+						content.text,
+						startOffset,
+						nodeKind(node),
+						original.source.endsWith(".sass"),
+					),
 				);
 			} else {
 				// Without sources content, assume the CSS text length on one line.

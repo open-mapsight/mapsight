@@ -14,6 +14,7 @@ import {ANIMATE, setLayerVisibility} from "@mapsight/core/lib/map/actions";
 import type {MapController} from "@mapsight/core/lib/map/controller";
 import type {LayerState} from "@mapsight/core/lib/map/types";
 
+import type {MapsightConfig} from "../../config/schema";
 import {create} from "../../index";
 import type {CreateOptions, PluginDefinition} from "../../types";
 import createOlProxyPlugin from "../common/ol-proxy";
@@ -476,8 +477,8 @@ function setup({
 	instances.push(plugin);
 	const context = create(
 		null,
-		vi.fn(),
-		{map: {layers, view}},
+		vi.fn(() => undefined),
+		{map: {layers, view}} as unknown as Partial<MapsightConfig>,
 		{
 			renderer: vi.fn(),
 			validateConfig: false,
@@ -673,7 +674,7 @@ describe("startup restore", () => {
 
 		// The live state and the map carry the link, before anything is mounted.
 		const liveView = (
-			linked.store.getState() as {map: {view: {zoom: number}}}
+			linked.store.getState() as unknown as {map: {view: {zoom: number}}}
 		).map.view;
 		expect(liveView.zoom).toBe(12);
 		expect(linked.visible("parks")).toBe(true);
@@ -698,10 +699,10 @@ describe("layer restore", () => {
 	it("skips an absent definition at startup", () => {
 		const s = setup({
 			url: "/page#layers=poi,missing",
-			layers: {...defaultLayers(), missing: undefined} as Record<
-				string,
-				LayerState
-			>,
+			layers: {
+				...defaultLayers(),
+				missing: undefined,
+			} as unknown as Record<string, LayerState>,
 		});
 		expect(s.visible("poi")).toBe(true);
 		expect(s.visible("missing")).toBeUndefined();
@@ -1509,7 +1510,7 @@ describe("with the feature deep-link plugin", () => {
 				historyState: {featureId, router: "keep"},
 				pluginsAfter: [deepLink()],
 			});
-			s.context.render!();
+			s.context.render!({});
 			s.store.dispatch(
 				selectExclusively(
 					"featureSelections",
@@ -1517,12 +1518,15 @@ describe("with the feature deep-link plugin", () => {
 					"local",
 				) as never,
 			);
-			const before: unknown = s.store.getState().featureSelections;
+			const featureSelections = () =>
+				(s.store.getState() as unknown as {featureSelections?: unknown})
+					.featureSelections;
+			const before: unknown = featureSelections();
 			const length = window.history.length;
 
 			moveView(s, 11, 48, 9);
 
-			expect(s.store.getState().featureSelections).toBe(before);
+			expect(featureSelections()).toBe(before);
 			expect(window.history.state).toEqual({featureId, router: "keep"});
 			expect(window.history.length).toBe(length);
 			expect(window.location.hash).toContain("map=9/48/11");
@@ -1560,7 +1564,7 @@ describe("with the feature deep-link plugin", () => {
 					},
 				},
 			});
-			s.context.render!();
+			s.context.render!({});
 			s.store.dispatch(
 				selectExclusively(
 					"featureSelections",
@@ -1568,17 +1572,20 @@ describe("with the feature deep-link plugin", () => {
 					"local",
 				) as never,
 			);
-			const before: unknown = s.store.getState().featureSelections;
+			const featureSelections = () =>
+				(s.store.getState() as unknown as {featureSelections?: unknown})
+					.featureSelections;
+			const before: unknown = featureSelections();
 			moveView(s, 11, 48, 9);
 			await Promise.resolve();
 			expect(window.location.hash).toContain("map=9/48/11");
-			expect(s.store.getState().featureSelections).toBe(before);
+			expect(featureSelections()).toBe(before);
 			window.history.replaceState(
 				{featureId: "explicit"},
 				"",
 				window.location.href,
 			);
-			expect(s.store.getState().featureSelections).toMatchObject({
+			expect(featureSelections()).toMatchObject({
 				select: {features: ["explicit"]},
 			});
 		},
@@ -1589,9 +1596,9 @@ describe("with the feature deep-link plugin", () => {
 			historyState: {featureId: "x"},
 			pluginsAfter: [deepLink()],
 		});
-		s.context.render!();
+		s.context.render!({});
 		const selections = () =>
-			(s.store.getState() as {featureSelections: unknown})
+			(s.store.getState() as unknown as {featureSelections: unknown})
 				.featureSelections;
 		expect(
 			(selections() as {select?: {features: string[]}} | undefined)

@@ -9,7 +9,7 @@ switchers, and embed helpers on top of [
 `@mapsight/traffic-style`](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md) or your
 own [
 `@mapsight/vector-style-compiler`](https://github.com/open-mapsight/mapsight/blob/main/packages/vector-style-compiler/README.md)
-build), a declarative config object, and `create()` mounts the Redux-backed GIS runtime into a DOM container.
+build) and a declarative config object, and `browserEmbed()` mounts the Redux-backed GIS runtime into a DOM container.
 
 See the [documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md) for architecture,
 integration patterns, and licensing.
@@ -18,15 +18,26 @@ integration patterns, and licensing.
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
+import browserEmbed from "@mapsight/ui/embed/browser";
+import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 
 // Declarative layer/view/list config — builders in @mapsight/ui/config
-import mapsightConfig from "./mapsight-config";
+import baseMapsightConfig from "./mapsight-config";
 
-create(document.getElementById("map"), styleFunction, mapsightConfig);
+browserEmbed(document.getElementById("map")!, {
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		plugins: createDefaultPlugins(),
+		uiState: {map: {show: true}, list: {show: true}},
+	},
+});
 ```
 
-Copy a working config from [
+[Getting started](https://github.com/open-mapsight/mapsight/blob/main/docs/getting-started.md) has a complete example
+with config, styles and data. In a React app, use `Instance` as shown [below](#custom-react-controls).
+
+For a larger config, see [
 `apps/demos/src/ui-demos/full-config.tsx`](https://github.com/open-mapsight/mapsight/blob/main/apps/demos/src/ui-demos/full-config.tsx).
 
 Runnable apps: [`apps/demos`](https://github.com/open-mapsight/mapsight/tree/main/apps/demos) (full UI demo) and [
@@ -35,24 +46,130 @@ host embed), [
 `starters/mapsight-next-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-next-starter) (
 Next.js host).
 
+## Custom React controls
+
+Place controls inside the same `Instance` as the map. `MapFrame` provides the map
+target, keyboard access and credits for visible layers. Give the frame a height.
+Its children can use absolute positioning for overlays. Use `createMapPlugins()`
+for a map whose host owns the page title, URL, storage and scrolling.
+
+```tsx
+import {useState} from "react";
+
+import Instance from "@mapsight/ui/components/instance";
+import MapFrame from "@mapsight/ui/components/map-frame";
+import useMapActions from "@mapsight/ui/hooks/useMapActions";
+import createMapPlugins from "@mapsight/ui/plugins/map-defaults";
+
+import {config, layers, styleFunction} from "./map-config";
+
+function OpacityControl() {
+	const {setLayerOption} = useMapActions<keyof typeof layers>();
+	return (
+		<input
+			aria-label="Canal opacity"
+			type="range"
+			min={0}
+			max={1}
+			step={0.05}
+			defaultValue={1}
+			onChange={(event) =>
+				setLayerOption("canal", "opacity", event.target.valueAsNumber)
+			}
+			style={{position: "absolute", top: 12, left: 12}}
+		/>
+	);
+}
+
+export default function CanalMap() {
+	const [options] = useState(() => ({
+		lang: "en",
+		plugins: createMapPlugins(),
+	}));
+	return (
+		<Instance
+			baseMapsightConfig={config}
+			createOptions={options}
+			styleFunction={styleFunction}
+		>
+			<MapFrame mapTitle="Canal plan" style={{height: 400}}>
+				<OpacityControl />
+			</MapFrame>
+		</Instance>
+	);
+}
+```
+
+Here `layers` is the object passed to the `map(layers, view)` config builder.
+The generic checks layer names against its keys. The option name determines
+the value type. The callbacks target the default map unless you pass a custom
+controller name to the hook.
+
+Import each hook as the default export of `@mapsight/ui/hooks/<name>`.
+
+| Hook                                                    | Use it to                                                                                                                                                                     |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMapActions()`                                       | Animate a view, fit a layer, rotate the map, or update a layer’s style, opacity, visibility, stacking order or WebGL options.                                                 |
+| `useMapSelector(viewExtentSelector)`                    | Read a map selector without indexing the Redux store. The value is undefined until the map state exists.                                                                      |
+| `useFeatureSelection()`                                 | Read `selectedId`, call `select(id)` to replace the selection, or `clear()` to remove it.                                                                                     |
+| `useFeatureSourceActions<{reserved: boolean}>("desks")` | Call `updateFeatureProperty("A1", "reserved", true)`, update several features with `updateFeatures`, or replace the collection with `setData`. Edits stay in the local store. |
+| `useMapInteraction("MouseWheelZoom")`                   | Bind `[active, setActive]` to a checkbox for a configured interaction.                                                                                                        |
+| `useMapController()`                                    | Access the map controller for imperative operations. Plugins can import `{getMapController}` from the same module and pass their store.                                       |
+
 ## Package layout
 
-| Import                                 | Role                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `@mapsight/ui`                         | `create()`, React components, plugins, hooks                                   |
-| `@mapsight/ui/config`                  | Config builders (`map`, `features`, `featureList`, Zod schemas)                |
-| `@mapsight/ui/headings`                | Contextual native headings and scopes for host-composed UI                     |
-| `@mapsight/ui/async-status`            | Loading / error / empty view model + adapters (no Query peer)                  |
-| `@mapsight/ui/async-status/components` | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
-| `@mapsight/ui/react-query`             | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
-| `@mapsight/ui/embed/browser`           | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
-| `@mapsight/ui/embed/node`              | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
-| `@mapsight/ui/components/tooltip`      | Hover/focus tooltip for host controls (accessible name stays on the control)   |
+| Import                                              | Role                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `@mapsight/ui`                                      | `create()`: store and `render()` for your own renderer                         |
+| `@mapsight/ui/components/*`, `plugins/*`, `hooks/*` | React components, plugins, hooks                                               |
+| `@mapsight/ui/config`                               | Config builders (`map`, `features`, `featureList`)                             |
+| `@mapsight/ui/config/schema/index`                  | Zod schemas of the config                                                      |
+| `@mapsight/ui/headings`                             | Contextual native headings and scopes for host-composed UI                     |
+| `@mapsight/ui/async-status`                         | Loading / error / empty view model + adapters (no Query peer)                  |
+| `@mapsight/ui/async-status/components`              | `AsyncStatusRegion`, `AsyncStatusIndicator`                                    |
+| `@mapsight/ui/react-query`                          | TanStack Query adapters (`QueryStatusRegion`) — optional peer                  |
+| `@mapsight/ui/embed/browser`                        | CMS embed bootstrap (`browserEmbed`, hydration from `data-dehydrated-state`)   |
+| `@mapsight/ui/embed/node`                           | SSR entry (`nodeEmbed`): HTML shell + `emitFragment` / `data-dehydrated-state` |
+| `@mapsight/ui/components/tooltip`                   | Hover/focus tooltip for host controls (accessible name stays on the control)   |
 
 Peer dependency: `react`, `react-dom`. Optional peer for Query helpers: `@tanstack/react-query`.
 
 Loading/error presentation architecture:
 [docs/ASYNC_STATUS.md](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/ASYNC_STATUS.md).
+
+## Location button
+
+Import `UserGeoLocationButton` as the default export of `@mapsight/ui/components/map-overlay/user-geo-location-button`.
+By default, the button centers the map once its request succeeds. Pass `positionOptions` to configure the browser's
+`getCurrentPosition` call (for example, `positionOptions={{timeout: 5000}}`). Supply `onLocate` to handle
+`{longitude, latitude}` in WGS84 degrees instead of centering. Only successful button requests call `onLocate`.
+If the browser has not responded after 10 seconds, the button accepts a retry. A retry supersedes the earlier
+request. Without a retry, a slow result still counts.
+
+## Tag filter
+
+`uiState.tagSwitcher` filters a feature source by the `tagGroups` of its features. It shows one row per tag. Set
+`display: "chips"` to show chips instead:
+
+```ts
+tagSwitcher: {
+	show: true,
+	featureSourceId: "places",
+	display: "chips",
+	tagIcons: {Museum: "museum", "Step-free": "fa-wheelchair"},
+},
+```
+
+- Each chip shows how many features are left if its tag is chosen too. Chips without features cannot be chosen. The
+  numbers follow the tag filter, not the list's search or other filters.
+- Chips are sorted by the number of features in the source, so `sortTags` has no effect. A group with more than ten
+  tags starts with the first eight and a button for the rest.
+- `tagIcons` is optional. An id without colours is drawn in the text colour. An id with colours, such as
+  `museum/#be123c`, looks like on the map. Import the pictogram pack that an id belongs to.
+
+For your own controls, `useMatchingTagCounts` from `@mapsight/ui/hooks/useMatchingTagCounts` returns the same numbers as
+`{[group]: {count, tags: {[tag]: number}}}`. Tags without features are missing.
+`<MapsightIcon id="museum" inheritColor />` draws a pictogram in the text colour.
 
 ## Heading hierarchy
 
@@ -74,6 +191,10 @@ omit derived lookup indexes from wire JSON. Core restores the indexes before
 hydration. See [Compact SSR state](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/COMPACT_SSR.md)
 for the API and compatibility requirements.
 
+A server render only loads feature details (`detailsUrl`) from the origin of `createOptions.baseUrl` and from
+`createOptions.detailsUrlOrigins`. The browser loads the others. See
+[What a server render loads](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md#what-a-server-render-loads).
+
 ## SCSS (host builds)
 
 The npm package includes `src/scss/` (variables, reset, default theme partials). Host apps compile their own stylesheet
@@ -88,6 +209,15 @@ as assets (Vite/Webpack `~` alias — see starters and [
 @use "@mapsight/ui/src/scss/default";
 @use "@mapsight/ui/src/scss/themes/2022-03" as theme;
 ```
+
+### Light and dark themes
+
+Load the optional palette after the default styles with
+`@use "@mapsight/ui/src/scss/themes/day-night";`. Set `data-ms-theme="light"`
+or `data-ms-theme="dark"` on a parent of the interface. With the default
+root token scope, two maps can use different themes on the same page. Changing
+the attribute preserves the current view and selection. Basemap tiles and
+feature colors keep their own styles.
 
 ### CSS design tokens (`--ms3-*`)
 
@@ -305,6 +435,106 @@ light tiles (`#f2efe9`) and 4.6:1 on `#1a1e23`.
 In v8 this becomes the only behaviour and the flag is removed (see
 [Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
 
+### Shared surfaces and buttons (`$ms3-future-v8-unifiedSurfaces`)
+
+Tool overlays, dialogs, popovers, panels, menus and tooltips share one set of primitives, so a host restyles all of
+them through a few tokens instead of overriding each component. Always available, with no change to existing
+components:
+
+- `.ms3-surface` with `__header`, `__title`, `__close`, `__body`, `__footer` and `__menu-item`, plus
+  `.ms3-surface--tooltip`, `.ms3-surface--modal` (dims the `::backdrop` of a native modal `<dialog>`) and
+  `.ms3-surface-backdrop`, for host markup and custom components (`blocks/surface`).
+- `.ms3-button--primary`, `--secondary`, `--quiet`, `--icon` and `--close` (`blocks/button`). A bare `.ms3-button` stays
+  unstyled.
+- The `Button` component, which renders these classes. `type` defaults to `"button"`, so it never submits a host form.
+  `label` adds visually hidden text for icon-only buttons; `close` defaults it to the translated "close".
+- The Sass mixins behind them, `mixins/surface` and `mixins/button`, for host components.
+
+```tsx
+import Button from "@mapsight/ui/components/button";
+
+<div className="ms3-surface">
+	<header className="ms3-surface__header">
+		<h2 className="ms3-surface__title">Export</h2>
+		<Button
+			variant="close"
+			className="ms3-surface__close"
+			onClick={close}
+		/>
+	</header>
+	<div className="ms3-surface__body">…</div>
+	<footer className="ms3-surface__footer">
+		<Button variant="primary">Download</Button>
+		<Button onClick={close}>Cancel</Button>
+	</footer>
+</div>;
+```
+
+Tokens. `tokens` emits the first four; the rest are optional overrides whose fallbacks resolve on each element, so an
+override on `:root`, `.ms3-wrapper` or any other ancestor applies:
+
+| Token                                   | Default                                                            |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `--ms3-focus-ring-color`                | `#005fcc` (`$ms3-focusRingColor`)                                  |
+| `--ms3-focus-ring-width`                | `3px` (`$ms3-focusRingWidth`)                                      |
+| `--ms3-focus-ring-offset`               | `2px` (`$ms3-focusRingOffset`); inset rings use minus the width    |
+| `--ms3-surface-shadow`                  | `5px 5px 10px rgba(0, 0, 0, 0.5)` (`$ms3-surfaceShadow`)           |
+| `--ms3-surface-radius`                  | `var(--ms3-border-radius)`                                         |
+| `--ms3-surface-border`                  | `1px solid var(--ms3-border-color)`                                |
+| `--ms3-button-primary-background`       | `var(--ms3-theme-color-a)`                                         |
+| `--ms3-button-primary-background-hover` | the primary background mixed 20 % towards `--ms3-foreground-color` |
+| `--ms3-button-primary-color`            | `var(--ms3-inverted-primary-color)`                                |
+| `--ms3-control-border-color`            | `--ms3-foreground-color` mixed 54 % into `--ms3-background-color`  |
+| `--ms3-menu-item-background-hover`      | `var(--ms3-background-highlight-color)`                            |
+| `--ms3-menu-item-color-hover`           | the inherited text colour                                          |
+| `--ms3-tooltip-color`                   | `var(--ms3-primary-color)`                                         |
+| `--ms3-tooltip-shadow`                  | `10px 10px 20px -3px rgba(0, 0, 0, 0.33)`                          |
+| `--ms3-background-color-app-overlay`    | already emitted; now also the backdrop of modal surfaces           |
+
+Accessibility (WCAG 2.1 AA) is built in, and the defaults are checked by tests on the compiled CSS, for the default
+tokens and the dark sample above:
+
+- Text 4.5:1 or more; button boundaries, field borders, icons and the focus ring 3:1 or more, also on hover.
+  `--ms3-control-border-color` is derived from the text and background colours for that reason; a fixed grey such as
+  `#767676` falls below 3:1 on dark hover backgrounds. When you override it, keep 3:1 against
+  `--ms3-background-color` and `--ms3-background-highlight-color`.
+- Buttons and menu rows from the primitives are at least 36 × 36 px (WCAG 2.2 asks for 24).
+- The `:focus-visible` ring is never clipped: close buttons, menu rows and other elements flush with the edge of a
+  scrolling or clipping container draw it inside (`outline-offset` minus the width).
+- The close × is a mask filled with the text colour (`currentColor`), so it follows themes, hover and forced colours
+  (`ButtonText`). It needs no request.
+
+**The flag.** With `$ms3-future-v8-unifiedSurfaces: true` the existing components take their look from these
+primitives:
+
+```scss
+@use "@mapsight/ui/src/scss/variables" with (
+	$ms3-iconPath: "~@mapsight/ui/dist/img/",
+	$ms3-future-v8-unifiedSurfaces: true
+);
+@use "@mapsight/ui/src/scss/default";
+```
+
+| Component                                                                                                                                                    | With the flag                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Tool overlay (measure, share location), modal, native and popover dialog, layer switcher, search results, filter panel, list options popover, map point menu | surface: border, radius and shadow from the tokens; header, title, body and footer from the primitives         |
+| `.ms3-dialog-close-button` (`CloseOverlayButton`), feature selection info close button                                                                       | 36 × 36 × in the text colour, inset ring, instead of the blue 42 × 34 tab with `reset.svg` and the drawn lines |
+| `.ms3-map-tool-action` / `--secondary`, link share button, list options reset, place actions copy, point input buttons                                       | secondary / quiet / icon / primary buttons                                                                     |
+| Map point menu rows, navigate menu of the place actions                                                                                                      | menu rows with an inset ring                                                                                   |
+| Tooltips, control tooltips                                                                                                                                   | tooltip surface                                                                                                |
+| Focus rings of the other UI controls                                                                                                                         | `--ms3-focus-ring-*` instead of each component's own outline                                                   |
+
+The class names and markup stay the same, so host overrides keep matching, but host rules that restyled these
+components one by one become unnecessary and may now fight the primitives. Without the flag the compiled CSS keeps
+today's look. Three keyboard focus fixes apply either way: `.ms3-dialog-close-button` gets a 3 px ring drawn inside
+(before, the browser default, cut off where the button touches the edge of a clipping container), the feature
+selection info close button gets a visible ring, and a focused `aria-disabled` tool action fades its colours instead
+of its opacity, which faded the ring below 3:1. The focus rings that already used `#005fcc` read the `--ms3-focus-ring-*` tokens, with the same
+defaults.
+
+In v8 this becomes the only behaviour, internal buttons render `Button`, and the flag is removed (see
+[Decision 012](https://github.com/open-mapsight/mapsight/blob/main/docs/architecture/decisions/012-future-flags-for-next-major-ui.md)).
+
 Scroll utilities (also from `default`): `.ms3-minimal-scrollbar`, `.ms3-scroll-container`, plus mixins under
 `src/scss/mixins/minimal-scrollbar`.
 
@@ -344,7 +574,7 @@ When shown, use the artwork unmodified (no opacity, filters or cropping). See th
 | [Documentation hub](https://github.com/open-mapsight/mapsight/blob/main/docs/README.md)                                        | —                         | Architecture, ecosystem, integration overview         |
 | [Mapsight Redux Architecture](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/REDUX_ARCHITECTURE.md)    | `@mapsight/core`          | GIS state layer — store, controllers, OpenLayers sync |
 | [Mapsight Action API — Decision Guide](https://github.com/open-mapsight/mapsight/blob/main/packages/core/docs/ACTION_GUIDE.md) | `@mapsight/core`          | Which action API to dispatch for a given task         |
-| [View permalink plugin](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/VIEW_PERMALINK.md)                | `@mapsight/ui`            | Map view and layer state in the page address          |
+| [View permalink plugin](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/VIEW_PERMALINK.md)                | `@mapsight/ui`            | Map view, layers and filters in the page address      |
 | [SSR and hydration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/SSR_HYDRATION.md)                     | —                         | CMS embed + `data-dehydrated-state` contract          |
 | [CMS PHP integration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CMS_PHP.md)                         | —                         | Classic PHP host pattern                              |
 | [React SPA](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/REACT_SPA.md)                                 | —                         | Standalone React apps                                 |

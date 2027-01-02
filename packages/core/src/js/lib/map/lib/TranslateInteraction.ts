@@ -100,14 +100,17 @@ export default class TranslateInteraction extends Translate {
 	}
 
 	removeAllFeatures() {
-		this._featureCollection.forEach((feature) =>
-			this.removeFeature(feature),
-		);
+		this._featureCollection.clear();
 	}
 
 	handleTranslateEnd({features}: {features: Collection<OlFeature>}) {
 		if (this._source && features) {
 			this._source.updateFeatures(features.getArray());
 		}
+	}
+
+	override disposeInternal() {
+		this.setSource(null);
+		super.disposeInternal();
 	}
 }

@@ -121,4 +121,67 @@ describe("isNestedPlatformModalOpen", () => {
 
 		expect(isNestedPlatformModalOpen(chrome)).toBe(false);
 	});
+
+	it("ignores an enclosing ancestor dialog inside an outer OverlayProvider", () => {
+		const provider = document.createElement("div");
+		provider.setAttribute("data-overlay-container", "");
+		const fullscreenWrapper = document.createElement("div");
+		fullscreenWrapper.setAttribute("role", "dialog");
+		fullscreenWrapper.setAttribute("aria-modal", "true");
+		const panel = document.createElement("div");
+		panel.setAttribute("role", "dialog");
+		fullscreenWrapper.append(panel);
+		provider.append(fullscreenWrapper);
+		document.body.append(provider);
+
+		expect(isNestedPlatformModalOpen(panel)).toBe(false);
+	});
+
+	it("ignores sibling dialogs inside the same enclosing OverlayProvider", () => {
+		const provider = document.createElement("div");
+		provider.setAttribute("data-overlay-container", "");
+		const fullscreenWrapper = document.createElement("div");
+		fullscreenWrapper.setAttribute("role", "dialog");
+		const sheet = document.createElement("div");
+		sheet.setAttribute("role", "dialog");
+		const panel = document.createElement("div");
+		panel.setAttribute("role", "dialog");
+		fullscreenWrapper.append(sheet, panel);
+		provider.append(fullscreenWrapper);
+		document.body.append(provider);
+
+		expect(isNestedPlatformModalOpen(panel)).toBe(false);
+	});
+
+	it("still detects a portaled OverlayContainer dialog when enclosed in an outer OverlayProvider", () => {
+		const provider = document.createElement("div");
+		provider.setAttribute("data-overlay-container", "");
+		const fullscreenWrapper = document.createElement("div");
+		fullscreenWrapper.setAttribute("role", "dialog");
+		const panel = document.createElement("div");
+		panel.setAttribute("role", "dialog");
+		fullscreenWrapper.append(panel);
+		provider.append(fullscreenWrapper);
+
+		const portal = document.createElement("div");
+		portal.setAttribute("data-overlay-container", "");
+		const popover = document.createElement("div");
+		popover.setAttribute("role", "dialog");
+		portal.append(popover);
+
+		document.body.append(provider, portal);
+
+		expect(isNestedPlatformModalOpen(panel)).toBe(true);
+	});
+
+	it("ignores an enclosing native dialog ancestor", () => {
+		const outerDialog = document.createElement("dialog");
+		outerDialog.setAttribute("open", "");
+		const panel = document.createElement("div");
+		panel.setAttribute("role", "dialog");
+		outerDialog.append(panel);
+		document.body.append(outerDialog);
+
+		expect(isNestedPlatformModalOpen(panel)).toBe(false);
+	});
 });

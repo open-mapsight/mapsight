@@ -58,8 +58,8 @@ Vector features need a compiled style function. Points need `image-type`; the se
 	circle-stroke-width: 2;
 }
 
-#places[state="highlight"],
-#places[state="select"] {
+#places [state="highlight"],
+#places [state="select"] {
 	circle-radius: 9;
 	circle-fill-color: #e4572e;
 }
@@ -160,13 +160,19 @@ export function CityMap() {
 `createOptions.plugins` is empty by default: `Instance` registers nothing for you. A plugin is a `[name, plugin]`
 pair; a later entry with the same name replaces an earlier one and `null` removes it. For a map, two are the minimum:
 
-| Plugin    | Does                                                                          | Without it                                                                                                                                                                |
-| --------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lang`    | Applies `createOptions.lang` to the UI strings before render                  | `lang` is ignored and strings stay German, including the map's accessible name, hidden text and keyboard help                                                             |
-| `olProxy` | Registers the OpenLayers definitions (layers, sources, interactions, formats) | The console logs `ol-proxy: Cannot update proxy object. Dependency unknown/not injected: TileLayer` (and the interaction types); the map has no layers and no pan or zoom |
+| Plugin    | Does                                                                          | Without it                                                                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lang`    | Applies `createOptions.lang` to the UI strings before render                  | `lang` is ignored and strings stay German, including the map's accessible name, hidden text and keyboard help                                                                           |
+| `olProxy` | Registers the OpenLayers definitions (layers, sources, interactions, formats) | The console logs `[mapsight] Cannot create "TileLayer", because no OpenLayers types are registered.` (and the same for the interaction types); the map has no layers and no pan or zoom |
 
-Registration is global: definitions and the language live in module state and are shared by every `Instance` on the
-page.
+`createMapPlugins()` from `@mapsight/ui/plugins/map-defaults` returns both, plus the plugin for icons that are loaded at
+runtime. If your map should also show the credits of its visible layers, use `MapFrame` from
+`@mapsight/ui/components/map-frame` instead of `Map`; the
+[`@mapsight/ui` README](../../packages/ui/README.md#custom-react-controls) has an example.
+
+The OpenLayers definitions are global and shared by every `Instance` on the page. So are the language, the translations
+and the site config, unless an `Instance` has its own `createOptions.runtimeScope` (`createMapsightRuntimeScope()` from
+`@mapsight/ui/runtime`).
 
 `createDefaultPlugins` from `@mapsight/ui/plugins/browser-defaults` returns the full set in order
 (`@mapsight/ui/plugins/server-defaults` is the server variant). Besides `lang` and `olProxy` it contains plugins for the Mapsight app: runtime icon styles, document
@@ -196,8 +202,8 @@ import XYZSource from "@mapsight/core/ol-proxy/definitions/source/XYZSource";
 const olProxy = createOlProxyPlugin({dependencies: [XYZSource]});
 ```
 
-An unregistered type is reported with the same `Dependency unknown/not injected` error. `dependencies` also accepts a
-record; its values are registered.
+An unregistered type is reported in the console, with a suggestion if its name is similar to a registered one.
+`dependencies` also accepts a record; its values are registered.
 
 ---
 
@@ -345,9 +351,16 @@ the lookup returns the first source that contains one. See [Publishing data](PUB
 ## Draw order
 
 Layers are drawn by `options.zIndex`: a higher value is above a lower one, layers without it count as `0`, and layers
-with equal `zIndex` keep the order in which they were added. Selection and highlight overlays use `zIndex` `1000`, so
-keep your layers below it and set `zIndex` explicitly wherever order matters. Layer groups and the full rules are in
-the [Draw order](CONFIG_REFERENCE.md#draw-order) section of the Config reference.
+with equal `zIndex` keep the order in which they were added. Selection and highlight overlays lift active features out
+of their source layer and draw them at `zIndex` `1000`, above every regular layer below `1000` regardless of the source
+layer's own `zIndex`. Keep your layers below `1000` and set `zIndex` explicitly wherever order matters. Layer groups
+and the full rules are in the [Draw order](CONFIG_REFERENCE.md#draw-order) section of the Config reference.
+
+Selecting a feature also fits the map view to it by default (`fitFeaturesInViewSelections: ["select"]`,
+`keepFeaturesInViewSelections: ["select"]` on resize) unless the feature is already inside the padded viewport
+(`skipIfInView: true`). Pass `{fitFeaturesInViewSelections: [], keepFeaturesInViewSelections: []}` as `sourceOptions`
+to `interactiveFeatures(...)` when restoring a saved view and selection or when your interface manages view movement
+itself.
 
 ---
 
@@ -388,16 +401,20 @@ Read state through selectors and hooks only. State paths and fields without a se
 without notice; do not read `state.map.view.center` and similar paths directly. The supported selectors are listed in
 [Reading state](../../packages/core/docs/REDUX_ARCHITECTURE.md#reading-state) in the Redux architecture guide.
 
-| Need                   | Use (`@mapsight/ui/hooks/<name>`)                                            |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| View center, zoom      | `useMapView()` returns `{center, zoom, resolution, rotation}` or `undefined` |
-| Zoom and zoom steps    | `useMapZoom()` returns `{zoom, zoomIn, zoomOut}`                             |
-| Layer visibility       | `useLayerVisibility(layerId)` returns `[visible, setVisible]`                |
-| Attribution strings    | `useVisibleLayerAttributions()`                                              |
-| Load state of a source | `useFeatureSourceLoadState(id)`                                              |
+| Need                   | Use (`@mapsight/ui/hooks/<name>`)                                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| View center, zoom      | `useMapView()` returns `{center, zoom, resolution, rotation}` or `undefined`                                                             |
+| Zoom and zoom steps    | `useMapZoom()` returns `{zoom, zoomIn, zoomOut}`                                                                                         |
+| Layer visibility       | `useLayerVisibility(layerId)` returns `[visible, setVisible]`                                                                            |
+| Attribution strings    | `useVisibleLayerAttributions()`                                                                                                          |
+| Load state of a source | `useFeatureSourceLoadState(id)`                                                                                                          |
+| Age of the shown data  | `useDataAge()` returns `{loadedAt, isStale, isToday}` or `null`, see [Live data](FEATURE_SOURCES.md#show-the-age-of-the-data-staleafter) |
 
-The map hooks take the map controller name as optional last argument (default `"map"`). The selection selectors exist
-today in `@mapsight/core/lib/feature-selections/selectors`; they take the full state:
+The map hooks take the map controller name as optional last argument (default `"map"`). Other stable slices — such as
+map container size (`mapSizeSelector` in `@mapsight/core/lib/map/selectors`) and loaded feature collections
+(`getSourceData`, `getAllFeatures` in `@mapsight/core/lib/feature-sources/selectors`) — are read through their
+selectors. The selection selectors exist today in `@mapsight/core/lib/feature-selections/selectors`; they take the full
+state:
 
 ```tsx
 import {useSelector} from "react-redux";
@@ -524,8 +541,10 @@ The overall status and open items are in [Accessibility](../ACCESSIBILITY.md).
 
 The opt-in plugin `@mapsight/ui/plugins/browser/view-permalink` writes the map view and the visibility of switchable
 layers into the page address (`#map=zoom/lat/lon&layers=id,id`) and restores them on load. Add it to
-`createOptions.plugins`, and call the `destroy()` method of the plugin object when the instance goes away. See the
-[View permalink plugin](../../packages/ui/docs/VIEW_PERMALINK.md) guide for options and limitations.
+`createOptions.plugins`, and call the `destroy()` method of the plugin object when the instance goes away. On request it
+also keeps the filters in the address: tags (`tagFilterParameter`), the search text of the list (`listQueryParameter`) and
+dates (`timeFilterParameter`). `ShareViewButton` shares that address. See the
+[View permalink plugin](../../packages/ui/docs/VIEW_PERMALINK.md) guide for options, privacy and limitations.
 
 ---
 

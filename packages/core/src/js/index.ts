@@ -10,7 +10,6 @@ import forEach from "lodash/forEach";
 import mapValues from "lodash/mapValues";
 import {batchDispatchMiddleware} from "redux-batched-actions";
 
-import {ensureNonNullable, isNonNullable} from "@mapsight/lib-js/nonNullable";
 import createFilteredReducerForPath from "@mapsight/lib-redux/create-filtered-reducer-for-path";
 import createPrefixedAsyncActionMiddleware from "@mapsight/lib-redux/create-prefixed-async-action-middleware";
 import enableAsyncDispatch from "@mapsight/lib-redux/enable-async-dispatch";
@@ -24,9 +23,12 @@ import {
 import type {BaseController} from "@/lib/base/controller";
 import type {FutureFlags} from "@/lib/base/future";
 import {resolveUnsetAction} from "@/lib/base/future";
+import {createRefreshScheduleMiddleware} from "@/lib/feature-sources/refresh-schedule";
 import defaultPredicate from "@/redux-devtools/defaultPredicate";
 import defaultSanitizeAction from "@/redux-devtools/defaultSanitizeAction";
 import type {Action, EnhancedStore} from "@/types";
+
+import {ensureNonNullable, isNonNullable} from "./internal/nonNullable";
 
 type StoreOptions = {
 	/**
@@ -48,6 +50,18 @@ type StoreOptions = {
 };
 
 export type {FutureFlags};
+export {
+	createFilterRegistry,
+	getActiveFilterRegistry,
+	getDefaultFilterRegistry,
+	getFilterRegistryScopeResolver,
+	runWithFilterRegistry,
+	setFilterRegistryScopeResolver,
+	type FilterRegistry,
+	type FilterRegistryInitial,
+	type FilterRegistryOptions,
+	type FilterRegistryScopeResolver,
+} from "@/lib/filter/selectors";
 
 /**
  * Creates an enhanced redux store, which contains all the state of a mapsight application.
@@ -131,6 +145,7 @@ export function createMapsightStore<
 		return store;
 	}) as StoreEnhancer;
 	const coreMiddlewareEnhancer = applyMiddleware(
+		createRefreshScheduleMiddleware(),
 		createPrefixedAsyncActionMiddleware(
 			ASYNC_ACTION_FLAG,
 			undefined,

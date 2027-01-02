@@ -2,7 +2,8 @@ import type {PropsWithChildren} from "react";
 import {memo, useCallback, useEffect} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {setOverlayModalVisible} from "../../store/actions";
 import {
 	isOverlayModalVisibleSelector,
@@ -14,6 +15,7 @@ import Modal from "../modal";
 const InfoOverlayModal = memo(InfoOverlayModel_);
 
 function InfoOverlayModel_({children}: PropsWithChildren) {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 
 	const isExpanded = useSelector(isOverlayModalVisibleSelector);

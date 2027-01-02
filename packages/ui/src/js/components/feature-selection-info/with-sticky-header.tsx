@@ -1,4 +1,9 @@
-import {type ReactNode, cloneElement, isValidElement} from "react";
+import {
+	type ReactNode,
+	type SyntheticEvent,
+	cloneElement,
+	isValidElement,
+} from "react";
 import {useSelector} from "react-redux";
 
 import useStickyHeader from "../../hooks/useStickyHeader";
@@ -6,7 +11,7 @@ import {featureSelectionInfoUiOptionsSelector} from "../../store/selectors";
 import type {MapsightUiFeature} from "../../types";
 import Container from "./container";
 
-const stopEventPropagation = (e) => e.stopPropagation();
+const stopEventPropagation = (e: SyntheticEvent) => e.stopPropagation();
 
 type WithStickyHeaderProps = {
 	header: ReactNode;
@@ -32,7 +37,7 @@ function WithStickyHeader({
 			resetDeps: [feature.id],
 		});
 
-	const stuckClass = (prefix) =>
+	const stuckClass = (prefix: string) =>
 		prefix + " " + (isHeaderStuck ? prefix + "--stuck" : "");
 	const stuckHeaderClasses = `ms3-sticky-header__header ${
 		isHeaderStuck

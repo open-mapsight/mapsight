@@ -46,6 +46,24 @@ function findAutofocusElement(root: ParentNode): HTMLElement | null {
 }
 
 /**
+ * `showModal()` focuses an `[autofocus]` descendant itself, and WebKit then
+ * scrolls the page to reveal it. On iOS the dialog is drawn shifted while the
+ * on-screen keyboard comes in. Hide the attribute during `showModal()` and
+ * focus the element right after, without scrolling. The focus stays in the
+ * same task, so iOS still opens the keyboard for the user's tap.
+ */
+function showModalWithoutScroll(dialog: HTMLDialogElement): void {
+	const target = dialog.querySelector<HTMLElement>("[autofocus]");
+	target?.removeAttribute("autofocus");
+	try {
+		dialog.showModal();
+	} finally {
+		target?.setAttribute("autofocus", "");
+	}
+	target?.focus({preventScroll: true});
+}
+
+/**
  * Controlled native `<dialog>` via `showModal()` / `close()`.
  *
  * Prefer this over wrapping drawers in react-aria modal overlays: the platform
@@ -68,7 +86,7 @@ export default function useNativeDialog({
 
 		if (isOpen) {
 			if (!dialog.open) {
-				dialog.showModal();
+				showModalWithoutScroll(dialog);
 			}
 			// Native showModal() focuses the first tabbable (often Close). Prefer
 			// an `autofocus` descendant — React may set the property, not the
@@ -77,7 +95,7 @@ export default function useNativeDialog({
 			// whenever open so StrictMode's setup→cleanup→setup replay still
 			// restores focus after the first frame is cancelled.
 			const frame = window.requestAnimationFrame(() => {
-				findAutofocusElement(dialog)?.focus();
+				findAutofocusElement(dialog)?.focus({preventScroll: true});
 			});
 			return () => window.cancelAnimationFrame(frame);
 		}

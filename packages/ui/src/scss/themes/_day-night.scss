@@ -1,0 +1,127 @@
+// Opt in on a parent of one or more Mapsight instances. Changing the attribute
+// keeps the instance, its selection and its current view intact.
+[data-ms-theme="light"] {
+	color-scheme: light;
+	--ms3-primary-color: #132d39;
+	--ms3-secondary-color: #415969;
+	--ms3-tertiary-color: #526674;
+	--ms3-inverted-primary-color: #fff;
+	--ms3-background-color: #fff;
+	--ms3-background-color-offset: #f3f7f9;
+	--ms3-background-color-offset-2: #e8f1f3;
+	--ms3-background-highlight-color: #dcf4ef;
+	--ms3-page-background-color: #f4f8fa;
+	--ms3-theme-color-a: #006b63;
+	--ms3-theme-color-b: #164e81;
+	--ms3-border-color: #cbd9df;
+	--ms3-focus-ring-color: #005fcc;
+}
+
+[data-ms-theme="dark"] {
+	color-scheme: dark;
+	--ms3-primary-color: #eff8ff;
+	--ms3-secondary-color: #c5d8e6;
+	--ms3-tertiary-color: #a4bbcd;
+	--ms3-inverted-primary-color: #102130;
+	--ms3-background-color: #122638;
+	--ms3-background-color-offset: #1d3448;
+	--ms3-background-color-offset-2: #29455e;
+	--ms3-background-highlight-color: #144e54;
+	--ms3-page-background-color: #091928;
+	--ms3-theme-color-a: #67e8d1;
+	--ms3-theme-color-b: #92cdff;
+	--ms3-border-color: #40586b;
+	--ms3-focus-ring-color: #7dd3fc;
+	--ms3-scrollbar-thumb: rgb(218 239 255 / 45%);
+
+	// Legacy controls use dark SVG images and need a light surface.
+	.ms3-map-overlay__button {
+		color: #102130;
+		background-color: #eff8ff;
+	}
+}
+
+:is([data-ms-theme="light"], [data-ms-theme="dark"]) {
+	--ms3-foreground-color: var(--ms3-primary-color);
+	--ms3-place-actions-fg: var(--ms3-primary-color);
+	--ms3-outbound-fg: var(--ms3-theme-color-a);
+	--ms3-scrollbar-track-color: var(--ms3-background-color);
+	--ms3-table-line-color: var(--ms3-border-color);
+	--ms3-attributions-background-color: var(--ms3-background-color);
+	--ms3-border-radius: 8px;
+	--ms3-vertical-panel-border-radius: 12px;
+	color: var(--ms3-primary-color);
+	background-color: var(--ms3-background-color);
+	accent-color: var(--ms3-theme-color-a);
+
+	.ms3-wrapper {
+		font-family: system-ui, sans-serif;
+		line-height: 1.4;
+	}
+
+	:is(
+		.ms3-wrapper,
+		.ms3-list__item,
+		.ms3-list-header,
+		.ms3-attribution,
+		.ms3-feature-selection-info__header
+	) {
+		color: var(--ms3-primary-color);
+		background-color: var(--ms3-background-color);
+		border-color: var(--ms3-border-color);
+	}
+
+	:is(
+		.ms3-panel--docked-left,
+		.ms3-map-row,
+		.ms3-list__item:not(:first-of-type)
+	) {
+		border-color: var(--ms3-border-color);
+	}
+
+	:is(.ms3-list__item--highlight, .ms3-list__item--preselected) {
+		background-color: var(--ms3-background-color-offset);
+	}
+
+	.ms3-list__item--selected {
+		background-color: var(--ms3-background-highlight-color);
+		box-shadow: inset 3px 0 var(--ms3-theme-color-a);
+	}
+
+	// A spacer can support adjacent sort controls, but needs no row by itself.
+	.ms3-list-header:has(
+		> .ms3-list__filter-box[aria-hidden="true"]:only-child
+	) {
+		display: none;
+	}
+
+	// Standard rows give the name and description the full space beside
+	// the icon. Custom row components keep their own layout.
+	.ms3-list__item__head:has(> .ms3-list__main) {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0;
+		padding: 10px 12px;
+		box-sizing: border-box;
+		overflow-wrap: anywhere;
+
+		> .ms3-list__icon {
+			grid-row: 1 / span 2;
+		}
+
+		> .ms3-list__main,
+		> .ms3-list__info {
+			grid-column: 2;
+		}
+
+		> .ms3-list__info {
+			padding: 0;
+			color: var(--ms3-secondary-color);
+		}
+	}
+
+	.ms3-map-overlay__button {
+		box-shadow: 0 1px 5px rgb(9 25 40 / 20%);
+	}
+}

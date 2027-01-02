@@ -6,8 +6,11 @@ const BASE64_VALUES = new Map(
 	[...BASE64].map((char, index) => [char, index] as const),
 );
 
-/** [generatedColumn, sourceIndex, originalLine, originalColumn], all 0-based. */
-export type MappingSegment = [number, number, number, number];
+/**
+ * [generatedColumn, sourceIndex, originalLine, originalColumn], all 0-based.
+ * Only the column is given where a region without a source starts.
+ */
+export type MappingSegment = [number] | [number, number, number, number];
 
 /** Decodes the Base64 VLQ `mappings` field into absolute segments per generated line. */
 export function decodeMappings(mappings: string): MappingSegment[][] {
@@ -27,7 +30,7 @@ export function decodeMappings(mappings: string): MappingSegment[][] {
 			const fields = decodeVlqSegment(segment);
 			generatedColumn += fields[0] ?? 0;
 			if (fields.length < 4) {
-				// Unmapped generated position.
+				segments.push([generatedColumn]);
 				continue;
 			}
 			sourceIndex += fields[1]!;
@@ -128,8 +131,11 @@ export function createSourceMapLookup(map: RawSourceMap): SourceMapLookup {
 			if (found === -1) {
 				return null;
 			}
-			const [, sourceIndex, originalLine, originalColumn] =
-				segments[found]!;
+			const segment = segments[found]!;
+			if (segment.length === 1) {
+				return null;
+			}
+			const [, sourceIndex, originalLine, originalColumn] = segment;
 			const source = sources[sourceIndex];
 			if (source === undefined) {
 				return null;

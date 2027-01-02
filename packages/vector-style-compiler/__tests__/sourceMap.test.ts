@@ -58,9 +58,9 @@ describe("source map decoding", () => {
 		]);
 	});
 
-	it("skips unmapped segments and decodes multi-digit values", () => {
+	it("keeps unmapped segments and decodes multi-digit values", () => {
 		// "gB" = 16, "D" = -1
-		expect(decodeMappings("A,gBAAD")).toEqual([[[16, 0, 0, -1]]]);
+		expect(decodeMappings("A,gBAAD")).toEqual([[[0], [16, 0, 0, -1]]]);
 	});
 
 	it("finds the closest mapping at or before a generated column", () => {
@@ -79,6 +79,16 @@ describe("source map decoding", () => {
 			column: 5,
 		});
 		expect(lookup.originalPositionFor({line: 2, column: 1})).toBeNull();
+	});
+
+	it("finds no source in an unmapped region", () => {
+		const lookup = createSourceMapLookup({
+			version: 3,
+			sources: ["a.scss"],
+			mappings: "AAAA,I",
+		});
+		expect(lookup.originalPositionFor({line: 1, column: 4})).not.toBeNull();
+		expect(lookup.originalPositionFor({line: 1, column: 5})).toBeNull();
 	});
 
 	it("rejects unsupported source map versions", () => {
@@ -145,6 +155,23 @@ describe("Sass source map provenance", () => {
 		);
 		expect(text.cssValue).toBe("attr(clusterSize)");
 		expect(text.value).toBe("'' + props['clusterSize'] + ''");
+	});
+
+	it("covers a declaration that spans several lines", () => {
+		const scss = "#s {\n\ttext-font:\n\t\tbold 12px\n\t\tsans-serif;\n}\n";
+		const file = `${scssFixtureDir}/inline.scss`;
+		const {css, sourceMap} = compileScssString(scss, file, {
+			sourceMap: true,
+			sourceRoot: scssFixtureDir,
+		});
+		const {rules} = analyzeMapsightVectorStyle(css, {sourceMap});
+		expect(rules[0]?.declarations[0]?.source).toEqual(
+			rangeOf(
+				scss,
+				"text-font:\n\t\tbold 12px\n\t\tsans-serif;",
+				"inline.scss",
+			),
+		);
 	});
 
 	it("keeps CSS ranges next to the SCSS ranges", () => {

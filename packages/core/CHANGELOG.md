@@ -1,5 +1,158 @@
 # @mapsight/core
 
+## 14.13.0
+
+### Minor Changes
+
+- 0676308: Calmer live data for feature sources with `doRefresh` and `timer`:
+
+    - **Longer waits after errors.** After each failed refresh, a source waits twice as long as before, up to eight times the interval but at most five minutes (or one interval, if that is longer), plus a random part of up to 20 percent. It follows `Retry-After` for the status codes 429 and 503. The first success brings back the normal interval. This needs no setting. A source can therefore recover later than before, at most by five minutes and the random part unless the server asks for more. `load(…, {forceRefresh: true})` still asks at once.
+    - **Changes take effect at once.** A new `timer` applies to the running wait, and a new URL no longer waits for the answer of the old one. A source that is switched off with `doRefresh: false` continues when it is switched on again, also after a long time. As before, it needs a new `load()` if something loaded it in between.
+    - **Pause in hidden pages.** Set `pauseWhenHidden: true` on a source to stop refreshing in background tabs. If a refresh is due when the visitor comes back, it starts at once. Without the setting, sources keep refreshing as before.
+    - **Age of the data.** Set `staleAfter` (milliseconds) on a source to show a small line on the map: "Data loaded: 14:05", and "Data may be out of date" once the last successful load is older than that. Screen readers announce only the change between the two. Replace the line with the component slot `MapOverlayDataAge`, or build your own with the hook `useDataAge()`.
+
+    `xhrJsonRefreshing(url, timer, {pauseWhenHidden, staleAfter})` accepts the new settings. The state of a source has a new field `loadedAt`. Unlike `lastUpdate`, it does not change with edits. Development builds warn about settings that have no effect.
+
+### Patch Changes
+
+- 9b33f7b: - The search field of the list no longer clears a search text that was set before the field appeared, for example on server-rendered pages. It also no longer reports such a text to analytics as a search of the visitor.
+    - A dialog that opens from a control on the map reacts to clicks.
+    - The tag filter and the counts of the tag switcher no longer fail for groups and tags with names such as `constructor`.
+    - The options of the list also offer to reset the filters if the chosen tags belong to another source than that of the tag switcher.
+    - If the link to a place cannot be copied, the dialog says so. Before, only screen readers got the message.
+- 0676308: The options `timer` and `doRefresh` of a `VectorTileSource` now work. Before, they were ignored if they came from the layer configuration, so the tiles were loaded only once. **If your configuration contains both, the map now requests its visible tiles again in that interval.** OpenLayers removes the shown tiles when it reloads them, so such a layer can flicker, or stay empty while its server is down. Remove the two options if you do not want that.
+
+    The interval starts when the map asks for tiles. Hidden pages, hidden layers and unmounted maps request nothing. The source waits longer if all tiles fail, and keeps the shown tiles while the browser is offline. It stops when `timer` or `doRefresh` is switched off or removed, or when no layer uses it any more.
+
+## 14.12.0
+
+### Minor Changes
+
+- c4dc710: Development builds now explain common config mistakes that used to end in an empty map without a message: misspelled keys and option names, layers and lists that refer to a feature source that does not exist, remote sources without a URL, values of the wrong type, unknown OpenLayers types, missing plugins, and a map center in degrees. Messages suggest the right name. What a config does has not changed, and production builds only log what they logged before.
+
+    `validateMapsightConfig()` accepts `isPartial: true` for configs that update an existing state. `@mapsight/core/schema` exports `getConfigProblems()` and `formatConfigProblems()`.
+
+- 53c7738: Refreshing feature sources (`xhrJsonRefreshing`, `doRefresh` with `timer`) now fetch at the configured interval. Before, small sources fetched only every second time, larger ones often stopped after the first response, and sources whose responses took longer than the interval never showed data. **Expect at least twice as many requests as before**, and check that the configured intervals suit your server.
+
+    A refresh waits for a running request of its source, for at most a minute.
+
+    `<Instance>` stops the refreshing of its sources when it unmounts. New actions `suspendRefresh()` and `resumeRefresh()` do the same for stores that a host creates itself.
+
+### Patch Changes
+
+- 7820ec8: Make `showExpansion` optional in the `ClusterOptions` type. Since 14.11.0, TypeScript rejected complete options objects written for older versions. `setClusterFeaturesOptions()` now also accepts only some of the options, as it already did at runtime.
+- 75a6023: `projections` in the config now works. Each entry is `[code, definition]` with a proj4 string, for example `["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]`. Before, Mapsight ignored the setting, and hosts had to call `proj4.defs()` and `register()` themselves. That still works.
+
+    A code without a definition, such as `["EPSG:25832"]`, now logs a warning if proj4 does not know it.
+
+- 60c30a4: The list stays on a page that exists. Before, a list built with `createFeatureListSelector()` or `usePaginatedFilteredFeatures()` was empty if a filter left fewer pages than the current one.
+
+    If a visitor switches off the layer that fills the list, the list is now empty and shows "no list selected". Before, it kept the entries of that layer.
+
+- 24eed25: Hovering or selecting a feature on an OpenLayers map no longer reads, filters and clusters all features of every layer again. Only the features that are or were selected, and the clusters around them, get their new state. Layers still redraw so styles can respond to selections in other layers.
+- 5b98958: Install the type packages that the published types need: `@types/geojson`, `@types/lodash`, `@types/react-modal` and `@redux-devtools/extension` (types only, nothing of it ends up in your bundle). Without them, GeoJSON types silently became `any`, and TypeScript projects that check libraries (`skipLibCheck: false`) did not compile.
+
+    `@types/react-redux` is no longer installed, because `react-redux` 9 has its own types. If you installed `@redux-devtools/extension` only for `@mapsight/core`, you can remove it.
+
+- ac8a0a3: Fix React Native apps that did not start because Hermes rejects `import.meta`, which the development check of `@mapsight/core` contained.
+- b52a539: A feature with an invalid geometry no longer hides its whole layer. The map leaves out only the features it cannot read and names them in a console warning. Before, nothing was shown and nothing was logged.
+- 7227671: Messages in the console now point to real problems. In development, a style name that the compiled style sheet does not have gets a warning with the names it has; so far such a layer often just stayed invisible. Server rendering and a normal start no longer log errors such as "Could not initialize WithInteractions" or "mount failed, no target", and debug output such as "UPDATE MAP SIZE ON RENDER" is gone.
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7227671`]:
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+
+## 14.11.0
+
+### Minor Changes
+
+- 957b8ee: Add the opt-in `showExpansion` option to `clusterFeaturesOptions`. A selected cluster is replaced with its features at once, so that the zoom pulls them apart. The area they cover appears below them and fades out shortly after the zoom. With `prefers-reduced-motion`, and while the map has visible keyboard focus, the area stays until the user zooms or selects something else.
+
+    `features/cluster` styles the area. Set `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_FILL_COLOR` and `$MAPSIGHT_TRAFFIC_STYLE__CLUSTER_EXPANSION_STROKE_COLOR` to change its colors. Vector styles that do not use `@mapsight/traffic-style` need a rule for `[clusterExpansionArea]`.
+
+- ace76c6: Open and close the details panel without flicker or judder of the map.
+
+    - Draw a map resize in the same frame. The map no longer shows a blank strip or an off-centre canvas for one frame while its container changes size.
+    - Draw the map once instead of in every frame while the docked panel or the details bottom sheet animates. `MapController.holdSize()` keeps the map at a fixed size for the duration of such an animation.
+    - Keep the map in place while the panel covers or uncovers it, instead of moving both at once. A fit or centring that the selection requests starts after a panel on the left has opened, and along with a panel at the bottom. As before, a fit skips places that are already in view.
+
+### Patch Changes
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- 26ff2c3: React to a selection at once and open the details panel more smoothly on slow devices.
+
+    - Highlight the selected place first, then render and open the docked panel or the details bottom sheet. The map no longer has to redraw while the panel starts to move.
+    - Move the focus into the details after their first paint, about two frames later than before. Details that replace others still take the focus at once.
+    - `MapController.holdSize()` accepts the space that the map will lose as `padding`. Fits then start during the hold and aim at the space that remains.
+    - `skipIfInView` takes the padding of the view into account, like the fit itself does.
+
+- Updated dependencies [`26ff2c3`]:
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 14.10.0
+
+### Minor Changes
+
+- 2ce68fe: Decouple module-level SSR state for concurrent rendering across `@mapsight/core`, `@mapsight/ui-headless`, and `@mapsight/ui`. Adds isolated `FilterRegistry` scoping (`createFilterRegistry`, `runWithFilterRegistry`, `setFilterRegistryScopeResolver`) in `@mapsight/core` and per-request `MapsightRuntimeScope` isolation (`createMapsightRuntimeScope`, `runWithMapsightRuntime`, `setMapsightRuntimeScopeResolver`, `getSiteConfig`, `setSiteConfig`, `MapsightRuntimeProvider`, `useMapsightRuntime`, `useDocumentLanguage`, `useTranslate`, `useSiteConfig`) in `@mapsight/ui-headless` and `@mapsight/ui`, keeping existing APIs backwards compatible and browser/React-Native safe with zero `node:*` runtime imports. Concurrent SSR hosts invoking imperative APIs (`registerTranslations`, `translate`, `siteConfig`, `addFilterFunction`) across `await` boundaries (such as async plugin hooks) should install an `AsyncLocalStorage`-backed resolver via `setMapsightRuntimeScopeResolver` in addition to passing `runtimeScope`.
+- 333c2c8: Add a store-backed feature editor with drawing, vertex editing, translation, deletion, transient previews and history. MapLibre GL JS supports mouse drags and keyboard controls. Both MapLibre targets support tapping to place geometry. Core now ignores empty history commands, clears redo after a new edit and supports replacing a collection in a single local edit.
+- 333c2c8: Bind custom maps with typed camera commands, filtered feature layers, selection events and view feedback. Both map controllers now resolve dependent layers in one pass and switch exclusive base layers. Headless views respect zoom, resolution and extent limits. Feature fits support all GeoJSON geometries, and disabling list sorting preserves filtering.
+- 57f74cd: `getGeolocation(options, onResult)` accepts an optional callback for each request. Only the latest request updates shared state, but each callback receives its own WGS84 `{longitude, latitude}` or `{error}`. The `GeolocationResult` type is exported from `@mapsight/core/lib/user-geolocation/actions`. Synchronous browser failures now report `ERROR_UNKNOWN`.
+
+### Patch Changes
+
+- 3d34589: Fix feature-interaction event option overrides (such as Shift+click multi-select), remove deleted OpenLayers interactions and controls from the map, clear all features in `ModifyInteraction` and `TranslateInteraction` `removeAllFeatures()`, and fix `createStorage` local-storage initialization, SSR safety, and corrupt-JSON handling.
+- 333c2c8: Expose a React-free runtime and memoized feature lists. Share filtering, pagination and selection actions with React Native. Support centering and keeping features visible on resize in both MapLibre adapters.
+- 57f74cd: Keep device locations on the equator or prime meridian when creating map features and computing places for list sorting.
+- 06f3249: Store OpenLayers layer tags in a module-private `WeakMap` instead of mutating `__nnms3__*` properties on layer instances, replace remaining `@ts-ignore`/`@ts-expect-error` suppressions in core map interactions and vector source helpers with explicit types, and tighten `@mapsight/lib-redux` typing (`observeStateOnce`, `local-storage`, `combineSubPathReducers`, `cloneAction`, `enableAsyncDispatch`) for strict ESLint compliance.
+- Updated dependencies [`3d34589`, `3cf3338`, `b29563b`, `333c2c8`, `06f3249`]:
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+
+## 14.9.0
+
+### Minor Changes
+
+- 0304629: Extract platform-agnostic state, hooks, filters, selectors, helpers, and controllers from `@mapsight/ui` into a new `@mapsight/ui-headless` package with zero DOM, `react-dom`, or OpenLayers runtime dependencies. `@mapsight/ui` re-exports all extracted modules for backwards compatibility.
+
+    - `@mapsight/ui-headless`: adds headless store creation (`createHeadlessMapsightStore`), headless controllers (`createHeadlessControllers`), pure-math Web Mercator and distance helpers, feature list filtering/sorting/grouping hooks, and headless feature selection hooks. Searches are reported as tracking events (`track()`, `MapsightTrackingEvent`) to a `tracking` handler the host passes; without one nothing is tracked. The map config builder `map()` leaves out renderer settings such as pointer interactions.
+    - `@mapsight/ui`: adds a `tracking` create option. It defaults to sending tracking events to Matomo as before; pass your own handler to use another tool, or `false` to track nothing. `map()` still adds the OpenLayers interactions. The time filter now keeps ongoing features when only `toDate` is set; before, it compared the end date with a number and matched nothing.
+    - `@mapsight/core`: adds DOM/OpenLayers-free map state selectors (`lib/map/state-selectors`) and `HeadlessMapController` (`lib/map/headless-controller`) while keeping existing `lib/map/selectors` exports backwards-compatible. `hasGeolocationSupport` no longer reads `location` in runtimes that provide `navigator.geolocation` without a page location (for example React Native), where it now reports support instead of failing.
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+- Updated dependencies [`3e1f85c`]:
+    - `@mapsight/lib-ol@4.4.2 → 4.4.3` (patch)
+    - `@mapsight/lib-redux@2.4.1 → 2.4.2` (patch)
+
+## 14.8.2
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `ol-mapbox-style` `^13.8.0` → `^13.10.0` (minor)
+    - `tsc-alias` `^1.9.10` → `^1.9.12` (patch)
+    - `vite` `^8.3.8` → `^8.4.1` (minor)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/lib-redux@2.4.0 → 2.4.1` (patch)
+
+## 14.8.1
+
+### Patch Changes
+
+- 1614a12: Accept jsdom 31 as well as jsdom 30 for the optional `jsdom` peer dependency (`^30.1.3 || ^31.0.1`). jsdom 31 draws `<canvas>` through the optional `@napi-rs/canvas` package instead of `canvas`, so hosts that move to jsdom 31 and render OpenLayers maps inside it need `@napi-rs/canvas` installed.
+- Updated dependencies [`ed0c2c9`]:
+    - `@mapsight/lib-ol@4.4.0 → 4.4.1` (patch)
+
 ## 14.8.0
 
 ### Minor Changes

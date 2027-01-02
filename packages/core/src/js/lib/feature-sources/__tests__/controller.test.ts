@@ -7,6 +7,7 @@ import {
 } from "@/lib/base/reducer";
 import {
 	FEATURE_SOURCE_DATA_ADD_FEATURE,
+	FEATURE_SOURCE_DATA_REDO,
 	FEATURE_SOURCE_DATA_UNDO,
 	LOAD_FEATURE_SOURCE_SUCCESS,
 } from "@/lib/feature-sources/actions";
@@ -364,6 +365,39 @@ describe("FeatureSourcesController", () => {
 				snapshot.data?.features?.map((feature) => feature.id),
 			),
 		).toEqual([["sensor-1"], ["sensor-1", "sensor-2"]]);
+	});
+
+	it("ignores empty history and discards redo when an edit branches after undo", () => {
+		const undo = {type: FEATURE_SOURCE_DATA_UNDO, id: "editor"};
+		const redo = {type: FEATURE_SOURCE_DATA_REDO, id: "editor"};
+		const initial: FeatureSourcesState = {
+			editor: {
+				type: "local",
+				enableHistory: true,
+				data: {features: [sensorFeature]},
+				lastUpdate: null,
+				lastActionType: null,
+			},
+		};
+		const first = controller.reduce(initial, {type: "INIT"});
+		expect(controller.reduce(first, undo)).toBe(first);
+		expect(controller.reduce(first, redo)).toBe(first);
+		const replaced = controller.reduce(first, {
+			...addFeatureAction("editor", {...sensorFeature, id: "other"}),
+			options: {replacePrevious: true},
+		});
+		expect(replaced.editor?.ids).toEqual(["other"]);
+		const restored = controller.reduce(replaced, undo);
+		expect(restored.editor?.ids).toEqual([sensorFeature.id]);
+		expect(controller.reduce(restored, redo).editor?.ids).toEqual([
+			"other",
+		]);
+		const branch = controller.reduce(
+			restored,
+			addFeatureAction("editor", {...sensorFeature, id: "next"}),
+		);
+		expect(branch.editor?.ids).toEqual([sensorFeature.id, "next"]);
+		expect(controller.reduce(branch, redo)).toBe(branch);
 	});
 
 	it("recomputes fingerprint and indexes when undoing", () => {

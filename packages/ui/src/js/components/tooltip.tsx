@@ -1,7 +1,9 @@
 import type {HTMLAttributes, ReactElement, RefAttributes} from "react";
 import {cloneElement, useRef} from "react";
-import {mergeProps, mergeRefs, useFocusable} from "react-aria";
+import {mergeProps, useFocusable} from "react-aria";
 import {Tooltip as AriaTooltip, TooltipTrigger} from "react-aria-components";
+
+import useMergedRefs from "../hooks/useMergedRefs";
 
 export type TooltipPlacement = "top" | "bottom" | "left" | "right";
 
@@ -22,12 +24,14 @@ export type TooltipProps = {
 function TooltipTarget({children}: {children: TooltipTriggerElement}) {
 	const ref = useRef<HTMLElement>(null);
 	const {focusableProps} = useFocusable({}, ref);
+	const {ref: childRef, ...childProps} = children.props;
+	const targetRef = useMergedRefs(ref, childRef);
 	return cloneElement(children, {
-		...mergeProps(focusableProps, children.props),
+		...mergeProps(focusableProps, childProps),
 		// Group containers (e.g. the region list) must not become extra Tab stops.
 		// Native controls retain their normal focusability and explicit indices.
-		tabIndex: children.props.tabIndex,
-		ref: mergeRefs(ref, children.props.ref),
+		tabIndex: childProps.tabIndex,
+		ref: targetRef,
 	});
 }
 

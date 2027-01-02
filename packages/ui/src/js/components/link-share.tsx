@@ -1,7 +1,8 @@
 import type {MouseEvent, ReactNode} from "react";
 import {useCallback, useId} from "react";
 
-import {translate} from "../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import useHydrated from "../hooks/useHydrated";
 
 export type LinkShareProps = {
@@ -19,14 +20,18 @@ const selectInputContent = (e: MouseEvent<HTMLInputElement>) =>
 	e.currentTarget.setSelectionRange(0, e.currentTarget.value.length);
 
 function LinkShare({
-	buttonLabel = translate("shareLink"),
-	title = translate("shareLink"),
-	inputLabel = translate("ui.link-share.input"),
+	buttonLabel,
+	title,
+	inputLabel,
 	label,
 	url,
 	onFinished,
 	onError,
 }: LinkShareProps) {
+	const translate = useTranslate();
+	const resolvedButtonLabel = buttonLabel ?? translate("shareLink");
+	const resolvedTitle = title ?? translate("shareLink");
+	const resolvedInputLabel = inputLabel ?? translate("ui.link-share.input");
 	const hydrated = useHydrated();
 	const inputId = useId();
 	const canShare = hydrated && typeof navigator?.share === "function";
@@ -35,7 +40,7 @@ function LinkShare({
 			if (navigator?.share) {
 				navigator
 					.share({
-						title: title,
+						title: resolvedTitle,
 						url: url ?? undefined,
 					})
 					.then(() => {
@@ -51,7 +56,7 @@ function LinkShare({
 					});
 			}
 		},
-		[onError, onFinished, title, url],
+		[onError, onFinished, resolvedTitle, url],
 	);
 
 	return (
@@ -90,13 +95,15 @@ function LinkShare({
 							d="M1 21h18M1 21V9M19 21V9M14 9h5M1 9h5"
 						/>
 					</svg>
-					<span className="ms3-visuallyhidden">{buttonLabel}</span>
+					<span className="ms3-visuallyhidden">
+						{resolvedButtonLabel}
+					</span>
 				</button>
 			) : null}
 			<input
 				id={label ? inputId : undefined}
 				className="ms3-link-share__input"
-				aria-label={label ? undefined : inputLabel}
+				aria-label={label ? undefined : resolvedInputLabel}
 				value={url ?? undefined}
 				onClick={selectInputContent}
 				readOnly={true}

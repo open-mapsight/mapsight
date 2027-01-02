@@ -242,6 +242,19 @@ describe("explainFeatureStyle", () => {
 		expect(line.warnings).toEqual([]);
 	});
 
+	it("does not warn about rules that do not apply to the feature", () => {
+		const provenance = analyzeMapsightVectorStyle(
+			"#s { stroke-color: red; }\n#s [cluster] .label { circle-radius: 5; }\n",
+		);
+		expect(provenance.diagnostics).toHaveLength(1);
+		const explanation = explainFeatureStyle(
+			point(),
+			{style: "s"},
+			provenance,
+		);
+		expect(explanation.warnings).toEqual([]);
+	});
+
 	it("accepts a bare selection state string", () => {
 		const explanation = explainFeatureStyle(
 			{properties: {}, geometryType: "Point"},
@@ -277,29 +290,61 @@ describe("explainFeatureStyle", () => {
 		expect(big.warnings).toEqual([]);
 	});
 
-	it("predicts the runtime error of pseudo-class states", () => {
-		const provenance = analyzeMapsightVectorStyle(
-			"#s { stroke-color: red; }\n#s :hover { stroke-color: blue; }\n",
-		);
-		const explanation = explainFeatureStyle(
-			{geometryType: "LineString"},
-			{style: "s"},
-			provenance,
-		);
-		expect(explanation.runtimeError).toBe(
-			"ReferenceError: state is not defined",
-		);
-		expect(explanation.skipped[0]?.reason).toBe("unbound-pseudo-state");
-		expect(explanation.warnings.map((w) => w.code)).toEqual([
-			"unbound-pseudo-state",
+	it("lists a rule once when two of its selectors match", async () => {
+		const listCss =
+			"#s, #s [x] { stroke-color: red; }\n#s { stroke-color: blue; }\n";
+		const style = await loadStyleModule(compile(listCss));
+		const provenance = analyzeMapsightVectorStyle(listCss);
+		const line = new LineString([
+			[0, 0],
+			[1, 1],
 		]);
-		expect(
-			explainFeatureStyle(
-				{geometryType: "LineString"},
-				{style: "x"},
+
+		for (const [props, color, ruleIds, selectors] of [
+			[{}, "blue", [0, 1], ["#s", "#s"]],
+			[{x: 1}, "red", [1, 0], ["#s", "#s [x]"]],
+		] as const) {
+			const feature = new Feature({geometry: line, ...props});
+			const explanation = explainFeatureStyle(
+				feature,
+				{style: "s"},
 				provenance,
-			).runtimeError,
-		).toBeNull();
+			);
+			const [drawn] = style({style: "s"}, feature);
+			expect(drawn?.getStroke()?.getColor()).toBe(color);
+			expect(winner(explanation, "stroke-color")?.evaluated).toBe(color);
+			expect(explanation.matched.map((m) => m.ruleId)).toEqual(ruleIds);
+			expect(explanation.matched.map((m) => m.matchedSelector)).toEqual(
+				selectors,
+			);
+			expect(explanation.skipped).toEqual([]);
+		}
+	});
+
+	it("applies pseudo-class states like the style function", async () => {
+		const stateCss =
+			"#s { stroke-color: red; }\n#s :hover { stroke-color: blue; }\n";
+		const style = await loadStyleModule(compile(stateCss));
+		const line = new LineString([
+			[0, 0],
+			[1, 1],
+		]);
+
+		for (const [state, color] of [
+			[null, "red"],
+			["hover", "blue"],
+			["select", "red"],
+		] as const) {
+			const feature = new Feature({geometry: line, state});
+			const explanation = explainFeatureStyle(
+				feature,
+				{style: "s"},
+				analyzeMapsightVectorStyle(stateCss),
+			);
+			const [drawn] = style({style: "s"}, feature);
+			expect(drawn?.getStroke()?.getColor()).toBe(color);
+			expect(winner(explanation, "stroke-color")?.evaluated).toBe(color);
+		}
 	});
 
 	it("reports condition errors instead of throwing", () => {
@@ -310,6 +355,7 @@ describe("explainFeatureStyle", () => {
 		expect(explanation.skipped[0]).toMatchObject({
 			reason: "condition-error",
 		});
+		expect(explanation.runtimeError).toBe(explanation.skipped[0]?.detail);
 	});
 });
 

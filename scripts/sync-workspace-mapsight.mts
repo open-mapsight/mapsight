@@ -4,7 +4,6 @@ import path from "node:path";
 const mapsightPackages = [
 	"core",
 	"ui",
-	"lib-js",
 	"lib-ol",
 	"lib-redux",
 	"traffic-style",

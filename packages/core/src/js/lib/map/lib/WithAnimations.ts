@@ -17,7 +17,8 @@ import centerViewOnFeature from "@mapsight/lib-ol/view/centerOnFeature";
 import centerViewOnFeatures from "@mapsight/lib-ol/view/centerOnFeatures";
 
 import {ANIMATE} from "../actions";
-import WithMap from "./WithMap";
+import WithSize from "./WithSize";
+import reportMissingMap from "./reportMissingMap";
 import runWithMotionPreference from "./runWithMotionPreference";
 
 type AnimationFunction = (reducedMotion: boolean) => void;
@@ -32,7 +33,7 @@ function motionOptions<T extends {duration?: number}>(
 		: options;
 }
 
-export default class WithAnimations extends WithMap {
+export default class WithAnimations extends WithSize {
 	_pendingAnimation: (() => void) | null = null;
 
 	_enqueueAnimation(animationFunction: AnimationFunction) {
@@ -43,23 +44,26 @@ export default class WithAnimations extends WithMap {
 		map?.render(); // trigger render to ensure the animation is fulfilled timely
 	}
 
+	override _runPendingAnimation() {
+		// Wait while the size of the map is held, unless the view may move.
+		if (
+			this._pendingAnimation &&
+			this.getMap()?.getSize() &&
+			(!this._releaseSize || this._restorePadding)
+		) {
+			this._pendingAnimation();
+			this._pendingAnimation = null;
+		}
+	}
+
 	override init() {
 		const map = this.getMap();
 		if (!map) {
-			console.error(
-				"Could not initialize WithAnimations mixin: map is not defined",
-			);
+			reportMissingMap("WithAnimations");
 			return;
 		}
 
-		const postRenderAnimationHandler = () => {
-			if (this._pendingAnimation && map.getSize()) {
-				this._pendingAnimation();
-				this._pendingAnimation = null;
-			}
-		};
-
-		map.on("postrender", postRenderAnimationHandler);
+		map.on("postrender", () => this._runPendingAnimation());
 
 		this.registerReducer((state, action) => {
 			if (action.type === ANIMATE) {

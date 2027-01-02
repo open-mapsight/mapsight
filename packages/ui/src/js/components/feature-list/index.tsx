@@ -36,6 +36,7 @@ import {
 } from "../helping/app-channel";
 import LayerSwitcher from "../layer-switcher/index";
 import TagSwitcher from "../tag-switcher/index";
+import FeatureListActiveFilter from "./active-filter";
 import type {
 	FeatureListContextValue,
 	FeatureListItemContextProps,
@@ -180,9 +181,15 @@ function FeatureListInner(
 	// Decide whether to show the info column
 	// based on if there is any "interesting" aka distinct data available in the features
 	// We do this before filtering so it does not change while changing the filter
+	const hasVaryingListInfo = useMemo(
+		() =>
+			showVaryingListInfoOnly
+				? determineShowListInfo(state.features)
+				: true,
+		[showVaryingListInfoOnly, state.features],
+	);
 	const showFeatureListInfo =
-		state.filteredFeatures.length !== 0 &&
-		(!showVaryingListInfoOnly || determineShowListInfo(state.features));
+		state.filteredFeatures.length !== 0 && hasVaryingListInfo;
 
 	let className = "ms3-list-wrapper";
 	if (detailsInList) {
@@ -235,6 +242,7 @@ function FeatureListInner(
 
 	const {
 		filterControl,
+		showActiveFilter,
 		sortControl,
 		layerSwitcherControl,
 		tagSwitcherControl,
@@ -256,7 +264,11 @@ function FeatureListInner(
 	if (filterControl) {
 		filterBox = <FeatureFilter />;
 	} else if (sortControl || !cyclingControl) {
-		filterBox = <div className="ms3-list__filter-box">&nbsp;</div>;
+		filterBox = (
+			<div className="ms3-list__filter-box" aria-hidden="true">
+				&nbsp;
+			</div>
+		);
 	}
 
 	const Wrapper = T as ElementType;
@@ -298,6 +310,7 @@ function FeatureListInner(
 							<TagSwitcher />
 						))}
 				</HeaderT>
+				{showActiveFilter ? <FeatureListActiveFilter /> : null}
 				<ContentT
 					groupAs={renderGroupAs}
 					itemAs={renderItemAs}

@@ -2,10 +2,11 @@ import type {HTMLAttributes} from "react";
 import {memo, useEffect, useId, useMemo, useRef} from "react";
 import {useStore} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {MAP} from "../config/constants/controllers";
-import {translate} from "../helpers/i18n";
 import useMountable, {isMountable} from "../hooks/useMountable";
 
 type MapsightMapProps = HTMLAttributes<HTMLDivElement> & {
@@ -18,9 +19,11 @@ type MapsightMapProps = HTMLAttributes<HTMLDivElement> & {
 function MapsightMap({
 	controllerName = MAP,
 	enableKeyboardControl = true,
-	mapTitle = translate("ui.map.label"),
+	mapTitle,
 	...attributes
 }: MapsightMapProps) {
+	const translate = useTranslate();
+	const resolvedMapTitle = mapTitle ?? translate("ui.map.label");
 	const usageId = useId();
 	const store = useStore() as EnhancedStore;
 	const ref = useRef<HTMLDivElement>(null);
@@ -51,7 +54,7 @@ function MapsightMap({
 				ref={ref}
 				role="region"
 				aria-roledescription={translate("ui.map.roledescription")}
-				aria-label={mapTitle}
+				aria-label={resolvedMapTitle}
 				{...attributes}
 				aria-describedby={
 					[

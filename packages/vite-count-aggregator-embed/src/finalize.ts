@@ -13,12 +13,43 @@ import {
 } from "./snippets.ts";
 import type {CountAggregatorAppShellEmbedConfig} from "./types.ts";
 
+function isMissingPathError(error: unknown): boolean {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"code" in error &&
+		error.code === "ENOENT"
+	);
+}
+
+async function pathExists(targetPath: string): Promise<boolean> {
+	try {
+		await fs.access(targetPath);
+		return true;
+	} catch (error) {
+		if (isMissingPathError(error)) {
+			return false;
+		}
+		throw error;
+	}
+}
+
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 function buildAppShellHtaccess(config: CountAggregatorAppShellEmbedConfig) {
-	return `# Mapsight count-aggregator static assets under ${config.htaccessBase}/.
+	const htaccessBase = stripTrailingSlashes(config.htaccessBase);
+
+	return `# Mapsight count-aggregator static assets under ${htaccessBase}/.
 # Page HTML comes from the host CMS (paste ${config.snippetsDir}/${config.snippetName}.html).
 <IfModule mod_rewrite.c>
 	RewriteEngine On
-	RewriteBase ${config.htaccessBase}/
+	RewriteBase ${htaccessBase}/
 
 	RewriteRule ^assets/ - [L]
 </IfModule>
@@ -33,6 +64,7 @@ export function finalizeCountAggregatorAppShellPlugin(
 	config: CountAggregatorAppShellEmbedConfig,
 ): Plugin {
 	const outDir = path.join(appRoot, config.outDir);
+	const assetsDir = path.join(outDir, "assets");
 	const snippetsDir = path.join(appRoot, config.snippetsDir);
 	const builtHtmlPath = path.join(outDir, config.builtHtmlRelativePath);
 	const description =
@@ -42,10 +74,12 @@ export function finalizeCountAggregatorAppShellPlugin(
 		name: "mapsight-count-aggregator-app-shell-finalize",
 		apply: "build",
 		async closeBundle() {
-			await rewriteAbsoluteAssetPaths(
-				path.join(outDir, "assets"),
-				config.assetsRewriteBase,
-			);
+			if (await pathExists(assetsDir)) {
+				await rewriteAbsoluteAssetPaths(
+					assetsDir,
+					config.assetsRewriteBase,
+				);
+			}
 
 			const html = await fs.readFile(builtHtmlPath, "utf8");
 			const bodyMarkup = stripBuiltHtmlShell(html);

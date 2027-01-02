@@ -1,10 +1,12 @@
 import cssToRules, {type Rules} from "../cssToRules.ts";
 import type {MappedRule} from "../cssToRules/mapRule.ts";
+import {findSourceIssues} from "../findSourceWarnings.ts";
 import {findImageTypeIssues} from "../findStyleWarnings.ts";
 import rulesToTree, {type Tree} from "../rulesToTree.ts";
 import {conditionsToExpression, treeToPlan} from "../treeToProgram.ts";
 import {formatSourceRange} from "./errors.ts";
 import {
+	type SourceLocator,
 	type SourceLocatorOptions,
 	createSourceLocator,
 } from "./sourceLocator.ts";
@@ -98,7 +100,7 @@ function missingImageTypeDiagnostics(
 		const firstRule = provenance[[...ruleIds][0] ?? -1];
 		if (firstRule) {
 			related.push({
-				message: `Add "image-type: circle;" (or "icon") to ${firstRule.selector}`,
+				message: `Add "image-type: circle;" (or "icon" or "regularShape") to ${firstRule.selector}`,
 				source: firstRule.source,
 				ruleId: firstRule.id,
 			});
@@ -118,35 +120,21 @@ function missingImageTypeDiagnostics(
 	});
 }
 
-function unboundPseudoStateDiagnostics(
-	provenance: RuleProvenance[],
+function sourceWarningDiagnostics(
+	content: string,
+	locator: SourceLocator,
 ): StyleDiagnostic[] {
-	const diagnostics: StyleDiagnostic[] = [];
-	for (const rule of provenance) {
-		const seen = new Set<string>();
-		for (const condition of rule.conditions) {
-			if (condition.state === undefined || seen.has(condition.state)) {
-				continue;
-			}
-			seen.add(condition.state);
-			const scope =
-				condition.style === undefined
-					? "every feature"
-					: `every feature of style "${condition.style}"`;
-			diagnostics.push({
-				code: "unbound-pseudo-state",
-				severity: "error",
-				message: `Pseudo-class state ":${condition.state}" compiles to "switch (state)", but the generated style function has no "state" binding, so it throws "ReferenceError: state is not defined" for ${scope}. Mapsight writes the selection state to the feature property "state"; use [state="${condition.state}"] instead.`,
-				group: condition.group,
-				style: condition.style ?? null,
-				properties: rule.declarations.map((d) => d.property),
-				source: rule.source,
-				related: [],
-				ruleIds: [rule.id],
-			});
-		}
-	}
-	return diagnostics;
+	return findSourceIssues(content).map(({message, node}) => ({
+		code: "source-warning",
+		severity: "warning",
+		message,
+		group: "default",
+		style: null,
+		properties: node.type === "decl" ? [node.prop] : [],
+		source: locator.locate(node).source,
+		related: [],
+		ruleIds: [],
+	}));
 }
 
 /** One-line description of a diagnostic, prefixed with its location. */
@@ -168,8 +156,8 @@ export function analyzeStyle(
 	const tree = rulesToTree(rules.rules, {trackRules: true});
 	const ruleProvenance = rules.rules.map(toRuleProvenance);
 	const diagnostics = [
-		...unboundPseudoStateDiagnostics(ruleProvenance),
 		...missingImageTypeDiagnostics(rules.rules, ruleProvenance),
+		...sourceWarningDiagnostics(content, locator),
 	];
 
 	return {

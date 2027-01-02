@@ -4,7 +4,10 @@ import {configureStore} from "@reduxjs/toolkit";
 import {act, cleanup, render, screen} from "@testing-library/react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import type {FeatureSourceState} from "@mapsight/core/lib/feature-sources/types";
+import type {
+	FeatureSourceData,
+	FeatureSourceState,
+} from "@mapsight/core/lib/feature-sources/types";
 
 import {setDocumentLanguage} from "../../helpers/i18n";
 import {
@@ -23,7 +26,10 @@ afterEach(() => {
 	setDocumentLanguage("de");
 });
 
-const emptyCollection = {type: "FeatureCollection", features: []} as const;
+const emptyCollection: FeatureSourceData = {
+	type: "FeatureCollection",
+	features: [],
+};
 const base = {lastUpdate: null, lastActionType: null};
 
 const loaded = (): FeatureSourceState => ({

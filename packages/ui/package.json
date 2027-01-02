@@ -1,26 +1,26 @@
 {
 	"name": "@mapsight/ui",
 	"description": "Mapsight UI for map based web applications using React and Redux",
-	"version": "7.15.0",
+	"version": "7.23.1",
 	"type": "module",
 	"dependencies": {
 		"@mapsight/core": "workspace:^",
-		"@mapsight/lib-js": "workspace:^",
 		"@mapsight/lib-ol": "workspace:^",
 		"@mapsight/lib-redux": "workspace:^",
 		"@mapsight/traffic-style": "workspace:^",
+		"@mapsight/ui-headless": "workspace:^",
 		"@react-aria/live-announcer": "^3.5.1",
 		"@reduxjs/toolkit": "catalog:",
-		"@types/react-redux": "catalog:",
+		"@types/geojson": "^7946.0.16",
+		"@types/react-modal": "^3.16.3",
 		"breakpoint-sass": "^3.0.0",
 		"flatpickr": "^4.6.13",
-		"focus-trap-react": "^12.0.4",
 		"hint.css": "^3.0.0",
 		"lodash": "catalog:",
 		"ol": "catalog:",
 		"proj4": "catalog:",
-		"react-aria": "^3.53.1",
-		"react-aria-components": "^1.22.1",
+		"react-aria": "^3.54.0",
+		"react-aria-components": "^1.23.0",
 		"react-intersection-observer": "^11.0.1",
 		"react-modal": "^3.16.3",
 		"react-redux": "catalog:",
@@ -29,21 +29,25 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@tanstack/react-query": "^5.108.4",
+		"@napi-rs/canvas": "catalog:",
+		"@tanstack/react-query": "^5.108.9",
 		"@testing-library/react": "^16.3.3",
 		"@types/lodash": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"@types/react-modal": "^3.16.3",
-		"chokidar": "^6.0.0",
+		"chokidar": "^6.0.1",
 		"jsdom": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"sass": "1.108.2",
+		"sass": "1.109.0",
 		"svgo": "^4.1.0",
 		"vitest": "catalog:"
 	},
 	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
 		"./headings": {
 			"types": "./dist/headings/index.d.ts",
 			"default": "./dist/headings/index.js"
@@ -81,6 +85,10 @@
 		"./helpers/i18n": {
 			"types": "./dist/helpers/i18n/index.d.ts",
 			"default": "./dist/helpers/i18n/index.js"
+		},
+		"./runtime": {
+			"types": "./dist/runtime/index.d.ts",
+			"default": "./dist/runtime/index.js"
 		},
 		"./config/schema/*": {
 			"types": "./dist/config/schema/*.d.ts",
@@ -166,6 +174,10 @@
 			"types": "./dist/components/tooltip.d.ts",
 			"default": "./dist/components/tooltip.js"
 		},
+		"./components/button": {
+			"types": "./dist/components/button.d.ts",
+			"default": "./dist/components/button.js"
+		},
 		"./components/bottom-sheet": {
 			"types": "./dist/components/bottom-sheet/index.d.ts",
 			"default": "./dist/components/bottom-sheet/index.js"
@@ -193,15 +205,16 @@
 	},
 	"files": [
 		"dist",
-		"src/scss"
+		"src/scss",
+		"THIRD_PARTY_NOTICES.md"
 	],
 	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/ui#readme",
 	"license": "MIT",
 	"peerDependencies": {
-		"@tanstack/react-query": "^5.108.4",
-		"jsdom": "catalog:",
-		"react": "catalog:",
-		"react-dom": "catalog:"
+		"@tanstack/react-query": "^5.52.1",
+		"jsdom": "^30.1.3 || ^31.0.1",
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0"
 	},
 	"peerDependenciesMeta": {
 		"@tanstack/react-query": {
@@ -219,7 +232,7 @@
 	"scripts": {
 		"build": "npm-run-all build:setup --parallel build:images build:modules",
 		"build:images": "mkdirp dist/img/mapsight-ui && svgo --multipass --quiet -rf ./src/img/mapsight-ui/ -o ./dist/img/mapsight-ui/ && cp ./src/img/attribution/*.svg ./dist/img/mapsight-ui/",
-		"build:modules": "tsc6",
+		"build:modules": "tsc6 -p tsconfig.build.json",
 		"build:setup": "mkdirp dist",
 		"clean": "rimraf dist/*",
 		"clean-build": "run-s clean build",
@@ -228,6 +241,6 @@
 		"typecheck": "tsc --noEmit",
 		"watch": "run-s build:modules watch:build",
 		"watch:build": "run-p watch:build:*",
-		"watch:build:modules": "tsc6 --watch"
+		"watch:build:modules": "tsc6 -p tsconfig.build.json --watch"
 	}
 }

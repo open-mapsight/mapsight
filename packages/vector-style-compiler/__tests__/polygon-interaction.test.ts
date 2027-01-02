@@ -18,6 +18,7 @@ const trafficStyleScss = fileURLToPath(
 // A Simplestyle consumer: data colors override any state color, then the mixin emphasizes.
 const scss = `
 @use "mixins/polygon-interaction";
+@use "mixins/simplestyle";
 
 #features {
 	stroke-width: 4;
@@ -26,18 +27,7 @@ const scss = `
 		stroke-color: #3afffe;
 	}
 
-	[stroke] {
-		stroke-color: attr(stroke);
-	}
-
-	[prop|stroke-width] {
-		stroke-width: attr("prop|stroke-width");
-	}
-
-	[fill] {
-		fill-color: attr(fill);
-	}
-
+	@include simplestyle.paint;
 	@include polygon-interaction.polygonInteractionEmphasis;
 }
 `;
@@ -71,6 +61,24 @@ it("keeps polygon colors and widths unchanged without an interaction state", asy
 	expect(result?.getStroke()?.getColor()).toBe("rgba(128,0,128,0.4)");
 	expect(Number(result?.getStroke()?.getWidth())).toBe(2);
 	expect(result?.getFill()?.getColor()).toBe("rgba(255,255,255,0)");
+});
+
+it("reads Simplestyle opacity and preserves zero values", async () => {
+	const style = await loadStyle();
+	const feature = district();
+	feature.setProperties({
+		stroke: "#800080",
+		"stroke-opacity": 0.6,
+		fill: "#ffffff",
+		"fill-opacity": 0,
+	});
+	const [result] = style({style: "features"}, feature);
+	expect(result?.getStroke()?.getColor()).toEqual([128, 0, 128, 0.6]);
+	expect(result?.getFill()?.getColor()).toEqual([255, 255, 255, 0]);
+
+	feature.unset("fill-opacity");
+	const [opaque] = style({style: "features"}, feature);
+	expect(opaque?.getFill()?.getColor()).toBe("#ffffff");
 });
 
 it.each([

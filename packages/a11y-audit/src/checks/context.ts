@@ -17,7 +17,7 @@ export interface CheckContext {
 	config: ResolvedConfig;
 	target: TargetConfig;
 	viewport: Viewport;
-	/** Reloads the target and waits until it is ready again. */
+	/** Reloads the target (and re-runs the active scenario, if any) until ready again. */
 	reload(): Promise<void>;
 	report(finding: RawFinding): void;
 	/** Problem while checking; pass false for purely informational notes. */

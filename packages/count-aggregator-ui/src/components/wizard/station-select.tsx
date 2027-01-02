@@ -105,6 +105,7 @@ export const StationSelect = memo(function StationSelect({
 	showDescriptionInSelection = true,
 	closeMenuOnSelect,
 	placeholder,
+	isLoading = false,
 }: {
 	stationsById: Map<number, Station> | undefined;
 	stationIds: readonly number[];
@@ -115,6 +116,7 @@ export const StationSelect = memo(function StationSelect({
 	showDescriptionInSelection?: boolean;
 	closeMenuOnSelect?: boolean;
 	placeholder?: string;
+	isLoading?: boolean;
 }): ReactElement {
 	const portalTarget = useCountAggregatorPortal();
 	const {t} = useCountAggregatorI18n();
@@ -179,6 +181,7 @@ export const StationSelect = memo(function StationSelect({
 			className={className}
 			aria-label={placeholder ?? t("station.placeholder")}
 			isMulti={isMulti}
+			isLoading={isLoading}
 			options={options}
 			value={value}
 			onChange={handleChange}

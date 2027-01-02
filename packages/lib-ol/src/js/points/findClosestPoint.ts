@@ -1,6 +1,6 @@
 import type {Coordinate} from "ol/coordinate";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
+import {ensureNonNullable} from "../internal/nonNullable";
 
 /**
  * Gets distance between points

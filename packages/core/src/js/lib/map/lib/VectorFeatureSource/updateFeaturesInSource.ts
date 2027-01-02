@@ -7,6 +7,15 @@ import geometriesEqual from "@mapsight/lib-ol/geometry/geometriesEqual";
 import {getOlFeatureId} from "@/lib/helpers/ol";
 
 /**
+ * `ol/source/Vector#addFeatureInternal` is declared `protected` in OpenLayers'
+ * typings; calling it via a structural type adds features without firing a
+ * `change` event per feature (the caller calls `source.changed()` once below).
+ */
+type VectorSourceWithInternalAdd = VectorSource & {
+	addFeatureInternal(feature: OlFeature): void;
+};
+
+/**
  * Updates an OpenLayers feature with the given properties.
  * Will trigger OpenLayers observe events when appropriate. Geometry changes
  * dispatch `change:geometry` (and `change`). Other applied keys are set
@@ -130,10 +139,7 @@ export function updateFeaturesInSource(
 		hasChanged = true;
 		hasAdded = true;
 
-		// FIXME: We use a method marked as private, that is not really private
-		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-		// @ts-ignore
-		source.addFeatureInternal(nextFeature);
+		(source as VectorSourceWithInternalAdd).addFeatureInternal(nextFeature);
 	});
 
 	if (ids.size) {

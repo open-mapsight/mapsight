@@ -85,7 +85,7 @@ function useGetPositionWithTransition(
 	useEffect(() => {
 		const mapElNull = tooltipElementRef.current
 			?.closest(".ms3-map-wrapper")
-			?.querySelector(".ms3-map-target");
+			?.querySelector<HTMLElement>(".ms3-map-target");
 
 		if (!mapElNull || !feature) {
 			return undefined;

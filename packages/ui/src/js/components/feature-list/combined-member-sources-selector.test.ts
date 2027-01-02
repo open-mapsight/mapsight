@@ -28,7 +28,7 @@ describe("combinedMemberSourcesSelector", () => {
 		const state = stateWithSources({});
 		const source = {
 			type: "combined",
-			featureSourceNames: [],
+			featureSourceNames: [] as string[],
 		} as FeatureSourceState;
 
 		const first = combinedMemberSourcesSelector(state, source);

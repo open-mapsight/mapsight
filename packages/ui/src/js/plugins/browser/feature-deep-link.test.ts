@@ -50,7 +50,7 @@ function setup(
 	});
 	const context = create(
 		null,
-		vi.fn(),
+		vi.fn(() => undefined),
 		reveal
 			? {
 					map: {layers: {baseA: tile(true), parks: tile(true)}},
@@ -63,10 +63,10 @@ function setup(
 			plugins,
 		},
 	);
-	context.render!();
+	context.render!({});
 	const selected = (selection = "select") =>
 		(
-			context.store!.getState() as {
+			context.store!.getState() as unknown as {
 				featureSelections: Record<
 					string,
 					{features: string[]} | undefined
@@ -78,7 +78,7 @@ function setup(
 		store: context.store!,
 		destroy: () => plugin.destroy(),
 		parksVisible() {
-			const state = context.store!.getState() as {
+			const state = context.store!.getState() as unknown as {
 				map: {layers: {parks: {options: {visible: boolean}}}};
 			};
 			return state.map.layers.parks.options.visible;

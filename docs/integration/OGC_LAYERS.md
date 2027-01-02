@@ -44,7 +44,8 @@ metaData, opacity)`).
 
 Confirm layer name, workspace, and supported CRS with the GIS team.
 
-Other source types, for example `XYZSource`, exist as definitions in `@mapsight/core/ol-proxy/definitions/source/*`,
+Other source types, for example `XYZSource` (`url` / `urls`, `minZoom`, `maxZoom`, `projection`, `crossOrigin`,
+`tileGrid`, `wrapX` inside a `TileLayer`), exist as definitions in `@mapsight/core/ol-proxy/definitions/source/*`,
 but only the defaults of the `ol-proxy` plugin are registered. Register further definitions through
 `createOlProxyPlugin({dependencies: [...]})` (see `packages/ui/src/js/plugins/common/ol-proxy.ts`).
 
@@ -135,7 +136,7 @@ definition builds the OpenLayers source and its tile grid from it.
 | `format`                      | Image format, for KVP requests (default `image/jpeg`). Put the file extension into the template for REST.                                         |
 | `version`                     | WMTS version for KVP requests (default `1.0.0`).                                                                                                  |
 | `dimensions`                  | Object of dimension values, for example `{"time": "2020"}`.                                                                                       |
-| `projection`                  | Projection code of the matrix set. Codes beyond `EPSG:3857` and `EPSG:4326` must be registered (proj4) first.                                     |
+| `projection`                  | Projection code of the matrix set. Define codes beyond `EPSG:3857` and `EPSG:4326` in [`projections`](CONFIG_REFERENCE.md#projections).           |
 | `tileGrid`                    | The tile matrices, described below.                                                                                                               |
 | `wrapX`, `crossOrigin`        | The usual tile source options.                                                                                                                    |
 

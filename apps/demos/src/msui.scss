@@ -7,6 +7,7 @@
 @use "~@mapsight/ui/src/scss/reset";
 @use "~@mapsight/ui/src/scss/default";
 @use "~@mapsight/ui/src/scss/themes/2022-03" as theme;
+@use "~@mapsight/ui/src/scss/themes/day-night";
 
 .ms3-wrapper--desktop .ms3-map-wrapper {
 	min-height: 500px;
@@ -64,6 +65,12 @@ html {
 
 .ms3-panel-container {
 	overflow: hidden;
+}
+
+// The station picker normally reserves 300px. Let its flex item and control
+// shrink together in narrow, padded wizard panels.
+.msp-count-aggregator fieldset div:has([role="combobox"]) {
+	min-width: 0;
 }
 
 .ms3-panel {
@@ -126,17 +133,27 @@ html {
 }
 
 .ms3-list-header {
+	gap: 8px;
 	padding: 10px 0;
 
+	.ms3-list__filter-box {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
 	.ms3-filter-toggle-control {
-		position: absolute;
-		top: 0;
-		right: 0;
-		text-align: right;
+		position: relative;
+		align-self: flex-end;
+		margin-top: 0;
 	}
 }
 
 .ms3-filter-toggle-control__panel {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	width: max-content;
+	max-width: calc(100vw - 32px);
 	box-shadow: -1px 3px 10px -6px black;
 }
 

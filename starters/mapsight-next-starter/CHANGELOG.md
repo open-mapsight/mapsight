@@ -1,5 +1,48 @@
 # mapsight-next-starter
 
+## 0.1.14
+
+### Patch Changes
+
+- f0466e9: Remove the `zod` alias and dependency. The alias pointed bundlers at the CommonJS build of `zod`, which cannot be tree-shaken. Without it, visitors download 67 to 88 KB less JavaScript (gzipped). If you copied a starter earlier, remove `zodAlias` from your bundler config, too.
+- Updated dependencies [`75a6023`, `60c30a4`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `53c7738`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
+## 0.1.13
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `@types/node` `^24.19.4` → `^24.19.5` (patch)
+    - `@types/react` `^19.3.3` → `^19.3.4` (patch)
+    - `postcss` `^8.5.34` → `^8.5.35` (patch)
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `26ff2c3`, `684df07`, `ace76c6`]:
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/ui@7.20.0 → 7.20.1` (patch)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 0.1.12
+
+### Patch Changes
+
+- 39de4ee: Bump dependencies from Dependabot ([#518](https://github.com/open-mapsight/mapsight/pull/518)):
+
+    - `postcss` `^8.5.33` → `^8.5.34` (patch)
+
+- Updated dependencies [`39de4ee`, `3285cba`, `db1290d`, `ae04b41`, `7856be2`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/ui@7.16.0 → 7.17.0` (minor)
+
 ## 0.1.11
 
 ### Patch Changes

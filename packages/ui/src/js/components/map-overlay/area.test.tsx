@@ -6,7 +6,7 @@ import MapOverlayArea from "./area";
 
 afterEach(cleanup);
 
-function Boom() {
+function Boom(): never {
 	throw new Error("overlay boom");
 }
 

@@ -1,9 +1,9 @@
 import {memo, useCallback, useEffect, useLayoutEffect, useRef} from "react";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 import debounce from "lodash/debounce";
 
 import getFeatureProperty from "../../helpers/get-feature-property";
-import {translate} from "../../helpers/i18n";
 import scrollBehavior from "../../helpers/scroll-behavior";
 import type {MapsightUiFeature, MapsightUiFeatureId} from "../../types";
 import FeatureListCyclingButton from "./button";
@@ -26,6 +26,7 @@ function FeatureListCycling({
 	onFeatureHighlight,
 	onFeatureUnHighlight,
 }: FeatureListCyclingProps) {
+	const translate = useTranslate();
 	let selectedIdx: number | undefined;
 	if (filteredFeatures?.length) {
 		selectedIdx = filteredFeatures.findIndex(
@@ -81,12 +82,12 @@ function FeatureListCycling({
 	}, [filteredFeatures, selectedFeatureId, onFeatureSelection, selectedIdx]);
 
 	const containerRef = useRef<HTMLDivElement>(null);
-	const container = containerRef.current;
-	const scroller = container?.querySelector<HTMLElement>(
-		".ms3-list-cycling-box__dots-scroller",
-	);
 
 	const updateScroll = useCallback(() => {
+		const container = containerRef.current;
+		const scroller = container?.querySelector<HTMLElement>(
+			".ms3-list-cycling-box__dots-scroller",
+		);
 		if (container && scroller) {
 			const scrollerWidth = scroller.offsetWidth;
 
@@ -127,7 +128,7 @@ function FeatureListCycling({
 				);
 			}
 		}
-	}, [container, scroller]);
+	}, []);
 
 	useEffect(() => {
 		const debouncedUpdateScroll = debounce(updateScroll, 500);

@@ -122,7 +122,7 @@ export type RuleMatch = {
 };
 
 export type SkippedRule = Omit<RuleMatch, "order"> & {
-	reason: "condition-false" | "condition-error" | "unbound-pseudo-state";
+	reason: "condition-false" | "condition-error";
 	detail?: string;
 };
 
@@ -275,7 +275,8 @@ function conditionSelector(
 	const candidates = rule.conditions.filter(
 		(condition) =>
 			(condition.style ?? "default") === step.style &&
-			(condition.state ?? "default") === step.state,
+			(condition.state ?? "default") === step.state &&
+			(condition.expression === null) === (step.condition === null),
 	);
 	const matching = candidates.find(
 		(condition) =>
@@ -283,31 +284,6 @@ function conditionSelector(
 			Boolean(evaluate(condition.expression, scope).value),
 	);
 	return (matching ?? candidates[0])?.selector ?? rule.selector;
-}
-
-function relevantDiagnostics(
-	compiled: StyleProvenance,
-	style: string,
-	geometryType: string | null,
-	matchedRuleIds: Set<number>,
-	reachedPseudoRuleIds: Set<number>,
-) {
-	return compiled.diagnostics.filter((diagnostic) => {
-		if (diagnostic.code === "unbound-pseudo-state") {
-			return diagnostic.ruleIds.some((id) =>
-				reachedPseudoRuleIds.has(id),
-			);
-		}
-		const styleApplies =
-			diagnostic.style === null || diagnostic.style === style;
-		return (
-			diagnostic.ruleIds.some((id) => matchedRuleIds.has(id)) ||
-			(styleApplies &&
-				diagnostic.code === "missing-image-type" &&
-				geometryType !== null &&
-				POINT_TYPES.has(geometryType))
-		);
-	});
 }
 
 /**
@@ -368,11 +344,13 @@ export default function explainFeatureStyle(
 		typeof allProps.state === "string" ? allProps.state : null;
 
 	const scope = {env, props, geometryType, style};
+	const applied = new Map<number, Omit<RuleMatch, "order">>();
+	// Same order as the runtime creates the group objects (and so its styles).
+	const groups = new Set<string>();
 	const matched: RuleMatch[] = [];
 	const skipped: SkippedRule[] = [];
 	const declarations: ExplainedDeclaration[] = [];
 	const winners = new Map<string, ExplainedDeclaration>();
-	const reachedPseudoRuleIds = new Set<number>();
 
 	for (const step of compiledRules.plan) {
 		if (step.style !== "default" && step.style !== style) {
@@ -393,12 +371,11 @@ export default function explainFeatureStyle(
 			source: rule.source,
 		};
 
-		if (step.state !== "default") {
-			reachedPseudoRuleIds.add(rule.id);
+		if (step.state !== "default" && step.state !== props.state) {
 			skipped.push({
 				...base,
-				reason: "unbound-pseudo-state",
-				detail: `:${step.state} is never matched; the generated switch (state) throws`,
+				reason: "condition-false",
+				detail: `state is not "${step.state}"`,
 			});
 			continue;
 		}
@@ -418,7 +395,17 @@ export default function explainFeatureStyle(
 			}
 		}
 
-		matched.push({...base, order: matched.length});
+		if (rule.declarations.length > 0) {
+			groups.add(rule.group);
+		}
+		// A list such as `#a, #a [x]` can apply a rule twice. The last turn decides.
+		applied.delete(rule.id);
+		applied.set(rule.id, base);
+	}
+
+	for (const match of applied.values()) {
+		const rule = compiledRules.rules[match.ruleId]!;
+		matched.push({...match, order: matched.length});
 		for (const declaration of rule.declarations) {
 			const key = `${rule.group}\0${declaration.path.join("\0")}`;
 			const evaluated =
@@ -464,15 +451,9 @@ export default function explainFeatureStyle(
 			winning.filter((d) => d.category === category),
 		]),
 	) as Record<VisualCategory, ExplainedDeclaration[]>;
-	// Same order as the runtime creates the group objects (and so its styles).
-	const groups = [...new Set(declarations.map((d) => d.group))];
 
-	const warnings = relevantDiagnostics(
-		compiledRules,
-		style,
-		geometryType,
-		new Set(matched.map((m) => m.ruleId)),
-		reachedPseudoRuleIds,
+	const warnings = compiledRules.diagnostics.filter((diagnostic) =>
+		diagnostic.ruleIds.some((ruleId) => applied.has(ruleId)),
 	);
 
 	if (geometryType !== null && POINT_TYPES.has(geometryType)) {
@@ -512,16 +493,15 @@ export default function explainFeatureStyle(
 		properties: props,
 		ignoredProperties,
 		matched,
-		skipped,
+		skipped: skipped.filter((rule) => !applied.has(rule.ruleId)),
 		declarations,
 		winning,
 		overridden: declarations.filter((d) => d.status === "overridden"),
 		byCategory,
-		groups,
+		groups: [...groups],
 		warnings,
 		runtimeError:
-			reachedPseudoRuleIds.size > 0
-				? "ReferenceError: state is not defined"
-				: null,
+			skipped.find((rule) => rule.reason === "condition-error")?.detail ??
+			null,
 	};
 }

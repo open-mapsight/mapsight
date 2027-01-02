@@ -1,3 +1,5 @@
+import scrollBehavior from "./scroll-behavior";
+
 export default function scrollToElementTop(
 	selector: string,
 	offsetTop: number = 0,
@@ -9,7 +11,7 @@ export default function scrollToElementTop(
 			window.scrollBy({
 				left: 0,
 				top: element.getBoundingClientRect().top - offsetTop,
-				behavior: !immediate ? "smooth" : "auto",
+				behavior: immediate ? "auto" : scrollBehavior(),
 			});
 		}
 	}

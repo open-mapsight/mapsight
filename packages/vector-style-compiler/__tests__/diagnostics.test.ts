@@ -88,29 +88,19 @@ describe("missing image-type diagnostic", () => {
 	});
 });
 
-describe("unbound pseudo-class state diagnostic", () => {
-	it("reports pseudo-class states that throw at runtime", () => {
-		const css = `#s { image-type: circle; circle-radius: 5; }\n#s :hover { circle-radius: 8; }\n`;
-		const {diagnostics} = diagnosticsOf(css, {sourceFile: "s.css"});
-		expect(diagnostics).toHaveLength(1);
-		expect(diagnostics[0]).toMatchObject({
-			code: "unbound-pseudo-state",
-			severity: "error",
-			style: "s",
-			source: rangeOf(css, "#s :hover", "s.css"),
-		});
-		expect(diagnostics[0]?.message).toContain('use [state="hover"]');
-	});
+describe("source warning diagnostics", () => {
+	it("keeps the texts of the plain warnings and adds their place", () => {
+		const css = `#s {\n\tstroke-color: red;\n\tstroke-colour: blue;\n}\n#s:hover { stroke-width: 2; }\n@media print { #s { zIndex: 1; } }\n`;
+		const plain: string[] = [];
+		compile(css, {onWarning: (message) => plain.push(message)});
 
-	it("matches the runtime behaviour it warns about", async () => {
-		const style = await loadStyleModule(
-			compile(
-				`#s { image-type: circle; circle-radius: 5; }\n#s :hover { circle-radius: 8; }`,
-			),
-		);
-		expect(() =>
-			style({style: "s"}, new Feature(new Point([0, 0]))),
-		).toThrow("state is not defined");
+		const {diagnostics} = diagnosticsOf(css, {sourceFile: "s.css"});
+		expect(diagnostics.map((d) => d.message)).toEqual(plain);
+		expect(diagnostics.map((d) => [d.code, d.source])).toEqual([
+			["source-warning", rangeOf(css, "stroke-colour: blue;", "s.css")],
+			["source-warning", rangeOf(css, "#s:hover", "s.css")],
+			["source-warning", rangeOf(css, "@media print", "s.css")],
+		]);
 	});
 });
 
@@ -146,6 +136,12 @@ describe("zero overhead when disabled", () => {
 		for (const rule of rules) {
 			expect(rule).not.toHaveProperty("provenance");
 		}
+	});
+
+	it("does not read the diagnostics from additionalData", () => {
+		const css = "#a { stroke-color: red; }";
+		const additionalData = {diagnostics: "off"};
+		expect(compile(css, {additionalData})).toBe(compile(css));
 	});
 
 	it("does not emit comments or diagnostics exports by default", () => {

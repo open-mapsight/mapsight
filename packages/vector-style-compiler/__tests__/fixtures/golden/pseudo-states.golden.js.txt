@@ -20,7 +20,7 @@ stroke: __vectorStyle_stroke,
 fill: __vectorStyle_fill,
 style: __vectorStyle_style,},
 	allowedStyles: ["s"],
-	allowedProps: [],
+	allowedProps: ["state"],
 	volatileHashFunction: (env, props, geometryType, style) => {
 		/** @type {Array<string|number>} */
 		const parts = [];
@@ -38,7 +38,7 @@ style: __vectorStyle_style,},
 			hash.push(a);
 		};
 
-		
+		const state = props["state"];
 		switch (state) {
 			case 'selected': {
 				h(1);
@@ -64,7 +64,7 @@ style: __vectorStyle_style,},
 		/** @type {Record<string, unknown>} */
 		const d = {};
 
-		
+		const state = props["state"];
 		switch (state) {
 			case 'selected': {
 				const _default = (

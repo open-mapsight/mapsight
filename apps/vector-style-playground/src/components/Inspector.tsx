@@ -439,7 +439,7 @@ export default function Inspector({
 									<code>{rule.matchedSelector}</code>{" "}
 									<span className="muted">
 										{rule.reason === "condition-false"
-											? `condition false: ${rule.condition ?? ""}`
+											? `condition false: ${rule.detail ?? rule.condition ?? ""}`
 											: (rule.detail ?? rule.reason)}
 									</span>{" "}
 									{link(rule.source)}

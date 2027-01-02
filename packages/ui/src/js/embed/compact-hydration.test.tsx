@@ -23,14 +23,17 @@ const config = {
 	map: {layers: {}},
 	featureSources: {
 		places: {
-			type: "local",
+			type: "local" as const,
 			data: {
-				type: "FeatureCollection",
+				type: "FeatureCollection" as const,
 				features: [
 					{
-						type: "Feature",
+						type: "Feature" as const,
 						id: "selected",
-						geometry: {type: "Point", coordinates: [10, 52]},
+						geometry: {
+							type: "Point" as const,
+							coordinates: [10, 52],
+						},
 						properties: {title: "server"},
 					},
 				],
@@ -49,9 +52,12 @@ const configWithExtraFeature = {
 				features: [
 					...config.featureSources.places.data.features,
 					{
-						type: "Feature",
+						type: "Feature" as const,
 						id: "drop",
-						geometry: {type: "Point", coordinates: [11, 52]},
+						geometry: {
+							type: "Point" as const,
+							coordinates: [11, 52],
+						},
 						properties: {title: "removed"},
 					},
 				],

@@ -10,12 +10,13 @@ import {
 import {createPortal} from "react-dom";
 import {ReactReduxContext} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import type {MapController} from "@mapsight/core/lib/map/controller";
 import type {EnhancedStore} from "@mapsight/core/types";
 
 import {MAP} from "../../config/constants/controllers";
 import {Heading, HeadingContent, useHeadingElement} from "../../headings";
-import {translate} from "../../helpers/i18n";
 import {shouldDismissOnEscape} from "../../hooks/useOverlayDismiss";
 import CloseOverlayButton from "../close-overlay-button";
 
@@ -91,6 +92,7 @@ const ToolOverlay = ({
 	mapJump = false,
 	mapControllerName = MAP,
 }: PropsWithChildren<Props>) => {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("toolTitle", "h3", headlineAs);
 	const headingId = useId();
 	const overlayRef = useRef<HTMLDivElement>(null);

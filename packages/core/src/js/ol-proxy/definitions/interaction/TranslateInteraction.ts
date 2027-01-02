@@ -1,6 +1,6 @@
 import type {MapController} from "@/lib/map/controller";
 import TranslateInteraction from "@/lib/map/lib/TranslateInteraction";
-import type {VectorFeatureSource} from "@/lib/map/lib/VectorFeatureSource";
+import {VectorFeatureSource} from "@/lib/map/lib/VectorFeatureSource";
 import type {Definition, Description} from "@/ol-proxy";
 import {
 	INITIAL_OPTION_PASS,
@@ -23,8 +23,11 @@ function createOrUpdateSource(
 		oldDefinition,
 		newDefinition,
 		parentObject: interaction,
-		remover: () => {
+		remover: (oldSource) => {
 			interaction.setSource(null);
+			if (oldSource instanceof VectorFeatureSource) {
+				oldSource.dispose();
+			}
 		},
 		adder: (source) => {
 			if (source?.setMapController) {

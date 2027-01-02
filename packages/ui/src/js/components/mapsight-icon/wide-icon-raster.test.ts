@@ -20,20 +20,15 @@ it.each([
 		vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
 			"data:image/png;base64,test",
 		);
+		const loadImage = vi.fn();
 		vi.stubGlobal(
 			"Image",
 			class {
 				onload?: () => void;
-				set src(_src: string) {
+				set src(src: string) {
+					loadImage(src);
 					queueMicrotask(() => this.onload?.());
 				}
-			},
-		);
-		vi.stubGlobal(
-			"URL",
-			class extends URL {
-				static override createObjectURL = vi.fn(() => "blob:test");
-				static override revokeObjectURL = vi.fn();
 			},
 		);
 		try {
@@ -55,7 +50,10 @@ it.each([
 				logicalWidth * 2,
 				logicalHeight * 2,
 			);
-			expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test");
+			// A strict Content Security Policy blocks `blob:` images.
+			expect(loadImage).toHaveBeenCalledExactlyOnceWith(
+				expect.stringMatching(/^data:image\/svg\+xml/),
+			);
 		} finally {
 			vi.unstubAllGlobals();
 		}
