@@ -16,6 +16,7 @@ import {RouterPage} from "./pages/ui-demos/router-page.tsx";
 import {SimpleMapPage} from "./pages/ui-demos/simple-map-page.tsx";
 import {SurfacesPage} from "./pages/ui-demos/surfaces-page.tsx";
 import {VectorWebglComparisonPage} from "./pages/ui-demos/vector-webgl-comparison-page.tsx";
+import {ViewportPage} from "./pages/ui-demos/viewport-page.tsx";
 
 const ExamplesLayout = lazy(
 	() => import("./examples/gallery/examples-layout.tsx"),
@@ -42,6 +43,7 @@ export function App() {
 	return (
 		<BrowserRouter>
 			<Routes>
+				<Route path="ui/viewport" element={<ViewportPage />} />
 				<Route
 					path="/examples/:slug/og"
 					element={examplePage(<ExampleOgFramePage />)}

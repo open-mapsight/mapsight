@@ -34,9 +34,16 @@ body {
 	min-height: 100vh;
 }
 
+.app-layout__header,
+.app-layout__main {
+	padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+	padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+}
+
 .app-layout__header {
 	border-bottom: 1px solid #e5e5e5;
-	padding: 0.75rem 1rem;
+	padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+	padding-bottom: 0.75rem;
 }
 
 .app-layout__nav {
@@ -59,7 +66,8 @@ body {
 
 .app-layout__main {
 	flex: 1;
-	padding: 1rem;
+	padding-top: 1rem;
+	padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
 .map-page__frame {

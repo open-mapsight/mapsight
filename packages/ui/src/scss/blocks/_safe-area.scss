@@ -1,0 +1,44 @@
+// Apply to an ancestor of the instance. Fixed controls always use viewport
+// coordinates. In-flow children of a fixed wrapper already have clearance.
+.ms3-safe-area {
+	@each $edge in top, right, bottom, left {
+		--ms3-safe-area-inset-#{$edge}: env(safe-area-inset-#{$edge}, 0px);
+	}
+
+	.ms3-wrapper--fullscreen,
+	.ms3-wrapper--mapOnly {
+		--ms3-safe-top: max(var(--ms3-fullscreen-top), var(--ms3-safe-area-inset-top));
+		top: var(--ms3-safe-top);
+		right: var(--ms3-safe-area-inset-right);
+		bottom: var(--ms3-safe-area-inset-bottom);
+		left: var(--ms3-safe-area-inset-left);
+		height: calc(100svh - var(--ms3-safe-top) - var(--ms3-safe-area-inset-bottom));
+
+		@each $edge in top, right, bottom, left {
+			--ms3-local-inset-#{$edge}: 0px;
+		}
+	}
+
+	// Includes the attribution in the bottom-right overlay area.
+	.ms3-map-overlay {
+		@each $edge in top, right, bottom, left {
+			#{$edge}: var(--ms3-local-inset-#{$edge}, var(--ms3-safe-area-inset-#{$edge}));
+		}
+	}
+
+	.ms3-bottom-sheet {
+		box-sizing: border-box;
+		@each $edge in right, bottom, left {
+			padding-#{$edge}: var(--ms3-local-inset-#{$edge}, var(--ms3-safe-area-inset-#{$edge}));
+		}
+	}
+
+	@each $vertical in top, bottom {
+		@each $horizontal in left, right {
+			.ms3-viewport-button--#{$vertical}-#{$horizontal} {
+				#{$vertical}: var(--ms3-safe-area-inset-#{$vertical});
+				#{$horizontal}: var(--ms3-safe-area-inset-#{$horizontal});
+			}
+		}
+	}
+}

@@ -1,0 +1,63 @@
+@use "../mixins/focus-ring";
+
+.ms3-viewport-bar {
+	position: fixed;
+	z-index: var(--ms3-z-index-viewport-button);
+	--ms3-viewport-bar-top: calc(max(var(--ms3-fullscreen-top), var(--ms3-safe-area-inset-top, 0px)) + 8px);
+	top: var(--ms3-viewport-bar-top);
+	left: calc(var(--ms3-safe-area-inset-left, 0px) + 8px);
+	right: calc(var(--ms3-safe-area-inset-right, 0px) + 8px);
+	margin-inline: auto;
+	width: fit-content;
+	max-width: calc(100% - var(--ms3-safe-area-inset-left, 0px) - var(--ms3-safe-area-inset-right, 0px) - 16px);
+	max-height: min(45svh, 100svh - var(--ms3-viewport-bar-top) - var(--ms3-safe-area-inset-bottom, 0px) - 8px);
+	overflow: auto;
+	box-sizing: border-box;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px;
+	border-radius: 16px;
+	background: var(--ms3-viewport-bar-background, var(--ms3-background-color));
+	color: var(--ms3-viewport-bar-color, var(--ms3-primary-color));
+	box-shadow: var(--ms3-surface-shadow);
+
+	@media print {
+		display: none;
+	}
+}
+
+.ms3-suggested-layer-pill {
+	box-sizing: border-box;
+	min-height: 44px;
+	min-width: 44px;
+	max-width: 100%;
+	padding: 6px 12px;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+	@include focus-ring.focus-visible;
+
+	span {
+		margin-inline-end: 0.4em;
+	}
+
+	&[aria-pressed="mixed"] {
+		border-style: dashed;
+	}
+
+	&[aria-pressed="true"] {
+		background: var(--ms3-pill-active-background, var(--ms3-primary-color));
+		color: var(--ms3-pill-active-color, var(--ms3-inverted-primary-color));
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+}
