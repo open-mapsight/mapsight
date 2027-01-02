@@ -58,3 +58,6 @@ lerna-debug.log*
 # Local closeout evidence and generated accessibility reports
 /.scratch/
 /apps/demos/a11y-report/
+
+# Generated SBOM and dependency inventory artifacts
+/artifacts/sbom/

@@ -1,0 +1,79 @@
+name: SBOM & Dependency Inventory
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  push:
+    branches: ["main"]
+    paths:
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - "packages/*/package.json"
+      - "apps/*/package.json"
+      - "starters/*/package.json"
+      - "scripts/sbom-inventory.mts"
+      - ".github/workflows/sbom.yml"
+  pull_request:
+    paths:
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - "packages/*/package.json"
+      - "apps/*/package.json"
+      - "starters/*/package.json"
+      - "scripts/sbom-inventory.mts"
+      - ".github/workflows/sbom.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  sbom:
+    name: Generate & verify SBOM
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+          fetch-depth: 1
+
+      - uses: $/.github/actions/setup/
+        with:
+          turbo-cache: false
+          sync-main-ref: false
+
+      - name: Generate CycloneDX, SPDX, and license inventory artifacts
+        run: pnpm run sbom:generate
+        shell: bash
+
+      - name: Publish license report to job summary
+        if: always() && hashFiles('artifacts/sbom/license-report.md') != ''
+        run: cat artifacts/sbom/license-report.md >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+      - name: Upload SBOM and license inventory artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-and-license-inventory
+          path: artifacts/sbom/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Verify SBOM schemas, policy compliance, and determinism
+        run: pnpm run sbom:check -- --existing --verify-determinism
+        shell: bash
