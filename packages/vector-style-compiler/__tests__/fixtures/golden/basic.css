@@ -1,0 +1,36 @@
+/* Universal, named styles, groups, nested property blocks and selector lists. */
+* {
+	zIndex: 1;
+	stroke-color: #333;
+	stroke-width: 1;
+	fill-color: rgba(0, 0, 0, 0.1);
+}
+
+#features {
+	zIndex: 10;
+	stroke {
+		color: red;
+		width: 3;
+	}
+	text {
+		font: bold 12px sans-serif;
+		fill {
+			color: blue;
+		}
+	}
+}
+
+#features .label {
+	text-text: "Station";
+	text-offsetY: -12;
+}
+
+#features, #other {
+	fill-color: rgba(255, 0, 0, 0.25);
+}
+
+.halo #features {
+	stroke-color: white;
+	stroke-width: 6;
+	zIndex: 9;
+}

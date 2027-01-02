@@ -1,0 +1,15 @@
+/* Attribute, environment, geometry, JS, negation and presence checks. */
+#features [state="highlight"] { stroke-width: 4; }
+#features [state="select"] { stroke-color: orange; zIndex: 20; }
+#features [cluster] { image-type: circle; circle-radius: 12; }
+#features [cluster] [state="select"] { circle-fill-color: orange; }
+#features :not([state="select"]) { fill-color: rgba(0, 0, 255, 0.2); }
+#features [geometry|type="Point"] { image-type: circle; circle-radius: 5; }
+#features :not([geometry|type="LineString"]) { fill-color: green; }
+#features [props|road-kind="motorway"] { stroke-width: 8; }
+#features [prop|stroke-width] { stroke-width: attr("prop|stroke-width"); }
+#features [env|zoom="12"] { stroke-width: 2; }
+#features [env-prop|dark-mode="1"] { stroke-color: white; }
+#features [|js="props['id'] > 100"] { zIndex: 100; }
+[type="a"], [type="b"] { text-text: attr(type); }
+#features, #features [closed] { stroke-lineDash: "4,4"; }

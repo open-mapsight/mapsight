@@ -3,9 +3,10 @@ import path from "node:path";
 import {parseArgs} from "node:util";
 
 import {watch} from "chokidar";
-import * as sass from "sass";
 
+import type {RawSourceMap} from "./diagnostics/types.ts";
 import vectorStyleCompiler, {compileStyleDeclarations} from "./index.ts";
+import {compileScssFile} from "./sass.ts";
 
 interface CliOptions {
 	output: string;
@@ -13,6 +14,7 @@ interface CliOptions {
 	include: string[];
 	watch: boolean;
 	declarations: boolean;
+	diagnostics: boolean;
 }
 
 const debounceAsync = (fn: () => Promise<void>, delay: number) => {
@@ -27,18 +29,17 @@ const debounceAsync = (fn: () => Promise<void>, delay: number) => {
 
 async function compile(input: string, opts: CliOptions) {
 	let css: string;
+	let sourceMap: RawSourceMap | undefined;
 	if (input.endsWith(".scss") || input.endsWith(".sass")) {
-		const result = sass.compile(input, {
+		const result = compileScssFile(input, {
 			loadPaths: [
 				"node_modules",
 				...opts.include.map((p: string) => path.resolve(p)),
 			],
-			style: "expanded" as const,
-			quietDeps: true,
-			silenceDeprecations: ["legacy-js-api"],
-			sourceMap: false,
+			sourceMap: opts.diagnostics,
 		});
-		css = result.css.toString();
+		css = result.css;
+		sourceMap = result.sourceMap;
 	} else {
 		css = await fs.readFile(input, "utf8");
 	}
@@ -47,12 +48,20 @@ async function compile(input: string, opts: CliOptions) {
 	const jsPath = path.join(outDir, `${opts.name}.js`);
 	await fs.mkdir(outDir, {recursive: true});
 	await fs.writeFile(cssPath, css);
-	const compiler = opts.declarations
-		? compileStyleDeclarations
-		: vectorStyleCompiler;
-	const js = compiler(css, {
-		onWarning: (message) => console.warn(`Warning (${input}): ${message}`),
-	});
+	const onWarning = (message: string) =>
+		console.warn(
+			opts.diagnostics ? message : `Warning (${input}): ${message}`,
+		);
+	const js = opts.declarations
+		? compileStyleDeclarations(css, {onWarning})
+		: vectorStyleCompiler(css, {
+				onWarning,
+				...(opts.diagnostics && {
+					diagnostics: true,
+					sourceMap,
+					sourceFile: path.relative(process.cwd(), input),
+				}),
+			});
 	await fs.writeFile(jsPath, js);
 	console.log(`Updated: ${cssPath}, ${jsPath}`);
 }
@@ -75,6 +84,7 @@ const {values, positionals} = parseArgs({
 			default: "node_modules",
 		},
 		declarations: {type: "boolean", default: false},
+		diagnostics: {type: "boolean", default: false},
 		watch: {
 			type: "boolean",
 			default: false,
@@ -89,12 +99,17 @@ if (!input) {
 	throw new Error("input SCSS or CSS file is required");
 }
 
+if (values.declarations && values.diagnostics) {
+	throw new Error("--declarations cannot be combined with --diagnostics");
+}
+
 const options: CliOptions = {
 	output: values.output,
 	name: values.name,
 	include: values.include.split(","),
 	watch: values.watch,
 	declarations: values.declarations,
+	diagnostics: values.diagnostics,
 };
 
 await compile(input, options);

@@ -1,4 +1,4 @@
-import postcss, {type Declaration, type Rule} from "postcss";
+import postcss, {type AtRule, type Declaration, type Rule} from "postcss";
 
 import mapValue from "./cssToRules/mapValue.ts";
 import {
@@ -106,6 +106,17 @@ function checkSelector(selector: string): string[] {
 	return warnings;
 }
 
+/** A warning and the part of the style sheet it is about. */
+export type SourceIssue = {
+	message: string;
+	node: AtRule | Rule | Declaration;
+};
+
+const toIssues = (
+	messages: string[],
+	node: SourceIssue["node"],
+): SourceIssue[] => messages.map((message) => ({message, node}));
+
 type StyleDeclaration = {property: string; declaration: Declaration};
 
 /** Declarations of a rule, including those in blocks such as `fill { color: red }`. */
@@ -176,7 +187,7 @@ function checkValue({property, declaration}: StyleDeclaration): string[] {
 function checkDeclarations(
 	declarations: StyleDeclaration[],
 	reportedProperties: Set<string>,
-): string[] {
+): SourceIssue[] {
 	const properties = new Set(declarations.map(({property}) => property));
 
 	return declarations.flatMap((entry) => {
@@ -197,7 +208,7 @@ function checkDeclarations(
 					`The property "${property}" is unknown and has no effect.${meant ? ` Did you mean "${meant}"?` : ""}`,
 				);
 			}
-			return warnings;
+			return toIssues(warnings, entry.declaration);
 		}
 
 		const parts = property.split("-");
@@ -209,7 +220,7 @@ function checkDeclarations(
 				);
 			}
 		}
-		return warnings;
+		return toIssues(warnings, entry.declaration);
 	});
 }
 
@@ -217,28 +228,42 @@ function checkDeclarations(
  * Finds parts of a style sheet that the compiler silently ignores or reads in
  * another way than CSS does. The result names the selector they belong to.
  */
-export default function findSourceWarnings(content: string): string[] {
-	const warnings: string[] = [];
+export function findSourceIssues(content: string): SourceIssue[] {
+	const issues = new Map<string, SourceIssue>();
+	const report = ({message, node}: SourceIssue) => {
+		if (!issues.has(message)) {
+			issues.set(message, {message, node});
+		}
+	};
 	const reportedProperties = new Set<string>();
 
 	for (const node of postcss.parse(content).nodes) {
 		if (node.type === "atrule" && !HARMLESS_AT_RULES.includes(node.name)) {
-			warnings.push(
-				`@${node.name} is not supported, so its content is dropped.`,
-			);
+			report({
+				message: `@${node.name} is not supported, so its content is dropped.`,
+				node,
+			});
 		}
 		if (node.type === "rule") {
-			warnings.push(
-				...[
-					...node.selectors.flatMap(checkSelector),
-					...checkNestedRules(node),
-					...checkDeclarations(
-						collectDeclarations(node),
-						reportedProperties,
-					),
-				].map((message) => `${node.selector}: ${message}`),
+			[
+				...toIssues(node.selectors.flatMap(checkSelector), node),
+				...toIssues(checkNestedRules(node), node),
+				...checkDeclarations(
+					collectDeclarations(node),
+					reportedProperties,
+				),
+			].forEach((issue) =>
+				report({
+					message: `${node.selector}: ${issue.message}`,
+					node: issue.node,
+				}),
 			);
 		}
 	}
-	return [...new Set(warnings)];
+	return [...issues.values()];
+}
+
+/** Messages of {@link findSourceIssues}, in the same order. */
+export default function findSourceWarnings(content: string): string[] {
+	return findSourceIssues(content).map(({message}) => message);
 }

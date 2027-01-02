@@ -1,0 +1,22 @@
+/* Value mapping: attr(), calc(), replace(), volatile helpers, numbers and quoting. */
+* {
+	text-text: attr(name);
+	text-font: "bold 13px 'Open Sans', sans-serif";
+	text-offsetX: calc(3 * attr(--env-scale-factor));
+	stroke-width: calc(attr(path-to-width) + 1);
+	stroke-color: attr(--env-color);
+	fill-color: replace("a", "e", attr(label-name));
+	zIndex: 7;
+}
+
+#icon {
+	image-type: icon;
+	icon-src: calc(mapsightRuntimeIcon(attr(iconId), 2));
+	icon-anchor: 0.5, 1;
+	icon-scale: 0.5;
+}
+
+#none {
+	fill: none;
+	stroke-color: "it's quoted";
+}

@@ -1,0 +1,145 @@
+// @ts-nocheck
+import createCachedStyleFunction from "@mapsight/lib-ol/style/createCachedStyleFunction";
+import __vectorStyle_image from 'ol/style/Image';
+import __vectorStyle_circle from 'ol/style/Circle';
+import __vectorStyle_text from 'ol/style/Text';
+import __vectorStyle_stroke from 'ol/style/Stroke';
+import __vectorStyle_fill from 'ol/style/Fill';
+import __vectorStyle_style from 'ol/style/Style';
+
+
+
+
+/** @type {(value: unknown) => string} */
+const createHash = /* @__PURE__ */ (value) =>
+	/* @__PURE__ */ JSON.stringify(value);
+/** @type {import('@mapsight/lib-ol/style/createCachedStyleFunction').StyleFunctionOptions} */
+const styleOptions = {
+	constructorsMap: {image: __vectorStyle_image,
+circle: __vectorStyle_circle,
+text: __vectorStyle_text,
+stroke: __vectorStyle_stroke,
+fill: __vectorStyle_fill,
+style: __vectorStyle_style,},
+	allowedStyles: ["features"],
+	allowedProps: ["cluster","clusterSize","state"],
+	volatileHashFunction: (env, props, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const parts = [];
+
+		
+
+		return createHash(parts);
+	},
+	declarationHashFunction: (env, props, hashPrefix, geometryType, style) => {
+		/** @type {Array<string|number>} */
+		const hash = [hashPrefix, geometryType];
+		// noinspection UnnecessaryLocalVariableJS
+		/** @type {(a: string|number) => void} */
+		const h = (a) => {
+			hash.push(a);
+		};
+
+		
+		switch (style) {
+			case 'features': {
+				{
+				const $a = props['cluster'];
+				const $b = $a/* props['cluster'] */;
+				const $c = props['clusterSize'];
+				const $d = props['state'];
+				const $e = $d/* props['state'] */ == 'highlight';
+				const $f = $d/* props['state'] */ == 'select';
+				
+				if ($b) {
+						h(1);
+						h('@' + createHash($a));
+				}
+				if ($b) {
+						h(2);
+						h('@' + createHash($a));
+						h('@' + createHash($c));
+				}
+				if (($b && $e)) {
+						h(3);
+						h('@' + createHash($a));
+						h('@' + createHash($d));
+				}
+				if (($b && $f)) {
+						h(4);
+						h('@' + createHash($a));
+						h('@' + createHash($d));
+				}
+				}
+			}
+				break;
+		}
+
+		return hash.join("|");
+	},
+	declarationFunction: (env, props, geometryType, style) => {
+		/** @type {Record<string, unknown>} */
+		const d = {};
+
+		
+		switch (style) {
+			case 'features': {
+				{
+				const $a = props['cluster'];
+				const $b = $a/* props['cluster'] */;
+				const $c = props['state'];
+				const $d = $c/* props['state'] */ == 'highlight';
+				const $e = $c/* props['state'] */ == 'select';
+				
+				if ($b) {
+						const _default = (
+						d.default ??= {});
+						const _default_image = (
+						_default.image ??= {});
+						_default_image.type = { value: 'circle' };
+						const _default_circle = (
+						_default.circle ??= {});
+						_default_circle.radius = { value: 14 };
+						const _default_circle_fill = (
+						_default_circle.fill ??= {});
+						_default_circle_fill.color = { value: '#ad1a00' };
+				}
+				if ($b) {
+						const _clusterLabel = (
+						d.clusterLabel ??= {});
+						const _clusterLabel_text = (
+						_clusterLabel.text ??= {});
+						_clusterLabel_text.font = { value: 'bold 13px sans-serif' };
+						_clusterLabel_text.offsetX = { value: 5 };
+						_clusterLabel_text.offsetY = { value: 5 };
+						_clusterLabel_text.textAlign = { value: 'center' };
+						const _clusterLabel_text_fill = (
+						_clusterLabel_text.fill ??= {});
+						_clusterLabel_text_fill.color = { value: '#ad1a00' };
+						const _clusterLabel_text_stroke = (
+						_clusterLabel_text.stroke ??= {});
+						_clusterLabel_text_stroke.color = { value: '#fff' };
+						_clusterLabel_text_stroke.width = { value: 1 };
+						_clusterLabel_text.text = { value: '' + props['clusterSize'] + '' };
+						_clusterLabel.zIndex = { value: 102 };
+				}
+				if (($b && $d)) {
+						const _clusterLabel = (
+						d.clusterLabel ??= {});
+						_clusterLabel.zIndex = { value: 107 };
+				}
+				if (($b && $e)) {
+						const _clusterLabel = (
+						d.clusterLabel ??= {});
+						_clusterLabel.zIndex = { value: 307 };
+				}
+				}
+			}
+				break;
+		}
+
+		return d;
+	},
+};
+
+export default createCachedStyleFunction(styleOptions);

@@ -114,10 +114,11 @@ Maintainer deployments currently exercise:
 
 ## Demo applications
 
-| App           | Path                                          | Use for                    |
-| ------------- | --------------------------------------------- | -------------------------- |
-| Demos         | [`apps/demos`](../apps/demos)                 | React Router SPA, UI demos |
-| Vector editor | [`apps/vector-editor`](../apps/vector-editor) | GeoJSON editing            |
+| App                     | Path                                                              | Use for                      |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------------- |
+| Demos                   | [`apps/demos`](../apps/demos)                                     | React Router SPA, UI demos   |
+| Vector editor           | [`apps/vector-editor`](../apps/vector-editor)                     | GeoJSON editing              |
+| Vector style playground | [`apps/vector-style-playground`](../apps/vector-style-playground) | Edit and debug vector styles |
 
 ## Copy-out starters
 

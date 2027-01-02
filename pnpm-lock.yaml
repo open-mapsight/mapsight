@@ -405,6 +405,43 @@ importers:
         specifier: ^8.4.5
         version: 8.4.6(@types/node@24.19.5)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)
 
+  apps/vector-style-playground:
+    dependencies:
+      '@mapsight/lib-ol':
+        specifier: workspace:*
+        version: link:../../packages/lib-ol
+      '@mapsight/traffic-style':
+        specifier: workspace:*
+        version: link:../../packages/traffic-style/dist
+      '@mapsight/vector-style-compiler':
+        specifier: workspace:*
+        version: link:../../packages/vector-style-compiler
+      ol:
+        specifier: 'catalog:'
+        version: 10.11.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.6(@types/node@24.19.5)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.1)
+
   packages/a11y-audit:
     dependencies:
       axe-core:
@@ -2667,9 +2704,6 @@ packages:
 
   '@types/modernizr@3.5.6':
     resolution: {integrity: sha512-yslwR0zZ3zAT1qXcCPxIcD23CZ6W6nKsl6JufSJHAmdwOBuYwCVJkaMsEo9yzxGV7ATfoX8S+RgtnajOEtKxYA==}
-
-  '@types/node@24.19.4':
-    resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
   '@types/node@24.19.5':
     resolution: {integrity: sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==}
@@ -7614,7 +7648,7 @@ snapshots:
 
   '@types/fs-extra@9.0.13':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.19.5
 
   '@types/geojson@7946.0.16': {}
 
@@ -7630,7 +7664,7 @@ snapshots:
 
   '@types/jsdom@30.0.0':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.19.5
       '@types/tough-cookie': 4.0.5
       parse5: 8.1.1
       undici-types: 8.12.3
@@ -7640,10 +7674,6 @@ snapshots:
   '@types/lodash@4.17.28': {}
 
   '@types/modernizr@3.5.6': {}
-
-  '@types/node@24.19.4':
-    dependencies:
-      undici-types: 7.24.6
 
   '@types/node@24.19.5':
     dependencies:
@@ -7663,7 +7693,7 @@ snapshots:
 
   '@types/react-flatpickr@3.8.11':
     dependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
       flatpickr: 4.6.13
 
   '@types/react-modal@3.16.3':

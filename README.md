@@ -105,6 +105,10 @@ also drive MapLibre maps in the browser and in React Native.
 <td>Vector editor for creating and editing vector features exported as GeoJSON.</td>
 </tr>
 <tr>
+<td><nobr>🔍 <strong><code>vector-style-playground</code></strong></nobr><br><nobr><a href="apps/vector-style-playground">README</a></nobr></td>
+<td>Live editor for vector styles that explains which rule draws what.</td>
+</tr>
+<tr>
 <td><nobr>💡 <strong><code>demos</code></strong></nobr><br><nobr><a href="apps/demos">README</a></nobr></td>
 <td>Developer demos — UI demos, icon catalog, and runtime icons, built from <code>main</code>: <a href="https://preview.open-mapsight.org">developer demos</a>. Curated examples: <a href="https://showcase.open-mapsight.org">Mapsight showcase</a>.</td>
 </tr>

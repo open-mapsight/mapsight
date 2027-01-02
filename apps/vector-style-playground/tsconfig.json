@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"extends": "../../configs/tsconfig-base-app.json",
+	"include": [
+		"src/**/*",
+		"server/**/*",
+		"e2e/**/*",
+		"vite.config.ts",
+		"playwright.config.ts"
+	],
+	"compilerOptions": {
+		"noEmit": true,
+		"types": ["@types/node", "vite/client"]
+	}
+}
