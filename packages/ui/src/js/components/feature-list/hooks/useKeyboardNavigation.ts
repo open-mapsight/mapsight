@@ -1,11 +1,11 @@
 import type {FocusEventHandler, KeyboardEventHandler, Ref} from "react";
 import {useCallback, useRef} from "react";
 
-import useMergedRefs from "../../../hooks/useMergedRefs";
 import {
 	APP_EVENT_FOCUS_FEATURE_LIST,
 	useAppChannelEventListener,
-} from "../../helping/app-channel";
+} from "../../../app-channel";
+import useMergedRefs from "../../../hooks/useMergedRefs";
 
 const ROW_SELECTOR = "[data-ms3-list-nav]:not(:disabled)";
 

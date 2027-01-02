@@ -114,6 +114,9 @@ describe("FeatureListActiveFilter", () => {
 				<FeatureList autoloadFeatureSource={false} />
 			</Provider>,
 		);
+		fireEvent.click(
+			screen.getByRole("button", {name: "In Liste suchen …"}),
+		);
 		const input = screen.getByRole("searchbox");
 		fireEvent.change(input, {target: {value: "elm"}});
 		fireEvent.click(

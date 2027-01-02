@@ -116,8 +116,8 @@ export type FullUiState = {
 	/** Set false for SSR-safe search embedding inside a host form. Defaults to true. */
 	searchRenderForm?: boolean;
 	/**
-	 * Opt in to skip links ("Skip to the map / list / search") at the start of
-	 * the instance, shown on keyboard focus. Default false; planned default in v8.
+	 * Show skip links to the map, list and search on keyboard focus.
+	 * The React UI defaults to false in v7 and true in v8.
 	 */
 	skipLinks?: boolean;
 	searchQuery: string;

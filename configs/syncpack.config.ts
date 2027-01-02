@@ -60,6 +60,15 @@ export default {
 			dependencyTypes: ["peer" as const],
 			pinVersion: range,
 		})),
+		// Changesets narrows this peer to the new UI version. The version-packages
+		// script reapplies this range before the release PR is created.
+		{
+			label: "Keep the count aggregator compatible with UI 7 and 8",
+			packages: ["@mapsight/count-aggregator-ui"],
+			dependencies: ["@mapsight/ui"],
+			dependencyTypes: ["peer"],
+			pinVersion: "^7.20.0 || ^8.0.0",
+		},
 		{
 			label: "Keep count-aggregator-ui's @tanstack/react-query dependency aligned with its peer range",
 			packages: ["@mapsight/count-aggregator-ui"],

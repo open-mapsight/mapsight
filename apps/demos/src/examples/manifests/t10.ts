@@ -38,7 +38,7 @@ export const t10Examples: readonly ExampleInfo[] = [
 		tags: ["article", "multi-map", "headings", "selection"],
 		scaffoldNotes: [
 			"Place each chapter and its controls inside the corresponding Instance provider.",
-			"With v8_automaticHeadings enabled, baseLevel 3 places chapter headings below the article’s h2.",
+			"A baseLevel of 3 places chapter headings below the article’s h2.",
 		],
 	},
 	{

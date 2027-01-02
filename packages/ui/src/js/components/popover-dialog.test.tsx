@@ -90,7 +90,7 @@ describe("PopoverDialog with react-aria", () => {
 
 	it("inherits the page heading rank and scopes the body", () => {
 		render(
-			<HeadingsProvider enabled options={{baseLevel: 4}}>
+			<HeadingsProvider options={{baseLevel: 4}}>
 				<Example />
 			</HeadingsProvider>,
 		);

@@ -57,8 +57,8 @@ async function listen(listener: http.RequestListener) {
 }
 
 /**
- * A page that Mapsight renders on the server. The details of its only feature
- * come from another origin, which answers the server in different ways.
+ * A page that Mapsight renders on the server. The details of its features come
+ * from another origin, which answers the server in different ways.
  */
 export async function startHost() {
 	const render = await buildEmbed();
@@ -99,9 +99,14 @@ export async function startHost() {
 						JSON.stringify({
 							type: "FeatureCollection",
 							features: ["skipped", "never", "large"].map(
-								(id) => ({
+								(id, index) => ({
 									type: "Feature",
 									id,
+									// open for a day each, from 1 May
+									when: {
+										start: `2026-05-0${index + 1}T08:00:00Z`,
+										end: `2026-05-0${index + 1}T16:00:00Z`,
+									},
 									geometry: {
 										type: "Point",
 										coordinates: [10.53, 52.26],

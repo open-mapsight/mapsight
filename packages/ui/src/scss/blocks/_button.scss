@@ -3,6 +3,9 @@
 // Buttons on surfaces (`Button` component, or host markup with the same classes).
 // `.ms3-button` alone carries no styles, so existing elements with that class keep their look;
 // a variant modifier does: `<button class="ms3-button ms3-button--secondary">`.
+//
+// Internal buttons render `Button`. Their own classes (`.ms3-dialog-close-button`, …) only add
+// layout, so that the look is in the stylesheet once.
 
 .ms3-button {
 	&--primary,

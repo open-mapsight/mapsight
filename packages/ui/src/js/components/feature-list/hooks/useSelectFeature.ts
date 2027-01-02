@@ -9,6 +9,10 @@ import {
 } from "@mapsight/core/lib/feature-selections/actions";
 
 import {
+	APP_EVENT_SCROLL_TO_MAP,
+	useAppChannelDispatchEvent,
+} from "../../../app-channel";
+import {
 	VIEW_DESKTOP,
 	VIEW_MAP_ONLY,
 	VIEW_MOBILE,
@@ -24,10 +28,6 @@ import {
 	viewSelector,
 } from "../../../store/selectors";
 import type {MapsightUiFeatureId} from "../../../types";
-import {
-	APP_EVENT_SCROLL_TO_MAP,
-	useAppChannelDispatchEvent,
-} from "../../helping/app-channel";
 
 export default function useSelectFeature() {
 	const appChannelDispatch = useAppChannelDispatchEvent();

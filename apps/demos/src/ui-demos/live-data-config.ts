@@ -3,6 +3,7 @@ import {xhrJsonRefreshing} from "@mapsight/ui/config/feature/sources";
 import {
 	interactiveFeatures,
 	metaData,
+	metaDataWithAttributionHtml,
 	osm,
 } from "@mapsight/ui/config/map/layers";
 import type {CreateOptions} from "@mapsight/ui/types";
@@ -42,13 +43,9 @@ export const baseMapsightConfig = {
 			osm: osm(
 				osmTileUrl,
 				true,
-				metaData(
-					"OSM",
+				metaDataWithAttributionHtml(
+					metaData("OSM", null, true, false, true, "Base map"),
 					'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-					true,
-					false,
-					true,
-					"Base map",
 				),
 			),
 			docks: interactiveFeatures(

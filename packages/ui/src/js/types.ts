@@ -4,7 +4,7 @@ import type {
 	DeepPartial,
 	DetailsUrlOptions,
 	FullUiState,
-	FutureFlags,
+	MapsightUiFeatureProperty as HeadlessFeatureProperty,
 	MapsightConfig,
 	MapsightCoreAction,
 	MapsightCoreState,
@@ -40,7 +40,6 @@ export type {
 	FetchJsonState,
 	FetchTextState,
 	FullUiState,
-	FutureFlags,
 	HeadlessCreateOptions,
 	HeadlessPluginContext,
 	HeadlessPluginDefinition,
@@ -55,15 +54,12 @@ export type {
 	MainPanelContextValue,
 	MainPanelPosition,
 	MapsightCoreAction,
-	MapsightCoreReducer,
-	MapsightCoreState,
 	MapsightRuntimeScope,
 	MapsightRuntimeScopeResolver,
 	MapsightSiteConfig,
 	MapsightUiAppReducer,
 	MapsightUiFeature,
 	MapsightUiFeatureId,
-	MapsightUiFeatureProperty,
 	MapsightUiPlace,
 	MapsightUiPlaceGroup,
 	MapsightUiPlacesData,
@@ -225,6 +221,14 @@ export type MapsightUiAsyncRenderFunction<R> = (
 	rendererProps: ExternalMapsightUiRendererProps,
 ) => Promise<R>;
 
+/** Reserved for future behavior switches. No UI flags are active in v8. */
+export type FutureFlags = Record<string, never>;
+
+export type MapsightUiFeatureProperty = Exclude<
+	HeadlessFeatureProperty,
+	"overrideListHtml" | "__overrideListHtmlProp"
+>;
+
 export type AppChannelListenerDefinition = [string, EventListener];
 
 type BivariantCoreReducer = {
@@ -242,7 +246,7 @@ export type CreateOptions = {
 	 * Opt into next-major behavior. See Decision 012.
 	 */
 	future?: FutureFlags;
-	/** Page-outline placement and exceptions. Read when future.v8_automaticHeadings is true. */
+	/** Page-outline placement and exceptions. */
 	headings?: HeadingOptions;
 
 	// store
@@ -261,14 +265,6 @@ export type CreateOptions = {
 	 * `createDefaultPlugins`. Prefer an explicit `plugins` list for new hosts.
 	 */
 	useDefaultPlugins?: boolean | Record<string, unknown>;
-	/** @deprecated Prefer `useDefaultPlugins` */
-	defaultPluginsOptions?: Record<string, unknown>;
-	/**
-	 * Historic sugar: invoked as an `afterCreate` plugin with the UI context.
-	 * Prefer a named plugin in `plugins` for new hosts.
-	 */
-	hook?: (context: MapsightUiContext) => void;
-
 	// rendering
 	components?: MapsightUiComponents;
 	renderer?: MapsightUiRenderer<any>;

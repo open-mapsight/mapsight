@@ -399,6 +399,7 @@ for (const [name, width] of [
 		const search = page.getByLabel("search in list");
 		await expect(items).toHaveCount(6);
 		await heron.click();
+		await page.getByRole("button", {name: "search in list"}).click();
 		await search.fill("pond");
 		await expect(items).toHaveText([/Reed pond/]);
 		await expect(page).toHaveURL(/&tags=Species:Heron&search=pond$/);

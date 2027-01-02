@@ -135,11 +135,11 @@ export const t01Examples: readonly ExampleInfo[] = [
 			"Explore six markets under three headings. Numbered group names keep morning stalls, weekend produce and night food in order.",
 		featureFocus: "Group and order list sections",
 		packages: ["@mapsight/ui", "@mapsight/traffic-style"],
-		apis: ["group", "renderGroupAs", "v8_automaticHeadings"],
+		apis: ["group", "renderGroupAs"],
 		tags: ["markets", "grouping", "headings", "list"],
 		scaffoldNotes: [
 			"Set properties.group on each feature. Leading digits determine section order and remain visible in the heading.",
-			"Use renderGroupAs with auto and enable v8_automaticHeadings to let Mapsight choose the heading level.",
+			"Use renderGroupAs with auto to let Mapsight choose the heading level.",
 		],
 	},
 	{

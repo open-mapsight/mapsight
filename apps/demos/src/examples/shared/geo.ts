@@ -1,7 +1,11 @@
 import {fromLonLat, transformExtent} from "ol/proj";
 
 import {mapView, mapViewCenter, mapViewExtent} from "@mapsight/ui/config";
-import {metaData, osm} from "@mapsight/ui/config/map/layers";
+import {
+	metaData,
+	metaDataWithAttributionHtml,
+	osm,
+} from "@mapsight/ui/config/map/layers";
 
 import type {Feature} from "@mapsight/core/types";
 
@@ -54,13 +58,16 @@ export function baseOsmLayer(title = "OpenStreetMap", visible = true) {
 	return osm(
 		osmTileUrl,
 		visible,
-		metaData(
-			title,
+		metaDataWithAttributionHtml(
+			metaData(
+				title,
+				"© OpenStreetMap contributors",
+				true,
+				false,
+				true,
+				"Basemap",
+			),
 			'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-			true,
-			false,
-			true,
-			"Basemap",
 		),
 	);
 }

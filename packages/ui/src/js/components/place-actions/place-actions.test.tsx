@@ -6,13 +6,10 @@ import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {ANIMATE} from "@mapsight/core/lib/map/actions";
 
+import {APP_EVENT_SCROLL_TO_MAP, AppChannelProvider} from "../../app-channel";
 import {announceStatus} from "../../helpers/announce-status";
 import {setDocumentLanguage} from "../../helpers/i18n";
 import type {MapsightUiFeature} from "../../types";
-import {
-	APP_EVENT_SCROLL_TO_MAP,
-	AppChannelProvider,
-} from "../helping/app-channel";
 import FeaturePlaceActions from "./feature-place-actions";
 import PlaceActions from "./place-actions";
 import type {PlaceActionsConfig} from "./types";
@@ -248,7 +245,11 @@ describe("PlaceActions", () => {
 			"https://example.de/plan?feature=schlosspark",
 		);
 
-		fireEvent.click(screen.getByRole("button", {name: "Link kopieren"}));
+		const copy = screen.getByRole("button", {name: "Link kopieren"});
+		expect(copy.className).toBe(
+			"ms3-button ms3-button--secondary ms3-place-actions__copy",
+		);
+		fireEvent.click(copy);
 		await vi.waitFor(() => {
 			expect(announceStatus).toHaveBeenCalledWith("Link kopiert");
 			expect(writeText).toHaveBeenCalledWith(

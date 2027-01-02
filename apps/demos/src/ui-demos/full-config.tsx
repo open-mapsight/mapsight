@@ -13,6 +13,7 @@ import {
 import {
 	interactiveFeatures,
 	metaData,
+	metaDataWithAttributionHtml,
 	osm,
 	userGeolocation,
 } from "@mapsight/ui/config/map/layers";
@@ -62,13 +63,9 @@ export const baseMapsightConfig = {
 			osm: osm(
 				osmTileUrl,
 				true,
-				metaData(
-					"OSM",
+				metaDataWithAttributionHtml(
+					metaData("OSM", null, true, false, true, "Karte"),
 					'© <a href="https://www.openstreetmap.org/copyright" >OpenStreetMap-Mitwirkende</a>',
-					true,
-					false,
-					true,
-					"Karte",
 				),
 			),
 			data: withClustering(

@@ -80,7 +80,6 @@ function FeatureListGroupedContent(
 	const translate = useTranslate();
 	const GroupNameT = useHeadingElement(
 		"featureListGroup",
-		"h3",
 		groupAs === "auto" ? undefined : (groupAs ?? undefined),
 	);
 	const ownRef = useRef<HTMLElement>(null);

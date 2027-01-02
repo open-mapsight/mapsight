@@ -15,7 +15,7 @@ export type {MapsightUiListGroup};
 /**
  * Always render {@link FeatureListItem}; `itemAs` is its wrapper (`as` prop).
  * Historic hosts pass link/list wrappers (e.g. StartPageItem) that expect
- * FeatureListItem to supply icon/title/`overrideListHtml` as children.
+ * FeatureListItem to supply icon/title as children.
  */
 const renderItems = (
 	features: MapsightUiFeature[],

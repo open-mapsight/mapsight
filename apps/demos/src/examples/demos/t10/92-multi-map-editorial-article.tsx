@@ -31,7 +31,6 @@ const chapters = [
 
 const options: CreateOptions = {
 	...embedOptions,
-	future: {v8_automaticHeadings: true},
 	headings: {baseLevel: 3},
 };
 

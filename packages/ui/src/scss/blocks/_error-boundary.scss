@@ -49,10 +49,7 @@
 		text-decoration: underline;
 
 		&:focus-visible {
-			@include focus-ring.ring-or-legacy(
-				2px solid var(--ms3-primary-color),
-				2px
-			);
+			@include focus-ring.ring;
 		}
 	}
 

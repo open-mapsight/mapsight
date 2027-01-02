@@ -100,13 +100,13 @@ pnpm changeset
 CI verifies pending changesets with `pnpm changeset status --since=main`.
 
 **Maintainers:** pushing to `main` runs
-the [release workflow](https://github.com/open-mapsight/mapsight/blob/main/.github/workflows/ci.yml) (
-`changesets/action`):
+the [release workflow](https://github.com/open-mapsight/mapsight/blob/main/.github/workflows/ci.yml).
 
-1. Opens or updates a “Version Packages” PR (`pnpm run version-packages`: version bumps, changelogs, refreshed
-   starter `@mapsight/*` pins, and regenerated vector-style-compiler IDE metadata), or
-2. When that PR merges, runs `pnpm run release` (`turbo build` + `changeset publish`) to publish to npm (OIDC — no
-   manual `npm publish` from package directories).
+1. With pending changesets, `changesets/action` opens or updates a “Version Packages” PR.
+   `pnpm run version-packages` bumps versions, writes changelogs, restores the count aggregator’s supported
+   `@mapsight/ui` peer range, refreshes starter `@mapsight/*` pins and regenerates vector-style-compiler IDE metadata.
+2. When that PR merges, the workflow runs `pnpm run release` (`turbo build` + `changeset publish`) to publish to npm
+   using OIDC.
 
 Do not use per-package `npm version` / `npm publish`.
 

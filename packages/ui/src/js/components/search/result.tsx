@@ -36,11 +36,7 @@ function SearchResult({
 	groupHeadlineAs,
 }: Omit<SearchResultEntryProps, "feature"> & {groupHeadlineAs?: ElementType}) {
 	const translate = useTranslate();
-	const GroupHeadline = useHeadingElement(
-		"searchGroup",
-		"h4",
-		groupHeadlineAs,
-	);
+	const GroupHeadline = useHeadingElement("searchGroup", groupHeadlineAs);
 	const status = useSelector(searchStatusSelector);
 	const features = useSelector(searchResultFeaturesSelector);
 

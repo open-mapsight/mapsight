@@ -4,6 +4,7 @@ import {useCallback, useState} from "react";
 import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {announceStatus} from "../../helpers/announce-status";
+import Button from "../button";
 import NativeDialog from "../native-dialog";
 
 export type ShareLink = {title: string; href: string};
@@ -77,8 +78,7 @@ export default function useShareLink(
 				<p className="ms3-place-actions__share-url">
 					<a href={href}>{href}</a>
 				</p>
-				<button
-					type="button"
+				<Button
 					className="ms3-place-actions__copy"
 					onClick={() => {
 						void copyLink();
@@ -87,7 +87,7 @@ export default function useShareLink(
 					{copy?.isDone
 						? translate("ui.place-actions.share.copied")
 						: translate("ui.place-actions.share.copy")}
-				</button>
+				</Button>
 				{copy?.isDone === false ? (
 					<p className="ms3-place-actions__copy-failed">
 						{translate("ui.place-actions.copy-failed")}

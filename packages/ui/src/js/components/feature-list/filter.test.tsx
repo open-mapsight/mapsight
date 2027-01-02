@@ -92,6 +92,9 @@ describe("FeatureFilter", () => {
 		const store = makeStore();
 		renderFilter(store);
 
+		fireEvent.click(
+			screen.getByRole("button", {name: "In Liste suchen …"}),
+		);
 		const input = screen.getByRole("searchbox");
 		fireEvent.change(input, {target: {value: "a"}});
 		act(() => {
@@ -108,6 +111,9 @@ describe("FeatureFilter", () => {
 		const store = makeStore();
 		renderFilter(store);
 
+		fireEvent.click(
+			screen.getByRole("button", {name: "In Liste suchen …"}),
+		);
 		const input = screen.getByRole("searchbox");
 		fireEvent.change(input, {target: {value: "cafe"}});
 		expect(input).toHaveProperty("value", "cafe");
@@ -189,6 +195,9 @@ describe("FeatureFilter", () => {
 			vi.advanceTimersByTime(1000);
 		});
 		expect(announceStatus).not.toHaveBeenCalled();
+		fireEvent.click(
+			screen.getByRole("button", {name: "In Liste suchen …"}),
+		);
 		const input = screen.getByRole("searchbox");
 		fireEvent.change(input, {target: {value: "ca"}});
 		act(() => {
@@ -275,10 +284,9 @@ describe("FeatureFilter with a search in the address", () => {
 		const container = document.createElement("div");
 		document.body.append(container);
 		container.innerHTML = renderToString(ui);
-		expect(screen.getByRole("searchbox")).toHaveProperty(
-			"value",
-			listQuery,
-		);
+		expect(
+			screen.getByRole("searchbox", {hidden: listQuery === ""}),
+		).toHaveProperty("value", listQuery);
 		render(ui, {container, hydrate: true});
 		return {
 			getQuery: () => store!.getState().app.listQuery,
@@ -317,6 +325,9 @@ describe("FeatureFilter with a search in the address", () => {
 
 	it("drops what was typed right before the address changes", () => {
 		const {getQuery, searches} = setup("/page#tags=a:b", "");
+		fireEvent.click(
+			screen.getByRole("button", {name: "In Liste suchen …"}),
+		);
 		const input = screen.getByRole("searchbox");
 		fireEvent.change(input, {target: {value: "cafe"}});
 		window.history.replaceState(null, "", "/page#tags=a:c");

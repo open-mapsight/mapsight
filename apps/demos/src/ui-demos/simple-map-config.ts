@@ -1,5 +1,9 @@
 import {map, mapView, mapViewCenter, mapViewExtent} from "@mapsight/ui/config";
-import {metaData, osm} from "@mapsight/ui/config/map/layers";
+import {
+	metaData,
+	metaDataWithAttributionHtml,
+	osm,
+} from "@mapsight/ui/config/map/layers";
 import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 import type {CreateOptions} from "@mapsight/ui/types";
 
@@ -11,13 +15,9 @@ export const baseMapsightConfig = {
 			osm: osm(
 				osmTileUrl,
 				true,
-				metaData(
-					"OSM",
+				metaDataWithAttributionHtml(
+					metaData("OSM", null, true, false, true, "Karte"),
 					'© <a href="https://www.openstreetmap.org/copyright" >OpenStreetMap-Mitwirkende</a>',
-					true,
-					false,
-					true,
-					"Karte",
 				),
 			),
 		},

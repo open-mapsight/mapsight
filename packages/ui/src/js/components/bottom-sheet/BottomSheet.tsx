@@ -145,7 +145,7 @@ const BottomSheet = forwardRef<HTMLDivElement, BottomSheetProps>(
 		const translate = useTranslate();
 		const resolvedResizeLabel =
 			resizeLabel ?? translate("ui.bottom-sheet.resize");
-		const Headline = useHeadingElement("sheetTitle", "h2", headlineAs);
+		const Headline = useHeadingElement("sheetTitle", headlineAs);
 		const bodyId = useId();
 		const titleId = useId();
 		const rootRef = useObjectRef(forwardedRef);

@@ -18,6 +18,7 @@ import type {EnhancedStore} from "@mapsight/core/types";
 import {MAP} from "../../config/constants/controllers";
 import {announceStatus} from "../../helpers/announce-status";
 import {makeReplaceableComponent} from "../../helpers/components";
+import {formatCoordinateSpellings} from "../../helpers/coordinates";
 import {createLazyModule} from "../../helpers/lazy-module";
 import {MODIFIER_KEYS} from "../../helpers/modifier-keys";
 import {fetchNearestAddress} from "../../helpers/nearest-address";
@@ -29,7 +30,6 @@ import {
 	eventTargetIsInMap,
 	eventTargetIsInMapMenu,
 	eventTargetIsInteractiveOverlay,
-	formatCoordinateSpellings,
 	isMapContextMenuKeyboardEvent,
 	lonLatFromMapCoordinate,
 	setMarkedPoint,

@@ -132,7 +132,6 @@ export default function HeadingLevelsDemo() {
 		() => ({
 			lang: "en",
 			plugins: createDefaultPlugins(),
-			future: {v8_automaticHeadings: true},
 			headings: {baseLevel},
 			uiState: {
 				title: "Civic directory",

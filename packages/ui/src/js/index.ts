@@ -94,7 +94,7 @@ const defaultCreateOptions: CreateOptions = {
 	searchUrl: undefined,
 	searchQueryParameter: undefined,
 	reHydratedState: undefined,
-	uiState: defaultHeadlessUiState,
+	uiState: {...defaultHeadlessUiState, skipLinks: true},
 
 	plugins: [],
 	renderer: defaultRenderer,
@@ -277,11 +277,7 @@ export function create(
 							},
 						}
 					: {}),
-				future: {
-					v15_unsetRemovesKey:
-						context.createOptions.future?.v8_unsetRemovesKey ===
-						true,
-				},
+				future: {v15_unsetRemovesKey: true},
 			},
 		);
 

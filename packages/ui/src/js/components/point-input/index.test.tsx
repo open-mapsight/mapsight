@@ -127,6 +127,9 @@ describe("PointInputControls", () => {
 		expect(help.textContent).toBe("");
 		expect(help.querySelector("svg[aria-hidden='true']")).toBeTruthy();
 		expect(help.getAttribute("aria-haspopup")).toBe("dialog");
+		expect(help.className).toBe(
+			"ms3-button ms3-button--icon ms3-point-input-controls__help",
+		);
 		help.focus();
 		fireEvent.click(help);
 		await screen.findByRole("dialog", {name: "Tastaturhilfe"});
@@ -405,6 +408,9 @@ describe("PointInputControls", () => {
 		const confirm = screen.getByRole("button", {
 			name: "Punkt am Fadenkreuz setzen",
 		});
+		expect(confirm.className).toBe(
+			"ms3-button ms3-button--primary ms3-point-input-controls__confirm",
+		);
 		act(() => confirm.focus());
 		expect(target.classList).toContain("ms3-map-target--point-input");
 		act(() => confirm.blur());

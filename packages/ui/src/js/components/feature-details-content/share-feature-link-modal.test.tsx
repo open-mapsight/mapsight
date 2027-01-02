@@ -50,11 +50,13 @@ describe("ShareFeatureLinkModal", () => {
 			"https://example.org/place-1",
 		);
 
-		fireEvent.click(
-			screen.getByRole("button", {
-				name: "Link-teilen-Dialog schließen",
-			}),
+		const close = screen.getByRole("button", {
+			name: "Link-teilen-Dialog schließen",
+		});
+		expect(close.className).toBe(
+			"ms3-button ms3-button--close ms3-dialog-close-button",
 		);
+		fireEvent.click(close);
 		expect(onRequestClose).toHaveBeenCalledOnce();
 	});
 
