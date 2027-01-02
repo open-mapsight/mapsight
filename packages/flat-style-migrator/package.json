@@ -1,0 +1,76 @@
+{
+	"name": "@mapsight/flat-style-migrator",
+	"description": "Opt-in OpenLayers flat-style SCSS migrator, Stage-1 normalizer, and drift checker for Mapsight vector styles",
+	"version": "0.0.0",
+	"type": "module",
+	"bin": {
+		"mapsight-flat-style-drift": "./dist/cli-drift.js",
+		"mapsight-flat-style-migrate": "./dist/cli-migrate.js"
+	},
+	"dependencies": {
+		"postcss": "^8.5.35",
+		"postcss-scss": "^4.0.9"
+	},
+	"devDependencies": {
+		"@mapsight/lib-ol": "workspace:^",
+		"@mapsight/ol-bitmap": "workspace:^",
+		"@mapsight/vector-style-compiler": "workspace:^",
+		"@napi-rs/canvas": "catalog:",
+		"@types/node": "catalog:",
+		"@typescript/native": "catalog:",
+		"ol": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": "^24.15.0"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./codemod": {
+			"types": "./dist/codemod.d.ts",
+			"import": "./dist/codemod.js"
+		},
+		"./drift": {
+			"types": "./dist/drift-checker.d.ts",
+			"import": "./dist/drift-checker.js"
+		},
+		"./normalizer": {
+			"types": "./dist/normalizer.d.ts",
+			"import": "./dist/normalizer.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"homepage": "https://github.com/open-mapsight/mapsight/tree/main/packages/flat-style-migrator#readme",
+	"license": "MIT",
+	"peerDependencies": {
+		"ol": "catalog:"
+	},
+	"peerDependenciesMeta": {
+		"ol": {
+			"optional": true
+		}
+	},
+	"publishConfig": {
+		"access": "public",
+		"tag": "beta"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/open-mapsight/mapsight",
+		"directory": "packages/flat-style-migrator"
+	},
+	"scripts": {
+		"build": "tsc --project tsconfig.build.json",
+		"clean": "rimraf dist",
+		"clean-build": "run-s clean build",
+		"lint": "eslint",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	}
+}
