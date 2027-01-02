@@ -2,6 +2,7 @@ import {Provider, useSelector} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -20,6 +21,12 @@ import FeatureSelectionSheet from "./index";
 const scheduleMapViewportSync = vi.fn();
 const syncMapViewport = vi.fn();
 const viewportSync = vi.fn();
+const holdMapSize = vi.fn();
+
+vi.mock("../../hooks/useHoldMapSizeDuringTransition", () => ({
+	default: (_ref: unknown, _side: string, options: unknown) =>
+		holdMapSize(options),
+}));
 
 vi.mock("../../hooks/useMapViewportSync", () => ({
 	default: (options: unknown) => {
@@ -140,11 +147,42 @@ describe("FeatureSelectionSheet", () => {
 		scheduleMapViewportSync.mockReset();
 		syncMapViewport.mockReset();
 		viewportSync.mockReset();
+		holdMapSize.mockReset();
 	});
 
 	it("renders nothing without a selected feature", () => {
 		const {container} = setup(null);
 		expect(container.innerHTML).toBe("");
+	});
+
+	it("holds the map before it opens, but opens and closes at once otherwise", () => {
+		const {store, unmount} = setup(null);
+		holdMapSize.mockReset();
+		act(() => {
+			store.dispatch({type: "setFeatures", payload: [place]});
+		});
+		expect(holdMapSize.mock.calls[0]).toEqual([
+			{opening: true, mounted: false},
+		]);
+		expect(holdMapSize).toHaveBeenLastCalledWith({
+			opening: false,
+			mounted: true,
+		});
+
+		holdMapSize.mockReset();
+		act(() => {
+			store.dispatch({type: "setFeatures", payload: []});
+		});
+		expect(holdMapSize.mock.calls[0]).toEqual([
+			{opening: false, mounted: false},
+		]);
+		unmount();
+
+		holdMapSize.mockReset();
+		setup();
+		expect(holdMapSize.mock.calls[0]).toEqual([
+			{opening: false, mounted: true},
+		]);
 	});
 
 	it("opens at half the viewport and names the region after the feature", () => {

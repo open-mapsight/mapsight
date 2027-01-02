@@ -3,6 +3,8 @@ import "@mapsight/traffic-style/pictograms-fontawesome";
 import {StrictMode} from "react";
 import {createRoot} from "react-dom/client";
 
+import {configureReactModalAppElement} from "@mapsight/ui/react-modal-app-element";
+
 import {App} from "./app.tsx";
 import {registerStaticMock} from "./count-aggregator/register-static-mock.ts";
 
@@ -20,6 +22,7 @@ try {
 	console.error("Could not initialize the demos mock API", error);
 }
 
+configureReactModalAppElement("#root");
 createRoot(document.querySelector("#root")!).render(
 	<StrictMode>
 		<App />

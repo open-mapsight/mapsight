@@ -1,4 +1,4 @@
-import type {Store} from "@reduxjs/toolkit";
+import type {Store, Unsubscribe} from "@reduxjs/toolkit";
 
 function strictEqualCompare<T>(a: T, b: T): boolean {
 	return a === b;
@@ -59,7 +59,35 @@ export function observeState<State = unknown, Value = unknown>(
 }
 
 export function observeStateOnce<State = unknown, Value = unknown>(
-	store: Store,
+	store: Store<State>,
+	selector: (state: State) => Value,
+	listener: (
+		newValue: Value,
+		oldValue: Value | null,
+		state: State,
+	) => void | typeof AbortObserving,
+	compare?: typeof strictEqualCompare,
+): Unsubscribe;
+export function observeStateOnce<
+	State = unknown,
+	Value = unknown,
+	StoreState = unknown,
+>(
+	store: Store<StoreState>,
+	selector: (state: State) => Value,
+	listener: (
+		newValue: Value,
+		oldValue: Value | null,
+		state: State,
+	) => void | typeof AbortObserving,
+	compare?: typeof strictEqualCompare,
+): Unsubscribe;
+export function observeStateOnce<
+	State = unknown,
+	Value = unknown,
+	StoreState = unknown,
+>(
+	store: Store<State> | Store<StoreState>,
 	selector: (state: State) => Value,
 	listener: (
 		newValue: Value,
@@ -69,7 +97,7 @@ export function observeStateOnce<State = unknown, Value = unknown>(
 	compare = strictEqualCompare,
 ) {
 	const unsubscribe = observeState(
-		store,
+		store as Store<State>,
 		selector,
 		function handleChange(newValue, oldValue, state: State) {
 			listener(newValue, oldValue, state);

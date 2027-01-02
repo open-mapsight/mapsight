@@ -75,7 +75,7 @@ Upload **only** `dist/mapsight-assets/` so `/mapsight-assets/…` resolves.
 	import browserEmbed from "/mapsight-assets/assets/embed.js";
 	import {simpleMap} from "/mapsight-assets/assets/simpleMap.js";
 
-	document.addEventListener("DOMContentLoaded", () => {
+	function mount() {
 		const element = document.getElementById("mapsight-embed-demo");
 		if (!(element instanceof HTMLElement)) {
 			throw new Error("Mapsight embed container not found");
@@ -84,11 +84,17 @@ Upload **only** `dist/mapsight-assets/` so `/mapsight-assets/…` resolves.
 		browserEmbed(
 			element,
 			simpleMap({
-				imagesUrl: "/mapsight-assets/img/", <!-- mapsight:cms:replace imagesUrl … -->
+				imagesUrl: "/mapsight-assets/img/", // mapsight:cms:replace imagesUrl …
 				featureSourceUrl: "/mapsight-assets/data/demo.geojson",
 			}),
 		);
-	});
+	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", mount, {once: true});
+	} else {
+		mount();
+	}
 </script>
 <!-- mapsight:snippet:end -->
 ```

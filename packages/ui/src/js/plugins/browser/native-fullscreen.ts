@@ -32,37 +32,55 @@ export default function createNativeFullscreenPlugin(
 		checkInitially = true,
 	} = options;
 
-	let reqFS: string;
-	let exitFS: string;
-	let fSElement: string;
+	type WebkitDocument = Document & {
+		webkitExitFullscreen?: () => Promise<void> | void;
+		webkitFullscreenElement?: Element | null;
+	};
+	type WebkitElement = Element & {
+		webkitRequestFullscreen?: () => Promise<void> | void;
+	};
+
+	let requestFullscreen: (element: Element) => void;
+	let exitFullscreen: () => void;
+	let getFullscreenElement: () => Element | null;
 	if ("requestFullscreen" in document.documentElement) {
-		reqFS = "requestFullscreen";
-		exitFS = "exitFullscreen";
-		fSElement = "fullscreenElement";
+		requestFullscreen = (element) => {
+			void element.requestFullscreen();
+		};
+		exitFullscreen = () => {
+			void document.exitFullscreen();
+		};
+		getFullscreenElement = () => document.fullscreenElement;
 	} else if ("webkitRequestFullscreen" in document.documentElement) {
-		reqFS = "webkitRequestFullscreen";
-		exitFS = "webkitExitFullscreen";
-		fSElement = "webkitFullscreenElement";
+		requestFullscreen = (element) => {
+			void (element as WebkitElement).webkitRequestFullscreen?.();
+		};
+		exitFullscreen = () => {
+			void (document as WebkitDocument).webkitExitFullscreen?.();
+		};
+		getFullscreenElement = () =>
+			(document as WebkitDocument).webkitFullscreenElement ?? null;
 	} else {
 		return {}; // nothing to do
 	}
 
-	const handleState = (view) => {
+	const handleState = (view: View) => {
 		const element = document.querySelector(elementSelector);
 		if (!element) {
 			return;
 		}
 
-		const elementIsFullscreen = document[fSElement]
-			? element === document[fSElement]
+		const fullscreenElement = getFullscreenElement();
+		const elementIsFullscreen = fullscreenElement
+			? element === fullscreenElement
 			: false;
 		const viewIsFullscreen = views.includes(view);
 
 		if (elementIsFullscreen !== viewIsFullscreen) {
 			if (viewIsFullscreen) {
-				element[reqFS]();
+				requestFullscreen(element);
 			} else {
-				document[exitFS]();
+				exitFullscreen();
 			}
 		}
 	};

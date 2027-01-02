@@ -11,17 +11,41 @@ export function parseLocalDateTime(value: string): Date {
 		);
 	}
 
-	return new Date(
-		Date.UTC(
-			Number(match[1]),
-			Number(match[2]) - 1,
-			Number(match[3]),
-			Number(match[4]),
-			Number(match[5]),
-			Number(match[6]),
-			0,
-		),
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const hours = Number(match[4]);
+	const minutes = Number(match[5]);
+	const seconds = Number(match[6]);
+
+	const date = new Date(
+		Date.UTC(year, month - 1, day, hours, minutes, seconds, 0),
 	);
+
+	if (
+		Number.isNaN(date.getTime()) ||
+		date.getUTCFullYear() !== year ||
+		date.getUTCMonth() + 1 !== month ||
+		date.getUTCDate() !== day ||
+		date.getUTCHours() !== hours ||
+		date.getUTCMinutes() !== minutes ||
+		date.getUTCSeconds() !== seconds
+	) {
+		throw new Error(
+			`Invalid local datetime "${value}": calendar date or time out of range`,
+		);
+	}
+
+	return date;
+}
+
+function isValidLocalDateTime(value: string): boolean {
+	try {
+		parseLocalDateTime(value);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export function assertLocalDateTimeFields(series: TimeSeriesResponse): void {
@@ -30,9 +54,9 @@ export function assertLocalDateTimeFields(series: TimeSeriesResponse): void {
 		"toDateTime",
 		"lastDateTime",
 	] as const) {
-		if (!LOCAL_DATE_TIME_PATTERN.test(series[field])) {
+		if (!isValidLocalDateTime(series[field])) {
 			throw new Error(
-				`Expected ${field} in Y-m-d H:i:s format, got "${series[field]}"`,
+				`Expected ${field} to be a valid local datetime in Y-m-d H:i:s format, got "${series[field]}"`,
 			);
 		}
 	}
@@ -43,9 +67,9 @@ export function assertLocalDateTimeFields(series: TimeSeriesResponse): void {
 			throw new Error("Expected values[].datetime to be present");
 		}
 
-		if (!LOCAL_DATE_TIME_PATTERN.test(datetime)) {
+		if (!isValidLocalDateTime(datetime)) {
 			throw new Error(
-				`Expected values[].datetime in Y-m-d H:i:s format, got "${datetime}"`,
+				`Expected values[].datetime to be a valid local datetime in Y-m-d H:i:s format, got "${datetime}"`,
 			);
 		}
 	}

@@ -1,4 +1,5 @@
 @use "../mixins/reduced-motion";
+@use "../mixins/surface";
 
 .ms3-tooltip {
 	position: absolute;
@@ -19,10 +20,14 @@
 		left: 0;
 		max-width: 300px;
 		margin: 20px 0 0 10px;
-		border-radius: var(--ms3-border-radius);
-		border: 1px solid var(--ms3-tooltip-border-color);
-		box-shadow: 10px 10px 20px -3px rgba(0, 0, 0, 0.33);
-		background: var(--ms3-tooltip-background-color);
+		@if surface.$unified {
+			@include surface.tooltip;
+		} @else {
+			border-radius: var(--ms3-border-radius);
+			border: 1px solid var(--ms3-tooltip-border-color);
+			box-shadow: 10px 10px 20px -3px rgba(0, 0, 0, 0.33);
+			background: var(--ms3-tooltip-background-color);
+		}
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

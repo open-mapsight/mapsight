@@ -1,3 +1,4 @@
+@use "../mixins/focus-ring";
 $buttonWidth: 25px;
 $buttonHeight: 70px;
 
@@ -32,8 +33,10 @@ $buttonHeight: 70px;
 	&:focus-visible {
 		background: var(--ms3-background-highlight-color);
 		color: var(--ms3-theme-color-b);
-		outline: 2px solid var(--ms3-primary-color);
-		outline-offset: 2px;
+		@include focus-ring.ring-or-legacy(
+			2px solid var(--ms3-primary-color),
+			2px
+		);
 	}
 
 	&:hover::after,

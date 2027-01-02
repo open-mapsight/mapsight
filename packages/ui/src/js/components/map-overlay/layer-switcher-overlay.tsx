@@ -1,30 +1,64 @@
-import {type RefObject, memo, useCallback, useRef, useState} from "react";
+import {
+	type KeyboardEvent,
+	type RefObject,
+	memo,
+	useCallback,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import {mergeProps, usePress} from "react-aria";
 import {useSelector} from "react-redux";
 
-import {FocusTrap} from "focus-trap-react";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
-import {translate} from "../../helpers/i18n";
-import useOverlayDismiss from "../../hooks/useOverlayDismiss";
+import {isNestedPlatformModalOpen} from "../../helpers/nested-platform-modal";
+import useFocusScopeTarget from "../../hooks/useFocusScopeTarget";
+import useOverlayDismiss, {
+	shouldDismissOnEscape,
+} from "../../hooks/useOverlayDismiss";
 import {isViewMobileOrMapOnlySelector} from "../../store/selectors";
 import LayerSwitcher from "../layer-switcher";
 import Modal from "../modal";
+import OverlayFocusContainment from "../overlay-focus-containment";
 
-const focusTrapOptions = {
-	clickOutsideDeactivates: false,
-	escapeDeactivates: false,
-} as const;
+/** Must mount inside FocusScope so focus restoration follows the same open/close lifetime. */
+function LayerSwitcherPanelFocusTarget({
+	scopeRef,
+	restoreFocusRef,
+}: {
+	scopeRef: RefObject<HTMLElement | null>;
+	restoreFocusRef: RefObject<HTMLElement | null>;
+}) {
+	useFocusScopeTarget({scopeRef, restoreFocusRef});
+	return null;
+}
 
 const LayerSwitcherContent = memo(function LayerSwitcherContent({
 	isExpanded,
 	closeSearch,
+	panelId,
 	panelRef,
+	triggerRef,
 }: {
 	isExpanded: boolean;
 	closeSearch: () => void;
+	panelId: string;
 	panelRef: RefObject<HTMLDivElement | null>;
+	triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
+	const translate = useTranslate();
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);
+
+	const handlePanelKeyDown = useCallback(
+		(event: KeyboardEvent<HTMLDivElement>) => {
+			if (shouldDismissOnEscape(event.nativeEvent, event.currentTarget)) {
+				event.preventDefault();
+				closeSearch();
+			}
+		},
+		[closeSearch],
+	);
 
 	if (isMobileOrMapOnly) {
 		return (
@@ -46,11 +80,30 @@ const LayerSwitcherContent = memo(function LayerSwitcherContent({
 
 	if (isExpanded) {
 		return (
-			<FocusTrap focusTrapOptions={focusTrapOptions}>
-				<div ref={panelRef}>
+			<OverlayFocusContainment
+				containerRef={panelRef}
+				restoreFocus
+				// eslint-disable-next-line jsx-a11y/no-autofocus -- React Aria FocusScope moves initial focus into the open dialog.
+				autoFocus
+			>
+				<LayerSwitcherPanelFocusTarget
+					scopeRef={panelRef}
+					restoreFocusRef={triggerRef}
+				/>
+				{/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Delegate Escape from interactive descendants of the dialog. */}
+				<div
+					ref={panelRef}
+					id={panelId}
+					role="dialog"
+					aria-label={translate(
+						"ui.map-overlay.layer-switcher.modal.label",
+					)}
+					tabIndex={-1}
+					onKeyDown={handlePanelKeyDown}
+				>
 					<LayerSwitcher onClose={closeSearch} />
 				</div>
-			</FocusTrap>
+			</OverlayFocusContainment>
 		);
 	}
 
@@ -58,23 +111,51 @@ const LayerSwitcherContent = memo(function LayerSwitcherContent({
 });
 
 function LayerSwitcherOverlay() {
+	const translate = useTranslate();
 	const [isExpanded, setIsExpanded] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
+	const panelId = useId();
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);
 
-	const handleOpen = useCallback(() => setIsExpanded(true), []);
+	// The dialog on mobile covers the button. A second click there came before
+	// the dialog and does not mean to close it.
+	const isPanelExpanded = isExpanded && !isMobileOrMapOnly;
+	const handlePress = useCallback(
+		() => setIsExpanded(!isPanelExpanded),
+		[isPanelExpanded],
+	);
 	const handleClose = useCallback(() => setIsExpanded(false), []);
 
+	const handleTriggerKeyDown = useCallback(
+		(event: KeyboardEvent<HTMLButtonElement>) => {
+			if (
+				isPanelExpanded &&
+				shouldDismissOnEscape(event.nativeEvent, event.currentTarget)
+			) {
+				event.preventDefault();
+				handleClose();
+			}
+		},
+		[handleClose, isPanelExpanded],
+	);
+
 	const {pressProps} = usePress({
-		onPress: handleOpen,
+		onPress: handlePress,
 	});
+
+	const handleOutsideDismiss = useCallback(() => {
+		if (!isNestedPlatformModalOpen(panelRef.current)) {
+			handleClose();
+		}
+	}, [handleClose]);
 
 	// Mobile uses a portaled Modal (backdrop / close / Esc); panelRef is desktop-only.
 	useOverlayDismiss({
-		isActive: isExpanded && !isMobileOrMapOnly,
-		onDismiss: handleClose,
+		isActive: isPanelExpanded,
+		onDismiss: handleOutsideDismiss,
 		excludeRefs: [triggerRef, panelRef],
+		dismissOnEscape: false,
 	});
 
 	return (
@@ -89,6 +170,9 @@ function LayerSwitcherOverlay() {
 					className:
 						"ms3-map-overlay__button ms3-map-overlay__button--with-icon ms3-map-overlay__button--layers",
 					"aria-expanded": isExpanded,
+					"aria-haspopup": "dialog" as const,
+					"aria-controls": isPanelExpanded ? panelId : undefined,
+					onKeyDown: handleTriggerKeyDown,
 				})}
 				ref={triggerRef}
 			>
@@ -98,14 +182,11 @@ function LayerSwitcherOverlay() {
 					</span>
 
 					<span className="ms3-visuallyhidden">
-						{isExpanded &&
-							translate(
-								"ui.map-overlay.layer-switcher.closeLayers",
-							)}
-						{!isExpanded &&
-							translate(
-								"ui.map-overlay.layer-switcher.openLayers",
-							)}
+						{translate(
+							isPanelExpanded
+								? "ui.map-overlay.layer-switcher.closeLayers"
+								: "ui.map-overlay.layer-switcher.openLayers",
+						)}
 					</span>
 				</span>
 			</button>
@@ -113,7 +194,9 @@ function LayerSwitcherOverlay() {
 			<LayerSwitcherContent
 				closeSearch={handleClose}
 				isExpanded={isExpanded}
+				panelId={panelId}
 				panelRef={panelRef}
+				triggerRef={triggerRef}
 			/>
 		</div>
 	);

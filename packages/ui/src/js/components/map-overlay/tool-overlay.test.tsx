@@ -106,7 +106,11 @@ describe("ToolOverlay Escape", () => {
 					action,
 				) =>
 					action.type === SET_VIEW
-						? {...state, view: (action as {value: string}).value}
+						? {
+								...state,
+								view: (action as unknown as {value: string})
+									.value,
+							}
 						: state,
 			},
 		});

@@ -5,7 +5,7 @@ import {createSelector} from "@reduxjs/toolkit";
 import {
 	reduceLayersToLegends,
 	visibleLayersWithLegendsSelector,
-} from "@mapsight/core/lib/map/selectors";
+} from "@mapsight/core/lib/map/state-selectors";
 
 import {MAP} from "../../config/constants/controllers";
 import AttributionEntries from "./attribution-entries";

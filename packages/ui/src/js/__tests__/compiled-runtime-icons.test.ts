@@ -12,8 +12,8 @@ import {
 	type IconBitmap,
 	defaultIconCache,
 } from "../../../../traffic-style/dist/lib/runtime/cache.js";
-import {loadStyleModule} from "../../../../vector-style-compiler/__tests__/helpers/loadStyleModule.ts";
 import compile from "../../../../vector-style-compiler/dist/index.js";
+import {loadStyleModule} from "./helpers/loadStyleModule.ts";
 
 const runtimeDirectory = new URL("../../../", import.meta.url);
 const loadPaths = [

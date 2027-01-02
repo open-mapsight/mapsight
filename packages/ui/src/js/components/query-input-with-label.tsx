@@ -1,9 +1,9 @@
 import type {ChangeEvent, KeyboardEvent, ReactNode} from "react";
-import {useCallback, useLayoutEffect, useRef, useState} from "react";
-import {useId} from "react-aria";
+import {useCallback, useId, useLayoutEffect, useRef, useState} from "react";
+
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 import {useFutureFlag} from "../future/context";
-import {translate} from "../helpers/i18n";
 
 export type Props = {
 	label: ReactNode;
@@ -37,6 +37,7 @@ function QueryInputWithLabel({label, placeholder, query, onChange}: Props) {
 }
 
 function VisibleLabelInput({label, placeholder, query, onChange}: Props) {
+	const translate = useTranslate();
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const handleInput = useCallback(
@@ -89,6 +90,7 @@ function VisibleLabelInput({label, placeholder, query, onChange}: Props) {
 }
 
 function ListSearchButtonInput({label, placeholder, query, onChange}: Props) {
+	const translate = useTranslate();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const openButtonRef = useRef<HTMLButtonElement>(null);
 	const pendingFocusRef = useRef(false);

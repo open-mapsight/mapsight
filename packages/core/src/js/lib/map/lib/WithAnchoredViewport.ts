@@ -2,10 +2,11 @@ import ViewProperty from "ol/ViewProperty";
 
 import {async, controlled} from "../../base/actions";
 import {UPDATE_SIZE, setMapSizeAfterUpdate} from "../actions";
+import type {ViewportAnchor} from "../state";
 import WithMap from "./WithMap";
 
 export type ViewChangeDirection = "left" | "right" | "above" | "below";
-export type ViewportAnchor = "left" | "right" | "top" | "bottom";
+export type {ViewportAnchor} from "../state";
 
 function getAnchorForDirection(
 	direction: ViewChangeDirection,

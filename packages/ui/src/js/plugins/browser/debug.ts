@@ -1,3 +1,5 @@
+import type Layer from "ol/layer/Layer";
+
 import type {MapController} from "@mapsight/core/lib/map/controller";
 import {getIdForLayer} from "@mapsight/core/lib/map/lib/tagLayer";
 
@@ -22,7 +24,7 @@ export default function createPlugin(
 			window[globalVariableName] = {
 				context: ctx,
 				getLayerObjects() {
-					const layerMap = {};
+					const layerMap: Record<string, Layer> = {};
 					(ctx.controllers?.map as MapController)
 						.getMap()
 						?.getAllLayers()

@@ -27,6 +27,11 @@ export interface Station {
 export interface StationValue {
 	date: Date;
 	value: number;
+	/**
+	 * Whether the value is from the second pass of the hour that repeats when clocks go back. The
+	 * mappers set it. Without it, the table takes the pass from the order of the values.
+	 */
+	isRepeated?: boolean;
 }
 
 export interface ChartSeries {
@@ -34,6 +39,8 @@ export interface ChartSeries {
 	stationId: number;
 	metric: BucketMetric;
 	values: StationValue[];
+	/** All values, if `values` was cut off at the data limit of the chart. */
+	completeValues?: StationValue[];
 }
 
 export interface StationData {
@@ -118,6 +125,10 @@ export interface CountAggregatorFeatures {
 	export?: boolean;
 	presets?: boolean;
 	events?: boolean;
+	/** Sentences with total, highest and lowest value before each chart. On unless `false`. */
+	chartSummary?: boolean;
+	/** "Show as table" button below each chart. On unless `false`. */
+	chartTable?: boolean;
 }
 
 export interface CountAggregatorAppConfig {
@@ -165,8 +176,38 @@ export interface TimeSeriesChartProps {
 	 * Disable for irregular measurements such as raw values. Defaults to `true`.
 	 */
 	breakAtGaps?: boolean;
+	/**
+	 * Which fields of the dates in `chartSeries`, `startDate` and `endDate` hold the time to show.
+	 * `"utc"` is right for data from this package's hooks and mappers: the API sends the
+	 * local time of the station, and its dates carry that in UTC fields. Use `"local"` (default) for dates
+	 * in the browser's time zone.
+	 */
+	dateFields?: "utc" | "local";
+	/**
+	 * The values are single readings instead of buckets. Texts then name them "Raw values" instead of
+	 * the metric and do not add them up.
+	 */
+	rawValues?: boolean;
 	className?: string;
 	emptyMessage?: string;
 }
+
+/**
+ * Props of `TimeSeriesSummary` and `TimeSeriesTable`: those of the chart they belong to. The dates
+ * are the selected period, if there is one. The texts name the period that the values cover.
+ */
+export type TimeSeriesTextProps = Pick<
+	TimeSeriesChartProps,
+	| "appId"
+	| "selectedStationIds"
+	| "selectedMetrics"
+	| "chartSeries"
+	| "resolution"
+	| "stationsById"
+	| "dateFields"
+	| "rawValues"
+	| "className"
+> &
+	Partial<Pick<TimeSeriesChartProps, "startDate" | "endDate">>;
 
 export type {BucketMetric, Resolution, StationType};

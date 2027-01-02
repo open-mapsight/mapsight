@@ -37,7 +37,7 @@ function compile(themedIcons?: boolean) {
 /** Declarations (`property: value`) that reference a chrome icon file. */
 function iconDeclarations(css: string) {
 	return [...css.matchAll(/([\w-]+):[^;{}]*mapsight-ui\/([\w-]+\.svg)/g)].map(
-		([, property, file]) => ({property, file}),
+		([, property = "", file = ""]) => ({property, file}),
 	);
 }
 
@@ -57,7 +57,11 @@ describe("chrome icon SCSS", () => {
 
 	it("keeps background-image icons unless the host opts in", () => {
 		expect(compile(false)).toBe(legacy);
-		expect(legacy).not.toMatch(/mask/);
+		// Only inline shapes (the shared close button's ×) are masks without the flag:
+		// a data URI needs no request, so the CORS caveat of themed icons does not apply.
+		expect(
+			legacy.replace(/(?:-webkit-)?mask: url\("data:[^"]*"\)[^;]*;/g, ""),
+		).not.toMatch(/mask/);
 		expect(legacy).not.toMatch(/--ms3-icon-color/);
 		for (const {property} of iconDeclarations(legacy)) {
 			expect(property).toMatch(/^background(-image)?$/);
@@ -150,7 +154,7 @@ describe("chrome icon SCSS", () => {
 		// runs. It leaves arguments starting with `$` or `#{`, and quoted strings.
 		const unsafe = scssFiles(scssRoot).flatMap((file) =>
 			[...readFileSync(file, "utf8").matchAll(/url\(([^"')]+)\)/g)]
-				.map(([, arg]) => arg.trim())
+				.map(([, arg = ""]) => arg.trim())
 				.filter((arg) => !arg.startsWith("$") && !arg.startsWith("#{"))
 				.map((arg) => `${path.relative(scssRoot, file)}: url(${arg})`),
 		);

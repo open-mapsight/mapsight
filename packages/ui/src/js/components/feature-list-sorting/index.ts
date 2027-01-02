@@ -31,6 +31,9 @@ export default connect(
 			geolocationStatus: geolocationStatusSelector(
 				state[USER_GEOLOCATION] as UserGeolocationState,
 			),
+			geolocationError: (
+				state[USER_GEOLOCATION] as UserGeolocationState | undefined
+			)?.error,
 		};
 	},
 	// dispatch map:

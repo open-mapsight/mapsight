@@ -70,6 +70,8 @@ key; a host that creates the core store itself uses the core key:
 Behavior that lives only in the SCSS uses a Sass variable with the same contract, configured with the other
 `@mapsight/ui` variables: `$ms3-future-v8-{behavior}: false !default`.
 
+- `$ms3-future-v8-independentTagCounts` lets the Entries option control tag entry counts separately from Groups.
+  Set both options to the same value to preserve group-only customizations.
 - `$ms3-future-v8-themedIcons`: UI chrome icons keep the colours baked into their SVG files by default; hosts set
   the flag to paint them as CSS masks filled from `--ms3-icon-color*` / `--ms3-theme-color-*`. See the
   [`@mapsight/ui` README](../../../packages/ui/README.md#themed-chrome-icons-ms3-future-v8-themedicons).
@@ -77,6 +79,10 @@ Behavior that lives only in the SCSS uses a Sass variable with the same contract
   input and narrow-screen map controls keep their fixed light colours by default; hosts set the flag to take them from
   the `--ms3-*` colour tokens and let form controls follow the host's `color-scheme`. See the
   [`@mapsight/ui` README](../../../packages/ui/README.md#themed-surfaces-and-dark-host-themes-ms3-future-v8-themedsurfaces).
+- `$ms3-future-v8-unifiedSurfaces`: tool overlays, dialogs, popovers, panels, tooltips and the buttons in them keep
+  their own borders, corners, shadows, buttons and focus styles by default; hosts set the flag to take them from the
+  shared surface and button primitives and their `--ms3-*` tokens. See the
+  [`@mapsight/ui` README](../../../packages/ui/README.md#shared-surfaces-and-buttons-ms3-future-v8-unifiedsurfaces).
 
 Do **not** add a `"none"` / density option to this bag. Future flags are not a general preference API.
 

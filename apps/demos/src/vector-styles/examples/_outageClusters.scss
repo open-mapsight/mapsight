@@ -1,0 +1,53 @@
+#outageClusters {
+	image-type: circle;
+	circle: {
+		radius: 8;
+		fill-color: #0284c7;
+		stroke-color: #fff;
+		stroke-width: 2;
+	}
+
+	[severity="warning"] {
+		circle: {
+			fill-color: #d97706;
+		}
+	}
+
+	[severity="critical"] {
+		circle: {
+			fill-color: #dc2626;
+		}
+	}
+
+	[cluster] {
+		image-type: circle;
+		circle: {
+			radius: 21;
+			fill-color: #0369a1;
+			stroke-color: #fff;
+			stroke-width: 3;
+		}
+
+		[maxSeverity="warning"] {
+			circle: {
+				fill-color: #d97706;
+			}
+		}
+
+		[maxSeverity="critical"] {
+			circle: {
+				fill-color: #b91c1c;
+			}
+		}
+
+		[affectedLabel] {
+			text: {
+				text: attr(affectedLabel);
+				font: bold 11px sans-serif;
+				fill-color: #fff;
+				stroke-color: rgba(15, 23, 42, 0.75);
+				stroke-width: 2;
+			}
+		}
+	}
+}

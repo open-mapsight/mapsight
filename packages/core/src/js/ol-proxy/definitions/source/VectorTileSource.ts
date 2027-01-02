@@ -22,7 +22,7 @@ export default {
 		tileGrid: "tileGrid",
 		wrapX: "wrapX",
 		transition: "transition",
-		timer: "setTimer",
-		doRefresh: "setDoRefresh",
+		timer: "timer",
+		doRefresh: "doRefresh",
 	},
 } satisfies Definition<Ctor>;

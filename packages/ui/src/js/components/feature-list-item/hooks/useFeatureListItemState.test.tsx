@@ -5,14 +5,19 @@ import {configureStore} from "@reduxjs/toolkit";
 import {act, cleanup, render, renderHook} from "@testing-library/react";
 import {afterEach, describe, expect, it} from "vitest";
 
-import {VIEW_DESKTOP, VIEW_MOBILE} from "../../../config/constants/app";
+import {
+	VIEW_DESKTOP,
+	VIEW_FULLSCREEN,
+	VIEW_MAP_ONLY,
+	VIEW_MOBILE,
+} from "../../../config/constants/app";
 import {FEATURE_SELECTIONS} from "../../../config/constants/controllers";
 import {
 	FEATURE_SELECTION_HIGHLIGHT,
 	FEATURE_SELECTION_PRESELECT,
 	FEATURE_SELECTION_SELECT,
 } from "../../../config/feature/selections";
-import type {MapsightUiFeature} from "../../../types";
+import type {MapsightUiFeature, MapsightUiView} from "../../../types";
 import {
 	FeatureListContextProvider,
 	type FeatureListContextValue,
@@ -55,7 +60,7 @@ function listContext(
 }
 
 function renderState(
-	view: typeof VIEW_DESKTOP | typeof VIEW_MOBILE,
+	view: MapsightUiView,
 	options: Partial<FeatureListContextValue["listUiOptions"]> = {},
 	selected = true,
 ) {
@@ -109,6 +114,22 @@ describe("useFeatureListItemState showDetails", () => {
 
 		expect(result.current.showDetails).toBe(true);
 	});
+
+	it.each([VIEW_FULLSCREEN, VIEW_MAP_ONLY] as const)(
+		"treats %s view as having no list selectionBehavior",
+		(view) => {
+			const {result} = renderState(view, {
+				selectionBehavior: {
+					desktop: "scrollToMap",
+					mobile: "expandInList",
+				},
+			});
+
+			expect(result.current.detailsInline).toBe(false);
+			expect(result.current.showDetails).toBe(false);
+			expect(result.current.scrollOnSelection).toBe(false);
+		},
+	);
 });
 
 afterEach(cleanup);

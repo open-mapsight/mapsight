@@ -3,6 +3,9 @@ import {extractSnapshotDeletions} from "./snapshot-deletions";
 
 export type SanitizeRehydratedStateResult = {
 	state: unknown;
+	/** Sources that were loading when the server rendered. */
+	loadingFeatureSourceIds: string[];
+	/** Those of them that the client has to load, because they have no data. */
 	resumeFeatureSourceIds: string[];
 	/** Present for complete server snapshots, even when there are no deleted keys. */
 	deletedPaths?: string[][];
@@ -16,23 +19,47 @@ export function sanitizeRehydratedState(
 	state: unknown,
 ): SanitizeRehydratedStateResult {
 	if (state === null || typeof state !== "object") {
-		return {state, resumeFeatureSourceIds: []};
+		return {
+			state,
+			loadingFeatureSourceIds: [],
+			resumeFeatureSourceIds: [],
+		};
 	}
 
 	const next = structuredClone(state) as Record<string, unknown>;
 	const deletedPaths = extractSnapshotDeletions(next);
-	const resumeFeatureSourceIds = clearFeatureSourceLoading(next);
+	const sourceIds = clearFeatureSourceLoading(next);
 	clearInFlightAppFetches(next.app);
-	return {state: next, resumeFeatureSourceIds, deletedPaths};
+	return {state: next, ...sourceIds, deletedPaths};
 }
 
-function clearFeatureSourceLoading(state: Record<string, unknown>): string[] {
+/**
+ * The state that the server rendered from, for the first render of the client.
+ * A source without data and without the loading flag would show an empty list.
+ */
+export function withLoadingFeatureSources<T>(state: T, ids: string[]): T {
+	const sources = (state as {featureSources?: Record<string, object>})
+		.featureSources;
+	if (!sources || ids.length === 0) {
+		return state;
+	}
+	const loadingSources = ids
+		.filter((id) => Object.hasOwn(sources, id))
+		.map((id) => [id, {...sources[id], isLoading: true}] as const);
+	return {
+		...state,
+		featureSources: {...sources, ...Object.fromEntries(loadingSources)},
+	};
+}
+
+function clearFeatureSourceLoading(state: Record<string, unknown>) {
+	const loadingFeatureSourceIds: string[] = [];
+	const resumeFeatureSourceIds: string[] = [];
 	const sources = state.featureSources;
 	if (sources === null || typeof sources !== "object") {
-		return [];
+		return {loadingFeatureSourceIds, resumeFeatureSourceIds};
 	}
 
-	const resumeFeatureSourceIds: string[] = [];
 	for (const [id, raw] of Object.entries(sources)) {
 		if (raw === null || typeof raw !== "object") {
 			continue;
@@ -42,12 +69,19 @@ function clearFeatureSourceLoading(state: Record<string, unknown>): string[] {
 			continue;
 		}
 		source.isLoading = false;
+		loadingFeatureSourceIds.push(id);
 		if (shouldResumeFeatureSource(source)) {
 			resumeFeatureSourceIds.push(id);
 		}
 	}
 
-	return resumeIdsMembersFirst(resumeFeatureSourceIds, sources);
+	return {
+		loadingFeatureSourceIds,
+		resumeFeatureSourceIds: resumeIdsMembersFirst(
+			resumeFeatureSourceIds,
+			sources,
+		),
+	};
 }
 
 function shouldResumeFeatureSource(source: Record<string, unknown>): boolean {
@@ -74,7 +108,8 @@ function resumeIdsMembersFirst(ids: string[], sources: object): string[] {
 	];
 }
 
-function clearInFlightAppFetches(app: unknown): void {
+/** Changes `app`. */
+export function clearInFlightAppFetches(app: unknown): void {
 	if (app === null || typeof app !== "object") {
 		return;
 	}

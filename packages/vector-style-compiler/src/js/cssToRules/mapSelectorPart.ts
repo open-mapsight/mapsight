@@ -1,10 +1,9 @@
-import trimQuotes from "@mapsight/lib-js/string/trimQuotes";
-
 import {
 	featurePropPathMeta,
 	parseFeaturePropPath,
 } from "../helpers/parseFeaturePropPath.ts";
 import {splitAttributeSelectorContent} from "../helpers/tokenizeSelector.ts";
+import trimQuotes from "../helpers/trimQuotes.ts";
 import mapValue from "./mapValue.ts";
 
 type JsCheck = {
@@ -133,7 +132,7 @@ export default function mapSelectorPart(part: string, negate = false) {
 
 	const rest = part.slice(1);
 	if (firstLetter === ":") {
-		return {state: rest, __meta: {}} as const;
+		return {state: rest, __meta: {styleProps: ["state"]}} as const;
 	}
 
 	if (firstLetter === "#") {

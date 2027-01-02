@@ -2,7 +2,6 @@ import {useCallback, useState} from "react";
 
 import Button from "./Button.tsx";
 import History from "./History.tsx";
-import Icon from "./Icon.tsx";
 import Modal from "./Modal.tsx";
 
 function ShowHistoryButton({featureSource, ...props}: {featureSource: string}) {
@@ -11,9 +10,12 @@ function ShowHistoryButton({featureSource, ...props}: {featureSource: string}) {
 
 	return (
 		<>
-			<Button onClick={open} {...props}>
-				<Icon name="icon-history" />
-			</Button>
+			<Button
+				icon="icon-history"
+				label="Versionsgeschichte"
+				onClick={open}
+				{...props}
+			/>
 
 			<Modal
 				isOpen={isHistoryOpen}
@@ -21,9 +23,7 @@ function ShowHistoryButton({featureSource, ...props}: {featureSource: string}) {
 				contentLabel="Versionsgeschichte"
 				title="Versionsgeschichte"
 			>
-				<div className="ms3-vector-editor-modal__header">
-					<History featureSource={featureSource} />
-				</div>
+				<History featureSource={featureSource} />
 			</Modal>
 		</>
 	);

@@ -1,7 +1,8 @@
 import {memo, useCallback, useState} from "react";
 import {useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {
 	haveSearchInMapSelector,
 	isViewMobileOrMapOnlySelector,
@@ -13,6 +14,7 @@ import Search from "../search";
 export type SearchOverlayProps = {renderForm?: boolean};
 
 function SearchOverlay({renderForm}: SearchOverlayProps) {
+	const translate = useTranslate();
 	const configuredRenderForm = useSelector(searchRenderFormSelector);
 	const searchProps = {renderForm: renderForm ?? configuredRenderForm};
 	const [isExpanded, setIsExpanded] = useState(false);
@@ -20,8 +22,8 @@ function SearchOverlay({renderForm}: SearchOverlayProps) {
 	const searchInMap = useSelector(haveSearchInMapSelector);
 	const isMobileOrMapOnly = useSelector(isViewMobileOrMapOnlySelector);
 
-	const toggleIsExpanded = useCallback(() => {
-		setIsExpanded((prevVal) => !prevVal);
+	const openSearch = useCallback(() => {
+		setIsExpanded(true);
 	}, [setIsExpanded]);
 
 	const closeSearch = useCallback(() => {
@@ -39,15 +41,11 @@ function SearchOverlay({renderForm}: SearchOverlayProps) {
 				<button
 					type="button"
 					className="ms3-map-overlay__button ms3-map-overlay__button--with-icon ms3-map-overlay__button--search"
-					onClick={toggleIsExpanded}
+					onClick={openSearch}
 				>
 					<span className="ms3-map-overlay__button__label">
 						<span className="ms3-visuallyhidden">
-							{translate(
-								isExpanded
-									? "ui.map-overlay.search.close"
-									: "ui.map-overlay.search.open",
-							)}
+							{translate("ui.map-overlay.search.open")}
 						</span>
 					</span>
 				</button>

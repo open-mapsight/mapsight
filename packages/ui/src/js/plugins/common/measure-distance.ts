@@ -367,7 +367,7 @@ export default function createMeasureDistancePlugin(
 		featureSelectionsControllerName = FEATURE_SELECTIONS,
 		displayStyle = DEFAULT_DISPLAY_STYLE,
 		drawStyle = "drawMeasure",
-		drawInteraction = DrawInteraction,
+		drawInteraction = DrawInteraction as Definition,
 		zIndex,
 	} = options;
 

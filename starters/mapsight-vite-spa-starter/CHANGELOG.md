@@ -1,5 +1,66 @@
 # mapsight-vite-spa-starter
 
+## 0.1.16
+
+### Patch Changes
+
+- 6e1dc8f: Dialogs and menus stay out of the first load. The vendor group in the Vite config also matched `react-modal` and `react-aria`; with `tags: ["$initial"]` it only takes what the page needs at the start. If you copied a starter earlier, add that line, too. It needs Vite 8.1 or newer.
+- Updated dependencies [`0676308`, `6e1dc8f`, `9b33f7b`, `0ec80ef`]:
+    - `@mapsight/ui@7.22.0 → 7.23.0` (minor)
+
+## 0.1.15
+
+### Patch Changes
+
+- f0466e9: Remove the `zod` alias and dependency. The alias pointed bundlers at the CommonJS build of `zod`, which cannot be tree-shaken. Without it, visitors download 67 to 88 KB less JavaScript (gzipped). If you copied a starter earlier, remove `zodAlias` from your bundler config, too.
+- Updated dependencies [`75a6023`, `60c30a4`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `53c7738`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
+## 0.1.14
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `@types/node` `^24.19.4` → `^24.19.5` (patch)
+    - `@types/react` `^19.3.3` → `^19.3.4` (patch)
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `26ff2c3`, `684df07`, `ace76c6`]:
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/ui@7.20.0 → 7.20.1` (patch)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 0.1.13
+
+### Patch Changes
+
+- 5000d15: Fix the Vite vendor chunk regex (`/node_modules\/(react|redux|reselect)/`) so React, Redux, and Reselect are grouped into the dedicated `react-redux` chunk as intended. Also tighten Turborepo build input exclusions across emitting packages to omit test/fixture files and include `packages/ui-headless/*` in starter CI path classification.
+- Updated dependencies [`2ce68fe`, `3cf3338`, `e1bc736`, `b29563b`, `3817457`, `fa66ef5`, `44114bf`, `57f74cd`, `aa08cc1`, `333c2c8`, `c0fcb30`, `f7d2165`, `3aacf89`, `1dda914`, `abb6c68`, `6cd3ca8`, `cb008ef`, `7ec2352`]:
+    - `@mapsight/ui@7.19.0 → 7.20.0` (minor)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+
+## 0.1.12
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `vite` `^8.3.8` → `^8.4.1` (minor)
+
+- Updated dependencies [`39de4ee`, `3285cba`, `db1290d`, `ae04b41`, `7856be2`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/ui@7.16.0 → 7.17.0` (minor)
+
 ## 0.1.11
 
 ### Patch Changes

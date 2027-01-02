@@ -48,29 +48,22 @@
 			image-type: icon;
 			icon: {
 				rotateWithView: true;
-				rotateAlongGeometry: true;
 			}
 		}
 
 		.start {
 			geometry: firstVertex;
 			icon-src: "img/linestring-start.png";
-			anchorX: 0.25;
-			anchorY: 0.5;
 		}
 
 		.arrow {
 			geometry: intermediateSegmentEnd;
 			icon-src: "img/linestring-arrow.png";
-			anchorX: 0.75;
-			anchorY: 0.5;
 		}
 
 		.arrowLast {
 			geometry: lastVertex;
 			icon-src: "img/linestring-arrow-last.png";
-			anchorX: 0.75;
-			anchorY: 0.5;
 		}
 	}
 }
@@ -84,7 +77,6 @@
 			font: 14px sans-serif;
 			placement: line;
 			overflow: true;
-			align: end;
 			stroke-width: 2;
 			stroke-color: white;
 			text: attr(measurementLabel);

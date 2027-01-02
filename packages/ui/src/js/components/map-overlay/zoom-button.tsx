@@ -1,8 +1,9 @@
 import type {CSSProperties, MouseEvent} from "react";
 import {memo, useCallback} from "react";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {ZOOM_IN, ZOOM_OUT} from "../../config/constants/app";
-import {translate} from "../../helpers/i18n";
 import useMapZoom from "../../hooks/useMapZoom";
 
 export type ZoomButtonProps = {
@@ -13,15 +14,8 @@ export type ZoomButtonProps = {
 	style?: CSSProperties;
 };
 
-function getAriaLabel(action: ZoomButtonProps["action"]) {
-	return translate("ui.zoom-button.ariaLabel" + action);
-}
-
-function getLabel(action: ZoomButtonProps["action"]) {
-	return translate("ui.zoom-button.label" + action);
-}
-
 function ZoomButton(props: ZoomButtonProps) {
+	const translate = useTranslate();
 	const {
 		action,
 
@@ -61,10 +55,12 @@ function ZoomButton(props: ZoomButtonProps) {
 			type="button"
 			className={className}
 			onClick={onClick}
-			aria-label={getAriaLabel(action)}
+			aria-label={translate("ui.zoom-button.ariaLabel" + action)}
 			style={style}
 		>
-			<span className={`${baseClass}__label`}>{getLabel(action)}</span>
+			<span className={`${baseClass}__label`}>
+				{translate("ui.zoom-button.label" + action)}
+			</span>
 		</button>
 	);
 }

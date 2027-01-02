@@ -64,8 +64,8 @@ see [Ecosystem](ECOSYSTEM.md).
 
 ## Composable UI vs fixed portal shell
 
-Geoportals ship a **fixed portal shell** — one layout, one layer catalog, one chrome. Mapsight optimizes for \*
-\*host-native, composable\*\* experiences:
+Geoportals ship a **fixed portal shell** — one layout, one layer catalog, one chrome. Mapsight optimizes for
+**host-native, composable** experiences:
 
 - **Layout freedom** — map only, list only, or any combination; multiple maps or lists on one page when the story needs
   it.

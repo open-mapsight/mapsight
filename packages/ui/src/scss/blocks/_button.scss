@@ -1,0 +1,44 @@
+@use "../mixins/button";
+
+// Buttons on surfaces (`Button` component, or host markup with the same classes).
+// `.ms3-button` alone carries no styles, so existing elements with that class keep their look;
+// a variant modifier does: `<button class="ms3-button ms3-button--secondary">`.
+
+.ms3-button {
+	&--primary,
+	&--secondary,
+	&--quiet,
+	&--icon {
+		@include button.base;
+	}
+
+	&--close {
+		@include button.base($ring-inset: true);
+	}
+
+	&--primary {
+		@include button.primary($base: false);
+	}
+
+	&--secondary {
+		@include button.secondary($base: false);
+	}
+
+	&--quiet {
+		@include button.quiet($base: false);
+	}
+
+	&--icon {
+		@include button.icon($base: false);
+	}
+
+	&--close {
+		@include button.close($base: false);
+	}
+
+	@media print {
+		&--close {
+			display: none;
+		}
+	}
+}

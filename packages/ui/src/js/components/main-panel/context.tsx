@@ -1,5 +1,5 @@
 import type {PropsWithChildren} from "react";
-import {createContext, useContext, useMemo} from "react";
+import {createContext, useContext, useDeferredValue, useMemo} from "react";
 import {useSelector} from "react-redux";
 
 import {createMainPanelContentTypeSelector} from "../../store/selectors";
@@ -40,7 +40,13 @@ function useMainPanelState({
 			}),
 		[showSelectionInfo, showList, collapsible],
 	);
-	return useSelector(selector);
+	const state = useSelector(selector);
+	// Render opening details deferred, so that the map first highlights the
+	// selected place and the panel then moves without waiting for it.
+	const deferredState = useDeferredValue(state);
+	return state.contentType === "selectionInfo" && deferredState.collapsed
+		? deferredState
+		: state;
 }
 
 type MainPanelContextProps = PropsWithChildren<

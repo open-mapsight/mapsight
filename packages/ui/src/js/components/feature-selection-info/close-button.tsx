@@ -1,6 +1,6 @@
 import type {ButtonHTMLAttributes, MouseEventHandler} from "react";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
 
 function CloseButton({
 	onClose,
@@ -9,6 +9,7 @@ function CloseButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
 	onClose?: MouseEventHandler<HTMLButtonElement>;
 }) {
+	const translate = useTranslate();
 	return (
 		<button
 			type="button"

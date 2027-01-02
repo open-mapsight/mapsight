@@ -1,3 +1,5 @@
+import {execFileSync} from "node:child_process";
+
 import {Provider} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
@@ -40,6 +42,19 @@ function renderAttribution(future: FutureFlags) {
 }
 
 describe("Attribution", () => {
+	it("keeps both standalone entries free of OpenLayers imports", () => {
+		const imports = execFileSync(
+			process.execPath,
+			[
+				"../../__tests__/helpers/openLayersImports.ts",
+				"./attribution.tsx",
+				"./attribution-entries.tsx",
+			],
+			{cwd: import.meta.dirname, encoding: "utf8"},
+		);
+		expect(imports).toBe("");
+	});
+
 	it("reads visible layers from the store and keeps HTML by default", () => {
 		const {container} = renderAttribution({});
 		const entries = container.querySelectorAll(".ms3-attribution__entry");

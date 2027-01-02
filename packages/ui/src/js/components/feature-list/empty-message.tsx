@@ -1,4 +1,5 @@
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import type {PolymorphicProps} from "../polymorphic-props";
 
 function FeatureListEmptyMessage({
@@ -6,6 +7,7 @@ function FeatureListEmptyMessage({
 	as: T = "div",
 	...attributes
 }: PolymorphicProps & {hasSource: boolean}) {
+	const translate = useTranslate();
 	const emptyMessage = hasSource
 		? translate("ui.feature-list.content.noEntries")
 		: translate("ui.feature-list.content.noListSelected");

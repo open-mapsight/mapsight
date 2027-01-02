@@ -1,5 +1,7 @@
 import type {Resolution, StationType} from "@mapsight/count-aggregator-api";
 
+import type {CountAggregatorTranslationKey} from "../lib/i18n.js";
+
 export type MetricWidgetKind = "timeSeries" | "sumTotal" | "sumLastDay";
 
 export type MetricChartType = "area" | "line";
@@ -34,6 +36,8 @@ export interface SmartCityMetricsOptions {
 		metric: MetricPlaceholderData,
 	) => string | undefined;
 	downloadWizardLabel?: string;
+	/** Overrides for single texts, like `CountAggregatorConfig.translations`. */
+	translations?: Partial<Record<CountAggregatorTranslationKey, string>>;
 }
 
 export interface MetricSeriesPoint {

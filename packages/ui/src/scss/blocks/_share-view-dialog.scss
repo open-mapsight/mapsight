@@ -1,0 +1,40 @@
+@use "../mixins/button";
+@use "../mixins/surface";
+
+// Dialog of `ShareViewButton`.
+.ms3-share-view-dialog {
+	@include surface.surface;
+	// centred like the browser's own modal dialog, also under a CSS reset
+	margin: auto;
+	padding: 0;
+	max-width: min(480px, calc(100% - 24px));
+
+	&::backdrop {
+		@include surface.backdrop;
+	}
+
+	.ms3-native-dialog__header {
+		@include surface.header;
+	}
+
+	.ms3-native-dialog__title {
+		@include surface.title;
+	}
+
+	.ms3-native-dialog__body {
+		@include surface.body;
+	}
+
+	.ms3-place-actions__share-url {
+		margin: 0 0 surface.$padding;
+		overflow-wrap: anywhere;
+	}
+
+	.ms3-place-actions__copy {
+		@include button.secondary;
+	}
+
+	.ms3-place-actions__copy-failed {
+		margin: surface.$padding 0 0;
+	}
+}

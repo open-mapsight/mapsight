@@ -106,16 +106,18 @@ export default function enableControlledDispatchAndObserve<State = unknown>(
 
 	function listenForUncontrolledActions() {
 		const state = store.getState();
+		const previous = previousState;
+		// Advance before notifying: a listener may dispatch again, and that nested
+		// state must remain the baseline for the next action.
+		previousState = state;
 
 		if (!wasControlled) {
 			listeners.forEach(
 				function callUncontrolledChangeListener(listener) {
-					listener(previousState, state);
+					listener(previous, state);
 				},
 			);
 		}
-
-		previousState = state;
 	}
 
 	store.subscribe(listenForUncontrolledActions);

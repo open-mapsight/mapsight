@@ -1,0 +1,108 @@
+version = 1
+SPDX-PackageName = "Mapsight"
+SPDX-PackageDownloadLocation = "https://github.com/open-mapsight/mapsight"
+
+# If several blocks match a file, the last one counts. New files are MIT without an entry here.
+# "override" keeps map credits in the code, such as "© OpenStreetMap contributors", from counting as copyright holders.
+[[annotations]]
+path = "**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Mapsight contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = "Organization for Ethical Source"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# iD, the editor of OpenStreetMap: see apps/vector-editor/THIRD_PARTY_NOTICES.md
+[[annotations]]
+path = [
+	"apps/vector-editor/src/icons/icon-abutment.svg",
+	"apps/vector-editor/src/icons/icon-alert.svg",
+	"apps/vector-editor/src/icons/icon-apply.svg",
+	"apps/vector-editor/src/icons/icon-area.svg",
+	"apps/vector-editor/src/icons/icon-avatar.svg",
+	"apps/vector-editor/src/icons/icon-backward.svg",
+	"apps/vector-editor/src/icons/icon-bolt.svg",
+	"apps/vector-editor/src/icons/icon-bug.svg",
+	"apps/vector-editor/src/icons/icon-close.svg",
+	"apps/vector-editor/src/icons/icon-collapse-screen.svg",
+	"apps/vector-editor/src/icons/icon-crossing.svg",
+	"apps/vector-editor/src/icons/icon-data.svg",
+	"apps/vector-editor/src/icons/icon-down.svg",
+	"apps/vector-editor/src/icons/icon-edit.svg",
+	"apps/vector-editor/src/icons/icon-error.svg",
+	"apps/vector-editor/src/icons/icon-favorite.svg",
+	"apps/vector-editor/src/icons/icon-forward.svg",
+	"apps/vector-editor/src/icons/icon-frame-back.svg",
+	"apps/vector-editor/src/icons/icon-frame-feature.svg",
+	"apps/vector-editor/src/icons/icon-frame-features.svg",
+	"apps/vector-editor/src/icons/icon-frame-pin.svg",
+	"apps/vector-editor/src/icons/icon-full-screen.svg",
+	"apps/vector-editor/src/icons/icon-geolocate.svg",
+	"apps/vector-editor/src/icons/icon-help.svg",
+	"apps/vector-editor/src/icons/icon-info-filled.svg",
+	"apps/vector-editor/src/icons/icon-info.svg",
+	"apps/vector-editor/src/icons/icon-inspect.svg",
+	"apps/vector-editor/src/icons/icon-layers.svg",
+	"apps/vector-editor/src/icons/icon-line.svg",
+	"apps/vector-editor/src/icons/icon-load.svg",
+	"apps/vector-editor/src/icons/icon-minus.svg",
+	"apps/vector-editor/src/icons/icon-more.svg",
+	"apps/vector-editor/src/icons/icon-no.svg",
+	"apps/vector-editor/src/icons/icon-note.svg",
+	"apps/vector-editor/src/icons/icon-plus.svg",
+	"apps/vector-editor/src/icons/icon-point.svg",
+	"apps/vector-editor/src/icons/icon-redo.svg",
+	"apps/vector-editor/src/icons/icon-relation.svg",
+	"apps/vector-editor/src/icons/icon-repeat.svg",
+	"apps/vector-editor/src/icons/icon-save.svg",
+	"apps/vector-editor/src/icons/icon-search.svg",
+	"apps/vector-editor/src/icons/icon-undo.svg",
+	"apps/vector-editor/src/icons/icon-up.svg",
+	"apps/vector-editor/src/icons/icon-vertex.svg",
+	"apps/vector-editor/src/icons/icon-wrench.svg",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2017 iD Contributors"
+SPDX-License-Identifier = "ISC"
+
+# Icons that iD took from Font Awesome Free 5
+[[annotations]]
+path = [
+	"apps/vector-editor/src/icons/icon-bolt.svg",
+	"apps/vector-editor/src/icons/icon-note.svg",
+]
+precedence = "override"
+SPDX-FileCopyrightText = ["2017 iD Contributors", "Fonticons, Inc. (https://fontawesome.com)"]
+SPDX-License-Identifier = "ISC AND CC-BY-4.0"
+
+# Lucide: see apps/vector-editor/THIRD_PARTY_NOTICES.md and packages/ui/THIRD_PARTY_NOTICES.md
+[[annotations]]
+path = [
+	"apps/vector-editor/src/icons/icon-crosshair.svg",
+	"apps/vector-editor/src/icons/icon-cursor.svg",
+	"apps/vector-editor/src/icons/icon-history.svg",
+	"packages/ui/src/img/mapsight-ui/globe.svg",
+	"packages/ui/src/img/mapsight-ui/phone.svg",
+	"packages/ui/src/img/mapsight-ui/route.svg",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Lucide Icons and Contributors"
+SPDX-License-Identifier = "ISC"
+
+# Icon that Lucide took from Feather
+[[annotations]]
+path = "apps/vector-editor/src/icons/icon-delete.svg"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2013-present Cole Bemis"]
+SPDX-License-Identifier = "ISC AND MIT"
+
+# Logos: see TrademarkReplacement and docs/TRADEMARK.md
+[[annotations]]
+path = ["docs/assets/brand/**", "packages/ui/src/img/attribution/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Mapsight contributors"
+SPDX-License-Identifier = "LicenseRef-Mapsight-Brand"

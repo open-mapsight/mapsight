@@ -35,11 +35,15 @@ export default class FeatureSelectionStatesManager {
 	}
 
 	get(featureId: string) {
-		return this._connector && this._connector.get(featureId);
+		return this._connector?.get(featureId);
 	}
 
 	getPrevious(featureId: string) {
-		return this._connector && this._connector.getPrevious(featureId);
+		return this._connector?.getPrevious(featureId);
+	}
+
+	getAffectedFeatureIds(): Set<string> {
+		return this._connector?.getAffectedFeatureIds() ?? new Set();
 	}
 
 	getAllFeaturesWithState(state: string) {

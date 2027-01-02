@@ -17,11 +17,15 @@ import {
 	useButton,
 } from "react-aria";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
+import {STATUS_ERROR} from "@mapsight/core/lib/user-geolocation/selectors";
 
 import {Heading, HeadingContent, useHeadingElement} from "../../../headings";
-import {translate} from "../../../helpers/i18n";
+import {geolocationErrorMessage} from "../../../helpers/geolocation-error-message";
 import usePopoverDialog from "../../../hooks/usePopoverDialog";
+import AsyncStatusIndicator from "../../async-status/AsyncStatusIndicator";
 import CloseOverlayButton from "../../close-overlay-button";
 import {renderPlaceOptions} from "../../feature-list-sorting/feature-list-sorting";
 import useListOptionsController from "./useListOptionsController";
@@ -29,6 +33,13 @@ import useListOptionsController from "./useListOptionsController";
 export type FeatureListOptionsPopoverProps = {
 	/** Tag / filter controls rendered in the Filter section when present. */
 	children?: ReactNode;
+	/**
+	 * Show the Sorting section. Set it to `false` where sorting has no
+	 * effect, for example while the list is hidden behind the map: the
+	 * popover is then named for filtering only, and a custom sort neither
+	 * marks it active nor is cleared by Reset. Defaults to `true`.
+	 */
+	showSorting?: boolean;
 	/** Extra class on the root (`display: contents` wrapper). */
 	className?: string;
 	headlineAs?: ElementType;
@@ -47,7 +58,9 @@ export default function FeatureListOptionsPopover({
 	className,
 	headlineAs,
 	groupHeadlineAs,
+	showSorting = true,
 }: FeatureListOptionsPopoverProps) {
+	const translate = useTranslate();
 	const Headline = useHeadingElement("listOptionsTitle", "h3", headlineAs);
 	const SectionHeadline = useHeadingElement(
 		"listOptionsSection",
@@ -68,15 +81,17 @@ export default function FeatureListOptionsPopover({
 		sorting,
 		places,
 		geolocationStatus,
+		geolocationError,
 		activeFilterCount,
 		canResetOptions,
 		hasCustomSorting,
 		setSorting,
 		reset,
-	} = useListOptionsController();
+	} = useListOptionsController({showSorting});
 
 	const hasTagControls = Children.count(children) > 0;
-	const hasActiveState = isOpen || activeFilterCount > 0 || hasCustomSorting;
+	const hasActiveState =
+		isOpen || activeFilterCount > 0 || (showSorting && hasCustomSorting);
 	const triggerLabel = hasTagControls ? (
 		<div className="ms3-list-options__count">
 			<span>
@@ -171,7 +186,11 @@ export default function FeatureListOptionsPopover({
 		[setSorting],
 	);
 
-	const triggerTitle = translate("ui.feature-list.options.trigger");
+	const triggerTitle = translate(
+		showSorting
+			? "ui.feature-list.options.trigger"
+			: "ui.feature-list.options.filterTrigger",
+	);
 	const rootClassName = ["ms3-list-options", className]
 		.filter(Boolean)
 		.join(" ");
@@ -227,7 +246,11 @@ export default function FeatureListOptionsPopover({
 									id={titleId}
 									className="ms3-list-options__title"
 								>
-									{translate("ui.feature-list.options.title")}
+									{translate(
+										showSorting
+											? "ui.feature-list.options.title"
+											: "ui.feature-list.options.filterTitle",
+									)}
 								</Heading>
 								<CloseOverlayButton
 									label={translate(
@@ -238,50 +261,65 @@ export default function FeatureListOptionsPopover({
 							</div>
 
 							<div className="ms3-list-options__body">
-								<section className="ms3-list-options__section">
-									<Heading
-										as={SectionHeadline}
-										className="ms3-list-options__section-title"
-									>
-										{translate(
-											"ui.feature-list.options.sorting",
-										)}
-									</Heading>
-									<label className="ms3-list-options__field">
-										<span className="ms3-list-options__label">
-											{translate(
-												"ui.feature-list.options.location",
-											)}
-										</span>
-										<select
-											className="ms3-list-options__select"
-											value={sorting}
-											onChange={handleSortingChange}
+								{showSorting ? (
+									<section className="ms3-list-options__section">
+										<Heading
+											as={SectionHeadline}
+											className="ms3-list-options__section-title"
 										>
-											<option value="">
+											{translate(
+												"ui.feature-list.options.sorting",
+											)}
+										</Heading>
+										<label className="ms3-list-options__field">
+											<span className="ms3-list-options__label">
 												{translate(
-													"ui.feature-list.sorting.choose",
+													"ui.feature-list.options.location",
 												)}
-											</option>
-											{hasGeolocationSupport ? (
-												<option value="geolocation">
+											</span>
+											<select
+												className="ms3-list-options__select"
+												value={sorting}
+												onChange={handleSortingChange}
+											>
+												<option value="">
 													{translate(
-														"ui.feature-list.sorting.own",
+														"ui.feature-list.sorting.choose",
 													)}
 												</option>
-											) : null}
-											{renderPlaceOptions(places)}
-										</select>
-									</label>
-									<div
-										className={
-											"ms3-status-indicator" +
-											(geolocationStatus
-												? ` ms3-status-indicator--${geolocationStatus}`
-												: "")
-										}
-									/>
-								</section>
+												{hasGeolocationSupport ? (
+													<option value="geolocation">
+														{translate(
+															"ui.feature-list.sorting.own",
+														)}
+													</option>
+												) : null}
+												{renderPlaceOptions(places)}
+											</select>
+										</label>
+										<div
+											className={
+												"ms3-status-indicator" +
+												(geolocationStatus
+													? ` ms3-status-indicator--${geolocationStatus}`
+													: "")
+											}
+										/>
+										{sorting === "geolocation" &&
+										geolocationStatus === STATUS_ERROR ? (
+											// Visual only: the map's location button announces it.
+											<AsyncStatusIndicator
+												phase="error"
+												variant="inline"
+												aria-live="off"
+												message={geolocationErrorMessage(
+													geolocationError,
+													translate,
+												)}
+											/>
+										) : null}
+									</section>
+								) : null}
 
 								{hasTagControls ? (
 									<section className="ms3-list-options__section">

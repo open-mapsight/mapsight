@@ -99,4 +99,4 @@ maintainer docs.
 - [PULP.md](PULP.md)
 - [Integration overview](OVERVIEW.md)
 - [Ecosystem](../architecture/ECOSYSTEM.md)
-- `@mapsight/count-aggregator-ui` package README and PLAN
+- [`@mapsight/count-aggregator-ui`](../../packages/count-aggregator-ui/README.md)

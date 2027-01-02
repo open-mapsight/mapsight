@@ -1,0 +1,27 @@
+/* Keep the selected place and map visible together on narrow screens. */
+@media (max-width: 720px) {
+	.t07-places .ms3-wrapper--desktop {
+		--ms3-vertical-panel-width: 100%;
+	}
+
+	.t07-places .ms3-map-row {
+		flex-direction: column-reverse;
+	}
+
+	.t07-places .ms3-wrapper--desktop .ms3-map-wrapper {
+		min-height: 260px;
+		height: 36svh;
+	}
+
+	/* In the stacked layout, collapse vertically and keep the text at
+	   full width throughout the transition. */
+	.t07-places .ms3-panel-container--docked-left {
+		width: 100%;
+		height: 215px;
+	}
+
+	.t07-places .ms3-panel-container--docked-left.ms3-panel-container--empty {
+		width: 100%;
+		height: 0;
+	}
+}

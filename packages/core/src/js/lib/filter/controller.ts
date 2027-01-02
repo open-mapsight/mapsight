@@ -1,14 +1,31 @@
 import {BaseController} from "@/lib/base/controller";
-import {addFilterFunction} from "@/lib/filter/selectors";
-import type {FilterFunction} from "@/lib/filter/types";
+import {
+	addFilterFunction,
+	getActiveFilterRegistry,
+} from "@/lib/filter/selectors";
+import type {FilterFunction, FilterRegistry} from "@/lib/filter/types";
 
 export class FilterController extends BaseController {
-	constructor(controllerName: string, filterFunction: FilterFunction) {
+	private readonly filterRegistry: FilterRegistry;
+
+	constructor(
+		controllerName: string,
+		filterFunction: FilterFunction,
+		filterRegistry?: FilterRegistry,
+	) {
 		super(controllerName);
-		this.setFilterFunction(filterFunction);
+		this.filterRegistry = filterRegistry ?? getActiveFilterRegistry();
+		this.setFilterFunction(filterFunction, this.filterRegistry);
 	}
 
-	setFilterFunction(filterFunction: FilterFunction) {
-		addFilterFunction(this.getName(), filterFunction);
+	setFilterFunction(
+		filterFunction: FilterFunction,
+		filterRegistry?: FilterRegistry,
+	) {
+		addFilterFunction(
+			this.getName(),
+			filterFunction,
+			filterRegistry ?? this.filterRegistry,
+		);
 	}
 }

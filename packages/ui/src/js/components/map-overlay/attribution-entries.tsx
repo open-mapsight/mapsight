@@ -1,6 +1,6 @@
 import {memo} from "react";
 
-import type {LayerAttributionParts} from "@mapsight/core/lib/map/selectors";
+import type {LayerAttributionParts} from "@mapsight/core/lib/map/state-selectors";
 
 import {useFutureFlag} from "../../future/context";
 

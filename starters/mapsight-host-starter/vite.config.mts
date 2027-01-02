@@ -52,15 +52,9 @@ const mapsightResolveAliases = trafficStyleSubpaths.map((subpath) => ({
 	}),
 }));
 
-const zodAlias = {
-	find: "zod",
-	replacement: require.resolve("zod", {paths: [appRoot]}),
-};
-
 const sharedConfig: UserConfig = {
 	resolve: {
 		alias: [
-			zodAlias,
 			...mapsightResolveAliases,
 			{
 				find: /^~(.+)$/,
@@ -131,7 +125,9 @@ export default defineConfig(({mode}): UserConfig => {
 									name: "ol",
 								},
 								{
-									test: /node_modules\/{react|redux|reselect}/,
+									test: /node_modules\/(react|redux|reselect)/,
+									// Dialogs, for example, stay in chunks that load later.
+									tags: ["$initial"],
 									name: "react-redux",
 								},
 								{
