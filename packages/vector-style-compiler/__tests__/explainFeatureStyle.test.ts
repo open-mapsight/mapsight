@@ -255,6 +255,25 @@ describe("explainFeatureStyle", () => {
 		expect(explanation.warnings).toEqual([]);
 	});
 
+	it("limits the warning to winning symbol properties in a partially matched group", () => {
+		const provenance = analyzeMapsightVectorStyle(
+			"#s [cluster] { icon-src: url(marker.svg); }\n#s { circle-radius: 5; }",
+		);
+		const explanation = explainFeatureStyle(
+			point(),
+			{style: "s"},
+			provenance,
+		);
+		expect(provenance.diagnostics[0]?.properties).toContain("icon-src");
+		expect(explanation.warnings).toMatchObject([
+			{
+				properties: ["circle-radius"],
+				ruleIds: [1],
+				source: {start: {line: 2, column: 6}},
+			},
+		]);
+	});
+
 	it("warns about point symbols only where the style draws points", () => {
 		const line = new Feature(
 			new LineString([

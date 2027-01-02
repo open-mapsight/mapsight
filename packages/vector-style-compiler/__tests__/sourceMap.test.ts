@@ -175,6 +175,16 @@ describe("Sass source map provenance", () => {
 		);
 	});
 
+	it("uses the parsed CSS declaration end across line breaks and escaped semicolons", () => {
+		const value = "text-font: first,\nsecond\\;name;";
+		const css = `#s { ${value} }`;
+		expect(scanNodeEnd(css, 5, "decl", "scss")).toBe(5 + value.length);
+		const provenance = analyzeMapsightVectorStyle(css);
+		expect(declaration(provenance, "#s", "text-font").css).toEqual(
+			rangeOf(css, value, "<css>"),
+		);
+	});
+
 	it("does not end a declaration inside a comment", () => {
 		const end = (...args: Parameters<typeof scanNodeEnd>) =>
 			args[0].slice(args[1], scanNodeEnd(...args));

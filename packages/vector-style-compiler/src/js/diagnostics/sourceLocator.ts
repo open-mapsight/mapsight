@@ -108,6 +108,10 @@ export function scanNodeEnd(
 			quote = char;
 			continue;
 		}
+		if (char === "\\") {
+			i++;
+			continue;
+		}
 		const comment = char === "/" ? text[i + 1] : undefined;
 		// In parentheses, two slashes are most likely part of a URL.
 		if (
@@ -199,7 +203,10 @@ export function createSourceLocator(
 		if (startOffset === undefined) {
 			return null;
 		}
-		const endOffset = scanNodeEnd(css, startOffset, nodeKind(node));
+		const parsedEnd =
+			node.type === "decl" ? node.source?.end?.offset : undefined;
+		const endOffset =
+			parsedEnd ?? scanNodeEnd(css, startOffset, nodeKind(node));
 		return {
 			source: sourceFile,
 			start: {line: start.line, column: start.column},

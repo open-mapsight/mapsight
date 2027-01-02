@@ -551,17 +551,6 @@ export default function explainFeatureStyle(
 			continue;
 		}
 
-		// A warning about the whole style also says how to repair it.
-		const ofStyle = compiledRules.diagnostics.filter(
-			(diagnostic) =>
-				diagnostic.code === "missing-image-type" &&
-				diagnostic.group === group &&
-				diagnostic.ruleIds.some((ruleId) => applied.has(ruleId)),
-		);
-		if (ofStyle.length > 0) {
-			warnings.push(...ofStyle);
-			continue;
-		}
 		warnings.push({
 			code: "missing-image-type",
 			severity: "warning",
