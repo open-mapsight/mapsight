@@ -560,8 +560,10 @@ Fullscreen and map-only wrappers reserve the safe rectangle once. Inline maps
 inset the overlay (including attribution) and sheet content instead.
 
 Import `ViewportBar` and `SuggestedLayerPill` from
-`@mapsight/ui/components/viewport-bar`. Mount one bar near the page root, clear
-of other fixed controls. Use `--ms3-fullscreen-top` for header clearance.
+`@mapsight/ui/components/viewport-bar`. Mount the bar inside `AppWrapper`, for example
+by returning it from the `components.AppWrapperStart` override. Fullscreen and
+map-only views disable interaction outside the wrapper. Keep the bar clear of
+other fixed controls and use `--ms3-fullscreen-top` for header clearance.
 The bar wraps in tab order and scrolls vertically when space runs out.
 
 ```tsx

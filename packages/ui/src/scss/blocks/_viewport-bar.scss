@@ -3,13 +3,14 @@
 .ms3-viewport-bar {
 	position: fixed;
 	z-index: var(--ms3-z-index-viewport-button);
-	top: calc(max(var(--ms3-fullscreen-top), var(--ms3-safe-area-inset-top, 0px)) + 8px);
+	--ms3-viewport-bar-top: calc(max(var(--ms3-fullscreen-top), var(--ms3-safe-area-inset-top, 0px)) + 8px);
+	top: var(--ms3-viewport-bar-top);
 	left: calc(var(--ms3-safe-area-inset-left, 0px) + 8px);
 	right: calc(var(--ms3-safe-area-inset-right, 0px) + 8px);
 	margin-inline: auto;
 	width: fit-content;
 	max-width: calc(100% - var(--ms3-safe-area-inset-left, 0px) - var(--ms3-safe-area-inset-right, 0px) - 16px);
-	max-height: 45svh;
+	max-height: min(45svh, 100svh - var(--ms3-viewport-bar-top) - var(--ms3-safe-area-inset-bottom, 0px) - 8px);
 	overflow: auto;
 	box-sizing: border-box;
 	display: flex;

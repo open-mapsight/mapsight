@@ -97,11 +97,34 @@ test("keyboard toggles mixed, all and individual layers without moving focus", a
 	await expect(all).toBeFocused();
 });
 
+test("a wrapping bar scrolls between the header and the safe bottom edge", async ({
+	page,
+}) => {
+	await page.setViewportSize({width: 844, height: 390});
+	await page.addStyleTag({
+		content: `.ms3-viewport-bar {
+			--ms3-fullscreen-top: 250px;
+			--ms3-safe-area-inset-bottom: 21px;
+			max-width: 180px;
+		}`,
+	});
+	const bar = page.getByRole("group", {name: "Suggested layers"});
+	const box = (await bar.boundingBox())!;
+	expect(box.y).toBeGreaterThanOrEqual(250);
+	expect(box.y + box.height).toBeLessThanOrEqual(390 - 21);
+	expect(await bar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+		true,
+	);
+	const last = bar.getByRole("button").last();
+	await last.focus();
+	await expect(last).toBeInViewport({ratio: 1});
+});
+
 test("enlarged labels wrap without horizontal scrolling", async ({page}) => {
 	await page.setViewportSize({width: 320, height: 568});
 	await page.addStyleTag({content: ".ms3-viewport-bar {font-size: 32px}"});
 	const bar = page.getByRole("group", {name: "Suggested layers"});
-	expect(await bar.evaluate((el) => el.scrollWidth <= el.offsetWidth)).toBe(
+	expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
 		true,
 	);
 	const buttons = bar.getByRole("button");
