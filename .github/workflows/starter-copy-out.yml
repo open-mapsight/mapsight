@@ -176,9 +176,9 @@ jobs:
         working-directory: ${{ runner.temp }}/starter
         run: |
           case "$PACKAGE_MANAGER $AUDIT_LEVEL" in
-            npm*) npm audit --omit=dev --audit-level="$AUDIT_LEVEL" ;;
-            "pnpm none") pnpm audit --prod || true ;;
-            pnpm*) pnpm audit --prod --audit-level="$AUDIT_LEVEL" ;;
+            npm*) npm audit --audit-level="$AUDIT_LEVEL" ;;
+            "pnpm none") pnpm audit || true ;;
+            pnpm*) pnpm audit --audit-level="$AUDIT_LEVEL" ;;
           esac
         shell: bash
         env:

@@ -106,6 +106,7 @@ describe("declarations without the intended effect", () => {
 		["stroke-width: calc(2px + 1px)", "not compile to valid JavaScript"],
 		["fill-color: darken(#06c, 10%)", "Sass 2 has no darken() function"],
 		["fill-color: fade-out(#06c, 0.5)", "Use color.adjust()"],
+		["circle-radius: calc(red(tomato) + 1)", "Sass 2 has no red()"],
 		["circle-radius: 9px / 2", "Use math.div()"],
 		["text-align: center", `Did you mean "text-textAlign"?`],
 		["z-index: 1", `Did you mean "zIndex"?`],
@@ -115,6 +116,55 @@ describe("declarations without the intended effect", () => {
 		const warnings = findSourceWarnings(`#places { ${declaration}; }`);
 		expect(warnings).toHaveLength(1);
 		expect(warnings[0]).toContain(message);
+	});
+
+	it.each([
+		["red", "rgb"],
+		["green", "rgb"],
+		["blue", "rgb"],
+		["hue", "hsl"],
+		["saturation", "hsl"],
+		["lightness", "hsl"],
+		["whiteness", "hwb"],
+		["blackness", "hwb"],
+	])("reads the %s channel in the right color space", (name, space) => {
+		const [warning] = findSourceWarnings(
+			`#places { circle-radius: ${name}(#f00); }`,
+		);
+		expect(warning).toContain(
+			`color.channel($color, "${name}", $space: ${space})`,
+		);
+	});
+
+	it.each(["alpha", "opacity"])("reads %s as the alpha channel", (name) => {
+		const [warning] = findSourceWarnings(
+			`#places { circle-radius: ${name}(#f00); }`,
+		);
+		expect(warning).toContain('color.channel($color, "alpha")');
+	});
+
+	it("suggests the module function for an unevaluated IE hex string", () => {
+		const [warning] = findSourceWarnings(
+			"#places { fill-color: ie-hex-str(#f00); }",
+		);
+		expect(warning).toContain("Use color.ie-hex-str()");
+	});
+
+	it.each([
+		'"Use darken(#06c, 10%)"',
+		"'Use red(#f00)'",
+		String.raw`"Use \"blue\" or blue(#fff)"`,
+	])("ignores function names in the label %s", (label) => {
+		expect(findSourceWarnings(`#places { text-text: ${label}; }`)).toEqual(
+			[],
+		);
+	});
+
+	it("still detects a call following quoted text", () => {
+		const [warning] = findSourceWarnings(
+			`#places { text-text: "Use darken(#06c, 10%)" red(#f00); }`,
+		);
+		expect(warning).toContain("Sass 2 has no red()");
 	});
 
 	it("warns when a shorthand replaces a longer property", () => {

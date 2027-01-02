@@ -19,9 +19,55 @@ const HARMLESS_AT_RULES = ["charset", "font-face", "namespace"];
  */
 const HARMLESS_PROPERTIES = ["cursor"];
 
-/** Color functions of Sass 1. Sass 2 leaves these calls in the CSS as they are. */
-const REMOVED_SASS_FUNCTION =
-	/(?:^|[\s,(])((?:adjust-hue|darken|desaturate|fade-in|fade-out|lighten|opacify|saturate|transparentize)\()/;
+const QUOTED_STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/gs;
+
+const CHANNEL_SPACES = new Map([
+	["red", "rgb"],
+	["green", "rgb"],
+	["blue", "rgb"],
+	["hue", "hsl"],
+	["saturation", "hsl"],
+	["lightness", "hsl"],
+	["whiteness", "hwb"],
+	["blackness", "hwb"],
+]);
+
+const COLOR_ADJUSTMENTS = new Set([
+	"adjust-hue",
+	"darken",
+	"desaturate",
+	"fade-in",
+	"fade-out",
+	"lighten",
+	"opacify",
+	"saturate",
+	"transparentize",
+]);
+
+function checkSassColorFunction(
+	value: string,
+	text: string,
+): string | undefined {
+	const unquoted = value.replace(QUOTED_STRING, " ");
+	for (const [, name = ""] of unquoted.matchAll(
+		/(?:^|[\s,(])([a-z-]+)(?=\()/g,
+	)) {
+		const space = CHANNEL_SPACES.get(name);
+		let replacement: string;
+		if (space) {
+			replacement = `color.channel($color, "${name}", $space: ${space})`;
+		} else if (name === "alpha" || name === "opacity") {
+			replacement = 'color.channel($color, "alpha")';
+		} else if (COLOR_ADJUSTMENTS.has(name)) {
+			replacement = "color.adjust() or color.scale()";
+		} else if (name === "ie-hex-str") {
+			return `"${text}" contains an unevaluated ie-hex-str() call. Use color.ie-hex-str() from "sass:color" in the Sass source.`;
+		} else {
+			continue;
+		}
+		return `Sass 2 has no ${name}() function for "${text}". Use ${replacement} from "sass:color".`;
+	}
+}
 
 /** A value that is only a division, unlike the "/" in a font such as 13px/1.5 Arial. */
 const DIVISION = /^-?[\d.]+[a-z%]*\s*\/\s*-?[\d.]+[a-z%]*$/i;
@@ -163,11 +209,9 @@ function checkValue({property, declaration}: StyleDeclaration): string[] {
 			`var() is not supported in "${text}". Use a Sass variable.`,
 		);
 	}
-	const removedFunction = REMOVED_SASS_FUNCTION.exec(value)?.[1];
-	if (removedFunction) {
-		warnings.push(
-			`Sass 2 has no ${removedFunction}) function, so "${text}" is not a color. Use color.adjust() or color.scale() from "sass:color".`,
-		);
+	const colorWarning = checkSassColorFunction(value, text);
+	if (colorWarning) {
+		warnings.push(colorWarning);
 	}
 	if (DIVISION.test(value)) {
 		warnings.push(
