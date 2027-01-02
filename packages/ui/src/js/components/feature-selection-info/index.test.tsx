@@ -166,12 +166,15 @@ describe("selection details focus", () => {
 		expect(document.activeElement).toBe(origin);
 	});
 
-	// A browser takes the focus from an element with `display: none` a little later.
+	// A browser takes the focus from an element with `visibility: hidden` a little later.
 	it.each([
 		[
 			"before",
 			(origin: HTMLElement) =>
-				Object.assign(origin, {checkVisibility: () => false}),
+				Object.assign(origin, {
+					checkVisibility: (options?: CheckVisibilityOptions) =>
+						!options?.visibilityProperty,
+				}),
 		],
 		["after", (origin: HTMLElement) => origin.blur()],
 	])(

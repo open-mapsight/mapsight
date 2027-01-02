@@ -401,8 +401,11 @@ test.describe("320 px", () => {
 		page,
 	}) => {
 		await page.addStyleTag({content: ".ms3-app-header {overflow: hidden}"});
-		const {height} = await bounds(page, ".ms3-app-header");
 		await enlargeMap(page);
-		expect((await bounds(page, ".ms3-app-header")).height).toBe(height);
+		// The wider dialog can fit more controls on a line. Check for flex
+		// shrinkage against the content at this width, after the label changes.
+		const header = await bounds(page, ".ms3-app-header");
+		const bar = await bounds(page, ".ms3-app-header .host-slots-demo__bar");
+		expect(header.height).toBe(bar.height);
 	});
 });

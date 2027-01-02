@@ -129,6 +129,14 @@ function AppWrapper({
 		>
 			<div
 				{...attributes}
+				onTouchMove={
+					isOverlayView && (AppHeader || AppFooter)
+						? (event) => {
+								event.stopPropagation();
+								attributes.onTouchMove?.(event);
+							}
+						: attributes.onTouchMove
+				}
 				ref={wrapperRef}
 				className={className}
 				role={isOverlayView ? "dialog" : undefined}

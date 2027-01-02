@@ -12,7 +12,7 @@ function setWindowWidth(width: number) {
 }
 
 /** Opens an app like `<Instance>` does and returns a function that reads its view. */
-function openApp(plugins: PluginDefinition[]) {
+function openApp(plugins: PluginDefinition[], beforeRender?: () => void) {
 	const context = create(
 		null,
 		vi.fn(() => undefined),
@@ -24,6 +24,7 @@ function openApp(plugins: PluginDefinition[]) {
 			reHydratedState: {app: {}},
 		},
 	);
+	beforeRender?.();
 	context.render!({});
 	return () => viewSelector(context.store!.getState());
 }
@@ -33,6 +34,17 @@ afterEach(() => {
 });
 
 describe("views plugin", () => {
+	it("compares the first resize with the width at hydration commit", () => {
+		setWindowWidth(390);
+		const view = openApp(
+			[["views", createViewsPlugin({resizeThrottleWait: 0})]],
+			() => vi.spyOn(window, "innerWidth", "get").mockReturnValue(1280),
+		);
+		expect(view()).toBe(VIEW_DESKTOP);
+		setWindowWidth(390);
+		expect(view()).toBe(VIEW_MOBILE);
+	});
+
 	it("sets the view of each app that is created with the same plugin", () => {
 		const plugins: PluginDefinition[] = [
 			["views", createViewsPlugin({resizeThrottleWait: 0})],

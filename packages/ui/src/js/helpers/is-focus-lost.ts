@@ -10,6 +10,6 @@ export default function isFocusLost(): boolean {
 		active.matches(":disabled") ||
 		// jsdom has no `checkVisibility`.
 		(typeof active.checkVisibility === "function" &&
-			!active.checkVisibility())
+			!active.checkVisibility({visibilityProperty: true}))
 	);
 }

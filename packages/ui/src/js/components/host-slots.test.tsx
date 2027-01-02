@@ -16,8 +16,13 @@ import type {ComponentProps, MapsightUiComponents} from "../helpers/components";
 import {setDocumentLanguage} from "../helpers/i18n";
 import useAppView from "../hooks/useAppView";
 import {create} from "../index";
+import createNoScrollPlugin from "../plugins/browser/no-scroll";
 import {setView} from "../store/actions";
-import type {MapsightUiRendererProps, UiState} from "../types";
+import type {
+	MapsightUiRendererProps,
+	PluginDefinition,
+	UiState,
+} from "../types";
 import App from "./app";
 import AppContext from "./helping/app-context";
 
@@ -25,6 +30,7 @@ function createApp(
 	components: MapsightUiComponents,
 	uiState: UiState = {},
 	layers = {},
+	plugins?: PluginDefinition[],
 ) {
 	const context = create(
 		null,
@@ -32,6 +38,7 @@ function createApp(
 		{map: {layers}},
 		{
 			validateConfig: false,
+			plugins,
 			components,
 			uiState: {
 				view: "desktop",
@@ -99,6 +106,38 @@ describe("header and footer of the host", () => {
 			}
 		},
 	);
+
+	it("keeps the replacement app locked while its header and footer can scroll", async () => {
+		const plugins: PluginDefinition[] = [
+			["noScroll", createNoScrollPlugin()],
+		];
+		const open = () =>
+			renderApp(components, {view: "fullscreen"}, {}, plugins);
+		const locked = () =>
+			document.documentElement.classList.contains("ms3--map-no-scroll");
+		const touchMove = (target: HTMLElement) =>
+			fireEvent.touchMove(target, {cancelable: true});
+
+		const first = open();
+		expect(locked()).toBe(true);
+		first.unmount();
+		const replacement = open();
+		await Promise.resolve();
+
+		expect(locked()).toBe(true);
+		expect(touchMove(document.body)).toBe(false);
+		expect(touchMove(screen.getByRole("button", {name: "Menu"}))).toBe(
+			true,
+		);
+		expect(touchMove(screen.getByRole("link", {name: "Imprint"}))).toBe(
+			true,
+		);
+
+		replacement.unmount();
+		await Promise.resolve();
+		expect(locked()).toBe(false);
+		expect(touchMove(document.body)).toBe(true);
+	});
 
 	it("can switch the view and keep the focus", () => {
 		function ViewButton() {

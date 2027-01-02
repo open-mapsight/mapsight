@@ -54,6 +54,47 @@ export default function createPlugin(
 	// Hosts may create several instances with the same plugin object, for example
 	// one per visit of a page, so each instance has its own state.
 	const initialized = new WeakSet<MapsightUiContext>();
+	// The resize listener and the first dispatch must start from the same
+	// viewport. During hydration that snapshot belongs to the first commit.
+	function initialize(context: MapsightUiContext) {
+		initialized.add(context);
+		let currentWidth = getViewportWidth();
+		let currentBreakpoints = calculateCurrentBreakpoints(
+			context,
+			currentWidth,
+		);
+
+		context.store?.dispatch(setViewBreakpoints(currentBreakpoints));
+
+		window.addEventListener(
+			"resize",
+			throttle(function handleWindowResize() {
+				const widthBefore = currentWidth;
+				currentWidth = getViewportWidth();
+				if (widthBefore === currentWidth) {
+					return;
+				}
+
+				const breakpointsBefore = currentBreakpoints;
+				currentBreakpoints = calculateCurrentBreakpoints(
+					context,
+					currentWidth,
+				);
+				if (
+					context.hasRendered &&
+					(diffBreakpoints(breakpointsBefore, currentBreakpoints)
+						.length ||
+						diffBreakpoints(currentBreakpoints, breakpointsBefore)
+							.length)
+				) {
+					context.store?.dispatch(
+						setViewBreakpoints(currentBreakpoints),
+					);
+				}
+			}, resizeThrottleWait),
+		);
+	}
+
 	return {
 		afterInit: function viewsInitPlugin(context) {
 			if (!context.isStateReHydrated && context.initialState?.app) {
@@ -64,63 +105,13 @@ export default function createPlugin(
 			}
 		},
 		afterCreate: function viewsCreatePlugin(context) {
-			let currentWidth = getViewportWidth();
-			let currentBreakpoints = calculateCurrentBreakpoints(
-				context,
-				currentWidth,
-			);
-
-			// We cannot change the state before we have not at least rendered the dehydrated html at least once
-			// to prevent a mixed up DOM when predicted (server-side) view and client-side determined view mismatch or has changed
-			// since page load. If the app is not rehydrated but initially rendered in the client we can omit the additional render
-			// and set the view breakpoints on creation (before render).
 			if (!context.isStateReHydrated) {
-				initialized.add(context);
-				context.store?.dispatch(setViewBreakpoints(currentBreakpoints));
+				initialize(context);
 			}
-
-			window.addEventListener(
-				"resize",
-				throttle(function handleWindowResize() {
-					const widthBefore = currentWidth;
-					currentWidth = getViewportWidth();
-					if (widthBefore === currentWidth) {
-						return;
-					}
-
-					const breakpointsBefore = currentBreakpoints;
-					currentBreakpoints = calculateCurrentBreakpoints(
-						context,
-						currentWidth,
-					);
-					if (
-						context.hasRendered &&
-						(diffBreakpoints(breakpointsBefore, currentBreakpoints)
-							.length ||
-							diffBreakpoints(
-								currentBreakpoints,
-								breakpointsBefore,
-							).length)
-					) {
-						context.store?.dispatch(
-							setViewBreakpoints(currentBreakpoints),
-						);
-						initialized.add(context);
-					}
-				}, resizeThrottleWait),
-			);
 		},
 		afterRender: function (context) {
 			if (!initialized.has(context)) {
-				initialized.add(context);
-				context.store?.dispatch(
-					setViewBreakpoints(
-						calculateCurrentBreakpoints(
-							context,
-							getViewportWidth(),
-						),
-					),
-				);
+				initialize(context);
 			}
 		},
 	};
