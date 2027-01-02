@@ -42,10 +42,9 @@ export interface MapController
 		WithCursor,
 		WithControls,
 		WithMounting,
-		WithAnimations,
+		WithAnimations, // extends WithSize
 		WithLayers,
 		WithLayerOverlays,
-		WithSize,
 		WithInteractions,
 		WithFeatureInteractions,
 		WithAnchoredViewport {}
@@ -63,8 +62,9 @@ for (const mixin of [
 	WithControls,
 	WithMounting,
 	WithAnimations,
-	WithLayers,
+	// Register overlays before layer sources apply their initial selections.
 	WithLayerOverlays,
+	WithLayers,
 	WithSize,
 	WithInteractions,
 	WithFeatureInteractions,

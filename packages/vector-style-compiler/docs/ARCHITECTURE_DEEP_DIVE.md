@@ -203,9 +203,9 @@ Output tree:
 function rulesToTree(rules) {
 	const tree = {};
 
-	for (const rule in rules) {
+	for (const rule of rules) {
 		// Determine all (style, state) combinations for this rule
-		for (const condition in rule.conditions) {
+		for (const condition of rule.conditions) {
 			const {style, state, checks} = condition;
 
 			// Navigate/create tree path

@@ -19,7 +19,7 @@ it("imports and renders without a browser, reads no DOM and does not dispatch", 
 			<PointInputControls featureSourceId="pointInput_featureSource" />
 		</Provider>,
 	);
-	expect(html).toContain("Kartenmitte übernehmen");
+	expect(html).toContain("Punkt am Fadenkreuz setzen");
 	expect(html).toContain("disabled");
 	expect(dispatch).not.toHaveBeenCalled();
 });

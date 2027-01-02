@@ -1,13 +1,16 @@
 import type {PictogramSourceLicense} from "@mapsight/traffic-style/pictograms";
-
-import {getDocumentLanguage, translate} from "../../helpers/i18n";
+import {
+	useDocumentLanguage,
+	useTranslate,
+} from "@mapsight/ui-headless/runtime/react";
 
 export default function PictogramAttributionLine({
 	license,
 }: {
 	license: PictogramSourceLicense;
 }) {
-	const language = getDocumentLanguage();
+	const translate = useTranslate();
+	const language = useDocumentLanguage();
 	const notice =
 		license.modificationNotice[language] ??
 		license.modificationNotice.en ??

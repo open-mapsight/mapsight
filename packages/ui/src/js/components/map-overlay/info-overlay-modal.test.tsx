@@ -38,7 +38,7 @@ function createStore(view: View) {
 }
 
 describe("InfoOverlayModal", () => {
-	it("keeps Citations open after leaving mobile view", () => {
+	it("keeps Citations open after leaving mobile view", async () => {
 		setDocumentLanguage("en");
 		ReactModal.setAppElement(document.createElement("div"));
 		const store = createStore(VIEW_MOBILE);
@@ -51,7 +51,7 @@ describe("InfoOverlayModal", () => {
 			</Provider>,
 		);
 
-		expect(screen.getByText("Citations body")).toBeTruthy();
+		expect(await screen.findByText("Citations body")).toBeTruthy();
 
 		act(() => {
 			store.dispatch({type: SET_VIEW, value: VIEW_DESKTOP});

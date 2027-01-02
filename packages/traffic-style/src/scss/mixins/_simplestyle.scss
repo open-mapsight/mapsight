@@ -1,0 +1,23 @@
+// Map the GeoJSON Simplestyle stroke and fill properties on lines and polygons.
+// Missing properties inherit the paint already defined by the containing style.
+@mixin paint {
+	[stroke] {
+		stroke-color: attr(stroke);
+	}
+	// A bare property selector skips numeric zero, which is valid paint.
+	[prop|stroke-width],
+	[prop|stroke-width="0"] {
+		stroke-width: attr("prop|stroke-width");
+	}
+	[prop|stroke-opacity],
+	[prop|stroke-opacity="0"] {
+		stroke-opacity: attr("prop|stroke-opacity");
+	}
+	[fill] {
+		fill-color: attr(fill);
+	}
+	[prop|fill-opacity],
+	[prop|fill-opacity="0"] {
+		fill-opacity: attr("prop|fill-opacity");
+	}
+}

@@ -36,22 +36,27 @@ describe("sanitizeRehydratedState", () => {
 	});
 
 	it("does not resume sources that already have data or an error", () => {
-		const {resumeFeatureSourceIds, state} = sanitizeRehydratedState({
-			featureSources: {
-				refreshing: {
-					type: "xhr-json",
-					isLoading: true,
-					data: {type: "FeatureCollection", features: [{id: "1"}]},
+		const {loadingFeatureSourceIds, resumeFeatureSourceIds, state} =
+			sanitizeRehydratedState({
+				featureSources: {
+					refreshing: {
+						type: "xhr-json",
+						isLoading: true,
+						data: {
+							type: "FeatureCollection",
+							features: [{id: "1"}],
+						},
+					},
+					failed: {
+						type: "xhr-json",
+						isLoading: true,
+						data: null,
+						error: "HTTP 500",
+					},
 				},
-				failed: {
-					type: "xhr-json",
-					isLoading: true,
-					data: null,
-					error: "HTTP 500",
-				},
-			},
-		});
+			});
 
+		expect(loadingFeatureSourceIds).toEqual(["refreshing", "failed"]);
 		expect(resumeFeatureSourceIds).toEqual([]);
 		expect(
 			(state as {featureSources: {refreshing: {isLoading: boolean}}})

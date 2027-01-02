@@ -12,5 +12,6 @@ const dom = new JSDOM("", {
 	contentType: "text/html",
 });
 
-export const window = dom.window;
-export const document = dom.window.document;
+// Typed as the browser's own, so that users need no jsdom types.
+export const window = dom.window as unknown as Window & typeof globalThis;
+export const document: Document = dom.window.document;

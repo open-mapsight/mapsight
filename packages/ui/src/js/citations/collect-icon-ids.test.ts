@@ -110,7 +110,17 @@ describe("collectCitationIconIds", () => {
 						type: "xhr-json",
 						data: {
 							features: [
-								{properties: {mapsightIconId: "fa-chalkboard"}},
+								{
+									type: "Feature",
+									id: "school-1",
+									geometry: {
+										type: "Point",
+										coordinates: [0, 0],
+									},
+									properties: {
+										mapsightIconId: "fa-chalkboard",
+									},
+								},
 							],
 						},
 						lastUpdate: null,
@@ -166,7 +176,17 @@ describe("collectCitationIconIds", () => {
 						type: "xhr-json",
 						data: {
 							features: [
-								{properties: {mapsightIconId: "fa-chalkboard"}},
+								{
+									type: "Feature",
+									id: "school-1",
+									geometry: {
+										type: "Point",
+										coordinates: [0, 0],
+									},
+									properties: {
+										mapsightIconId: "fa-chalkboard",
+									},
+								},
 							],
 						},
 						lastUpdate: null,

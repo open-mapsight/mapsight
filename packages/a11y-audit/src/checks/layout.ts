@@ -1,11 +1,18 @@
+import {randomUUID} from "node:crypto";
+
 import {type CheckContext, reportRule, settle} from "./context.ts";
 
-const STYLE_ID = "mapsight-a11y-audit-text-spacing";
+const STYLE_ATTR = "data-mapsight-a11y-audit-text-spacing";
+
+export function buildTextSpacingCss(root: string): string {
+	const scoped = `:is(${root.trim()})`;
+	return `${scoped}, ${scoped} *, ${scoped} *::before, ${scoped} *::after { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } ${scoped} p { margin-bottom: 2em !important; }`;
+}
 
 async function measureClipping(context: CheckContext) {
 	return context.page.evaluate(() => {
 		const api = window.__mapsightA11y!;
-		const root = api.root();
+		const roots = [...document.querySelectorAll(api.config.root)];
 		const result: Record<
 			string,
 			{
@@ -13,11 +20,18 @@ async function measureClipping(context: CheckContext) {
 				info: {selector: string; html: string; owner: string};
 			}
 		> = {};
-		if (!root) {
+		if (roots.length === 0) {
 			return result;
 		}
 		const clips = (value: string) => value === "hidden" || value === "clip";
-		for (const element of [root, ...root.querySelectorAll("*")]) {
+		const elements = new Set<Element>();
+		for (const root of roots) {
+			elements.add(root);
+			for (const descendant of root.querySelectorAll("*")) {
+				elements.add(descendant);
+			}
+		}
+		for (const element of elements) {
 			const hasText = [...element.childNodes].some(
 				(node) => node.nodeType === 3 && node.textContent?.trim(),
 			);
@@ -58,24 +72,35 @@ async function measureClipping(context: CheckContext) {
 export async function textSpacingCheck(context: CheckContext): Promise<void> {
 	const before = await measureClipping(context);
 	const root = context.target.root ?? "body";
+	const styleToken = randomUUID();
+	let after: Awaited<ReturnType<typeof measureClipping>>;
 	await context.page.evaluate(
-		({id, css}) => {
+		({attr, token, css}) => {
 			const style = document.createElement("style");
-			style.id = id;
+			style.setAttribute(attr, token);
 			style.textContent = css;
 			document.head.append(style);
 		},
 		{
-			id: STYLE_ID,
-			css: `${root}, ${root} *, ${root} *::before, ${root} *::after { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } ${root} p { margin-bottom: 2em !important; }`,
+			attr: STYLE_ATTR,
+			token: styleToken,
+			css: buildTextSpacingCss(root),
 		},
 	);
-	await settle(context.page, 500);
-	const after = await measureClipping(context);
-	await context.page.evaluate(
-		(id) => document.getElementById(id)?.remove(),
-		STYLE_ID,
-	);
+	try {
+		await settle(context.page, 500);
+		after = await measureClipping(context);
+	} finally {
+		await context.page
+			.evaluate(
+				({attr, token}) =>
+					document
+						.querySelector(`style[${attr}="${token}"]`)
+						?.remove(),
+				{attr: STYLE_ATTR, token: styleToken},
+			)
+			.catch(() => undefined);
+	}
 	for (const [mark, state] of Object.entries(after)) {
 		if (state.clipped && before[mark] && !before[mark].clipped) {
 			reportRule(
@@ -95,14 +120,14 @@ export async function textSpacingCheck(context: CheckContext): Promise<void> {
 export async function reflowCheck(context: CheckContext): Promise<void> {
 	const result = await context.page.evaluate(() => {
 		const api = window.__mapsightA11y!;
-		const root = api.root();
+		const roots = [...document.querySelectorAll(api.config.root)];
 		const width = document.documentElement.clientWidth;
 		const pageScrolls = document.documentElement.scrollWidth > width + 1;
 		const culprits: Array<{selector: string; html: string; owner: string}> =
 			[];
 		const clipped: Array<{selector: string; html: string; owner: string}> =
 			[];
-		if (!root) {
+		if (roots.length === 0) {
 			return {pageScrolls, scrollWidth: 0, width, culprits, clipped};
 		}
 		const contained = (element: Element) => {
@@ -119,7 +144,7 @@ export async function reflowCheck(context: CheckContext): Promise<void> {
 			}
 			return false;
 		};
-		const map = api.config.mapViewport;
+		const map = `:is(${api.config.mapViewport.trim()})`;
 		if (pageScrolls) {
 			const overflowing = new Set<Element>();
 			for (const element of document.body.querySelectorAll("*")) {
@@ -149,7 +174,16 @@ export async function reflowCheck(context: CheckContext): Promise<void> {
 		}
 		const controls =
 			'a[href], button, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
-		for (const element of root.querySelectorAll(controls)) {
+		const controlElements = new Set<Element>();
+		for (const root of roots) {
+			if (root.matches(controls)) {
+				controlElements.add(root);
+			}
+			for (const element of root.querySelectorAll(controls)) {
+				controlElements.add(element);
+			}
+		}
+		for (const element of controlElements) {
 			if (!api.isVisible(element) || element.closest(`${map} canvas`)) {
 				continue;
 			}

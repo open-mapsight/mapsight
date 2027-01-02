@@ -14,9 +14,6 @@ export default {
 		extent: OPTION_SET,
 		active: "setActive",
 		attributions: "setAttributions",
-		featureSourcesControllerName: "setFeatureSourcesControllerName",
-		featureSourceId: "setFeatureSourceId",
-		featureSelectionsControllerName: "setFeatureSelectionsControllerName",
 		projection: "setProjection",
 		featureSelections: "setFeatureSelections",
 		keepFeaturesInViewSelections: "setKeepFeaturesInViewSelections",
@@ -30,6 +27,13 @@ export default {
 		centerAllFeaturesInView: "setCenterAllFeaturesInView",
 		clusterFeatures: "setClusterFeatures",
 		clusterFeaturesOptions: "setClusterFeaturesOptions",
+		// Options are applied in this order. Connecting to the feature source
+		// and the selections refreshes the source synchronously, which can
+		// cluster features and animate the map, so connect only after every
+		// option above has been applied.
+		featureSourcesControllerName: "setFeatureSourcesControllerName",
+		featureSourceId: "setFeatureSourceId",
+		featureSelectionsControllerName: "setFeatureSelectionsControllerName",
 	},
 	initialOptionMap: {
 		canAnimate: true,

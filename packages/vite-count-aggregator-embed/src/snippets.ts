@@ -11,11 +11,13 @@ export function stripBuiltHtmlShell(html: string): string {
 }
 
 function stripLeadingDoctype(html: string): string {
-	if (!startsWithIgnoreCase(html, DOCTYPE_HTML)) {
-		return html;
+	const trimmed = html.trimStart();
+
+	if (!startsWithIgnoreCase(trimmed, DOCTYPE_HTML)) {
+		return trimmed;
 	}
 
-	return html.slice(DOCTYPE_HTML.length).trimStart();
+	return trimmed.slice(DOCTYPE_HTML.length).trimStart();
 }
 
 function stripLeadingMetaCharset(html: string): string {
@@ -32,15 +34,25 @@ function stripLeadingMetaCharset(html: string): string {
 	return html.slice(tagEnd + 1).trimStart();
 }
 
+function stripTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
+
 export function renderAppShellSnippetDocument(
 	description: string,
 	deployBase: string,
 	bodyMarkup: string,
 ): string {
+	const normalizedDeployBase = stripTrailingSlashes(deployBase);
+
 	return `<!--
 ${description}
 
-Deploy app assets under ${deployBase}/. Script and stylesheet URLs below are from the latest build — regenerate after rebuild.
+Deploy app assets under ${normalizedDeployBase}/. Script and stylesheet URLs below are from the latest build — regenerate after rebuild.
 Paste into a CMS page that can host a full app shell (module script + stylesheet).
 -->
 ${bodyMarkup}`;

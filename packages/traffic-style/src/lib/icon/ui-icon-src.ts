@@ -1,9 +1,7 @@
 import {composeSvg} from "./compose.ts";
 import {type IconVariant, resolveMapsightIconSpec} from "./icon-id.ts";
-import {resolveSpec} from "./resolve.ts";
-import {getTemplate} from "./templates.ts";
-
-const SVG_DATA_URL_PREFIX = "data:image/svg+xml;charset=utf-8,";
+import {getIconLayout} from "./layout.ts";
+import {svgToDataUrl} from "./svg-data-url.ts";
 
 export type UiIconSrc = {
 	src: string;
@@ -21,9 +19,9 @@ export function uiIconSrc(
 		return null;
 	}
 
-	const template = getTemplate(resolveSpec(spec).variant);
+	const {template} = getIconLayout(spec);
 	return {
-		src: `${SVG_DATA_URL_PREFIX}${encodeURIComponent(composeSvg(spec))}`,
+		src: svgToDataUrl(composeSvg(spec)),
 		width: template.width,
 		height: template.height,
 	};

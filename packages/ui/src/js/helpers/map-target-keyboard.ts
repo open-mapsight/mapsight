@@ -2,9 +2,19 @@ import type OlMap from "ol/Map";
 import type View from "ol/View";
 
 export type MapTargetKeyboardOptions = {
-	/** Class set on the focused target while `showCrosshair()` holds. */
+	/**
+	 * Class set on the target while it has keyboard focus (`:focus-visible`) and
+	 * `showCrosshair()` holds. A pointer click that focuses the map does not set it.
+	 */
 	crosshairClass: string;
 	showCrosshair?: () => boolean;
+	/**
+	 * Keep the crosshair while the map is not focused, e.g. while companion
+	 * controls have keyboard focus. Call `update()` when this changes.
+	 */
+	pinCrosshair?: () => boolean;
+	/** Called when the crosshair class is added (`true`) or removed (`false`). */
+	onCrosshairChange?: (shown: boolean) => void;
 	/** Keys only reach `onKey` while this holds. */
 	isActive?: () => boolean;
 	/**
@@ -24,6 +34,7 @@ export type MapTargetKeyboard = {
 };
 
 const always = () => true;
+const never = () => false;
 
 /** Run `fn` once the view's running animations end; returns a cancel function. */
 export function whenViewSettled(
@@ -53,6 +64,8 @@ export function bindMapTargetKeyboard(
 	{
 		crosshairClass,
 		showCrosshair = always,
+		pinCrosshair = never,
+		onCrosshairChange,
 		isActive = always,
 		onKey,
 		describedBy,
@@ -60,6 +73,13 @@ export function bindMapTargetKeyboard(
 ): MapTargetKeyboard {
 	if (typeof document === "undefined") return {update() {}, dispose() {}};
 	let target: HTMLElement | undefined;
+	let crosshair = false;
+	const setCrosshair = (shown: boolean) => {
+		target?.classList.toggle(crosshairClass, shown);
+		if (shown === crosshair) return;
+		crosshair = shown;
+		onCrosshairChange?.(shown);
+	};
 	const queue: Array<() => void> = [];
 	let cancelWait: (() => void) | undefined;
 	const flush = () => {
@@ -67,9 +87,22 @@ export function bindMapTargetKeyboard(
 		for (const action of queue.splice(0)) action();
 	};
 	const focused = () => target?.ownerDocument.activeElement === target;
+	// Keyboard focus only: after a pointer click the browser's heuristic says no,
+	// until the user presses a key on the focused map.
+	const focusVisible = () => {
+		if (!focused()) return false;
+		try {
+			return target!.matches(":focus-visible");
+		} catch {
+			return true;
+		}
+	};
 	const update = () => {
 		if (!target) return;
-		target.classList.toggle(crosshairClass, focused() && showCrosshair());
+		setCrosshair(
+			(focusVisible() || (!focused() && pinCrosshair())) &&
+				showCrosshair(),
+		);
 		const center = map.getView().getCenter();
 		const pixel = center && map.getPixelFromCoordinate(center);
 		if (!pixel) return;
@@ -104,9 +137,10 @@ export function bindMapTargetKeyboard(
 	const detach = () => {
 		if (!target) return;
 		target.removeEventListener("keydown", onKeyDown);
+		target.removeEventListener("keyup", update);
 		target.removeEventListener("focus", update);
 		target.removeEventListener("blur", update);
-		target.classList.remove(crosshairClass);
+		setCrosshair(false);
 		if (describedBy) {
 			const ids = (target.getAttribute("aria-describedby") ?? "")
 				.split(/\s+/)
@@ -122,6 +156,8 @@ export function bindMapTargetKeyboard(
 		target = map.getTargetElement() ?? undefined;
 		if (!target) return;
 		target.addEventListener("keydown", onKeyDown);
+		// A key pressed on a map focused by a click makes its focus visible.
+		target.addEventListener("keyup", update);
 		target.addEventListener("focus", update);
 		target.addEventListener("blur", update);
 		if (describedBy)

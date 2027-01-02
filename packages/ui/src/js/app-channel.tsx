@@ -72,8 +72,7 @@ export function useAppChannelDispatchEvent() {
 	const appChannel = useAppChannel();
 
 	return useCallback(
-		(event) => {
-			console.info("@mapsight/ui: app channel event", event.type, event);
+		(event: Event) => {
 			appChannel?.dispatchEvent(event);
 		},
 		[appChannel],
@@ -86,14 +85,18 @@ export function useAppChannelDispatchEvent() {
  * @param {string} event event name
  * @param {EventListener} eventListener event listener
  */
-export function useAppChannelEventListener(event, eventListener) {
+export function useAppChannelEventListener<TEvent extends Event = Event>(
+	event: string,
+	eventListener: ((evt: TEvent) => void) | EventListenerObject,
+) {
 	const appChannel = useAppChannel();
 
 	useEffect(() => {
-		appChannel?.addEventListener(event, eventListener);
+		const listener = eventListener as EventListenerOrEventListenerObject;
+		appChannel?.addEventListener(event, listener);
 
 		return () => {
-			appChannel?.removeEventListener(event, eventListener);
+			appChannel?.removeEventListener(event, listener);
 		};
 	}, [appChannel, event, eventListener]);
 }

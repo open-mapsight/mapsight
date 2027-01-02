@@ -6,6 +6,8 @@ import type {
 } from "react";
 import {forwardRef} from "react";
 
+import {asSafeOutboundHref} from "@mapsight/ui-headless/helpers/safe-url";
+
 export type OutboundLinkProps = {
 	href: string;
 	as?: ElementType;
@@ -36,7 +38,8 @@ const OutboundLink = forwardRef<HTMLElement, OutboundLinkProps>(
 		},
 		ref,
 	): ReactElement | null {
-		if (!href) {
+		const safeHref = asSafeOutboundHref(href);
+		if (!safeHref) {
 			return null;
 		}
 
@@ -47,7 +50,7 @@ const OutboundLink = forwardRef<HTMLElement, OutboundLinkProps>(
 		return (
 			<T
 				ref={ref}
-				href={href}
+				href={safeHref}
 				className={classNames}
 				rel={rel}
 				target={target}

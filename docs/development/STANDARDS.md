@@ -79,12 +79,12 @@ package checks and their build prerequisites:
 pnpm --filter @mapsight/ui exec vitest run src/js/components/hint-tooltip.test.tsx
 pnpm verify --filter=@mapsight/ui
 pnpm verify '--filter=...[origin/main]'
-pnpm turbo run lint typecheck --filter=@mapsight/showcase
+pnpm turbo run lint typecheck --filter=@mapsight/demos
 ```
 
 Pass Vitest file filters directly through `exec vitest run`. An extra `--` passed
 through a package script can cause the full suite to run instead. Turbo prepares
-the showcase and vector editor's generated styles before lint/typecheck, and builds
+the demos and vector editor's generated styles before lint/typecheck, and builds
 the vector-style compiler before checking its CLI import of `dist/cli.js`.
 Traffic-style checks also wait for its generated pictograms and compiled icon modules.
 
@@ -100,7 +100,7 @@ Run `pnpm build` separately when checking production outputs; Next.js builds
 recreate `.next/types` and cannot safely run alongside a starter typecheck.
 
 Turbo replays only logs from tasks that actually run; use `--output-logs=full` when
-debugging a cached result. Core, UI, lib-js, lib-ol, lib-redux and the vector-style
+debugging a cached result. Core, UI, lib-ol, lib-redux and the vector-style
 compiler exclude the tests omitted by their emitting TypeScript configs from the
 build hash. Test changes still invalidate the owning package's lint, test and
 typecheck tasks. Published documentation and generated inputs remain build inputs.
@@ -121,8 +121,8 @@ Run `pnpm verify --filter=@mapsight/<package>` once to prepare prerequisites
 before running individual test files.
 Turbo shares its local cache between worktrees; avoid
 `clean-build` during normal iteration. Shared TypeScript/ESLint configs are cache
-inputs. The showcase tile URL is excluded from automatic `VITE_*` inference in
-other tasks and included in the showcase build hash. Keep full
+inputs. The demos tile URL is excluded from automatic `VITE_*` inference in
+other tasks and included in the demos build hash. Keep full
 CI coverage when adding local shortcuts; a file-only ESLint cache does not track
 changes to imported types.
 
@@ -173,10 +173,21 @@ packages, reusing prior checks and preparing generated dependencies.
 | Script                          | Purpose                                                     |
 | ------------------------------- | ----------------------------------------------------------- |
 | `check:starter-pins`            | Starter apps pin published `@mapsight/*` (no workspace:)    |
+| `check:markdown-links`          | Links between Markdown files lead to a file and a heading   |
 | `check:node-ts-runtime`         | Node scripts use plain `node file.ts` — no ts-node/tsx/jiti |
 | `check:typecheck-test-coverage` | Packages with tests must include them in `tsconfig.json`    |
+| `check:package-licenses`        | Non-private packages ship a copy of the root `LICENSE`      |
 
 Run before opening PRs. CI runs the same `check` job.
+
+`pnpm run check:published-types` is separate, because it needs a build. It fails if the type declarations of a
+published package import a package that its users do not get. CI runs it after the type check.
+
+`pnpm run check:bundle-budget` needs a build of the starters. It adds up the JavaScript and CSS (gzip) that their pages
+load at the start, without code behind `import()`, and fails above the budgets in
+[`scripts/check-bundle-budget.mts`](../../scripts/check-bundle-budget.mts). CI runs it in the `Starters e2e` job and shows
+the sizes in the summary. Load code that the first view does not need later. Raise a budget only in the change that needs
+it, and say why there.
 
 ---
 

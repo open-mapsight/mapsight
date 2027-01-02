@@ -1,15 +1,16 @@
 import type {Selector} from "@reduxjs/toolkit";
 import {createSelector} from "@reduxjs/toolkit";
 
-import shallowEqualRecords from "@mapsight/lib-js/object/shallowEqualRecords";
-
 import type {
 	FeatureSourceData,
 	FeatureSourceState,
 	FeatureSourcesState,
 } from "@/lib/feature-sources/types";
-import {applyFilters} from "@/lib/filter/selectors";
+import {applyFilters, getActiveFilterRegistry} from "@/lib/filter/selectors";
+import type {FilterRegistry} from "@/lib/filter/types";
 import type {Feature, FeatureId, State} from "@/types";
+
+import shallowEqualRecords from "../../internal/shallowEqualRecords";
 
 export type FeatureSourceStatus =
 	typeof STATUS_OK | typeof STATUS_LOADING | typeof STATUS_ERROR;
@@ -37,7 +38,7 @@ function getFeatureIds(features: Feature[]) {
 }
 
 function getFeaturesById(features: Feature[]) {
-	const featuresById: Record<FeatureId, Feature> = {};
+	const featuresById = Object.create(null) as Record<FeatureId, Feature>;
 	for (const feature of features) {
 		featuresById[feature.id] ??= feature;
 	}
@@ -58,6 +59,34 @@ export const canUndo = (source: FeatureSourceState) =>
 	!!(source.dataHistory?.past && source.dataHistory.past.length > 0);
 export const canRedo = (source: FeatureSourceState) =>
 	!!(source.dataHistory?.future && source.dataHistory.future.length > 0);
+
+/**
+ * Whether the source data was changed locally, for example by adding, updating
+ * or removing features, after it was loaded.
+ *
+ * The controller records the cause of each data write in `lastActionType`:
+ * `null` for untouched data, `"DATA_LOADED"` for data that was loaded or
+ * pushed in as a whole, and the action name for any edit. Undo and redo restore
+ * the value of the state they return to, so undoing every edit reports `false`
+ * again (only if `enableHistory` is set). The flag stays `true` while a reload
+ * is in flight and until it succeeds; a failed reload keeps the edited data.
+ */
+export const hasFeatureSourceLocalEdits = (source: FeatureSourceState) =>
+	source.lastActionType != null && source.lastActionType !== "DATA_LOADED";
+
+/**
+ * Whether the source contains a feature with the given id. Checks the `ids`
+ * index of the given state, so a filtered source only reports its visible
+ * features. A source without an index, for example one built with
+ * {@link mapFeaturesToFeatureSource}, is checked through its features.
+ */
+export const hasFeatureSourceFeatureId = (
+	source: FeatureSourceState,
+	featureId: FeatureId,
+) =>
+	source.ids
+		? source.ids.includes(featureId)
+		: getAllFeatures(source).some((feature) => feature.id === featureId);
 
 export const hasFeatureSourceLoadError = (
 	featureSource: FeatureSourceState | undefined,
@@ -91,7 +120,7 @@ export const findFeatureSourceIdForFeatureId = (
 		if (skip?.has(id)) {
 			continue;
 		}
-		if (!source.ids?.includes(featureId)) {
+		if (!source?.ids?.includes(featureId)) {
 			continue;
 		}
 		if (source.type === "combined") {
@@ -167,6 +196,10 @@ type FilteredFeatureSourceSelectorCache = {
 	filters?: Record<string, string>;
 	featuresKey?: string;
 	state?: FeatureSourceState;
+	/** Filter registry the cached `state` was filtered with. */
+	registry?: FilterRegistry;
+	/** `registry.getVersion()` at the time `state` was filtered. */
+	registryVersion?: number;
 };
 
 const EMPTY_FILTERS: Record<string, string> = {};
@@ -189,6 +222,18 @@ export function createFilteredFeatureSourceSelector(
 	return function (state: State) {
 		let hasChanged = false;
 		let filterNamesUnchanged = true;
+
+		// Cached results are only valid for the filter registry (and its set of
+		// registered functions) they were computed with. A selector shared across
+		// requests/registries must never return another registry's result.
+		const registry = getActiveFilterRegistry();
+		const registryVersion = registry.getVersion();
+		const registryUnchanged =
+			cache.registry === registry &&
+			cache.registryVersion === registryVersion;
+		if (!registryUnchanged) {
+			hasChanged = true;
+		}
 
 		const source = featureSourceSelector(state);
 		if (source !== cache.source) {
@@ -246,6 +291,7 @@ export function createFilteredFeatureSourceSelector(
 			return cache.state;
 		}
 		if (
+			registryUnchanged &&
 			cache.state &&
 			source?.featuresKey &&
 			source.featuresKey === cache.featuresKey &&
@@ -279,6 +325,7 @@ export function createFilteredFeatureSourceSelector(
 							filters,
 							source.data.features,
 							featureSourceId,
+							registry,
 						)
 					: undefined;
 
@@ -299,6 +346,8 @@ export function createFilteredFeatureSourceSelector(
 					: source.featuresById,
 			};
 			cache.featuresKey = source?.featuresKey;
+			cache.registry = registry;
+			cache.registryVersion = registryVersion;
 		}
 
 		return cache.state;
@@ -358,7 +407,11 @@ type TagGroupWithCount = {
  * @returns grouped tags with count
  */
 export function getGroupedTagsWithCountFromFeatures(features: Array<Feature>) {
-	const result: Record<string, TagGroupWithCount> = {};
+	// The names come from the data. An object already has a `constructor`.
+	const result = new Map<
+		string,
+		{count: number; tags: Map<string, number>}
+	>();
 	if (features) {
 		features.forEach((entry) => {
 			const featureTagGroups = entry.properties?.tagGroups as
@@ -369,24 +422,32 @@ export function getGroupedTagsWithCountFromFeatures(features: Array<Feature>) {
 
 			Object.entries(featureTagGroups).forEach(([name, group]) => {
 				const tagsForGroup = group.tags;
-				const tagGroupWithCount: TagGroupWithCount = result[name] ?? {
+				const tagGroupWithCount = result.get(name) ?? {
 					count: 0,
-					tags: {},
+					tags: new Map<string, number>(),
 				};
-				result[name] = tagGroupWithCount;
+				result.set(name, tagGroupWithCount);
 
 				if (tagsForGroup && tagsForGroup.length) {
 					tagGroupWithCount.count += 1;
 					tagsForGroup.forEach((tag) => {
-						tagGroupWithCount.tags[tag] =
-							tagGroupWithCount.tags[tag] ?? 0;
-						tagGroupWithCount.tags[tag] += 1;
+						tagGroupWithCount.tags.set(
+							tag,
+							(tagGroupWithCount.tags.get(tag) ?? 0) + 1,
+						);
 					});
 				}
 			});
 		});
 	}
-	return result;
+	return Object.fromEntries(
+		[...result].map(
+			([name, {count, tags}]): [string, TagGroupWithCount] => [
+				name,
+				{count, tags: Object.fromEntries(tags)},
+			],
+		),
+	);
 }
 
 export function createTagsWithCountFromFeatureSourceSelector(

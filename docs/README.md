@@ -12,6 +12,7 @@ self-service integrators. See [Licensing](LICENSING.md).
 | **Evaluating** product fit or procurement | [GIS stack choices](ecosystem/GIS_STACK_CHOICES.md) → [Positioning](ecosystem/POSITIONING.md) → [Licensing](LICENSING.md)                           |
 | **Integrating** a CMS snippet embed       | [Integration overview](integration/OVERVIEW.md) → [CMS embed pattern](integration/CMS_PHP.md) → [Config reference](integration/CONFIG_REFERENCE.md) |
 | **Integrating** a React SPA or Next app   | [Getting started](getting-started.md) → [REACT_SPA](integration/REACT_SPA.md) or [NEXTJS](integration/NEXTJS.md)                                    |
+| **Building** a custom interface           | [Getting started](getting-started.md) → [Bring your own interface](integration/CUSTOM_INTERFACE.md)                                                 |
 | **Publishing** GeoJSON or OGC layers      | [Publishing data](integration/PUBLISHING_DATA.md) → [OGC layers](integration/OGC_LAYERS.md)                                                         |
 | **Pasting** snippets in a CMS (editor)    | [For CMS editors](integration/CMS_EDITORS.md)                                                                                                       |
 | **Contributing** to the monorepo          | [Contributing](development/CONTRIBUTING.md) → [Code of Conduct](../CODE_OF_CONDUCT.md) → [Standards](development/STANDARDS.md)                      |
@@ -61,25 +62,28 @@ Maintainer deployments currently exercise:
 
 ## Integration
 
-| Document                                                                 | About                                          |
-| ------------------------------------------------------------------------ | ---------------------------------------------- |
-| [OVERVIEW.md](integration/OVERVIEW.md)                                   | Three-layer model, embed lifecycle             |
-| [getting-started.md](getting-started.md)                                 | npm library path — install to first map        |
-| [CONFIG_REFERENCE.md](integration/CONFIG_REFERENCE.md)                   | Embed JSON anatomy + Zod entry points          |
-| [CMS_PHP.md](integration/CMS_PHP.md)                                     | Generic CMS snippet embed                      |
-| [UPGRADE_FROM_LEGACY_EMBED.md](integration/UPGRADE_FROM_LEGACY_EMBED.md) | Pre-OSS embed bag → current API                |
-| [CMS_EDITORS.md](integration/CMS_EDITORS.md)                             | Safe vs forbidden snippet edits                |
-| [CMS_INFOSITE.md](integration/CMS_INFOSITE.md)                           | Infosite CMS (**stub**, pending module review) |
-| [PUBLISHING_DATA.md](integration/PUBLISHING_DATA.md)                     | GeoJSON handoff for data stewards              |
-| [OGC_LAYERS.md](integration/OGC_LAYERS.md)                               | WMS/WFS overlay patterns                       |
-| [PRIVACY_DATA_FLOWS.md](integration/PRIVACY_DATA_FLOWS.md)               | Visitor data flows for hosts / DPOs            |
-| [PULP.md](integration/PULP.md)                                           | mapsight-pulp ETL                              |
-| [FEATURE_SOURCES.md](integration/FEATURE_SOURCES.md)                     | Opt-in feature-source cache + ETag contract    |
-| [TILE_PROXY.md](integration/TILE_PROXY.md)                               | Basemap tile proxy                             |
-| [DATA_BACKEND.md](integration/DATA_BACKEND.md)                           | Optional host data platform                    |
-| [SSR_HYDRATION.md](integration/SSR_HYDRATION.md)                         | Dehydrated state contract                      |
-| [REACT_SPA.md](integration/REACT_SPA.md)                                 | Vite SPA starter + showcase feature demo       |
-| [NEXTJS.md](integration/NEXTJS.md)                                       | Next.js starter pattern                        |
+| Document                                                                         | About                                                                |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [OVERVIEW.md](integration/OVERVIEW.md)                                           | Three-layer model, embed lifecycle                                   |
+| [getting-started.md](getting-started.md)                                         | npm library path — install to first map                              |
+| [CONFIG_REFERENCE.md](integration/CONFIG_REFERENCE.md)                           | Embed JSON anatomy + Zod entry points                                |
+| [CMS_PHP.md](integration/CMS_PHP.md)                                             | Generic CMS snippet embed                                            |
+| [UPGRADE_FROM_LEGACY_EMBED.md](integration/UPGRADE_FROM_LEGACY_EMBED.md)         | Pre-OSS embed bag → current API                                      |
+| [CMS_EDITORS.md](integration/CMS_EDITORS.md)                                     | Safe vs forbidden snippet edits                                      |
+| [CMS_INFOSITE.md](integration/CMS_INFOSITE.md)                                   | Infosite CMS (**stub**, pending module review)                       |
+| [PUBLISHING_DATA.md](integration/PUBLISHING_DATA.md)                             | GeoJSON handoff for data stewards                                    |
+| [OGC_LAYERS.md](integration/OGC_LAYERS.md)                                       | WMS/WFS overlay patterns                                             |
+| [PRIVACY_DATA_FLOWS.md](integration/PRIVACY_DATA_FLOWS.md)                       | Visitor data flows for hosts / DPOs                                  |
+| [PULP.md](integration/PULP.md)                                                   | mapsight-pulp ETL                                                    |
+| [FEATURE_SOURCES.md](integration/FEATURE_SOURCES.md)                             | Opt-in feature-source cache + ETag contract                          |
+| [FEATURE_SOURCE_LOAD_LIFECYCLE.md](integration/FEATURE_SOURCE_LOAD_LIFECYCLE.md) | Feature-source load ownership, request sequencing, and removal rules |
+| [PRELOADING.md](integration/PRELOADING.md)                                       | Intent preparation proposal + measurements                           |
+| [TILE_PROXY.md](integration/TILE_PROXY.md)                                       | Basemap tile proxy                                                   |
+| [DATA_BACKEND.md](integration/DATA_BACKEND.md)                                   | Optional host data platform                                          |
+| [SSR_HYDRATION.md](integration/SSR_HYDRATION.md)                                 | Dehydrated state contract                                            |
+| [REACT_SPA.md](integration/REACT_SPA.md)                                         | Vite SPA starter + UI feature demos                                  |
+| [NEXTJS.md](integration/NEXTJS.md)                                               | Next.js starter pattern                                              |
+| [CUSTOM_INTERFACE.md](integration/CUSTOM_INTERFACE.md)                           | Own interface on `Instance` and `Map`                                |
 
 **TYPO3:** **Pending** dedicated guide — same mental model as [CMS_PHP.md](integration/CMS_PHP.md).
 
@@ -94,9 +98,10 @@ Maintainer deployments currently exercise:
 
 ## Development
 
-| Document                             | About                                                       |
-| ------------------------------------ | ----------------------------------------------------------- |
-| [Development](development/README.md) | Contributor workflow, standards, releases, maintainer tasks |
+| Document                                                                             | About                                                                   |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [Development](development/README.md)                                                 | Contributor workflow, standards, releases, maintainer tasks             |
+| [Feature-source eviction & V8 heap](development/FEATURE_SOURCE_EVICTION_AND_HEAP.md) | V8 heap calibration, GDSF eviction policy, hysteresis, protection graph |
 
 ## Implementation deep dives
 
@@ -111,7 +116,7 @@ Maintainer deployments currently exercise:
 
 | App           | Path                                          | Use for                    |
 | ------------- | --------------------------------------------- | -------------------------- |
-| Showcase      | [`apps/showcase`](../apps/showcase)           | React Router SPA, UI demos |
+| Demos         | [`apps/demos`](../apps/demos)                 | React Router SPA, UI demos |
 | Vector editor | [`apps/vector-editor`](../apps/vector-editor) | GeoJSON editing            |
 
 ## Copy-out starters

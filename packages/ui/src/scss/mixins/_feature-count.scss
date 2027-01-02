@@ -1,0 +1,14 @@
+/// Shows a feature count as the option `$when` asks: never, always or moreThanOne.
+@mixin show-feature-count($when) {
+	@if $when != always {
+		display: none;
+	} @else {
+		display: inline-block;
+	}
+
+	@if $when == moreThanOne {
+		&:not([data-ms3-count=""]):not([data-ms3-count="1"]) {
+			display: inline-block;
+		}
+	}
+}

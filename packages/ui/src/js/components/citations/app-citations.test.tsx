@@ -12,7 +12,7 @@ import AppContext from "../helping/app-context";
 
 afterEach(cleanup);
 
-it("opens registered pictogram credits in a list-only app with server-renderable markup", () => {
+it("opens registered pictogram credits in a list-only app with server-renderable markup", async () => {
 	setDocumentLanguage("en");
 	const context = create(
 		null,
@@ -47,7 +47,7 @@ it("opens registered pictogram credits in a list-only app with server-renderable
 			name: translate("ui.map-overlay.info.open"),
 		}),
 	);
-	expect(screen.getByRole("dialog")).toBeTruthy();
+	expect(await screen.findByRole("dialog")).toBeTruthy();
 	expect(screen.getByRole("link", {name: "Font Awesome"})).toBeTruthy();
 	expect(screen.getByRole("link", {name: "CC BY 4.0"})).toBeTruthy();
 });

@@ -1,0 +1,47 @@
+#trails [geometry|type="LineString"] {
+	.casing {
+		stroke-color: #fff;
+		stroke-width: 6;
+		zIndex: 1;
+	}
+
+	.path {
+		stroke-color: #b45309;
+		stroke-width: 3;
+		zIndex: 2;
+	}
+
+	[kind="trail"] .path {
+		stroke-lineDash: 7, 4;
+	}
+
+	[kind="river"] .path {
+		stroke-color: #0284c7;
+		stroke-width: 4;
+	}
+
+	[kind="contour"] .path {
+		stroke-color: #92400e;
+		stroke-width: 1.5;
+	}
+
+	[name] [|js="env.zoom >= 12"] .label {
+		text-placement: line;
+		text-text: attr(name);
+		text-font: italic bold 16px Georgia, serif;
+		text-fill-color: #1e293b;
+		text-stroke-color: #fff;
+		text-stroke-width: 4;
+		zIndex: 3;
+	}
+
+	[elevationM] [|js="env.zoom >= 13"] .label {
+		text-placement: line;
+		text-text: "attr(elevationM) m";
+		text-font: bold 11px sans-serif;
+		text-fill-color: #78350f;
+		text-stroke-color: #fff;
+		text-stroke-width: 3;
+		zIndex: 3;
+	}
+}

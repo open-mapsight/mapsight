@@ -1,0 +1,32 @@
+#prisms {
+	$height: calc(attr(solarKwh) * attr(--env-heightScale));
+	geometry: extrusionRoof;
+	extrusion-height: $height;
+	fill-color: attr(fill);
+	stroke-color: #fff;
+	stroke-width: 1;
+	zIndex: 2;
+
+	[|js="env.zoom >= 13"] {
+		text-overflow: true;
+		text-text: "attr(solarKwh) kWh";
+		text-font: bold 12px sans-serif;
+		text-fill-color: #0f172a;
+		text-stroke-color: #fff;
+		text-stroke-width: 3;
+	}
+
+	.lit {
+		geometry: extrusionLitWalls;
+		extrusion-height: $height;
+		fill-color: attr(fill);
+		zIndex: 0;
+	}
+
+	.shaded {
+		geometry: extrusionShadedWalls;
+		extrusion-height: $height;
+		fill-color: #334155;
+		zIndex: 0;
+	}
+}

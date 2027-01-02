@@ -5,7 +5,7 @@ import type {
 import {
 	type LayerState,
 	isVectorFeatureSource,
-} from "@mapsight/core/lib/map/types";
+} from "@mapsight/core/lib/map/state";
 
 type FeatureLike = {
 	properties?: Record<string, unknown> | null;

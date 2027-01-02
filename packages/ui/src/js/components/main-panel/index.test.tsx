@@ -1,7 +1,7 @@
 import {cleanup, render, screen} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import type {MainPanelContextValue} from "../../types";
+import type {MainPanelContextValue, MapsightUiFeature} from "../../types";
 import {useMainPanelContext} from "./context";
 import MainPanel from "./index";
 
@@ -29,7 +29,7 @@ const open: MainPanelContextValue = {
 		type: "Feature",
 		geometry: null,
 		properties: {name: "Place"},
-	},
+	} as unknown as MapsightUiFeature,
 };
 
 afterEach(cleanup);

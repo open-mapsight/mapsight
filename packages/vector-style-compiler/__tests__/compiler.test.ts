@@ -2,7 +2,7 @@ import Feature from "ol/Feature";
 import Point from "ol/geom/Point";
 import type RegularShape from "ol/style/RegularShape";
 
-import {expect, it} from "vitest";
+import {describe, expect, it} from "vitest";
 
 import compile from "../src/js/index.ts";
 import {loadStyleModule} from "./helpers/loadStyleModule.ts";
@@ -98,3 +98,164 @@ it.each(["*", ".group", "#style"])(
 		).toThrow(/Cannot negate/);
 	},
 );
+
+describe("generated module helpers", () => {
+	const feature = () =>
+		new Feature({geometry: new Point([0, 0]), path: {to: {value: "a"}}});
+
+	it("does not import from @mapsight/lib-js", () => {
+		const output = compile(`* {
+			text-text: replace("a", "e", attr(path-to-value));
+			stroke-width: calc(attr(path-to-width) + 1);
+		}`);
+		expect(output).not.toContain("@mapsight/lib-js");
+	});
+
+	it("resolves nested feature property paths without lib-js", async () => {
+		const output = compile(`* { text-text: attr(path-to-value); }`);
+		expect(output).toContain("const get =");
+		expect(output).not.toContain("const replace =");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, feature());
+		expect(result?.getText()?.getText()).toBe("a");
+		// Missing intermediate segments resolve to undefined without throwing.
+		const [missing] = style({}, new Feature(new Point([0, 0])));
+		expect(missing?.getText()?.getText()).toBe("undefined");
+	});
+
+	it("evaluates replace() without lib-js", async () => {
+		const output = compile(`* { text-text: replace("a", "e", "hallo"); }`);
+		expect(output).toContain("const replace =");
+		expect(output).not.toContain("const get =");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, feature());
+		expect(result?.getText()?.getText()).toBe("hello");
+	});
+
+	it("emits no helpers for styles that use neither", () => {
+		const output = compile(`* { stroke-width: 2; }`);
+		expect(output).not.toContain("const get =");
+		expect(output).not.toContain("const replace =");
+	});
+});
+
+describe("property names colliding with the {value} leaf marker", () => {
+	it("compiles properties ending in -value to valid JS without corrupting sibling declarations", async () => {
+		const output = compile(`
+			* {
+				text-font: "14px sans-serif";
+				text-text: "Label";
+				text-value: "Hello";
+			}
+		`);
+		expect(output).not.toContain("[object Object]");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, new Feature(new Point([0, 0])));
+		expect(result?.getText()?.getFont()).toBe("14px sans-serif");
+		expect(result?.getText()?.getText()).toBe("Label");
+	});
+
+	it("compiles a standalone text-value property into a loadable module", async () => {
+		const output = compile(`* { text-value: "Hello"; }`);
+		expect(output).not.toContain("[object Object]");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, new Feature(new Point([0, 0])));
+		expect(result).toBeDefined();
+	});
+
+	it("compiles a root-level value property without colliding with the group node", async () => {
+		const output = compile(`* { value: "foo"; stroke-color: red; }`);
+		expect(output).not.toContain("[object Object]");
+		const style = await loadStyleModule(output);
+		const [result] = style({}, new Feature(new Point([0, 0])));
+		expect(result?.getStroke()?.getColor()).toBe("red");
+	});
+});
+
+describe("pseudo-state selectors", () => {
+	it("binds state from feature props for standalone and descendant pseudo-state selectors", async () => {
+		const output = compile(`
+			#features { stroke-color: blue; }
+			#features :selected { stroke-color: red; }
+			:highlighted { stroke-width: 5; }
+		`);
+		const style = await loadStyleModule(output);
+		expect(style.allowedProps).toContain("state");
+
+		const feature = new Feature(new Point([0, 0]));
+		expect(
+			style({style: "features"}, feature)[0]?.getStroke()?.getColor(),
+		).toBe("blue");
+
+		feature.set("state", "selected");
+		expect(
+			style({style: "features"}, feature)[0]?.getStroke()?.getColor(),
+		).toBe("red");
+
+		feature.set("state", "highlighted");
+		const highlighted = style({style: "features"}, feature)[0];
+		expect(highlighted?.getStroke()?.getColor()).toBe("blue");
+		expect(Number(highlighted?.getStroke()?.getWidth())).toBe(5);
+
+		feature.unset("state");
+		expect(
+			style({style: "features"}, feature)[0]?.getStroke()?.getColor(),
+		).toBe("blue");
+	});
+
+	it("binds state in volatileHashFunction when volatile calcs appear under pseudo-state selectors", () => {
+		const output = compile(`
+			#features :selected {
+				image-type: icon;
+				icon-src: calc(mapsightRuntimeIcon(attr(mapsightIconId), "default"));
+			}
+		`);
+		const stateBindings = output.match(/const state = props\["state"\];/g);
+		expect(stateBindings).toHaveLength(3);
+	});
+
+	it("does not emit a state binding when no pseudo-state selector is used", () => {
+		const output = compile(
+			`#features [state="select"] { stroke-color: red; }`,
+		);
+		expect(output).not.toContain('const state = props["state"];');
+	});
+
+	it("keeps group names on rules where a pseudo-state precedes the group selector", async () => {
+		const output = compile(`
+			#features { stroke-color: blue; }
+			#features .badge { text-text: "normal"; }
+			#features :selected .badge { text-text: "selected"; }
+		`);
+		const style = await loadStyleModule(output);
+		const feature = new Feature({
+			geometry: new Point([0, 0]),
+			state: "selected",
+		});
+
+		const styles = style({style: "features"}, feature);
+		expect(styles).toHaveLength(2);
+		expect(styles[0]?.getStroke()?.getColor()).toBe("blue");
+		expect(styles[1]?.getText()?.getText()).toBe("selected");
+	});
+});
+
+describe("literal $ patterns in compiled expressions", () => {
+	it("preserves $&, $$, $', $`, and $1 in calc() and replace() expressions", async () => {
+		const output = compile(`
+			* {
+				text-text: calc("price: $$100 $& $' $\` $1");
+			}
+			.replaced {
+				text-text: replace("foo", "$&!", "foo");
+			}
+		`);
+		expect(output).not.toContain("%%%");
+		const style = await loadStyleModule(output);
+		const styles = style({}, new Feature(new Point([0, 0])));
+		expect(styles[0]?.getText()?.getText()).toBe(
+			"price: $$100 $& $' $` $1",
+		);
+		expect(styles[1]?.getText()?.getText()).toBe("foo!");
+	});
+});

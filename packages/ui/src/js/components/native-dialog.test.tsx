@@ -1,4 +1,6 @@
-import {cleanup, render, screen} from "@testing-library/react";
+import {useState} from "react";
+
+import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {Heading, HeadingsProvider} from "../headings";
@@ -50,6 +52,7 @@ describe("NativeDialog", () => {
 
 	afterEach(() => {
 		cleanup();
+		vi.restoreAllMocks();
 	});
 
 	it("renders a labelled dialog with title and body", () => {
@@ -134,5 +137,97 @@ describe("NativeDialog", () => {
 		);
 
 		expect(screen.getByRole("dialog", {name: "Find a place"})).toBeTruthy();
+	});
+
+	describe("fullScreen", () => {
+		/** Host state: the dialog's onClose closes it, like a real host. */
+		function Host({onClose}: {onClose?: () => void}) {
+			const [open, setOpen] = useState(true);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(false)}>
+						pick result
+					</button>
+					<NativeDialog
+						isOpen={open}
+						fullScreen
+						title="Search"
+						onClose={() => {
+							onClose?.();
+							setOpen(false);
+						}}
+					>
+						field
+					</NativeDialog>
+				</>
+			);
+		}
+
+		function scrollPage(top: number): void {
+			Object.defineProperty(window, "scrollY", {
+				configurable: true,
+				value: top,
+			});
+		}
+
+		it("marks the dialog and wraps header and body in the panel", () => {
+			render(
+				<NativeDialog
+					isOpen
+					fullScreen
+					title="Search"
+					onClose={vi.fn()}
+				>
+					field
+				</NativeDialog>,
+			);
+
+			const dialog = screen.getByRole("dialog", {name: "Search"});
+			expect(dialog.classList).toContain("ms3-native-dialog");
+			expect(dialog.classList).toContain(
+				"ms3-native-dialog--full-screen",
+			);
+			const panel = dialog.querySelector(".ms3-native-dialog__panel");
+			expect(
+				panel?.querySelector(".ms3-native-dialog__header"),
+			).not.toBeNull();
+			expect(
+				panel?.querySelector(".ms3-native-dialog__body")?.textContent,
+			).toBe("field");
+		});
+
+		it("returns the page to where it was when the user dismisses it", () => {
+			const scrollTo = vi
+				.spyOn(window, "scrollTo")
+				.mockImplementation(() => {});
+			scrollPage(120);
+			const onClose = vi.fn();
+			render(<Host onClose={onClose} />);
+
+			scrollPage(300);
+			fireEvent.click(screen.getByRole("button", {name: "close"}));
+
+			expect(onClose).toHaveBeenCalledTimes(1);
+			expect(scrollTo).toHaveBeenCalledWith({
+				top: 120,
+				behavior: "instant",
+			});
+		});
+
+		it("leaves the page alone when the host closes it", () => {
+			const scrollTo = vi
+				.spyOn(window, "scrollTo")
+				.mockImplementation(() => {});
+			scrollPage(120);
+			render(<Host />);
+
+			scrollPage(300);
+			fireEvent.click(screen.getByRole("button", {name: "pick result"}));
+
+			expect(
+				screen.getByRole("dialog", {hidden: true}).hasAttribute("open"),
+			).toBe(false);
+			expect(scrollTo).not.toHaveBeenCalled();
+		});
 	});
 });

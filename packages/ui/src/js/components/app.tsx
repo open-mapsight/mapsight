@@ -3,6 +3,7 @@ import {useSelector} from "react-redux";
 
 import {createSelector} from "@reduxjs/toolkit";
 
+import {useFutureFlag} from "../future/context";
 import {
 	HeadingContent,
 	useAutomaticHeadings,
@@ -34,6 +35,7 @@ import AdditionalContainer from "./layout/additional-container";
 import AdditionalContent from "./layout/additional-container/content";
 import Marginal from "./layout/additional-container/marginal";
 import MainContainer from "./layout/main-container";
+import MapOnlyDetails from "./layout/map-only-details";
 import MapRow from "./layout/map-row";
 import TitleBar from "./layout/title-bar";
 // Layout
@@ -46,6 +48,7 @@ import {MainPanelListToggleButton} from "./main-panel/list-toggle-button";
 import Map from "./map";
 import MapOverlay from "./map-overlay";
 import MapOverlayArea from "./map-overlay/area";
+import DataAge from "./map-overlay/data-age";
 import InfoOverlayLeft from "./map-overlay/info-overlay-left";
 import InfoOverlayModal from "./map-overlay/info-overlay-modal";
 import InfoOverlayRight from "./map-overlay/info-overlay-right";
@@ -103,6 +106,25 @@ function App() {
 	const mapOverlayEnd = useContextComponentWithFallback("MapOverlayEnd");
 	const mapOverlayModal = useContextComponentWithFallback("MapOverlayModal");
 
+	const stacked = useFutureFlag("v8_stackedFilters") && isMobile;
+	// Keep both subtrees mounted when a resize changes their reading order.
+	const list = (
+		<AdditionalContent key="list">
+			<VisibilityWrapper visibleSelector={listVisible}>
+				<FeatureList enableKeyboardControl={true} />
+			</VisibilityWrapper>
+		</AdditionalContent>
+	);
+	const timeFilter = (
+		<VisibilityWrapper key="time" visibleSelector={timeFilterVisible}>
+			<Marginal position="right">
+				<ErrorBoundary variant="region">
+					<TimeFilter />
+				</ErrorBoundary>
+			</Marginal>
+		</VisibilityWrapper>
+	);
+
 	return (
 		<AppWrapper>
 			<MainContainer>
@@ -158,6 +180,7 @@ function App() {
 									<MapOverlayArea position="bottom-left">
 										{mapOverlayBottomLeft(
 											<Fragment>
+												<DataAge />
 												<InfoOverlayLeft />
 											</Fragment>,
 										)}
@@ -191,22 +214,17 @@ function App() {
 						</MapRow>
 					</VisibilityWrapper>
 
-					{isMapOnly && (
-						<MainPanelContextProvider
-							panelPosition="below"
-							showSelectionInfo={true}
-						>
-							<MainPanelContainer>
-								<MainPanel />
-							</MainPanelContainer>
-						</MainPanelContextProvider>
-					)}
+					{isMapOnly && <MapOnlyDetails />}
 				</HeadingContent>
 			</MainContainer>
 
 			<HeadingContent headingAs={hasTitle ? titleHeadingAs : undefined}>
 				{showAdditional && (
-					<AdditionalContainer>
+					<AdditionalContainer
+						className={
+							stacked ? "ms3-additional-container--stacked" : ""
+						}
+					>
 						<VisibilityWrapper
 							visibleSelector={marginalLeftSelector}
 						>
@@ -236,19 +254,7 @@ function App() {
 							</Marginal>
 						</VisibilityWrapper>
 
-						<AdditionalContent>
-							<VisibilityWrapper visibleSelector={listVisible}>
-								<FeatureList enableKeyboardControl={true} />
-							</VisibilityWrapper>
-						</AdditionalContent>
-
-						<VisibilityWrapper visibleSelector={timeFilterVisible}>
-							<Marginal position="right">
-								<ErrorBoundary variant="region">
-									<TimeFilter />
-								</ErrorBoundary>
-							</Marginal>
-						</VisibilityWrapper>
+						{stacked ? [timeFilter, list] : [list, timeFilter]}
 					</AdditionalContainer>
 				)}
 

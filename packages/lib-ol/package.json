@@ -1,16 +1,15 @@
 {
 	"name": "@mapsight/lib-ol",
 	"description": "Mapsight OpenLayers Library",
-	"version": "4.3.2",
+	"version": "4.4.6",
 	"type": "module",
 	"dependencies": {
-		"@mapsight/lib-js": "workspace:^",
 		"@types/lodash": "catalog:",
 		"lodash": "catalog:",
 		"ol": "catalog:"
 	},
 	"devDependencies": {
-		"tsc-alias": "^1.9.8",
+		"tsc-alias": "^1.9.12",
 		"vitest": "catalog:"
 	},
 	"exports": {

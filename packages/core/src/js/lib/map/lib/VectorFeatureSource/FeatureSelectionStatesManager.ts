@@ -35,11 +35,15 @@ export default class FeatureSelectionStatesManager {
 	}
 
 	get(featureId: string) {
-		return this._connector && this._connector.get(featureId);
+		return this._connector?.get(featureId);
 	}
 
 	getPrevious(featureId: string) {
-		return this._connector && this._connector.getPrevious(featureId);
+		return this._connector?.getPrevious(featureId);
+	}
+
+	getAffectedFeatureIds(): Set<string> {
+		return this._connector?.getAffectedFeatureIds() ?? new Set();
 	}
 
 	getAllFeaturesWithState(state: string) {
@@ -89,6 +93,15 @@ export default class FeatureSelectionStatesManager {
 	) {
 		this._featureSelectionsControllerName = featureSelectionsControllerName;
 		this._updateConnector();
+	}
+
+	/** Stop observing the feature selections and drop all change listeners. */
+	dispose() {
+		this._connector?.unsubscribe(this._changeHandler);
+		this._connector = null;
+		this._store = null;
+		this._featureSelectionsControllerName = null;
+		this._changeListeners = [];
 	}
 
 	bindToStore(store: EnhancedStore) {

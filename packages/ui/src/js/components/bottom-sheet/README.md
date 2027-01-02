@@ -48,3 +48,27 @@ session is intended.
 
 The title is now a sibling of `.ms3-bottom-sheet__move`. Host selectors and drag
 areas that assumed the title was inside the resize handle need review.
+
+## Map-only feature details
+
+The default app can show the selected feature's details in a sheet instead of
+the fixed panel below the map in the map-only view:
+
+```ts
+uiState: {
+	featureSelectionInfo: {
+		mapOnlyPresentation: "bottomSheet", // default: "panel"
+		bottomSheetSnaps: [0.5, 0.8], // fractions of the viewport height
+	},
+}
+```
+
+`FeatureSelectionSheet` (`@mapsight/ui/components/feature-selection-sheet`)
+opens at the smallest snap and sits in flow below the map row so the map
+shrinks instead of being covered. Snap heights are clamped to a usable minimum
+and to the available layout height with room for the map. The details keep
+their heading, close button and Escape handling, and focus returns to the
+opener (or falls back to the map control) when closed from either the details
+or the resize handle. The region is named after the feature. Server and
+hydrating renders use an 800px viewport for the snap heights; the browser
+measures the viewport and container after hydration.

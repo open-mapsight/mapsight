@@ -17,7 +17,7 @@ afterEach(() => {
 function setup(skipLinks?: boolean, keyboardMap = true) {
 	const {store} = create(
 		null,
-		vi.fn(),
+		vi.fn(() => undefined),
 		{map: {layers: {}}},
 		{
 			renderer: vi.fn(),

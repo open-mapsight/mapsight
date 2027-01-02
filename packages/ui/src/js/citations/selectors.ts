@@ -1,8 +1,6 @@
 import {createSelector} from "@reduxjs/toolkit";
 
-import type {FeatureSourcesState} from "@mapsight/core/lib/feature-sources/types";
 import type {ListState} from "@mapsight/core/lib/list/types";
-import type {MapState} from "@mapsight/core/lib/map/types";
 
 import {
 	FEATURE_LIST,
@@ -12,15 +10,17 @@ import {
 import type {RootStateSlice} from "../store/selectors";
 import {collectCitationIconIds} from "./collect-icon-ids";
 
+/** `Attribution` also renders standalone, so no slice is certain to be there. */
+type CitationsState = Partial<RootStateSlice> & {
+	[FEATURE_LIST]?: ListState;
+};
+
 export const citationIconIdsFromStateSelector = createSelector(
-	(state: RootStateSlice) =>
-		(state[MAP] as MapState | undefined)?.visibleLayers,
-	(state: RootStateSlice) => (state[MAP] as MapState | undefined)?.layers,
-	(state: RootStateSlice) =>
-		(state[FEATURE_LIST] as ListState | undefined)?.featureSource,
-	(state: RootStateSlice) =>
-		state[FEATURE_SOURCES] as FeatureSourcesState | undefined,
-	(state: RootStateSlice) => state.app.searchResult?.data?.features,
+	(state: CitationsState) => state[MAP]?.visibleLayers,
+	(state: CitationsState) => state[MAP]?.layers,
+	(state: CitationsState) => state[FEATURE_LIST]?.featureSource,
+	(state: CitationsState) => state[FEATURE_SOURCES],
+	(state: CitationsState) => state.app?.searchResult?.data?.features,
 	(
 		visibleLayerIds,
 		layers,

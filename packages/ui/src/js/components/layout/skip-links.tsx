@@ -2,7 +2,8 @@ import type {RefObject} from "react";
 import {useCallback, useEffect, useState} from "react";
 import {useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import useHydrated from "../../hooks/useHydrated";
 import {skipLinksSelector, viewSelector} from "../../store/selectors";
 
@@ -43,6 +44,7 @@ export default function SkipLinks({
 }: {
 	rootRef: RefObject<HTMLElement | null>;
 }) {
+	const translate = useTranslate();
 	const enabled = useSelector(skipLinksSelector);
 	const view = useSelector(viewSelector);
 	const hydrated = useHydrated();

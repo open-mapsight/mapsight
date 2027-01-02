@@ -26,19 +26,32 @@ Hand off using the checklist at the end of this page.
 
 - Valid GeoJSON per [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946)
 - Prefer `FeatureCollection` with stable feature `id` (property or Feature `id`)
+- Feature ids must be **unique across all feature sources of one Mapsight instance** and should be **strings**.
+  Selections store only feature ids, and the lookup returns the first source that contains the id. If datasets number
+  their features independently, prefix the ids per source in the data pipeline (for example `poi-17`, `event-17`).
 - Coordinates in **longitude, latitude** order for EPSG:4326
 
 ### Properties for Mapsight UI
 
 Common fields consumed by list and filter UI (names are convention — agree with integrator):
 
-| Property          | Used for                                         |
-| ----------------- | ------------------------------------------------ |
-| `name`            | List title, popup heading                        |
-| `listInformation` | List subtitle / summary line                     |
-| `mapsightIconId`  | Icon from host style bundle                      |
-| `description`     | Popup HTML (sanitize before publish if from CMS) |
-| `tagGroups`       | Tag filter UI (nested groups → tags)             |
+| Property           | Used for                                                                                    | Shown as HTML    |
+| ------------------ | ------------------------------------------------------------------------------------------- | ---------------- |
+| `name`             | List title, popup heading                                                                   | no               |
+| `mapsightIconId`   | Icon from host style bundle                                                                 | no               |
+| `tagGroups`        | Tag filter UI (nested groups → tags)                                                        | no               |
+| `description`      | Feature details, if there is no `detailsUrl`                                                | **yes**          |
+| `detailsUrl`       | Address of a document with the feature details, instead of `description`                    | **the document** |
+| `listInformation`  | List subtitle / summary line                                                                | **yes**          |
+| `tooltip`          | Tooltip on the map, instead of `name`                                                       | **yes**          |
+| `overrideListHtml` | Deprecated: the whole list row. `__overrideListHtmlProp` can name another property for this | **yes**          |
+
+Mapsight inserts HTML fields into the page as they are. Escape plain text (`&`, `<`) in them, and sanitize content from
+editors, forms or other services before you publish it. Otherwise it can run scripts in the browsers of all visitors.
+
+Addresses in `detailsUrl` start with `https://` or, on the site itself, with `/`. A document on another origin needs CORS
+headers. If the web team renders pages on the server, tell them the origins of these documents, because the server only
+loads details from [origins that they list](CONFIG_REFERENCE.md#createoptionsdetailsurlorigins).
 
 See a working example in [
 `starters/mapsight-host-starter/public/data/demo.geojson`](../../starters/mapsight-host-starter/public/data/demo.geojson).
@@ -79,6 +92,8 @@ GeoServer; integrator wires WMS/WFS URLs — see [OGC_LAYERS](OGC_LAYERS.md).
 - [ ] Attribution text agreed
 - [ ] Update process defined (who runs pulp / upload, how often)
 - [ ] CORS confirmed if cross-origin (or same-origin proxy planned)
+- [ ] Origins of `detailsUrl` documents listed
+- [ ] HTML fields sanitized
 
 ---
 

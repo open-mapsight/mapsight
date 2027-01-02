@@ -1,7 +1,20 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {set, unset} from "@mapsight/core/lib/base/actions";
+import type {State} from "@mapsight/core/types";
+
+import {useAppChannelEventListener} from "./app-channel";
 import {create} from "./index";
-import type {MapsightUiRendererProps, PluginDefinition} from "./types";
+import {
+	createNoScrollHandler,
+	defaultNoScrollHandler,
+} from "./plugins/browser/no-scroll";
+import type {
+	CreateOptions,
+	HeadlessCreateOptions,
+	MapsightUiRendererProps,
+	PluginDefinition,
+} from "./types";
 
 const minimalConfig = {
 	map: {layers: {base: {type: "OSM" as const}}},
@@ -208,5 +221,93 @@ describe("renderer commit lifecycle", () => {
 		commit?.();
 		expect(context.hasRendered).toBe(false);
 		expect(afterRender).not.toHaveBeenCalled();
+	});
+});
+
+describe("future.v8_unsetRemovesKey", () => {
+	const config = {
+		map: {layers: {base: {type: "OSM" as const}}, cursor: "pointer"},
+	};
+
+	function createStore(future?: {v8_unsetRemovesKey?: boolean}) {
+		const context = create(
+			null,
+			vi.fn(() => undefined),
+			config,
+			{
+				renderer: vi.fn(),
+				validateConfig: false,
+				...(future ? {future} : {}),
+			},
+		);
+		if (!context.store) {
+			throw new Error("store missing");
+		}
+		return context.store;
+	}
+	const mapState = (store: ReturnType<typeof createStore>) =>
+		store.getState().map as Record<string, unknown>;
+
+	it("makes unset delete the key in the store of this instance", () => {
+		const store = createStore({v8_unsetRemovesKey: true});
+
+		store.dispatch(unset(["map", "cursor"]));
+
+		expect("cursor" in mapState(store)).toBe(false);
+	});
+
+	it("keeps the key with an undefined value by default", () => {
+		for (const store of [
+			createStore(),
+			createStore({}),
+			createStore({v8_unsetRemovesKey: false}),
+		]) {
+			store.dispatch(unset(["map", "cursor"]));
+
+			expect("cursor" in mapState(store)).toBe(true);
+			expect(mapState(store).cursor).toBeUndefined();
+		}
+	});
+
+	it("keeps a plain set to undefined and works per instance", () => {
+		const on = createStore({v8_unsetRemovesKey: true});
+		const off = createStore();
+
+		on.dispatch(set(["map", "cursor"], undefined));
+		off.dispatch(unset(["map", "cursor"]));
+
+		expect("cursor" in mapState(on)).toBe(true);
+		expect("cursor" in mapState(off)).toBe(true);
+	});
+});
+
+describe("strict exported type compatibility", () => {
+	it("preserves contextual custom reducer typing and headless compatibility", () => {
+		const options: CreateOptions = {
+			reducers: {
+				custom: (state, action) =>
+					typeof action.type === "string" ? (state ?? 0) : 0,
+			},
+		};
+		const headlessReducers: HeadlessCreateOptions["reducers"] =
+			options.reducers;
+		expect(headlessReducers?.custom).toBeTypeOf("function");
+	});
+
+	it("accepts core State in no-scroll handlers and CustomEvent in app channel listeners", () => {
+		const coreState: State = {app: {view: "desktop"}};
+		const customHandler = createNoScrollHandler(() => false);
+		expect(defaultNoScrollHandler(coreState, true)).toBe(false);
+		expect(customHandler(coreState, true)).toBe(false);
+
+		function useVerifyTypedListener() {
+			useAppChannelEventListener(
+				"custom",
+				(event: CustomEvent<string>) => {
+					void event.detail;
+				},
+			);
+		}
+		expect(useVerifyTypedListener).toBeTypeOf("function");
 	});
 });

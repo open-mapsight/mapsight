@@ -28,8 +28,10 @@ const Button = ({
 			disabled ? "disabled" : "enabled"
 		} ${className}`}
 		/* only show tooltip if label is not visible: */
-		data-tip={!showLabel ? label : null}
-		data-for="ms3-vector-editor-tooltip"
+		data-tooltip-id={
+			!showLabel && label ? "ms3-vector-editor-tooltip" : undefined
+		}
+		data-tooltip-content={!showLabel && label ? label : undefined}
 		{...props}
 	>
 		{icon ? <Icon name={icon} /> : null}

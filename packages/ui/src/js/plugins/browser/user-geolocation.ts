@@ -80,18 +80,24 @@ export default function createPlugin(
 			if (
 				lSState !== null &&
 				typeof lSState === "object" &&
-				userGeolocationControllerName in lSState &&
-				lSState[userGeolocationControllerName] !== null &&
-				typeof lSState[userGeolocationControllerName] === "object" &&
-				typeof lSState[userGeolocationControllerName].isEnabled ===
-					"boolean"
+				userGeolocationControllerName in lSState
 			) {
-				store.dispatch(
-					set(
-						[userGeolocationControllerName, "isEnabled"],
-						lSState[userGeolocationControllerName].isEnabled,
-					),
-				);
+				const controllerState = (lSState as Record<string, unknown>)[
+					userGeolocationControllerName
+				];
+				if (
+					controllerState !== null &&
+					typeof controllerState === "object" &&
+					"isEnabled" in controllerState &&
+					typeof controllerState.isEnabled === "boolean"
+				) {
+					store.dispatch(
+						set(
+							[userGeolocationControllerName, "isEnabled"],
+							controllerState.isEnabled,
+						),
+					);
+				}
 			}
 
 			localStorage.synchronizePathsToLocalStorage(store, [

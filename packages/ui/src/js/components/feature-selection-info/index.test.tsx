@@ -1,8 +1,10 @@
+import {type RefObject, createRef} from "react";
 import {FocusScope} from "react-aria";
 import {Provider, useSelector} from "react-redux";
 
 import {configureStore} from "@reduxjs/toolkit";
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -13,7 +15,9 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {Heading, type HeadingOptions, HeadingsProvider} from "../../headings";
 import {setDocumentLanguage} from "../../helpers/i18n";
+import type {MapsightUiFeature} from "../../types";
 import BottomSheet from "../bottom-sheet";
+import FeatureSelectionSheet from "../feature-selection-sheet";
 import FeatureSelectionInfo from "./index";
 
 vi.mock("../feature-details-content", () => ({
@@ -30,7 +34,7 @@ const feature = {
 	type: "Feature" as const,
 	geometry: null,
 	properties: {name: "Place"},
-};
+} as unknown as MapsightUiFeature;
 
 function setup({
 	stickyHeader = false,
@@ -103,6 +107,12 @@ function setup({
 	return {origin, store, ...result};
 }
 
+async function nextFrames(count = 3) {
+	for (let i = 0; i < count; i++) {
+		await new Promise(requestAnimationFrame);
+	}
+}
+
 afterEach(() => {
 	cleanup();
 	setDocumentLanguage("de");
@@ -122,13 +132,63 @@ describe("selection details focus", () => {
 		).toBe(title.id);
 		expect(document.querySelectorAll(`[id="${title.id}"]`)).toHaveLength(1);
 	});
-	it("focuses a named region with a sticky header and keeps heading ids unique", () => {
-		setup({stickyHeader: true});
+	it("focuses a named region with a sticky header and keeps heading ids unique", async () => {
+		const {origin} = setup({stickyHeader: true});
 		const region = screen.getByRole("region", {name: "Place"});
-		expect(document.activeElement).toBe(region);
+		// Not before the first paint: focusing would delay the opening animation.
+		expect(document.activeElement).toBe(origin);
+		await waitFor(() => expect(document.activeElement).toBe(region));
 		const id = region.getAttribute("aria-labelledby");
 		expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
 		expect(screen.getByRole("heading", {name: "Place"}).id).toBe(id);
+	});
+
+	it("keeps focus on a control inside that was focused before the first paint", async () => {
+		setup();
+		const close = screen.getByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		close.focus();
+		await nextFrames();
+		expect(document.activeElement).toBe(close);
+	});
+
+	it("leaves focus alone when it closes before the first paint", async () => {
+		const {origin, store} = setup();
+		act(() => {
+			store.dispatch({type: "REMOVE"});
+		});
+		await nextFrames();
+		expect(document.activeElement).toBe(origin);
+	});
+
+	it("moves focus at once when other details replace the focused ones", async () => {
+		const store = configureStore({
+			reducer: () => ({app: {featureSelectionInfo: {}}}),
+		});
+		const view = (name: string) => (
+			<Provider store={store}>
+				<FeatureSelectionInfo
+					feature={{
+						...feature,
+						id: name,
+						properties: {id: name, name},
+					}}
+					enableKeyboardControl
+				/>
+			</Provider>
+		);
+		const {rerender} = render(view("First"));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("region", {name: "First"}),
+			),
+		);
+		rerender(view("Second"));
+		const second = screen.getByRole("region", {name: "Second"});
+		expect(document.activeElement).toBe(second);
+		await nextFrames();
+		expect(document.activeElement).toBe(second);
 	});
 
 	it("composes details in a named sheet without duplicate landmarks or banners", () => {
@@ -218,6 +278,11 @@ describe("selection details focus", () => {
 
 	it("falls back to the map when the list is inert", async () => {
 		setup();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("region", {name: "Place"}),
+			),
+		);
 		const list = document.querySelector<HTMLElement>(".ms3-list")!;
 		list.inert = true;
 		list.setAttribute("inert", "");
@@ -228,6 +293,109 @@ describe("selection details focus", () => {
 			expect(document.activeElement).toBe(
 				screen.getByRole("region", {name: "Map"}),
 			),
+		);
+	});
+
+	it("respects FeatureSelectionSheet restoreFocus=false and custom restoreFocus ref when closing from details", async () => {
+		function renderSheet(
+			restoreFocus: boolean | RefObject<HTMLButtonElement | null>,
+		) {
+			type SheetState = {
+				featureSelections: {select: {features: string[]}};
+				featureSources: {
+					places: {
+						ids: ["place"];
+						featuresById: {place: typeof feature};
+						data: {
+							type: "FeatureCollection";
+							features: [typeof feature];
+						};
+					};
+				};
+				app: {
+					activeFeatureSource: string;
+					featureSelectionInfo: {stickyHeader: boolean};
+				};
+			};
+			const initialState: SheetState = {
+				featureSelections: {select: {features: []}},
+				featureSources: {
+					places: {
+						ids: ["place"],
+						featuresById: {place: feature},
+						data: {type: "FeatureCollection", features: [feature]},
+					},
+				},
+				app: {
+					activeFeatureSource: "places",
+					featureSelectionInfo: {stickyHeader: false},
+				},
+			};
+			const store = configureStore({
+				reducer: (
+					state: SheetState = initialState,
+					action,
+				): SheetState => {
+					if (action.type === "select") {
+						return {
+							...state,
+							featureSelections: {select: {features: ["place"]}},
+						};
+					}
+					if (action.type.includes("REMOVE")) {
+						return {
+							...state,
+							featureSelections: {select: {features: []}},
+						};
+					}
+					return state;
+				},
+			});
+			const customTarget = createRef<HTMLButtonElement>();
+			const targetProp =
+				typeof restoreFocus === "boolean" ? restoreFocus : customTarget;
+			render(
+				<Provider store={store}>
+					<div className="ms3-wrapper">
+						<button
+							type="button"
+							onClick={() => store.dispatch({type: "select"})}
+						>
+							sheet opener
+						</button>
+						<button type="button" ref={customTarget}>
+							custom target
+						</button>
+						<FeatureSelectionSheet restoreFocus={targetProp} />
+					</div>
+				</Provider>,
+			);
+			const opener = screen.getByRole("button", {name: "sheet opener"});
+			opener.focus();
+			fireEvent.click(opener);
+			return {opener, customTarget};
+		}
+
+		// restoreFocus={false}: Escape on the close button inside details does NOT return focus to opener.
+		const disabled = renderSheet(false);
+		const closeBtn = screen.getByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		closeBtn.focus();
+		fireEvent.keyDown(closeBtn, {key: "Escape"});
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		expect(document.activeElement).not.toBe(disabled.opener);
+		cleanup();
+
+		// restoreFocus={customRef}: Escape on the close button inside details moves focus to customTarget.
+		const custom = renderSheet(createRef<HTMLButtonElement>());
+		const closeBtn2 = screen.getByRole("button", {
+			name: "Informationsdialog schließen",
+		});
+		closeBtn2.focus();
+		fireEvent.keyDown(closeBtn2, {key: "Escape"});
+		await waitFor(() =>
+			expect(document.activeElement).toBe(custom.customTarget.current),
 		);
 	});
 });

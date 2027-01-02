@@ -1,7 +1,8 @@
 import {useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {setOverlayModalVisible} from "../../store/actions";
 import {isOverlayModalVisibleSelector} from "../../store/selectors";
 
@@ -10,6 +11,7 @@ export default function CitationsTrigger({
 }: {
 	className?: string;
 }) {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const isOverlayModalVisible = useSelector(isOverlayModalVisibleSelector);
 	const expand = useCallback(() => {

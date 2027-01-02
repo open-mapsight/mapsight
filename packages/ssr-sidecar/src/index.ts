@@ -1,11 +1,20 @@
 export {
 	defaultRenderModulePath,
+	installShutdownHandlers,
+	isExecutedAsCli,
+	parseSsrPort,
 	startSsrSidecar,
+	type ShutdownSignalOptions,
 	type SsrSidecarListen,
 	type SsrSidecarOptions,
 } from "./server.ts";
-export {purge, render, renderEnvelope} from "./render.ts";
-export type {PlacePageMeta, SsrEnvelope, SsrRequestBody} from "./render.ts";
+export {purge, render, renderEnvelope, renderOgImage} from "./render.ts";
+export type {
+	PlacePageMeta,
+	SsrEnvelope,
+	SsrRenderContext,
+	SsrRequestBody,
+} from "./render.ts";
 export {
 	extractStateFromFragment,
 	normalizeRenderResult,
@@ -21,4 +30,5 @@ export {
 	installHttpsOriginRewrite,
 	proxyUrlFromEnv,
 	rewriteHttpsToHttpOrigin,
+	uninstallHttpsOriginRewrite,
 } from "./proxy.ts";

@@ -27,10 +27,7 @@ layer's `style` option is a style name (string) or a `MapsightStyleFunctionEnv`
 object, merged with map state (zoom, etc.) on every render:
 
 ```ts
-import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
-
-create(container, styleFunction, {/* layers, controllers, … */});
+import {features} from "@mapsight/ui/config/map/layers";
 
 // Style name → matches #features in the compiled style
 features("hotels", true, true, meta, "features");
@@ -57,14 +54,24 @@ flow through this pipeline.
 
 ## Quick start with `@mapsight/ui`
 
-Import the precompiled default style and pass it to `create()`:
+Import the precompiled default style and pass it to `browserEmbed()` or `<Instance>`:
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
+import browserEmbed from "@mapsight/ui/embed/browser";
+import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 
-create(container, styleFunction, baseMapsightConfig);
+browserEmbed(container, {
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		plugins: createDefaultPlugins(),
+		uiState: {map: {show: true}},
+	},
+});
 ```
+
+[Getting started](https://github.com/open-mapsight/mapsight/blob/main/docs/getting-started.md) has a complete example.
 
 Icons work out of the box: set `mapsightIconId` on features (or per-layer via
 style env as above). `@mapsight/ui` browser defaults include the runtime icon
@@ -73,16 +80,28 @@ plugin; feature lists compose SVG icons synchronously (SSR-safe). Map markers st
 ```json
 { "mapsightIconId": "museum" }
 { "mapsightIconId": "museum/#be123c" }
+{ "mapsightIconId": "baustelle///#2266cc" }
 { "mapsightIconId": "charging-station", "markerCaption": "150 kW", "markerCaptionColor": "#0095c8" }
 ```
 
+Traffic and parking signs also accept background, symbol, and border overrides;
+empty slots keep the original sign colors. For example, `baustelle///#2266cc`
+changes only the red border. See [traditional sign colors](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/docs/ICON_CATALOG.md#traditional-traffic-and-parking-signs).
+
 `markerCaption` draws bigger outlined text **below** the icon on `#features` (not clusters). Optional `markerCaptionColor` and `markerCaptionHalo` set fill and outline; defaults are the traffic-style text colors. Captions share a style part (`.iconCaption`) so they can sit next to a side `title` label. Hidden on spread features except highlight/select.
 
-Optional Font Awesome pictograms (`fa-*` ids):
+Font Awesome pictograms (`fa-*` ids) are opt-in:
 
 ```ts
 import "@mapsight/traffic-style/pictograms-fontawesome";
 ```
+
+Use `fa-restroom` for a restroom or
+`fa-restroom+fa-wheelchair/#ffffff/#0e2a4f` for an accessible restroom with two
+full-sized glyphs inside one compact wide frame. The composite is a registered
+catalog ID; `+` does not introduce expression parsing. Dimensions come from the
+catalog definition. See [horizontal compositions and host migration](docs/RUNTIME_ICONS.md#horizontal-compositions)
+and [third-party icon attribution](THIRD_PARTY_NOTICES.md).
 
 Need different colors, zoom thresholds, or style partials? See
 [Customize the style](#customize-the-style) below.

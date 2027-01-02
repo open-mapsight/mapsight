@@ -1,0 +1,59 @@
+@use "../mixins/surface";
+
+// Surface primitives for host markup and custom components:
+//
+// <div class="ms3-surface">
+//   <header class="ms3-surface__header">
+//     <h2 class="ms3-surface__title">…</h2>
+//     <button class="ms3-button ms3-button--close ms3-surface__close">…</button>
+//   </header>
+//   <div class="ms3-surface__body">…</div>
+//   <footer class="ms3-surface__footer">…</footer>
+// </div>
+//
+// `.ms3-surface--tooltip` is the small label variant, `.ms3-surface__menu-item` a row of a menu.
+// `.ms3-surface-backdrop` dims the page behind a modal surface; `.ms3-surface--modal` does it for a
+// native `<dialog>` opened with `showModal()`.
+
+.ms3-surface {
+	@include surface.surface;
+
+	&__header {
+		@include surface.header;
+	}
+
+	&__title {
+		@include surface.title;
+	}
+
+	&__close {
+		position: absolute;
+		z-index: 1;
+		top: 4px;
+		right: 4px;
+	}
+
+	&__body {
+		@include surface.body;
+	}
+
+	&__footer {
+		@include surface.footer;
+	}
+
+	&__menu-item {
+		@include surface.menu-item;
+	}
+
+	&--tooltip {
+		@include surface.tooltip;
+	}
+
+	&--modal::backdrop {
+		@include surface.backdrop;
+	}
+}
+
+.ms3-surface-backdrop {
+	@include surface.backdrop;
+}

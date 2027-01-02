@@ -16,10 +16,9 @@ export default function cloneAction<T = AnyAction>(action: T): T {
 		const newAction: T = action.bind({}) as T;
 
 		if ("meta" in action) {
-			// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-			// @ts-ignore
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-			newAction.meta = shallowCloneObject(action.meta);
+			(newAction as Record<"meta", unknown>).meta = shallowCloneObject(
+				action.meta,
+			);
 		}
 
 		if (action.name) {

@@ -1,5 +1,105 @@
 # @mapsight/vector-editor
 
+## 1.2.16
+
+### Patch Changes
+
+- 0e37b19: Keep the icon of a cluster in the demo while one of its places is highlighted, and remove style properties without an effect.
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `7227671`, `15a8b01`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
+## 1.2.15
+
+### Patch Changes
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `vite` `^8.4.1` → `^8.4.4` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `11b91f6`, `26ff2c3`, `ace76c6`]:
+    - `@mapsight/core@14.10.0 → 14.11.0` (minor)
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 1.2.14
+
+### Patch Changes
+
+- 3c156d6: Fix `react-tooltip` v6 anchor attributes in `Button`, stop unconditional 1-second Redux dispatches and guard cross-origin `window.opener.document` access in `pois-adapter` and `vis-adapter`, fix invalid GeoJSON `properties: []` in `adapter-utils`, improve `Modal` accessibility, fix `useLocalStorage` dynamic key changes and storage error guards, and add a baseline unit test suite.
+- Updated dependencies [`2ce68fe`, `3d34589`, `3cf3338`, `b29563b`, `333c2c8`, `57f74cd`, `c0fcb30`, `06f3249`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+
+## 1.2.13
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `autoprefixer` `^10.7.0` → `^10.7.1` (patch)
+    - `vite` `^8.3.8` → `^8.4.1` (minor)
+
+- Updated dependencies [`39de4ee`, `3285cba`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/core@14.8.1 → 14.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/lib-redux@2.4.0 → 2.4.1` (patch)
+
+## 1.2.12
+
+### Patch Changes
+
+- f7b795f: Bump dependencies from Dependabot ([#499](https://github.com/open-mapsight/mapsight/pull/499)):
+
+    - `autoprefixer` `^10.6.2` → `^10.7.0` (minor)
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `react-tooltip` `^6.0.11` → `^6.0.13` (patch)
+
+- Updated dependencies [`d60a54b`, `68b9eeb`, `f7b795f`, `d6368b3`, `4826cb8`, `275d18e`, `2139f72`, `62cfd95`, `6b103f6`, `7afdb15`, `01ebb3a`]:
+    - `@mapsight/core@14.7.2 → 14.8.0` (minor)
+    - `@mapsight/lib-redux@2.3.0 → 2.4.0` (minor)
+
+## 1.2.11
+
+### Patch Changes
+
+- b74b9b7: Bump dependencies from Dependabot ([#461](https://github.com/open-mapsight/mapsight/pull/461)):
+
+    - `@tailwindcss/postcss` `^4.3.3` → `^4.3.4` (patch)
+
+- 93f193b: Bump dependencies from Dependabot ([#485](https://github.com/open-mapsight/mapsight/pull/485)):
+
+    - `@tailwindcss/postcss` `^4.3.4` → `^4.3.5` (patch)
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `react-tooltip` `^6.0.9` → `^6.0.11` (patch)
+
+- 3741cca: Bump dependencies from Dependabot ([#487](https://github.com/open-mapsight/mapsight/pull/487)):
+
+    - `vite` `^8.3.5` → `^8.3.8` (patch)
+
+- Updated dependencies [`37abb0e`, `3741cca`, `3fbb08f`, `0e943b2`, `5aeedad`, `457a760`]:
+    - `@mapsight/traffic-style@5.7.0 → 5.8.0` (minor)
+    - `@mapsight/core@14.7.1 → 14.7.2` (patch)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 1.2.10
+
+### Patch Changes
+
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`ab13ef7`, `2270229`, `eed3ab3`, `374a3e4`, `2d13e3d`, `957ed95`, `b4d67eb`, `59c334d`]:
+    - `@mapsight/core@14.6.7 → 14.6.8` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
 ## 1.2.9
 
 ### Patch Changes

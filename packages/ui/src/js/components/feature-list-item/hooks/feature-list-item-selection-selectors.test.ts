@@ -11,6 +11,7 @@ import {
 	createIsHighlightedSelector,
 	createIsSelectedSelector,
 	hasSelectSelectionSelector,
+	selectSelectionFeatureIdSetSelector,
 } from "./feature-list-item-selection-selectors";
 
 function stateWithSelections(options: {
@@ -34,13 +35,13 @@ function stateWithSelections(options: {
 }
 
 describe("feature-list-item-selection-selectors", () => {
-	it("caches per-feature membership selectors by id", () => {
-		expect(createIsSelectedSelector("a")).toBe(
-			createIsSelectedSelector("a"),
+	it("memoizes the backing selection id set without caching per-id selectors", () => {
+		const state = stateWithSelections({select: ["a"]});
+		expect(selectSelectionFeatureIdSetSelector(state)).toBe(
+			selectSelectionFeatureIdSetSelector(state),
 		);
-		expect(createIsSelectedSelector("a")).not.toBe(
-			createIsSelectedSelector("b"),
-		);
+		expect(createIsSelectedSelector("a")(state)).toBe(true);
+		expect(createIsSelectedSelector("b")(state)).toBe(false);
 	});
 
 	it("only flips membership for features in the selection", () => {

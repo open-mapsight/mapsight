@@ -1,0 +1,86 @@
+{
+	"version": 8,
+	"sources": {
+		"canal-tram": {
+			"type": "vector",
+			"minzoom": 13,
+			"maxzoom": 13,
+			"bounds": [
+				10.5029296875, 52.26815737376817, 10.546875, 52.29504228453733
+			],
+			"tiles": [
+				"data:application/vnd.mapbox-vector-tile;base64,GmR4AgoFcGFya3MSFBgDIhAJrBGYGxqcCQAAyAabCQAPEhQYAyIQCcQn2B0a8AYAAPAG7wYADxIUGAMiEAnMIfgPGvgFAACsB/cFAA8SFBgDIhAJjBW8KBqcCQAA5AWbCQAPKIAgGuYEeAIKB3N0cmVldHMSCxgCIgcJFAAKAIBAEgwYAiIICcIDAAoAgEASDBgCIggJ8AYACgCAQBIMGAIiCAmeCgAKAIBAEgwYAiIICcwNAAoAgEASDBgCIggJ+hAACgCAQBIMGAIiCAmoFAAKAIBAEgwYAiIICdYXAAoAgEASDBgCIggJhBsACgCAQBIMGAIiCAmyHgAKAIBAEgwYAiIICeAhAAoAgEASDBgCIggJjiUACgCAQBIMGAIiCAm8KAAKAIBAEgwYAiIICeorAAoAgEASDBgCIggJmC8ACgCAQBIMGAIiCAnGMgAKAIBAEgwYAiIICfQ1AAoAgEASDBgCIggJojkACgCAQBIMGAIiCAnQPAAKAIBAEgwYAiIICf4/AAoAgEASCxgCIgcJACgKgEAAEgwYAiIICQCWAwqAQAASDBgCIggJAIQGCoBAABIMGAIiCAkA8ggKgEAAEgwYAiIICQDgCwqAQAASDBgCIggJAM4OCoBAABIMGAIiCAkAvBEKgEAAEgwYAiIICQCqFAqAQAASDBgCIggJAJgXCoBAABIMGAIiCAkAhhoKgEAAEgwYAiIICQD0HAqAQAASDBgCIggJAOIfCoBAABIMGAIiCAkA0CIKgEAAEgwYAiIICQC+JQqAQAASDBgCIggJAKwoCoBAABIMGAIiCAkAmisKgEAAEgwYAiIICQCILgqAQAASDBgCIggJAPYwCoBAABIMGAIiCAkA5DMKgEAAEgwYAiIICQDSNgqAQAASDBgCIggJAMA5CoBAABIMGAIiCAkArjwKgEAAEgwYAiIICQCcPwqAQAAogCAaV3gCCgZjYW5hbHMSJxgCIiMJAOg5QuQPlxG0BqsC8AZjyAbHBgDjBagFpwXcBosBrBDfEhIfGAIiGwkAgA8yqA/kBZwJJ8wDzAMA3AbAB8AHsBzIBiiAIBoyeAIKBHJhaWwSJRgCIiEJhAfgK0KICYcJjAYA+AUA8APvA4gHAKAGAPAG7waACgAogCAaNHgCCgR0cmFtEicYAiIjCfAQuAhC+AX4BQD8B7wFvAXcA4ADALwHpAakBqQDpAMAzAoogCAaxwF4AgoFc3RvcHMSCRgBIgUJ6BawDhIJGAEiBQmYPvgXEgkYASIFCYQH4CsSCRgBIgUJ8BC4CBIJGAEiBQnIKewvEgkYASIFCZg0+BcSCRgBIgUJkBzYIhIJGAEiBQnIKbg6EgkYASIFCYAg6B4SCRgBIgUJjBDYIhIJGAEiBQnoFqwWEgkYASIFCaQc6BsSCRgBIgUJmBbYIhIJGAEiBQmoLegeEgkYASIFCYgn6B4SCRgBIgUJpCbILBIJGAEiBQmAIKQmKIAg"
+			]
+		}
+	},
+	"layers": [
+		{
+			"id": "land",
+			"type": "background",
+			"paint": {
+				"background-color": "#f3eddf"
+			}
+		},
+		{
+			"id": "parks",
+			"type": "fill",
+			"source": "canal-tram",
+			"source-layer": "parks",
+			"paint": {
+				"fill-color": "#b8d5a5"
+			}
+		},
+		{
+			"id": "streets",
+			"type": "line",
+			"source": "canal-tram",
+			"source-layer": "streets",
+			"paint": {
+				"line-color": "#ffffff",
+				"line-width": 3
+			}
+		},
+		{
+			"id": "canals",
+			"type": "line",
+			"source": "canal-tram",
+			"source-layer": "canals",
+			"paint": {
+				"line-color": "#88c4dd",
+				"line-width": 14
+			}
+		},
+		{
+			"id": "rail",
+			"type": "line",
+			"source": "canal-tram",
+			"source-layer": "rail",
+			"paint": {
+				"line-color": "#dd4b26",
+				"line-width": 6
+			}
+		},
+		{
+			"id": "tram",
+			"type": "line",
+			"source": "canal-tram",
+			"source-layer": "tram",
+			"paint": {
+				"line-color": "#106bb1",
+				"line-width": 6
+			}
+		},
+		{
+			"id": "stops",
+			"type": "circle",
+			"source": "canal-tram",
+			"source-layer": "stops",
+			"paint": {
+				"circle-radius": 6,
+				"circle-stroke-width": 3,
+				"circle-stroke-color": "#172554",
+				"circle-color": "#ffffff"
+			}
+		}
+	]
+}

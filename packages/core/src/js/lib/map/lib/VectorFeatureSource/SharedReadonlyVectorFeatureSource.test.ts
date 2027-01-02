@@ -69,6 +69,57 @@ function sourceState(
 }
 
 describe("SharedReadonlyVectorFeatureSource", () => {
+	it("shows the other features when some cannot be read, and reports it once", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const typo = {
+			...placeFeature,
+			id: "typo",
+			geometry: {type: "Piont", coordinates: [10.5, 52.2]},
+		};
+		const brokenLine = {
+			...placeFeature,
+			id: "broken-line",
+			geometry: {type: "LineString", coordinates: null},
+		} as unknown as typeof placeFeature;
+		const features = [
+			placeFeature,
+			typo,
+			brokenLine,
+			{...placeFeature, id: "place-2"},
+		];
+		const store = createStore(sourceState(features));
+		const onUpdate = vi.fn();
+		const {instance} = SharedReadonlyVectorFeatureSource.subscribe(
+			store as unknown as EnhancedStore,
+			"featureSources",
+			"parking",
+			"map",
+			new GeoJSON(),
+			undefined,
+			undefined,
+			onUpdate,
+		);
+
+		expect(instance.getFeatures().map((f) => f.getId())).toEqual([
+			"place-1",
+			"place-2",
+		]);
+		expect(onUpdate).toHaveBeenCalled();
+
+		// A refresh with a change in another feature does not report again.
+		store.setState(
+			sourceState([
+				{...placeFeature, properties: {name: "P", markerCaption: "1"}},
+				...features.slice(1),
+			]),
+		);
+		expect(instance.getFeatures()).toHaveLength(2);
+		expect(warn.mock.calls.map(([message]) => message as string)).toEqual([
+			"[mapsight] featureSources.parking: left out 2 of 4 features that the map cannot read (typo, broken-line). Check their geometry.",
+		]);
+		warn.mockRestore();
+	});
+
 	it("notifies the subscriber when the store already has feature data", () => {
 		const format = new GeoJSON();
 		const store = createStore(sourceState([placeFeature]));
@@ -148,6 +199,49 @@ describe("SharedReadonlyVectorFeatureSource", () => {
 		);
 
 		expect(again).toHaveBeenCalled();
+	});
+
+	it("keeps sharing until the last subscription is released", () => {
+		const format = new GeoJSON();
+		const store = createStore(sourceState([placeFeature]));
+		const onUpdate = vi.fn();
+		const subscribe = () =>
+			SharedReadonlyVectorFeatureSource.subscribe(
+				store as unknown as EnhancedStore,
+				"featureSources",
+				"parking",
+				"map",
+				format,
+				undefined,
+				undefined,
+				onUpdate,
+			);
+
+		const first = subscribe();
+		const second = subscribe();
+		expect(second.instance).toBe(first.instance);
+		first.unsubscribe();
+		const third = subscribe();
+		expect(third.instance).toBe(second.instance);
+
+		const [oldFeature] = first.instance.getFeatures();
+		if (!oldFeature) {
+			throw new Error("Expected a shared feature");
+		}
+		second.unsubscribe();
+		third.unsubscribe();
+		const retiredRevision = first.instance.getRevision();
+		oldFeature.changed();
+		expect(first.instance.getRevision()).toBe(retiredRevision);
+
+		const replacement = subscribe();
+		expect(replacement.instance).not.toBe(first.instance);
+
+		first.unsubscribe();
+		const sibling = subscribe();
+		expect(sibling.instance).toBe(replacement.instance);
+		sibling.unsubscribe();
+		replacement.unsubscribe();
 	});
 
 	it("skips readFeatures when only collection metadata changed", () => {

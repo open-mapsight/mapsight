@@ -1,10 +1,15 @@
 /**
  * SSR API v1 types (erasable). POST /v1/render → { v, html, state, pageMeta, meta }.
+ * POST /v1/og → image/png, or a NOT_FOUND error.
  */
 import type {PlacePageMeta, SsrRequestBody} from "./render.ts";
 
 export type SsrV1ErrorCode =
-	"VALIDATION" | "BODY_TOO_LARGE" | "RENDER_FAILED" | "RENDER_TIMEOUT";
+	| "VALIDATION"
+	| "BODY_TOO_LARGE"
+	| "RENDER_FAILED"
+	| "RENDER_TIMEOUT"
+	| "NOT_FOUND";
 
 export type SsrV1Success = {
 	v: 1;
@@ -31,7 +36,7 @@ export type SsrRenderResult =
 	| string
 	| {
 			html: string;
-			state: unknown;
+			state?: unknown;
 	  };
 
 export function normalizeRenderResult(
@@ -46,7 +51,13 @@ export function normalizeRenderResult(
 				ssrCode: "RENDER_FAILED" as const,
 			});
 		}
-		return {html, state: result.state};
+		const state =
+			result.state !== undefined
+				? result.state
+				: (extractStateFromFragment(html) ?? {
+						app: {ssr: "fragment", preset: body.preset ?? null},
+					});
+		return {html, state};
 	}
 	if (typeof result !== "string" || result === "") {
 		throw Object.assign(new Error("render() returned empty"), {

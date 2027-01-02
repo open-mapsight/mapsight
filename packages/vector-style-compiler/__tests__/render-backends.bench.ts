@@ -2,7 +2,7 @@ import {execFile as execFileCallback} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {promisify} from "node:util";
 
-import pidtree from "pidtree";
+import {pidtree} from "pidtree";
 import pidusage from "pidusage";
 import {chromium, firefox, webkit} from "playwright";
 import type {BrowserType, Page} from "playwright";

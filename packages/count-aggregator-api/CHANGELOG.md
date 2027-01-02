@@ -1,5 +1,33 @@
 # @mapsight/count-aggregator-api
 
+## 1.5.4
+
+### Patch Changes
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+
+## 1.5.3
+
+### Patch Changes
+
+- 0867b4a: Fix URL path segment encoding and calendar-rollover datetime validation in `@mapsight/count-aggregator-api`, and fix failed station-type display cache eviction, `ChartTypeSelect` default/option alignment, wizard state resets on `appId` change, accessible loading/error feedback, and wizard accessibility (`aria-current="step"`, step focus management, and unique `useId()` IDs) in `@mapsight/count-aggregator-ui`.
+
+## 1.5.2
+
+### Patch Changes
+
+- 37abb0e: Bump dependencies from Dependabot ([#464](https://github.com/open-mapsight/mapsight/pull/464)):
+
+    - `rimraf` `^6.1.3` → `^6.1.4` (patch)
+
+## 1.5.1
+
+### Patch Changes
+
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+
 ## 1.5.0
 
 ### Minor Changes

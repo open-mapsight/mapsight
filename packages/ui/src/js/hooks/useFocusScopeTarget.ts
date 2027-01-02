@@ -3,14 +3,31 @@ import {type RefObject, useLayoutEffect, useRef, useState} from "react";
 type Options = {
 	scopeRef: RefObject<HTMLElement | null>;
 	initialFocusRef?: RefObject<HTMLElement | null>;
+	/**
+	 * Move the initial focus after the first paint. Focusing lays out the page,
+	 * which would hold up the first frame of an opening animation.
+	 */
+	focusAfterPaint?: boolean;
 	restoreFocusRef?: RefObject<HTMLElement | null>;
 	/** Used only if scope restoration leaves focus on the body or an inert opener. */
 	fallbackFocus?: () => void;
 };
 
+function outermostContainer(node: HTMLElement | null): HTMLElement | null {
+	let current = node;
+	while (
+		current?.parentElement &&
+		current.parentElement !== document.body &&
+		current.parentElement !== document.documentElement
+	) {
+		current = current.parentElement;
+	}
+	return current;
+}
+
 /**
  * FocusScope owns opener restoration. Add explicit target refs and a parent-scope
- * fallback for its one uncovered case: a connected opener that has become inert.
+ * fallback for cases where focus falls back to the body or an inert element.
  */
 export default function useFocusScopeTarget(props: Options) {
 	const [options] = useState(() => ({
@@ -22,9 +39,25 @@ export default function useFocusScopeTarget(props: Options) {
 		if (restoreFrame.current !== null) {
 			cancelAnimationFrame(restoreFrame.current);
 		}
-		options.initialFocusRef?.current?.focus({preventScroll: true});
 		const scope = options.scopeRef.current;
+		const focusInitial = () =>
+			options.initialFocusRef?.current?.focus({preventScroll: true});
+		let focusFrame = 0;
+		// If the scope replaces the one that had focus, focus is lost by now.
+		if (options.focusAfterPaint && options.opener?.isConnected) {
+			focusFrame = requestAnimationFrame(() => {
+				focusFrame = requestAnimationFrame(() => {
+					if (!scope?.contains(document.activeElement)) {
+						focusInitial();
+					}
+				});
+			});
+		} else {
+			focusInitial();
+		}
+		const rootContainer = outermostContainer(scope);
 		return () => {
+			cancelAnimationFrame(focusFrame);
 			if (!options.restoreFocusRef && !options.fallbackFocus) {
 				return;
 			}
@@ -40,12 +73,34 @@ export default function useFocusScopeTarget(props: Options) {
 				const target = options.restoreFocusRef?.current;
 				if (target?.isConnected && !target.closest("[inert]")) {
 					target.focus({preventScroll: true});
-				} else if (
-					options.opener?.isConnected &&
-					options.opener.closest("[inert]")
-				) {
-					options.fallbackFocus?.();
+					const afterTarget = document.activeElement;
+					if (
+						afterTarget !== document.body &&
+						!afterTarget?.closest("[inert]")
+					) {
+						return;
+					}
 				}
+				const opener = options.opener;
+				if (
+					opener instanceof HTMLElement &&
+					opener !== document.body &&
+					opener.isConnected &&
+					!opener.closest("[inert]")
+				) {
+					opener.focus({preventScroll: true});
+					const afterOpener = document.activeElement;
+					if (
+						afterOpener !== document.body &&
+						!afterOpener?.closest("[inert]")
+					) {
+						return;
+					}
+				}
+				if (rootContainer && !rootContainer.isConnected) {
+					return;
+				}
+				options.fallbackFocus?.();
 			});
 		};
 	}, [options]);

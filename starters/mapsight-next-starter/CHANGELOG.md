@@ -1,5 +1,106 @@
 # mapsight-next-starter
 
+## 0.1.14
+
+### Patch Changes
+
+- f0466e9: Remove the `zod` alias and dependency. The alias pointed bundlers at the CommonJS build of `zod`, which cannot be tree-shaken. Without it, visitors download 67 to 88 KB less JavaScript (gzipped). If you copied a starter earlier, remove `zodAlias` from your bundler config, too.
+- Updated dependencies [`75a6023`, `60c30a4`, `2842584`, `58458f1`, `5feacc1`, `ffcf0a6`, `3c5f9ac`, `5b98958`, `53c7738`, `25e138f`, `7227671`, `46e9206`, `e6d547b`, `60b64d9`, `15a8b01`, `e6c9f4d`, `0c833bb`, `2c40482`]:
+    - `@mapsight/ui@7.21.1 → 7.22.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
+## 0.1.13
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `@types/node` `^24.19.4` → `^24.19.5` (patch)
+    - `@types/react` `^19.3.3` → `^19.3.4` (patch)
+    - `postcss` `^8.5.34` → `^8.5.35` (patch)
+
+- 11b91f6: Bump dependencies from Dependabot ([#590](https://github.com/open-mapsight/mapsight/pull/590)):
+
+    - `rimraf` `^6.1.4` → `^6.1.5` (patch)
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `26ff2c3`, `684df07`, `ace76c6`]:
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/ui@7.20.0 → 7.20.1` (patch)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 0.1.12
+
+### Patch Changes
+
+- 39de4ee: Bump dependencies from Dependabot ([#518](https://github.com/open-mapsight/mapsight/pull/518)):
+
+    - `postcss` `^8.5.33` → `^8.5.34` (patch)
+
+- Updated dependencies [`39de4ee`, `3285cba`, `db1290d`, `ae04b41`, `7856be2`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/ui@7.16.0 → 7.17.0` (minor)
+
+## 0.1.11
+
+### Patch Changes
+
+- fa97ce4: Bump dependencies from Dependabot ([#501](https://github.com/open-mapsight/mapsight/pull/501)):
+
+    - `@types/node` `^24.19.2` → `^24.19.4` (patch)
+    - `@types/react` `^19.3.0` → `^19.3.3` (patch)
+    - `postcss` `^8.5.32` → `^8.5.33` (patch)
+
+- Updated dependencies [`d60a54b`, `fa97ce4`, `01ebb3a`, `d6368b3`, `6b103f6`, `275d18e`, `7afdb15`, `4826cb8`, `62cfd95`]:
+    - `@mapsight/ui@7.13.0 → 7.14.0` (minor)
+
+## 0.1.10
+
+### Patch Changes
+
+- 2f8fff8: Bump dependencies from Dependabot ([#460](https://github.com/open-mapsight/mapsight/pull/460)):
+
+    - `next` `^16.4.3` → `^16.4.5` (patch)
+
+- b74b9b7: Bump dependencies from Dependabot ([#461](https://github.com/open-mapsight/mapsight/pull/461)):
+
+    - `@tailwindcss/postcss` `^4.3.3` → `^4.3.4` (patch)
+    - `tailwindcss` `^4.3.3` → `^4.3.4` (patch)
+
+- 37abb0e: Bump dependencies from Dependabot ([#464](https://github.com/open-mapsight/mapsight/pull/464)):
+
+    - `rimraf` `^6.1.3` → `^6.1.4` (patch)
+
+- 06ee386: Bump dependencies from Dependabot ([#484](https://github.com/open-mapsight/mapsight/pull/484)):
+
+    - `next` `^16.4.5` → `^16.4.6` (patch)
+
+- 93f193b: Bump dependencies from Dependabot ([#485](https://github.com/open-mapsight/mapsight/pull/485)):
+
+    - `@tailwindcss/postcss` `^4.3.4` → `^4.3.5` (patch)
+    - `tailwindcss` `^4.3.4` → `^4.3.5` (patch)
+
+- 898baf5: Bump dependencies from Dependabot ([#486](https://github.com/open-mapsight/mapsight/pull/486)):
+
+    - `sass` `^1.107.1` → `^1.108.2` (minor)
+
+- Updated dependencies [`37abb0e`, `898baf5`, `3fbb08f`, `0e943b2`, `5aeedad`, `e97c0f7`, `457a760`, `02cbd9f`]:
+    - `@mapsight/traffic-style@5.7.0 → 5.8.0` (minor)
+    - `@mapsight/ui@7.12.1 → 7.13.0` (minor)
+    - `@mapsight/lib-ol@4.3.4 → 4.4.0` (minor)
+
+## 0.1.9
+
+### Patch Changes
+
+- 374a3e4: Use the native TypeScript 7 compiler for typechecks and library builds while preserving the TypeScript 6 API for existing tools and the UI's public React prop declarations.
+- b4d67eb: Refresh compatible runtime and build dependencies, including React Redux, TanStack Query, Vite, Next.js, and Sass 1.106.1 with its empty-attribute-selector fix. Update transitive build tools to patched versions.
+- Updated dependencies [`6f5e113`, `374a3e4`, `b4d67eb`]:
+    - `@mapsight/ui@7.10.0 → 7.10.1` (patch)
+    - `@mapsight/lib-ol@4.3.2 → 4.3.3` (patch)
+
 ## 0.1.8
 
 ### Patch Changes

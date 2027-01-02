@@ -9,7 +9,7 @@ describe("createImmutablePathReducer", () => {
 		const reducer = vi.fn(() => replacement);
 		const state = {value: 1};
 
-		const nextState = createImmutablePathReducer(reducer)(state, {
+		const nextState: unknown = createImmutablePathReducer(reducer)(state, {
 			type: "replace",
 		});
 
@@ -45,9 +45,9 @@ describe("createImmutablePathReducer", () => {
 
 	it("keeps every reference when the nested value is unchanged", () => {
 		const state = {nested: {value: 1}};
-		const reducer: Reducer = (value) => value;
+		const reducer: Reducer<unknown> = (value: unknown) => value;
 
-		const nextState = createImmutablePathReducer(reducer)(state, {
+		const nextState: unknown = createImmutablePathReducer(reducer)(state, {
 			type: "unchanged",
 			path: ["nested"],
 		});

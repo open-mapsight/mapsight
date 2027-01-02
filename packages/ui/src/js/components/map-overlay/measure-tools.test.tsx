@@ -27,7 +27,7 @@ afterEach(() => {
 function setup(keyboardDrawing?: boolean) {
 	const context = create(
 		null,
-		vi.fn(),
+		vi.fn(() => undefined),
 		{map: {layers: {}}},
 		{
 			renderer: vi.fn(),

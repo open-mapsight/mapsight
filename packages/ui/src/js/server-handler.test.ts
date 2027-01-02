@@ -15,7 +15,7 @@ describe("createServerHandler", () => {
 				url: "/mapsight/render",
 				body: {
 					options: {
-						styleFunction: vi.fn(),
+						styleFunction: vi.fn(() => undefined),
 						baseMapsightConfig: {
 							map: {layers: {base: {type: "OSM"}}},
 						},
@@ -58,7 +58,7 @@ describe("createServerHandler", () => {
 				url: "/mapsight/render",
 				body: {
 					options: {
-						styleFunction: vi.fn(),
+						styleFunction: vi.fn(() => undefined),
 						baseMapsightConfig: {},
 					},
 				},

@@ -1,3 +1,4 @@
+@use "../mixins/focus-ring";
 @use "../mixins/visually-hidden";
 
 // Skip link: hidden until it receives keyboard focus, then shown as a button.
@@ -18,8 +19,7 @@
 		border-radius: var(--ms3-border-radius);
 		background: var(--ms3-background-color);
 		color: var(--ms3-foreground-color);
-		outline: 3px solid var(--ms3-focus-ring-color, #005fcc);
-		outline-offset: 2px;
+		@include focus-ring.ring;
 	}
 }
 
@@ -57,6 +57,5 @@
 
 // The list is focused as a whole (tabindex -1) by its skip link.
 .ms3-list-wrapper[tabindex="-1"]:focus-visible {
-	outline: 3px solid var(--ms3-focus-ring-color, #005fcc);
-	outline-offset: -3px;
+	@include focus-ring.ring($inset: true);
 }

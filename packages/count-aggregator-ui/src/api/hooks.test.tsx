@@ -18,9 +18,12 @@ import {CountAggregatorProvider} from "../context/count-aggregator-provider.js";
 import type {CountAggregatorConfig} from "../types/index.js";
 import {
 	useAggregatedValues,
+	useAggregatedValuesQuery,
 	useLastValues,
+	useLastValuesQuery,
 	usePresetsQuery,
 	useRawValues,
+	useRawValuesQuery,
 	useStationTypeCounts,
 	useStations,
 	useTrafficEvents,
@@ -430,5 +433,78 @@ describe("count-aggregator hooks", () => {
 		} finally {
 			vi.unstubAllGlobals();
 		}
+	});
+
+	it("exposes isPending and isError from query hooks for values, raw values, and last values", async () => {
+		mocks.getValues.mockRejectedValueOnce(new Error("values failure"));
+		mocks.getRawValues.mockRejectedValueOnce(new Error("raw failure"));
+		mocks.getLastValues.mockRejectedValueOnce(
+			new Error("last-values failure"),
+		);
+		const {wrapper} = createWrapper();
+
+		const {result} = renderHook(
+			() => ({
+				aggregated: useAggregatedValuesQuery(appId, {
+					stationIds: [150],
+					startDate: new Date(2026, 5, 1),
+					endDate: new Date(2026, 5, 2),
+					resolution: "daily",
+				}),
+				raw: useRawValuesQuery(appId, {
+					stationIds: [150],
+					from: "2026-06-01",
+					to: "2026-06-02",
+				}),
+				last: useLastValuesQuery(appId, {
+					stationIds: [150],
+					resolution: "daily",
+					limit: 7,
+				}),
+			}),
+			{wrapper},
+		);
+
+		expect(result.current.aggregated.isPending).toBe(true);
+		expect(result.current.raw.isPending).toBe(true);
+		expect(result.current.last.isPending).toBe(true);
+
+		await waitFor(() => {
+			expect(result.current.aggregated.isError).toBe(true);
+			expect(result.current.raw.isError).toBe(true);
+			expect(result.current.last.isError).toBe(true);
+		});
+	});
+
+	it("guards null requests cleanly if refetch() is called manually on disabled value queries", async () => {
+		const {wrapper} = createWrapper();
+
+		const {result} = renderHook(
+			() => ({
+				aggregated: useAggregatedValuesQuery(appId, {stationIds: []}),
+				raw: useRawValuesQuery(appId, {stationIds: []}),
+				last: useLastValuesQuery(appId, {
+					stationIds: [],
+					resolution: "daily",
+				}),
+			}),
+			{wrapper},
+		);
+
+		const [aggregatedResult, rawResult, lastResult] = await Promise.all([
+			result.current.aggregated.refetch(),
+			result.current.raw.refetch(),
+			result.current.last.refetch(),
+		]);
+
+		expect(aggregatedResult.error).toBeInstanceOf(Error);
+		expect(aggregatedResult.error?.message).toMatch(/Cannot fetch/);
+		expect(rawResult.error).toBeInstanceOf(Error);
+		expect(rawResult.error?.message).toMatch(/Cannot fetch/);
+		expect(lastResult.error).toBeInstanceOf(Error);
+		expect(lastResult.error?.message).toMatch(/Cannot fetch/);
+		expect(mocks.getValues).not.toHaveBeenCalled();
+		expect(mocks.getRawValues).not.toHaveBeenCalled();
+		expect(mocks.getLastValues).not.toHaveBeenCalled();
 	});
 });

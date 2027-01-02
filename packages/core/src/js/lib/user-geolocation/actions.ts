@@ -1,4 +1,4 @@
-import type {Dispatch} from "@reduxjs/toolkit";
+import {nanoid} from "@reduxjs/toolkit";
 
 import type {ActionOrThunk, ThunkAction} from "@/types";
 
@@ -64,41 +64,65 @@ function mapGeolocationPositionErrorToError(
 	}
 }
 
-export function getGeolocation(options?: PositionOptions): ActionOrThunk {
+export type GeolocationResult =
+	{longitude: number; latitude: number} | {error: UserGeolocationError};
+
+/**
+ * Only the latest request updates shared state. Each onResult still receives
+ * its own WGS84 position or error after the completion action is dispatched.
+ */
+export function getGeolocation(
+	options?: PositionOptions,
+	onResult?: (result: GeolocationResult) => void,
+): ActionOrThunk {
 	if (!hasGeolocationSupport) {
-		return {
-			type: REQUEST_GEOLOCATION_FAILURE,
-			error: ERROR_NO_GEOLOCATION_SUPPORT,
+		const failure = getGeolocationFailure(ERROR_NO_GEOLOCATION_SUPPORT);
+		if (!onResult) {
+			return failure;
+		}
+		return (dispatch) => {
+			dispatch(failure);
+			onResult({error: ERROR_NO_GEOLOCATION_SUPPORT});
 		};
 	}
 
-	const thunk: ThunkAction = (dispatch: Dispatch) => {
-		dispatch({type: REQUEST_GEOLOCATION});
+	const thunk: ThunkAction = (dispatch) => {
+		const requestId = nanoid();
+		dispatch({type: REQUEST_GEOLOCATION, requestId});
 
-		function handleGeoPosition(position: GeolocationPosition) {
-			dispatch(
-				getGeolocationSuccess(
-					position.coords.latitude,
-					position.coords.longitude,
-					position.coords.accuracy,
-				),
-			);
+		let settled = false;
+		function finish(result: GeolocationCoordinates | UserGeolocationError) {
+			if (settled) {
+				return;
+			}
+			settled = true;
+			if (typeof result === "string") {
+				dispatch({...getGeolocationFailure(result), requestId});
+				onResult?.({error: result});
+			} else {
+				const {latitude, longitude, accuracy} = result;
+				dispatch({
+					...getGeolocationSuccess(latitude, longitude, accuracy),
+					requestId,
+				});
+				onResult?.({latitude, longitude});
+			}
 		}
 
-		function handleGeoError(positionError: GeolocationPositionError) {
-			dispatch(
-				getGeolocationFailure(
-					mapGeolocationPositionErrorToError(positionError),
-				),
+		try {
+			// eslint-disable-next-line n/no-unsupported-features/node-builtins
+			window.navigator.geolocation.getCurrentPosition(
+				(position) => finish(position.coords),
+				(error) => finish(mapGeolocationPositionErrorToError(error)),
+				options,
 			);
+		} catch (error) {
+			// A synchronous callback may itself throw, including in host code.
+			if (settled) {
+				throw error;
+			}
+			finish(ERROR_UNKNOWN);
 		}
-
-		// eslint-disable-next-line n/no-unsupported-features/node-builtins
-		window.navigator.geolocation.getCurrentPosition(
-			handleGeoPosition,
-			handleGeoError,
-			options,
-		);
 	};
 
 	return thunk;

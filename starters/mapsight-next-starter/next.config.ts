@@ -22,11 +22,6 @@ const mapsightResolveAliases = Object.fromEntries(
 	]),
 );
 
-const sharedResolveAliases = {
-	zod: require.resolve("zod", {paths: [appRoot]}),
-	...mapsightResolveAliases,
-};
-
 type WebpackConfig = {
 	resolve?: {
 		alias?: Record<string, string | string[] | false>;
@@ -51,10 +46,9 @@ const nextConfig: NextConfig = {
 		"@mapsight/ui",
 		"@mapsight/lib-ol",
 		"@mapsight/lib-redux",
-		"@mapsight/lib-js",
 	],
 	turbopack: {
-		resolveAlias: sharedResolveAliases,
+		resolveAlias: mapsightResolveAliases,
 	},
 	sassOptions: {
 		verbose: false,
@@ -72,7 +66,7 @@ const nextConfig: NextConfig = {
 		config.resolve ??= {};
 		config.resolve.alias = {
 			...config.resolve.alias,
-			...sharedResolveAliases,
+			...mapsightResolveAliases,
 			...uiIconWebpackAlias,
 		};
 		return config;

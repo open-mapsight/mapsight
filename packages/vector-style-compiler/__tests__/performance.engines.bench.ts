@@ -3,7 +3,7 @@ import {PerformanceObserver, performance} from "node:perf_hooks";
 import {pathToFileURL} from "node:url";
 import {promisify} from "node:util";
 
-import pidtree from "pidtree";
+import {pidtree} from "pidtree";
 import pidusage from "pidusage";
 // eslint-disable-next-line import-x/default
 import playwright from "playwright";

@@ -1,5 +1,49 @@
 # @mapsight/lib-redux
 
+## 2.4.3
+
+### Patch Changes
+
+- 3d34589: Fix feature-interaction event option overrides (such as Shift+click multi-select), remove deleted OpenLayers interactions and controls from the map, clear all features in `ModifyInteraction` and `TranslateInteraction` `removeAllFeatures()`, and fix `createStorage` local-storage initialization, SSR safety, and corrupt-JSON handling.
+- 3cf3338: Eliminate unbounded selector and path-pattern caches, optimize feature grouping and list-info checks, and avoid redundant geometry derivation (plus opt-in `shareStyles`) in cached OpenLayers style functions.
+- 333c2c8: Keep the newest state as the baseline when a listener dispatches during an uncontrolled change notification, so observers no longer report a stale change on the next action.
+- 06f3249: Store OpenLayers layer tags in a module-private `WeakMap` instead of mutating `__nnms3__*` properties on layer instances, replace remaining `@ts-ignore`/`@ts-expect-error` suppressions in core map interactions and vector source helpers with explicit types, and tighten `@mapsight/lib-redux` typing (`observeStateOnce`, `local-storage`, `combineSubPathReducers`, `cloneAction`, `enableAsyncDispatch`) for strict ESLint compliance.
+
+## 2.4.2
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+
+## 2.4.1
+
+### Patch Changes
+
+- 3285cba: Bump dependencies from Dependabot ([#519](https://github.com/open-mapsight/mapsight/pull/519)):
+
+    - `cpx2` `^9.1.0` → `^9.1.1` (patch)
+
+- Updated dependencies [`3285cba`]:
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+
+## 2.4.0
+
+### Minor Changes
+
+- 6b103f6: Add the `removeKey` reducer to `@mapsight/lib-redux/reducers/immutable` and `@mapsight/lib-redux/reducers/immutable-path`. It deletes an own key from the plain object at the path, gives the parents new references, keeps siblings and returns the same state when the key or its parent does not exist or the parent is an array. Path reducers (`set`, `merge`, `removeKey`, ...) now copy arrays along the path as arrays; before, a path through an array (for example `["list", 0, "a"]`) turned that array into an object with index keys. Missing ancestors are still created as plain objects.
+
+### Patch Changes
+
+- f7b795f: Bump dependencies from Dependabot ([#499](https://github.com/open-mapsight/mapsight/pull/499)):
+
+    - `cpx2` `^9.0.3` → `^9.1.0` (minor)
+
+## 2.3.0
+
+### Minor Changes
+
+- dedaf83: Preserve unchanged loaded feature data and derived indexes when applying JSON-style configuration. Add opt-in `mergeConfig`/`mergeConfigAll` actions and use them in `resetMapsightCore`, retaining selection resets, path routing and existing deep-merge value semantics.
+
 ## 2.2.5
 
 ### Patch Changes

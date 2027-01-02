@@ -20,7 +20,10 @@ import type {EnhancedStore} from "@/types";
 
 import {updateFeaturesInSource} from "./updateFeaturesInSource";
 
-const listenerStoreMaps = new WeakMap();
+const listenerStoreMaps = new WeakMap<
+	EnhancedStore,
+	Map<string, SharedReadonlyVectorFeatureSource>
+>();
 
 type FeatureSourceListener = () => void;
 
@@ -44,10 +47,12 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 
 	private _listeners: Array<FeatureSourceListener>;
 	private _unsubscribeFromStore: (() => void) | undefined = undefined;
+	private _cacheKey?: string;
 	private _format: GeoJSONFormat;
 	private _corePropertyKeys: ReadonlySet<string> = DEFAULT_CORE_PROPERTY_KEYS;
 	private _lastFeaturesKey: string | undefined;
 	private _lastData: FeatureSourceState["data"] | undefined;
+	private _lastReport: string | undefined;
 
 	constructor(
 		store: EnhancedStore,
@@ -93,10 +98,8 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 		listener: FeatureSourceListener,
 		corePropertyKeys: ReadonlySet<string> = DEFAULT_CORE_PROPERTY_KEYS,
 	) {
-		let map;
-		if (listenerStoreMaps.has(store)) {
-			map = listenerStoreMaps.get(store);
-		} else {
+		let map = listenerStoreMaps.get(store);
+		if (!map) {
 			map = new Map();
 			listenerStoreMaps.set(store, map);
 		}
@@ -110,8 +113,8 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 			format.constructor.name,
 		]);
 
-		let instance: SharedReadonlyVectorFeatureSource & {__hash?: string};
-		if (!map.has(hash)) {
+		let instance = map.get(hash);
+		if (!instance) {
 			instance = new SharedReadonlyVectorFeatureSource(
 				store,
 				controllerName,
@@ -122,10 +125,9 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 				externalProjection,
 				corePropertyKeys,
 			);
-			instance.__hash = hash;
+			instance._cacheKey = hash;
 			map.set(hash, instance);
 		} else {
-			instance = map.get(hash);
 			instance.setCorePropertyKeys(corePropertyKeys);
 		}
 
@@ -139,7 +141,8 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 	subscribe(listener: FeatureSourceListener) {
 		const wasAbandoned = this.isAbandoned();
 		const featuresBefore = this.getFeatures().length;
-		this._listeners.push(listener);
+		const notify = () => listener();
+		this._listeners.push(notify);
 
 		if (wasAbandoned) {
 			this._unsubscribeFromStore = this._subscribeToSource();
@@ -157,11 +160,23 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 		}
 
 		return () => {
-			this._listeners = this._listeners.filter((f) => f !== listener);
+			this._listeners = this._listeners.filter((f) => f !== notify);
 			if (this._unsubscribeFromStore && this.isAbandoned()) {
 				this._unsubscribeFromStore();
+				this._unsubscribeFromStore = undefined;
+				this._evictFromCache();
+				this._lastData = undefined;
+				this._lastFeaturesKey = undefined;
+				this.clear(true);
 			}
 		};
+	}
+
+	private _evictFromCache() {
+		const map = listenerStoreMaps.get(this._store);
+		if (this._cacheKey !== undefined && map?.get(this._cacheKey) === this) {
+			map.delete(this._cacheKey);
+		}
 	}
 
 	private _applyFeatureSourceData(
@@ -193,35 +208,85 @@ class SharedReadonlyVectorFeatureSource extends VectorSource {
 			return;
 		}
 
+		let newFeatures: Array<OlFeature>;
 		try {
-			// A named `crs` wins, then the source's configured projection (the one
-			// its writes use), then GeoJSON's EPSG:4326 default. readProjection
-			// alone returns that default for every collection without a `crs`.
-			const dataProjection =
-				(data.crs != null
-					? this._format.readProjection(data)
-					: undefined) ??
-				this._externalProjection ??
-				this._format.readProjection(data);
-			const newFeatures = this._format.readFeatures(data, {
-				dataProjection,
-				featureProjection: this._internalProjection,
-			}) as Array<OlFeature>;
+			newFeatures = this._readFeatures(data);
+		} catch (error) {
+			this._report("the map cannot read the GeoJSON", error);
+			return;
+		}
 
+		try {
 			updateFeaturesInSource(this, newFeatures, this._corePropertyKeys);
 			this._lastFeaturesKey = featuresKey;
 			this._lastData = data;
 			this._listeners.forEach((listener) => listener());
-		} catch (_e) {
-			// TODO: Should we report exceptions with reading the data?
+		} catch (error) {
+			this._report("the map could not be updated", error);
+		}
+	}
+
+	/** Leaves out features that cannot be read, so that they do not hide the others. */
+	private _readFeatures(
+		data: NonNullable<FeatureSourceState["data"]>,
+	): Array<OlFeature> {
+		// A named `crs` wins, then the source's configured projection (the one
+		// its writes use), then GeoJSON's EPSG:4326 default. readProjection
+		// alone returns that default for every collection without a `crs`.
+		const dataProjection =
+			(data.crs != null
+				? this._format.readProjection(data)
+				: undefined) ??
+			this._externalProjection ??
+			this._format.readProjection(data);
+		const allFeatures = data.features ?? [];
+		const read = (features: typeof allFeatures) =>
+			this._format.readFeatures(
+				{type: "FeatureCollection", features},
+				{dataProjection, featureProjection: this._internalProjection},
+			) as Array<OlFeature>;
+
+		try {
+			return read(allFeatures);
+		} catch (error) {
+			const unreadable: string[] = [];
+			const features = allFeatures.flatMap((feature) => {
+				try {
+					return read([feature]);
+				} catch {
+					unreadable.push(String(feature?.id));
+					return [];
+				}
+			});
+			const shownIds = unreadable.slice(0, 5).join(", ");
+			this._report(
+				`left out ${unreadable.length} of ${allFeatures.length} features that the map cannot read (${shownIds}${unreadable.length > 5 ? ", …" : ""}). Check their geometry`,
+				error,
+			);
+			return features;
+		}
+	}
+
+	private _report(problem: string, error: unknown) {
+		const message = `[mapsight] ${this._controllerName}.${this._id}: ${problem}.`;
+		// The same data can arrive again, for example with every refresh.
+		if (message !== this._lastReport) {
+			this._lastReport = message;
+			console.warn(message, error);
 		}
 	}
 
 	private _subscribeToSource(): Unsubscribe {
 		const handleFeatureSourceStateChange = (
 			sourceState: FeatureSourceState | undefined,
+			previousSource: FeatureSourceState | null | undefined,
 		) => {
 			if (!sourceState) {
+				// Mounted layers keep their last display. A new layer must
+				// subscribe without any features from the deleted source.
+				if (previousSource) {
+					this._evictFromCache();
+				}
 				return;
 			}
 

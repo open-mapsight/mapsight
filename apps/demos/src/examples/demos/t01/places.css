@@ -1,0 +1,82 @@
+.t01-places {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+.t01-places .ms3-list-header:not(:has(input, button)) {
+	display: none;
+}
+
+.t01-places .ms3-additional-container {
+	flex-direction: column;
+	padding: 12px;
+}
+
+.t01-places .ms3-marginal--left {
+	width: auto;
+	margin: 0;
+}
+
+.t01-places .ms3-tag-switcher {
+	display: grid;
+	grid-template-rows: auto auto;
+	grid-auto-flow: column;
+	column-gap: 12px;
+}
+
+.t01-places .ms3-list__group--name {
+	padding: 10px;
+	color: #334155;
+	background: #f1f5f9;
+	font-weight: 600;
+}
+
+.t01-places .ms3-place-actions__item {
+	min-height: 36px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: #eff6ff;
+	color: #1e40af;
+}
+
+.t01-places .ms3-wrapper--mobile .ms3-map-wrapper {
+	min-height: 370px;
+}
+
+.t01-places .ms3-wrapper--mobile .ms3-region-selector {
+	display: block;
+}
+
+.t01-places .ms3-region-selector button[aria-pressed="true"] {
+	background: #1d4ed8;
+	color: white;
+}
+
+/* Keep the list beside the map when the host has room for both. */
+@container (min-width: 960px) {
+	.t01-places .ms3-wrapper--desktop {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) min(34%, 380px);
+		grid-template-rows: minmax(0, 1fr);
+		flex: 1;
+		min-height: 450px;
+	}
+
+	/* Skip links float above the map and must not occupy a grid cell. */
+	.t01-places .ms3-wrapper--desktop > .ms3-skip-links {
+		position: absolute;
+		width: 100%;
+	}
+
+	.t01-places .ms3-wrapper--desktop .ms3-map-wrapper {
+		height: auto;
+		min-height: 0;
+		max-height: none;
+	}
+
+	.t01-places .ms3-wrapper--desktop .ms3-additional-container {
+		overflow: auto;
+	}
+}

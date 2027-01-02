@@ -1,6 +1,17 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
 	"extends": "./configs/tsconfig-base.json",
+	// Only loose files that no other tsconfig covers. Without this list,
+	// typescript-eslint loads the whole monorepo to lint one config file.
+	"include": [
+		"*.mts",
+		".changeset/*.cjs",
+		"apps/*/*.mts",
+		"apps/*/*.ts",
+		"e2e/**/*",
+		"packages/*/*.mts",
+		"packages/*/*.ts"
+	],
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,
 		"rewriteRelativeImportExtensions": true
