@@ -63,6 +63,17 @@
 		}
 	}
 
+	// A host control or panel on the map, with the spacing of the buttons. The
+	// overlay itself lets the pointer through to the map.
+	&__item {
+		margin: 5px 15px;
+		pointer-events: auto;
+
+		@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
+			margin: 5px 7px;
+		}
+	}
+
 	// A button with a notice beside it, towards the middle of the map. The
 	// notice takes no height and grows away from the map's edge, so the controls
 	// above and below stay in place when it opens.

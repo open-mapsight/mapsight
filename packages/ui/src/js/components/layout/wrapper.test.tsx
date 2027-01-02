@@ -1,5 +1,5 @@
 import type {ReactNode} from "react";
-import {useEffect, useRef, useState} from "react";
+import {StrictMode, useEffect, useRef, useState} from "react";
 import {OverlayProvider} from "react-aria";
 import {Provider, useSelector} from "react-redux";
 
@@ -106,6 +106,44 @@ describe("AppWrapper overlay chrome", () => {
 
 		renderWrapper(VIEW_MAP_ONLY);
 		expect(screen.getByRole("dialog", {name: "Map"})).toBeTruthy();
+	});
+
+	it.each([
+		[VIEW_FULLSCREEN, VIEW_DESKTOP],
+		[VIEW_MAP_ONLY, VIEW_MOBILE],
+	] as const)(
+		"leaves the %s view when it gets removed",
+		async (view, expected) => {
+			const {store, unmount} = renderWrapper(view);
+			unmount();
+			await Promise.resolve();
+			expect(store.getState().app.view).toBe(expected);
+		},
+	);
+
+	it("keeps the view when the host moves the app within its layout", async () => {
+		const store = createStore(VIEW_FULLSCREEN);
+		const {rerender} = render(<AppWrapper key="page" />, {
+			wrapper: ({children}) => (
+				<Provider store={store}>{children}</Provider>
+			),
+		});
+		rerender(<AppWrapper key="map" />);
+		await Promise.resolve();
+		expect(store.getState().app.view).toBe(VIEW_FULLSCREEN);
+	});
+
+	it("does not leave the view when Strict Mode repeats the effects", async () => {
+		const store = createStore(VIEW_FULLSCREEN);
+		render(
+			<StrictMode>
+				<Provider store={store}>
+					<AppWrapper />
+				</Provider>
+			</StrictMode>,
+		);
+		await Promise.resolve();
+		expect(store.getState().app.view).toBe(VIEW_FULLSCREEN);
 	});
 
 	it("inerts host-page siblings while overlay chrome is open", () => {

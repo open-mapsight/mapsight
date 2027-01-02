@@ -129,7 +129,14 @@ example, place it on the map:
 import ShareViewButton from "@mapsight/ui/components/map-overlay/share-view-button";
 
 create(container, styleFunction, config, {
-	components: {MapOverlayTopLeft: () => <ShareViewButton />},
+	components: {
+		MapOverlayTopLeft: ({fallback}) => (
+			<>
+				{fallback}
+				<ShareViewButton />
+			</>
+		),
+	},
 });
 ```
 

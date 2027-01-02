@@ -23,6 +23,7 @@ import {validateMapsightConfig} from "../config/schema/validate";
 import type {TagFilterState} from "../filters/tag-filter";
 import {updateQueryStringParameter} from "../helpers/query-string";
 import {asSafeHttpHref} from "../helpers/safe-url";
+import {pairedView} from "../helpers/view-pairing";
 import {track} from "../tracking";
 import type {
 	FetchStateSlots,
@@ -34,8 +35,11 @@ import type {
 import type {RootStateSlice} from "./selectors";
 import {
 	featureDetailsUrlSelector,
+	isViewMobile,
 	listUiOptionSelectionSelectionSelector,
 	regionsSelector,
+	viewSelector,
+	viewToggleOptionsSelector,
 } from "./selectors";
 import {getServerThunkArgument} from "./server-details";
 
@@ -73,6 +77,26 @@ export function setView(value: View) {
 	return {
 		type: SET_VIEW,
 		value: value,
+	};
+}
+
+/**
+ * Switch to the other view like the built-in button: between `desktop` and
+ * `fullscreen`, or between `mobile` and `mapOnly`.
+ */
+export function toggleView(): ThunkAction {
+	return (dispatch, getState) => {
+		const state = getState() as RootStateSlice;
+		const view = viewSelector(state);
+		dispatch(setView(pairedView(view)));
+		if (
+			viewToggleOptionsSelector(state)?.deselectFeaturesOnToggle &&
+			isViewMobile(view)
+		) {
+			dispatch(
+				deselectAll(c.FEATURE_SELECTIONS, FEATURE_SELECTION_SELECT),
+			);
+		}
 	};
 }
 

@@ -6,6 +6,7 @@ import {ComponentsContext} from "../../helpers/components";
 import useMapsightPanel from "../../hooks/useMapsightPanel";
 import {selectedFeatureSelector} from "../../store/selectors";
 import type {MainPanelPosition} from "../../types";
+import ErrorBoundary from "../error-boundary";
 import {useMainPanelContext} from "./context";
 
 export type MainPanelContainerProps = PropsWithChildren<{
@@ -49,12 +50,14 @@ function MainPanelContainer({children}: PropsWithChildren) {
 		.join(" ");
 
 	const content = HostMainPanelContainer ? (
-		<HostMainPanelContainer
-			panelPosition={panelPosition}
-			collapsed={collapsed}
-		>
-			{children}
-		</HostMainPanelContainer>
+		<ErrorBoundary fallback={children}>
+			<HostMainPanelContainer
+				panelPosition={panelPosition}
+				collapsed={collapsed}
+			>
+				{children}
+			</HostMainPanelContainer>
+		</ErrorBoundary>
 	) : (
 		children
 	);

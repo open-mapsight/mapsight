@@ -111,6 +111,7 @@ Import each hook as the default export of `@mapsight/ui/hooks/<name>`.
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useMapActions()`                                       | Animate a view, fit a layer, rotate the map, or update a layer’s style, opacity, visibility, stacking order or WebGL options.                                                 |
 | `useMapSelector(viewExtentSelector)`                    | Read a map selector without indexing the Redux store. The value is undefined until the map state exists.                                                                      |
+| `useAppView()`                                          | Read the `view` of the built-in app and whether it covers the page (`isOverlay`), and switch it with `toggleView()`.                                                          |
 | `useFeatureSelection()`                                 | Read `selectedId`, call `select(id)` to replace the selection, or `clear()` to remove it.                                                                                     |
 | `useFeatureSourceActions<{reserved: boolean}>("desks")` | Call `updateFeatureProperty("A1", "reserved", true)`, update several features with `updateFeatures`, or replace the collection with `setData`. Edits stay in the local store. |
 | `useMapInteraction("MouseWheelZoom")`                   | Bind `[active, setActive]` to a checkbox for a configured interaction.                                                                                                        |
@@ -562,7 +563,8 @@ Hosts may disable or replace it:
 
 - CSS: `.ms3-logo { display: none; }`, or your own `background` on `.ms3-logo` (keeps the link and its name).
 - Create option `components: {MapOverlayLogo: () => null}`, or your own component instead of `() => null`.
-- The `MapOverlayBottomLeft` and `MapOverlayModal` component slots still replace the areas that contain it.
+- The `MapOverlayBottomLeft` and `MapOverlayModal` component slots still replace the areas that contain it, unless your
+  component renders `fallback`.
 
 When shown, use the artwork unmodified (no opacity, filters or cropping). See the
 [trademark policy](https://github.com/open-mapsight/mapsight/blob/main/docs/TRADEMARK.md#logos-and-visual-identity).
@@ -579,6 +581,7 @@ When shown, use the artwork unmodified (no opacity, filters or cropping). See th
 | [CMS PHP integration](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CMS_PHP.md)                         | —                         | Classic PHP host pattern                              |
 | [React SPA](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/REACT_SPA.md)                                 | —                         | Standalone React apps                                 |
 | [Next.js](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/NEXTJS.md)                                      | —                         | Next.js host notes                                    |
+| [Extend the built-in app](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/EXTEND_THE_APP.md)              | —                         | Own header, columns and controls in the built-in app  |
 | [Bring your own interface](https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CUSTOM_INTERFACE.md)           | —                         | `Instance` and `Map` with your own interface          |
 | [Default icons and vector styles](https://github.com/open-mapsight/mapsight/blob/main/packages/traffic-style/README.md)        | `@mapsight/traffic-style` | Precompiled style function and icon catalog           |
 

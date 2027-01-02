@@ -108,6 +108,7 @@ export default function FeatureSelectionSheet({
 	const hydrated = useHydrated();
 	const sheetRef = useRef<HTMLDivElement>(null);
 	const containerRef = useRef<HTMLElement | null>(null);
+	const noTargetRef = useRef<HTMLElement>(null);
 	const featureId = feature?.id;
 
 	const [snapIndex, setSnapIndex] = useState(0);
@@ -290,7 +291,9 @@ export default function FeatureSelectionSheet({
 			}
 			resizeLabel={translate("ui.feature-selection-sheet.resize")}
 			snapValueText={snapValueText}
-			restoreFocus={restoreFocus}
+			// A ref without a target still returns the focus to the opener, but
+			// Tab leaves the sheet in page order and not after the opener.
+			restoreFocus={restoreFocus === true ? noTargetRef : restoreFocus}
 			fallbackFocus={focusFallbackControl}
 			// The details render their own close button.
 			hideCloseButton

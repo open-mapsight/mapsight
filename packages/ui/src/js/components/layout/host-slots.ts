@@ -9,7 +9,11 @@ import type {ComponentType, PropsWithChildren, ReactNode} from "react";
 
 declare module "../../helpers/components" {
 	interface ComponentProps {
-		/** Rendered at the start of the app wrapper (mobile chrome, etc.). */
+		/**
+		 * Rendered at the start of the app wrapper (mobile chrome, etc.).
+		 *
+		 * @deprecated Use `AppHeader`, which the full map view makes room for.
+		 */
 		AppWrapperStart: Record<string, never>;
 		/**
 		 * Body of the additional container (list region). Default wraps children

@@ -1,4 +1,4 @@
-import {Fragment} from "react";
+import {Fragment, useContext} from "react";
 import {useSelector} from "react-redux";
 
 import {createSelector} from "@reduxjs/toolkit";
@@ -9,7 +9,10 @@ import {
 	useAutomaticHeadings,
 	useHeadingElement,
 } from "../headings";
-import {useContextComponentWithFallback} from "../helpers/components";
+import {
+	ComponentsContext,
+	useContextComponentWithFallback,
+} from "../helpers/components";
 import {
 	isViewFullscreen,
 	isViewMapOnly,
@@ -32,7 +35,7 @@ import VisibilityWrapper from "./helping/visibility-wrapper";
 import LayerSwitcher from "./layer-switcher/index";
 import AdditionalContainer from "./layout/additional-container";
 import AdditionalContent from "./layout/additional-container/content";
-import Marginal from "./layout/additional-container/marginal";
+import Sidebar from "./layout/additional-container/sidebar";
 import MainContainer from "./layout/main-container";
 import MapOnlyDetails from "./layout/map-only-details";
 import MapRow from "./layout/map-row";
@@ -107,23 +110,26 @@ function App() {
 	const mapOverlayEnd = useContextComponentWithFallback("MapOverlayEnd");
 	const mapOverlayModal = useContextComponentWithFallback("MapOverlayModal");
 
+	const {SidebarLeft, SidebarRight} = useContext(ComponentsContext);
 	const stacked = useFutureFlag("v8_stackedFilters") && isMobile;
 	// Keep both subtrees mounted when a resize changes their reading order.
 	const list = (
-		<AdditionalContent key="list">
-			<VisibilityWrapper visibleSelector={listVisible}>
-				<FeatureList enableKeyboardControl={true} />
-			</VisibilityWrapper>
-		</AdditionalContent>
+		<ErrorBoundary key="list" variant="region">
+			<AdditionalContent>
+				<VisibilityWrapper visibleSelector={listVisible}>
+					<FeatureList enableKeyboardControl={true} />
+				</VisibilityWrapper>
+			</AdditionalContent>
+		</ErrorBoundary>
 	);
 	const timeFilter = (
-		<VisibilityWrapper key="time" visibleSelector={timeFilterVisible}>
-			<Marginal position="right">
-				<ErrorBoundary variant="region">
-					<TimeFilter />
-				</ErrorBoundary>
-			</Marginal>
-		</VisibilityWrapper>
+		<Sidebar
+			key="time"
+			position="right"
+			hasFiltersSelector={timeFilterVisible}
+		>
+			<TimeFilter />
+		</Sidebar>
 	);
 
 	return (
@@ -164,7 +170,9 @@ function App() {
 								<Map />
 								<MapSyncedInterlay />
 								<MapOverlay>
-									<MapPointContextMenu />
+									<ErrorBoundary variant="overlay">
+										<MapPointContextMenu />
+									</ErrorBoundary>
 									<ErrorBoundary variant="overlay">
 										{mapOverlayStart()}
 									</ErrorBoundary>
@@ -232,38 +240,36 @@ function App() {
 			<HeadingContent headingAs={hasTitle ? titleHeadingAs : undefined}>
 				{showAdditional && (
 					<AdditionalContainer
-						className={
-							stacked ? "ms3-additional-container--stacked" : ""
-						}
+						className={[
+							stacked ? "ms3-additional-container--stacked" : "",
+							SidebarLeft || SidebarRight
+								? "ms3-additional-container--with-sidebars"
+								: "",
+						]
+							.filter(Boolean)
+							.join(" ")}
 					>
-						<VisibilityWrapper
-							visibleSelector={marginalLeftSelector}
+						<Sidebar
+							position="left"
+							hasFiltersSelector={marginalLeftSelector}
 						>
-							<Marginal position="left">
-								<ErrorBoundary variant="region">
-									<VisibilityWrapper
-										visibleSelector={(state) =>
-											!!layerSwitcherConfigExternalSelector(
-												state,
-											)
-										}
-									>
-										<LayerSwitcher
-											configSelector={
-												layerSwitcherConfigExternalSelector
-											}
-										/>
-									</VisibilityWrapper>
-									<VisibilityWrapper
-										visibleSelector={
-											tagSwitcherShowSelector
-										}
-									>
-										<TagSwitcher />
-									</VisibilityWrapper>
-								</ErrorBoundary>
-							</Marginal>
-						</VisibilityWrapper>
+							<VisibilityWrapper
+								visibleSelector={(state) =>
+									!!layerSwitcherConfigExternalSelector(state)
+								}
+							>
+								<LayerSwitcher
+									configSelector={
+										layerSwitcherConfigExternalSelector
+									}
+								/>
+							</VisibilityWrapper>
+							<VisibilityWrapper
+								visibleSelector={tagSwitcherShowSelector}
+							>
+								<TagSwitcher />
+							</VisibilityWrapper>
+						</Sidebar>
 
 						{stacked ? [timeFilter, list] : [list, timeFilter]}
 					</AdditionalContainer>

@@ -133,6 +133,35 @@ const config: AuditConfig = {
 			],
 		},
 		{
+			id: "ui-host-slots",
+			title: "Host header, columns, map control and footer",
+			url: "/ui/host-slots",
+			root: MAPSIGHT_ROOT,
+			readySelector: `${MAPSIGHT_ROOT} .ms3-list__item`,
+			features: ["map", "list", "details", "filters", "layers"],
+			scenarios: [
+				{
+					id: "select-from-header",
+					title: "Enlarge the map and select a place from the host header",
+					run: async (context) => {
+						const button = (name: string) =>
+							context.root.getByRole("button", {name});
+						context.step("press Enter on “Enlarge the map”");
+						await button("Enlarge the map").press("Enter");
+						await button("Back to the page").waitFor({
+							timeout: 5000,
+						});
+						context.step("press Enter on “Next hut”");
+						await button("Next hut").press("Enter");
+						await context.page.waitForTimeout(1000);
+					},
+					expectAnnouncement: /Selected: Larch Hut/,
+					expectFocusWithin: ".ms3-app-header",
+					checks: ["axe", "keyboard"],
+				},
+			],
+		},
+		{
 			id: "ui-surfaces",
 			title: "Shared surfaces, buttons and dialogs",
 			url: "/ui/surfaces",

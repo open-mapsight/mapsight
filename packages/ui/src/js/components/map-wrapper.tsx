@@ -10,6 +10,7 @@ import useUpdateMapSizeOnTransitionEnd from "../hooks/useUpdateMapSizeOnTransiti
 import useUpdateMapSizeOnViewChange from "../hooks/useUpdateMapSizeOnViewChange";
 import {setMapIsOutOfViewport} from "../store/actions";
 import {viewSelector} from "../store/selectors";
+import ErrorBoundary from "./error-boundary";
 import {
 	APP_EVENT_SCROLL_TO_MAP,
 	useAppChannelEventListener,
@@ -69,7 +70,9 @@ export default function MapWrapper(props: MapWrapperProps) {
 			className={`ms3-map-wrapper ms3-map-wrapper--anchored-${anchor} [ ms3-flex ms3-flex--column ] [ ms3-scroll-target ]`}
 		>
 			{HostMapWrapper ? (
-				<HostMapWrapper anchor={anchor}>{children}</HostMapWrapper>
+				<ErrorBoundary fallback={children}>
+					<HostMapWrapper anchor={anchor}>{children}</HostMapWrapper>
+				</ErrorBoundary>
 			) : (
 				children
 			)}

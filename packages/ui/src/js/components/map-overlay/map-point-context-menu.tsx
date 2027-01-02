@@ -618,3 +618,4 @@ export default makeReplaceableComponent(
 	"MapPointContextMenu",
 	MapPointContextMenu,
 );
+export {MapPointContextMenu as NonReplaceableMapPointContextMenu};

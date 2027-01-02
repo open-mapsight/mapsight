@@ -19,7 +19,7 @@
 	}
 
 	@include breakpoint.breakpoint(variables.$ms3-breakpoint-desktop) {
-		width: 25%;
+		width: var(--ms3-marginal-width, 25%);
 
 		&--left {
 			margin-right: var(--ms3-marginal-gap);

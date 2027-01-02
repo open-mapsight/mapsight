@@ -73,6 +73,23 @@ $ms3-theme-desktop-map-min-height: 500px !default;
 	}
 }
 
+// The host's header and footer take height from the map. The open list then takes
+// its height from this area of the map, and scrolls within it.
+.ms3-wrapper--with-regions.ms3-wrapper--fullscreen {
+	.ms3-map-overlay__area--top-right {
+		bottom: 0;
+	}
+
+	.ms3-layer-switcher-overlay--expanded {
+		position: static;
+
+		.ms3-layer-switcher-container {
+			z-index: 1;
+			max-height: min(80vh, 720px, max(200px, 100% - 10px));
+		}
+	}
+}
+
 .ms3-layer-switcher--split-base-layers {
 	.ms3-layer-switcher__section + .ms3-layer-switcher__section {
 		margin-top: 12px;

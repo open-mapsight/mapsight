@@ -196,7 +196,8 @@ createOptions: {
 Omitted or `false` keeps `ms3-hint--*` classes.
 
 `v8_stackedFilters` places filters above the list in the mobile view. The visual and keyboard order match.
-Omitting the flag keeps the 7.x side-by-side layout. Rebuild the UI styles when opting in.
+Omitting the flag keeps the 7.x side-by-side layout, unless you fill the slots `SidebarLeft` or `SidebarRight`: these
+columns stand above and below the list there. Rebuild the UI styles when opting in.
 
 `v8_listSearchButton` expands list text search from a labeled button. Omitted or `false` keeps the visible
 label + input so 7.x host CSS does not break. This will be the only list-search chrome in v8.
@@ -283,6 +284,11 @@ createOptions: {
 
 Default `[]`. `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin. Use it only if you control the data of all
 feature sources. See [What a server render loads](SSR_HYDRATION.md#what-a-server-render-loads) for the other limits.
+
+### `createOptions.components`
+
+Your own React components for the slots of the built-in app, such as `AppHeader`, `SidebarLeft` or
+`MapOverlayTopRight`. See [Extend the built-in app](EXTEND_THE_APP.md).
 
 ### `createOptions.uiState.skipLinks`
 

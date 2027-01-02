@@ -14,6 +14,7 @@ function TooltipContent({children}: Props) {
 }
 
 export default makeReplaceableComponent("TooltipContent", TooltipContent);
+export {TooltipContent as NonReplaceableTooltipContent};
 
 declare module "../../helpers/components" {
 	interface ComponentProps {

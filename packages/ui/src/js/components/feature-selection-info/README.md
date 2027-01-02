@@ -7,6 +7,14 @@ leave the region by default. Hosts that need containment can opt in using
 `trapFocus` prop (which overrides that option). Disabling keyboard control also
 deactivates the trap.
 
+With `app.featureSelectionInfo.autoFocus: false`, a selection leaves the focus
+where it is, for hosts whose own controls select places. This also applies to
+list entries that show the details. The focus still moves to the details if it
+would get lost otherwise: with the details of the previous place, or with a
+control that is hidden or disabled by then. If nothing has the focus, as after a
+click on a button in Safari, nothing gets it. Tab leaves the details in page
+order, and `trapFocus` has no effect.
+
 Closing with the button or Escape unmounts the live React Aria `FocusScope`,
 which restores the opener. If the opener was removed, React Aria falls back
 through parent scopes. The default app wrapper supplies a parent scope; custom
@@ -16,7 +24,9 @@ to the parent scope's first focusable control, since React Aria only checks
 whether its restoration target is connected.
 
 Tab leaving a restoring scope follows React Aria's traversal to the next control
-after the opener, rather than continuing from the details' DOM position.
+after the opener, rather than continuing from the details' DOM position. If the
+opener comes before the details, Tab continues in page order instead: it would
+go round in circles between the two and miss the rest of the app.
 
 Escape in a nested dialog or handled by a child does not close the details.
 Opting into `trapFocus` enables React Aria's `contain` behavior, including focus
