@@ -1,0 +1,269 @@
+{
+	"type": "FeatureCollection",
+	"bbox": [9.9, 49.9, 0, 10.2, 50.2],
+	"features": [
+		{
+			"type": "Feature",
+			"id": "poi-1",
+			"geometry": {
+				"type": "Point",
+				"coordinates": [10.0233, 50.0629]
+			},
+			"properties": {
+				"id": "poi-1",
+				"name": "Central Station",
+				"title": "Central Station (Example)",
+				"description": "Central Station: plain text description.",
+				"tooltip": "Central Station",
+				"permanentLink": "/map/poi-1",
+				"group": "Services",
+				"listName": "Central Station",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/poi-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "line-1",
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[10.01, 50.06],
+					[10.02, 50.065],
+					[10.03, 50.07]
+				]
+			},
+			"properties": {
+				"id": "line-1",
+				"name": "River Trail",
+				"title": "River Trail (Example)",
+				"description": "River Trail: plain text description.",
+				"tooltip": "River Trail",
+				"permanentLink": "/map/line-1",
+				"group": "Services",
+				"listName": "River Trail",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/line-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "area-1",
+			"geometry": {
+				"type": "Polygon",
+				"coordinates": [
+					[
+						[10, 50.05],
+						[10.02, 50.05],
+						[10.02, 50.06],
+						[10, 50.06],
+						[10, 50.05]
+					],
+					[
+						[10.005, 50.052],
+						[10.005, 50.055],
+						[10.01, 50.055],
+						[10.01, 50.052],
+						[10.005, 50.052]
+					]
+				]
+			},
+			"properties": {
+				"id": "area-1",
+				"name": "City Park",
+				"title": "City Park (Example)",
+				"description": "City Park: plain text description.",
+				"tooltip": "City Park",
+				"permanentLink": "/map/area-1",
+				"group": "Services",
+				"listName": "City Park",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/area-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "multi-1",
+			"geometry": {
+				"type": "MultiPoint",
+				"coordinates": [
+					[10.02, 50.06],
+					[10.03, 50.07, 75]
+				]
+			},
+			"properties": {
+				"id": "multi-1",
+				"name": "Transit Stops",
+				"title": "Transit Stops (Example)",
+				"description": "Transit Stops: plain text description.",
+				"tooltip": "Transit Stops",
+				"permanentLink": "/map/multi-1",
+				"group": "Services",
+				"listName": "Transit Stops",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/multi-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "lines-1",
+			"geometry": {
+				"type": "MultiLineString",
+				"coordinates": [
+					[
+						[10, 50],
+						[10.1, 50.1]
+					],
+					[
+						[10.05, 50.05],
+						[10.06, 50.06]
+					]
+				]
+			},
+			"properties": {
+				"id": "lines-1",
+				"name": "Route 1",
+				"title": "Route 1 (Example)",
+				"description": "Route 1: plain text description.",
+				"tooltip": "Route 1",
+				"permanentLink": "/map/lines-1",
+				"group": "Services",
+				"listName": "Route 1",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/lines-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		},
+		{
+			"type": "Feature",
+			"id": "areas-1",
+			"geometry": {
+				"type": "MultiPolygon",
+				"coordinates": [
+					[
+						[
+							[9.95, 50.1],
+							[9.96, 50.1],
+							[9.96, 50.11],
+							[9.95, 50.11],
+							[9.95, 50.1]
+						]
+					]
+				]
+			},
+			"properties": {
+				"id": "areas-1",
+				"name": "Green Spaces",
+				"title": "Green Spaces (Example)",
+				"description": "Green Spaces: plain text description.",
+				"tooltip": "Green Spaces",
+				"permanentLink": "/map/areas-1",
+				"group": "Services",
+				"listName": "Green Spaces",
+				"listInformation": "Main Square 1",
+				"detailsUrl": "https://details.example/areas-1",
+				"isIncompleteSuggest": false,
+				"tagGroups": {
+					"Category": {
+						"andJunction": false,
+						"tags": ["Services"]
+					},
+					"Features": {
+						"andJunction": true,
+						"tags": []
+					}
+				},
+				"mapsightIconId": "ort/#004c97",
+				"accessible": true,
+				"openNow": true,
+				"category": "010_culture",
+				"status": "active",
+				"capacity": 120
+			}
+		}
+	]
+}

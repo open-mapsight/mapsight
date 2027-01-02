@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-mapsight.org/schemas/geojson-profile/detect/tag-switcher.detect.schema.json",
+  "title": "Applicability probe: Tag switcher",
+  "type": "object",
+  "required": [
+    "features"
+  ],
+  "properties": {
+    "features": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "required": [
+          "properties"
+        ],
+        "properties": {
+          "properties": {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": [
+                  "tagGroups"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

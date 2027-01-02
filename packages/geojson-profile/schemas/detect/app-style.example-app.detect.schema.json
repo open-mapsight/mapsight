@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-mapsight.org/schemas/geojson-profile/detect/app-style.example-app.detect.schema.json",
+  "title": "Applicability probe: App / vector-style properties",
+  "type": "object",
+  "required": [
+    "features"
+  ],
+  "properties": {
+    "features": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "required": [
+          "properties"
+        ],
+        "properties": {
+          "properties": {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": [
+                  "accessible"
+                ]
+              },
+              {
+                "required": [
+                  "openNow"
+                ]
+              },
+              {
+                "required": [
+                  "category"
+                ]
+              },
+              {
+                "required": [
+                  "status"
+                ]
+              },
+              {
+                "required": [
+                  "capacity"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

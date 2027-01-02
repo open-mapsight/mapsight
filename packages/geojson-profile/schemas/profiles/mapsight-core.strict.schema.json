@@ -1,0 +1,916 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-mapsight.org/schemas/geojson-profile/profiles/mapsight-core.strict.schema.json",
+  "title": "Mapsight core profile (strict)",
+  "description": "Contract plus warnings (data-provider strict mode). A document valid here passes the profile without warnings.",
+  "x-mapsight-profile": {
+    "key": "geojson+core@strict",
+    "overlays": [
+      "geojson",
+      "core"
+    ],
+    "level": "strict",
+    "generator": "@mapsight/geojson-profile"
+  },
+  "type": "object",
+  "properties": {
+    "type": {
+      "allOf": [
+        {
+          "x-rule": "geojson.collection.type"
+        },
+        {
+          "type": "string",
+          "const": "FeatureCollection",
+          "x-rule": "geojson.collection.type"
+        }
+      ],
+      "x-rule-required": "geojson.collection.type"
+    },
+    "bbox": {
+      "$ref": "#/$defs/BBox"
+    },
+    "crs": {
+      "allOf": [
+        {
+          "not": {
+            "x-rule": "core.crs.absent"
+          },
+          "x-rule": "core.crs.absent"
+        }
+      ]
+    },
+    "features": {
+      "allOf": [
+        {
+          "x-rule": "geojson.collection.features"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "allOf": [
+                  {
+                    "x-rule": "geojson.feature.type"
+                  },
+                  {
+                    "type": "string",
+                    "const": "Feature",
+                    "x-rule": "geojson.feature.type"
+                  }
+                ],
+                "x-rule-required": "geojson.feature.type"
+              },
+              "id": {
+                "allOf": [
+                  {
+                    "x-rule": "core.feature-id.present"
+                  },
+                  {
+                    "x-rule": "geojson.feature.id",
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  },
+                  {
+                    "not": {
+                      "type": "number",
+                      "x-rule": "core.id.string"
+                    },
+                    "x-rule": "core.id.string"
+                  },
+                  {
+                    "pattern": "\\S",
+                    "x-rule": "core.id.non-empty"
+                  }
+                ],
+                "x-rule-required": "core.feature-id.present"
+              },
+              "geometry": {
+                "allOf": [
+                  {
+                    "x-rule": "geojson.feature.geometry"
+                  },
+                  {
+                    "x-rule": "geojson.feature.geometry",
+                    "x-rule-enum": "geojson.geometry.type",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "required": [
+                      "type"
+                    ],
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "Point",
+                          "MultiPoint",
+                          "LineString",
+                          "MultiLineString",
+                          "Polygon",
+                          "MultiPolygon",
+                          "GeometryCollection"
+                        ],
+                        "x-rule": "geojson.geometry.type"
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "Point"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "Point",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "coordinates": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number",
+                                  "minimum": -180,
+                                  "maximum": 180,
+                                  "x-rule": "geojson.position",
+                                  "x-rule-minimum": "geojson.position.range",
+                                  "x-rule-maximum": "geojson.position.range"
+                                },
+                                {
+                                  "type": "number",
+                                  "minimum": -90,
+                                  "maximum": 90,
+                                  "x-rule": "geojson.position",
+                                  "x-rule-minimum": "geojson.position.range",
+                                  "x-rule-maximum": "geojson.position.range"
+                                }
+                              ],
+                              "items": {
+                                "type": "number",
+                                "x-rule": "geojson.position"
+                              },
+                              "minItems": 2,
+                              "x-rule": "geojson.position",
+                              "x-rule-required": "geojson.geometry.coordinates",
+                              "allOf": [
+                                {
+                                  "maxItems": 3,
+                                  "x-rule": "geojson.position.dimensions"
+                                }
+                              ]
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "coordinates"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      },
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "MultiPoint"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "MultiPoint",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "coordinates": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/$defs/Position"
+                              },
+                              "x-rule": "geojson.geometry.coordinates"
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "coordinates"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      },
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "LineString"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "LineString",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "coordinates": {
+                              "$ref": "#/$defs/LineStringCoordinates"
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "coordinates"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      },
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "MultiLineString"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "MultiLineString",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "coordinates": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/$defs/LineStringCoordinates"
+                              },
+                              "x-rule": "geojson.geometry.coordinates"
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "coordinates"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      },
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "Polygon"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "Polygon",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "coordinates": {
+                              "$ref": "#/$defs/PolygonCoordinates"
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "coordinates"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      },
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "MultiPolygon"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "MultiPolygon",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "coordinates": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/$defs/PolygonCoordinates"
+                              },
+                              "x-rule": "geojson.geometry.coordinates"
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "coordinates"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      },
+                      {
+                        "if": {
+                          "type": "object",
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "const": "GeometryCollection"
+                            }
+                          }
+                        },
+                        "then": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "GeometryCollection",
+                              "x-rule": "geojson.geometry.type"
+                            },
+                            "geometries": {
+                              "type": "array",
+                              "items": {
+                                "x-rule": "geojson.geometrycollection.geometries",
+                                "x-rule-enum": "geojson.geometry.type",
+                                "type": "object",
+                                "required": [
+                                  "type"
+                                ],
+                                "properties": {
+                                  "type": {
+                                    "enum": [
+                                      "Point",
+                                      "MultiPoint",
+                                      "LineString",
+                                      "MultiLineString",
+                                      "Polygon",
+                                      "MultiPolygon",
+                                      "GeometryCollection"
+                                    ],
+                                    "x-rule": "geojson.geometry.type"
+                                  }
+                                },
+                                "allOf": [
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "Point"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "Point",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "coordinates": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -180,
+                                              "maximum": 180,
+                                              "x-rule": "geojson.position",
+                                              "x-rule-minimum": "geojson.position.range",
+                                              "x-rule-maximum": "geojson.position.range"
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -90,
+                                              "maximum": 90,
+                                              "x-rule": "geojson.position",
+                                              "x-rule-minimum": "geojson.position.range",
+                                              "x-rule-maximum": "geojson.position.range"
+                                            }
+                                          ],
+                                          "items": {
+                                            "type": "number",
+                                            "x-rule": "geojson.position"
+                                          },
+                                          "minItems": 2,
+                                          "x-rule": "geojson.position",
+                                          "x-rule-required": "geojson.geometry.coordinates",
+                                          "allOf": [
+                                            {
+                                              "maxItems": 3,
+                                              "x-rule": "geojson.position.dimensions"
+                                            }
+                                          ]
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "coordinates"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "MultiPoint"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "MultiPoint",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "coordinates": {
+                                          "type": "array",
+                                          "items": {
+                                            "$ref": "#/$defs/Position"
+                                          },
+                                          "x-rule": "geojson.geometry.coordinates"
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "coordinates"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "LineString"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "LineString",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "coordinates": {
+                                          "$ref": "#/$defs/LineStringCoordinates"
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "coordinates"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "MultiLineString"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "MultiLineString",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "coordinates": {
+                                          "type": "array",
+                                          "items": {
+                                            "$ref": "#/$defs/LineStringCoordinates"
+                                          },
+                                          "x-rule": "geojson.geometry.coordinates"
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "coordinates"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "Polygon"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "Polygon",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "coordinates": {
+                                          "$ref": "#/$defs/PolygonCoordinates"
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "coordinates"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "MultiPolygon"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "MultiPolygon",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "coordinates": {
+                                          "type": "array",
+                                          "items": {
+                                            "$ref": "#/$defs/PolygonCoordinates"
+                                          },
+                                          "x-rule": "geojson.geometry.coordinates"
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "coordinates"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "type": "object",
+                                      "required": [
+                                        "type"
+                                      ],
+                                      "properties": {
+                                        "type": {
+                                          "const": "GeometryCollection"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "GeometryCollection",
+                                          "x-rule": "geojson.geometry.type"
+                                        },
+                                        "geometries": {
+                                          "type": "array",
+                                          "items": {},
+                                          "x-rule": "geojson.geometrycollection.geometries"
+                                        },
+                                        "bbox": {
+                                          "$ref": "#/$defs/BBox"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "geometries"
+                                      ],
+                                      "x-rule": "geojson.feature.geometry"
+                                    }
+                                  }
+                                ]
+                              },
+                              "x-rule": "geojson.geometrycollection.geometries"
+                            },
+                            "bbox": {
+                              "$ref": "#/$defs/BBox"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "geometries"
+                          ],
+                          "x-rule": "geojson.feature.geometry"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "not": {
+                      "type": "null",
+                      "x-rule": "core.geometry.present"
+                    },
+                    "x-rule": "core.geometry.present"
+                  },
+                  {
+                    "not": {
+                      "type": "object",
+                      "required": [
+                        "type"
+                      ],
+                      "properties": {
+                        "type": {
+                          "const": "GeometryCollection",
+                          "x-rule": "core.geometry.no-collection"
+                        }
+                      },
+                      "x-rule": "core.geometry.no-collection"
+                    },
+                    "x-rule": "core.geometry.no-collection"
+                  }
+                ],
+                "x-rule-required": "geojson.feature.geometry"
+              },
+              "bbox": {
+                "$ref": "#/$defs/BBox"
+              },
+              "properties": {
+                "allOf": [
+                  {
+                    "x-rule": "geojson.feature.properties"
+                  },
+                  {
+                    "not": {
+                      "type": "null",
+                      "x-rule": "core.properties-id.present"
+                    },
+                    "x-rule": "core.properties-id.present"
+                  },
+                  {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "id": {
+                        "allOf": [
+                          {
+                            "x-rule": "core.properties-id.present"
+                          },
+                          {
+                            "not": {
+                              "type": "number",
+                              "x-rule": "core.id.string"
+                            },
+                            "x-rule": "core.id.string"
+                          },
+                          {
+                            "pattern": "\\S",
+                            "x-rule": "core.id.non-empty"
+                          }
+                        ],
+                        "x-rule-required": "core.properties-id.present"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "x-rule": "geojson.feature.properties"
+                  }
+                ],
+                "x-rule-required": "geojson.feature.properties"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "geometry",
+              "properties"
+            ],
+            "additionalProperties": false,
+            "x-rule": "geojson.feature.type",
+            "x-rule-additionalProperties": "core.feature.foreign-members",
+            "allOf": [
+              {
+                "x-mapsight-idMatch": true,
+                "x-rule": "core.id.match"
+              }
+            ]
+          },
+          "x-rule": "geojson.collection.features",
+          "allOf": [
+            {
+              "x-mapsight-uniqueFeatureIds": true,
+              "x-rule": "core.feature-id.unique"
+            }
+          ]
+        }
+      ],
+      "x-rule-required": "geojson.collection.features"
+    }
+  },
+  "required": [
+    "type",
+    "features"
+  ],
+  "additionalProperties": false,
+  "x-rule": "geojson.collection.type",
+  "x-rule-additionalProperties": "core.collection.foreign-members",
+  "$defs": {
+    "BBox": {
+      "minItems": 4,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-rule": "geojson.bbox"
+      },
+      "x-rule": "geojson.bbox",
+      "allOf": [
+        {
+          "not": {
+            "minItems": 5,
+            "maxItems": 5,
+            "x-rule": "geojson.bbox"
+          },
+          "x-rule": "geojson.bbox"
+        }
+      ]
+    },
+    "Position": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "x-rule": "geojson.position",
+          "x-rule-minimum": "geojson.position.range",
+          "x-rule-maximum": "geojson.position.range"
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "x-rule": "geojson.position",
+          "x-rule-minimum": "geojson.position.range",
+          "x-rule-maximum": "geojson.position.range"
+        }
+      ],
+      "items": {
+        "type": "number",
+        "x-rule": "geojson.position"
+      },
+      "minItems": 2,
+      "x-rule": "geojson.position",
+      "allOf": [
+        {
+          "maxItems": 3,
+          "x-rule": "geojson.position.dimensions"
+        }
+      ]
+    },
+    "LineStringCoordinates": {
+      "minItems": 2,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Position"
+      },
+      "x-rule": "geojson.geometry.coordinates",
+      "x-rule-minItems": "geojson.linestring.min-positions"
+    },
+    "PolygonCoordinates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LinearRing"
+      },
+      "x-rule": "geojson.geometry.coordinates",
+      "allOf": [
+        {
+          "x-mapsight-ringWinding": true,
+          "x-rule": "geojson.ring.winding"
+        }
+      ]
+    },
+    "LinearRing": {
+      "minItems": 4,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Position"
+      },
+      "x-rule": "geojson.geometry.coordinates",
+      "x-rule-minItems": "geojson.ring.min-positions",
+      "allOf": [
+        {
+          "x-mapsight-closedRing": true,
+          "x-rule": "geojson.ring.closed"
+        }
+      ]
+    }
+  }
+}
