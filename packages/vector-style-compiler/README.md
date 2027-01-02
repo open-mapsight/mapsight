@@ -187,7 +187,7 @@ are read on the right-hand side.
 
 #### SCSS / Sass notes
 
-The CLI compiles `.scss` before the style compiler. Keep these constraints in mind:
+The CLI compiles `.scss` with Sass 2 before the style compiler. Keep these constraints in mind:
 
 - **Quote `attr()` arguments that contain `|`** — Sass treats `|` specially inside function calls:
   `attr("prop|stroke-width")`, not `attr(prop|stroke-width)`.
@@ -227,6 +227,8 @@ or that never have an effect, and names the selector. The generated module stays
 | `text-align: center`            | Unknown property. Names follow OpenLayers: `text-textAlign`                 |
 | `icon: circle`                  | `icon`, `circle`, `text` etc. only take `none` or `unset`. Use `image-type` |
 | `fill-color: var(--brand)`      | CSS variables are not available. Use Sass variables                         |
+| `fill-color: darken(#06c, 10%)` | Sass 2 removed `darken()`, `lighten()` and others. Use `color.adjust()`     |
+| `circle-radius: 9px / 2`        | `/` does not divide. Use `math.div()`                                       |
 
 ### Property Examples
 

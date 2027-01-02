@@ -45,7 +45,7 @@ const packageFilters = new Map<(typeof mapsightPackages)[number], string>([
 type PackageJson = {
 	dependencies?: Record<string, string>;
 	devDependencies?: Record<string, string>;
-	overrides?: Record<string, string>;
+	overrides?: Record<string, string | Record<string, string>>;
 };
 
 type RunOptions = {
@@ -245,12 +245,15 @@ function prepareStarterPackageJson(
 		...pkg,
 		dependencies: rewriteMapsightDeps(pkg.dependencies, tarballs),
 		devDependencies: rewriteMapsightDeps(pkg.devDependencies, tarballs),
-		overrides: Object.fromEntries(
-			[...tarballs].map(([dependencyName, tarballPath]) => [
-				dependencyName,
-				`file:${tarballPath}`,
-			]),
-		),
+		overrides: {
+			...pkg.overrides,
+			...Object.fromEntries(
+				[...tarballs].map(([dependencyName, tarballPath]) => [
+					dependencyName,
+					`file:${tarballPath}`,
+				]),
+			),
+		},
 	};
 
 	writeFileSync(packageJsonPath, `${JSON.stringify(next, null, "\t")}\n`);

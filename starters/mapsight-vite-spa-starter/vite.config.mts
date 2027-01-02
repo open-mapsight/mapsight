@@ -73,7 +73,6 @@ export default defineConfig({
 	css: {
 		preprocessorOptions: {
 			scss: {
-				silenceDeprecations: ["legacy-js-api"],
 				quietDeps: true,
 				loadPaths: ["node_modules"],
 			},

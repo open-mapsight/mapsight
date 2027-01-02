@@ -35,7 +35,6 @@ async function compile(input: string, opts: CliOptions) {
 			],
 			style: "expanded" as const,
 			quietDeps: true,
-			silenceDeprecations: ["legacy-js-api"],
 			sourceMap: false,
 		});
 		css = result.css.toString();

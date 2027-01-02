@@ -17,9 +17,12 @@ add host builds, data pipelines, and ops layers (see [Integration overview](inte
 You need Node 24 or newer.
 
 ```bash
-pnpm add @mapsight/ui @mapsight/core @mapsight/lib-ol @mapsight/traffic-style ol react react-dom
+pnpm add --allow-build=@parcel/watcher @mapsight/ui @mapsight/core @mapsight/lib-ol @mapsight/traffic-style ol react react-dom
 pnpm add -D vite sass breakpoint-sass hint.css
 ```
+
+pnpm 11 and newer stop until you decide whether `@parcel/watcher`, a dependency of Sass, may run its install script.
+`--allow-build` allows it and saves your answer in `pnpm-workspace.yaml`. Leave it out if you use npm.
 
 The Mapsight styles are SCSS files. They import `breakpoint-sass` and `hint.css`, and pnpm only finds packages that
 your project lists itself.

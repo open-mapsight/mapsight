@@ -26,11 +26,21 @@
 		"mkdirp": "^3.0.1",
 		"npm-run-all": "^4.1.5",
 		"rimraf": "^6.1.6",
-		"sass": "^1.109.0",
+		"sass": "^2.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.5"
 	},
 	"license": "MIT",
+	"overrides": {
+		"breakpoint-sass": {
+			"sass": "$sass"
+		},
+		"css-select@<7.0.0": "^7.0.0",
+		"css-what@<8.1.0": "^8.1.0",
+		"vite": {
+			"sass": "$sass"
+		}
+	},
 	"scripts": {
 		"build": "npm-run-all prebuild copy build:mapsightStyle --sequential build:app",
 		"build:app": "vite build",

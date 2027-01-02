@@ -1,0 +1,243 @@
+name: Starter copy-out
+
+# Takes starters out of this repository the way the release ZIP files do, and checks
+# that they work alone: install, build, typecheck, and one page in a browser.
+on:
+  workflow_call:
+    inputs:
+      packages:
+        description: >-
+          Source of the @mapsight packages. "workspace" packs the current commit. "published"
+          keeps the versions in package.json, so it needs them on npm: use it on a schedule or
+          after a release, not for the pull request that raises the versions.
+        type: string
+        default: workspace
+      starters:
+        description: JSON array of directory names in starters/
+        type: string
+        default: '["mapsight-host-starter", "mapsight-next-starter", "mapsight-vite-spa-starter"]'
+      package-managers:
+        description: JSON array with "npm", "pnpm" or both
+        type: string
+        default: '["npm"]'
+      node-version:
+        description: Node.js version for the copied starter, if it is not the one in .nvmrc
+        type: string
+        default: ""
+      audit-level:
+        description: Lowest advisory level that fails the job. "none" only reports.
+        type: string
+        default: none
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Pack packages
+    if: inputs.packages == 'workspace'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+
+      - uses: $/.github/actions/setup/
+        with:
+          sync-main-ref: false
+
+      # One after another: parallel `pnpm pack` runs fail now and then while they
+      # resolve workspace versions.
+      - name: Build and pack
+        run: |
+          mkdir "$RUNNER_TEMP/tarballs"
+          packages=(core lib-ol lib-redux traffic-style ui ui-headless vector-style-compiler vite-host-embed)
+          pnpm turbo run build "${packages[@]/#/--filter=@mapsight/}"
+          for name in "${packages[@]}"; do
+            pnpm --filter "@mapsight/$name" pack --pack-destination "$RUNNER_TEMP/tarballs"
+          done
+        shell: bash
+
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: starter-packages
+          path: ${{ runner.temp }}/tarballs
+          if-no-files-found: error
+          retention-days: 1
+
+  copy-out:
+    name: ${{ matrix.starter }} (${{ matrix.package-manager }})
+    needs: [pack]
+    # `pack` is skipped for published packages.
+    if: ${{ !cancelled() && needs.pack.result != 'failure' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: ${{ fromJSON(inputs.starters) }}
+        package-manager: ${{ fromJSON(inputs.package-managers) }}
+    env:
+      STARTER: ${{ matrix.starter }}
+      PACKAGE_MANAGER: ${{ matrix.package-manager }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+
+      # Only for pnpm and for Playwright, which opens the built page at the end.
+      - uses: $/.github/actions/setup/
+        with:
+          turbo-cache: false
+          sync-main-ref: false
+
+      - name: Install another Node.js version
+        if: inputs.node-version != ''
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+
+      # The command that creates the ZIP files in the release job, with tar instead of zip.
+      # The copy is outside the checkout, so that nothing in the workspace can help it.
+      - name: Copy the starter
+        run: |
+          mkdir "$RUNNER_TEMP/starter"
+          git archive "HEAD:starters/$STARTER" | tar -x -C "$RUNNER_TEMP/starter"
+        shell: bash
+
+      - name: Download packages
+        if: inputs.packages == 'workspace'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: starter-packages
+          path: ${{ runner.temp }}/tarballs
+
+      - name: Use the packed packages
+        if: inputs.packages == 'workspace'
+        working-directory: ${{ runner.temp }}/starter
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync, readdirSync, writeFileSync} from "node:fs";
+
+          const tarballs = `${process.env.RUNNER_TEMP}/tarballs`;
+          const overrides = Object.fromEntries(
+            readdirSync(tarballs).map((file) => [
+              file.replace(/^mapsight-(.+)-\d+\.\d+\.\d+.*\.tgz$/, "@mapsight/$1"),
+              `file:${tarballs}/${file}`,
+            ]),
+          );
+          const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+          for (const section of [manifest.dependencies, manifest.devDependencies]) {
+            for (const name of Object.keys(section ?? {})) {
+              section[name] = overrides[name] ?? section[name];
+            }
+          }
+          if (process.env.PACKAGE_MANAGER === "npm") {
+            manifest.overrides = {...manifest.overrides, ...overrides};
+          } else {
+            // Add them to the overrides that the starter already has.
+            const [before, after = ""] = readFileSync("pnpm-workspace.yaml", "utf8").split(/^overrides:\n/m);
+            const added = Object.entries(overrides).map(([name, file]) => `  "${name}": "${file}"\n`);
+            writeFileSync("pnpm-workspace.yaml", `${before}overrides:\n${added.join("")}${after}`);
+          }
+          writeFileSync("package.json", JSON.stringify(manifest, null, "\t"));
+          NODE
+        shell: bash
+
+      - name: Install
+        working-directory: ${{ runner.temp }}/starter
+        run: |
+          case "$PACKAGE_MANAGER" in
+            npm) npm install --no-audit --no-fund ;;
+            pnpm) pnpm install --no-frozen-lockfile ;;
+            *) echo "Unknown package manager: $PACKAGE_MANAGER" && exit 1 ;;
+          esac
+        shell: bash
+
+      - name: Build
+        working-directory: ${{ runner.temp }}/starter
+        run: '"$PACKAGE_MANAGER" run build'
+        shell: bash
+
+      - name: Typecheck
+        working-directory: ${{ runner.temp }}/starter
+        run: '"$PACKAGE_MANAGER" run typecheck'
+        shell: bash
+
+      # npm and pnpm read their overrides from different files, so check both.
+      - name: Check security advisories
+        working-directory: ${{ runner.temp }}/starter
+        run: |
+          case "$PACKAGE_MANAGER $AUDIT_LEVEL" in
+            npm*) npm audit --audit-level="$AUDIT_LEVEL" ;;
+            "pnpm none") pnpm audit || true ;;
+            pnpm*) pnpm audit --audit-level="$AUDIT_LEVEL" ;;
+          esac
+        shell: bash
+        env:
+          AUDIT_LEVEL: ${{ inputs.audit-level }}
+
+      # Uses the Chrome of the runner image, so no browser has to be downloaded.
+      - name: Open the built page
+        timeout-minutes: 3
+        working-directory: ${{ runner.temp }}/starter
+        run: |
+          case "$STARTER" in
+            mapsight-host-starter)
+              page=/snippets/simple.html
+              python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 & ;;
+            mapsight-next-starter)
+              page=/
+              node_modules/.bin/next start --hostname 127.0.0.1 --port 4173 > "$RUNNER_TEMP/server.log" 2>&1 & ;;
+            mapsight-vite-spa-starter)
+              page=/
+              node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/server.log" 2>&1 & ;;
+            *)
+              echo "Add the start command of $STARTER to this step." && exit 1 ;;
+          esac
+          server=$!
+          trap 'kill "$server"' EXIT
+          export PAGE_URL="http://127.0.0.1:4173$page"
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors --output /dev/null "$PAGE_URL"
+
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'NODE'
+          import {chromium} from "@playwright/test";
+
+          const browser = await chromium.launch({channel: "chrome"});
+          const page = await browser.newPage();
+          const errors = [];
+          page.on("pageerror", (error) => errors.push(error));
+          try {
+            await page.goto(process.env.PAGE_URL);
+            await page.locator(".ol-viewport canvas").first().waitFor();
+            await page.locator(".ms3-list__item").first().waitFor();
+            if (errors.length > 0) {
+              throw new AggregateError(errors, "The page reported errors");
+            }
+            const entries = await page.locator(".ms3-list__item").count();
+            console.log(`The page shows a map and ${entries} list entries.`);
+          } finally {
+            await page.screenshot({path: `${process.env.RUNNER_TEMP}/page.png`});
+            await browser.close();
+          }
+          NODE
+        shell: bash
+
+      - name: Upload the screenshot and the server log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: copy-out-${{ matrix.starter }}-${{ matrix.package-manager }}
+          path: |
+            ${{ runner.temp }}/page.png
+            ${{ runner.temp }}/server.log
+          if-no-files-found: ignore
+          retention-days: 7

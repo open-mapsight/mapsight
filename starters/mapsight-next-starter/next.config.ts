@@ -54,12 +54,7 @@ const nextConfig: NextConfig = {
 		verbose: false,
 		quiet: true,
 		quietDeps: true,
-		silenceDeprecations: [
-			"import",
-			"slash-div",
-			"color-functions",
-			"color-module-compat",
-		],
+		silenceDeprecations: ["import", "color-module-compat"],
 		loadPaths: ["node_modules"],
 	},
 	webpack: (config: WebpackConfig) => {
