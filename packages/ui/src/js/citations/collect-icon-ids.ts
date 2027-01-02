@@ -91,8 +91,13 @@ export function collectCitationIconIds({
 		}
 	}
 
+	const featureSourceIds = new Set<string>();
 	for (const layerId of visibleLayerIds) {
-		push(iconIdFromLayerStyle(layers[layerId]?.options?.style));
+		const layer = layers[layerId];
+		if (!layer) continue;
+		push(iconIdFromLayerStyle(layer.options?.style));
+		const sourceId = layerFeatureSourceId(layer);
+		if (sourceId) featureSourceIds.add(sourceId);
 	}
 
 	const listSourceIds = listFeatureSourceIdsForCitations(
@@ -108,6 +113,10 @@ export function collectCitationIconIds({
 	}
 
 	for (const sourceId of listSourceIds) {
+		featureSourceIds.add(sourceId);
+	}
+
+	for (const sourceId of featureSourceIds) {
 		for (const iconId of iconIdsFromFeatures(
 			featureSources[sourceId]?.data?.features,
 		)) {

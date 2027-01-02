@@ -140,6 +140,45 @@ describe("collectCitationIconIds", () => {
 		]);
 	});
 
+	it("collects loaded icons from visible vector layers independently of the list", () => {
+		const layer = (featureSourceId: string): LayerState => ({
+			options: {
+				source: {
+					type: "VectorFeatureSource",
+					options: {featureSourceId},
+				},
+			},
+		});
+		const source = (mapsightIconId: string): FeatureSourceState => ({
+			type: "xhr-json",
+			data: {
+				features: [
+					{
+						type: "Feature",
+						id: "marker",
+						geometry: {type: "Point", coordinates: [0, 0]},
+						properties: {mapsightIconId},
+					},
+				],
+			},
+			lastUpdate: null,
+			lastActionType: null,
+		});
+
+		expect(
+			collectCitationIconIds({
+				visibleLayerIds: ["places", "missing"],
+				layers: {places: layer("points"), hidden: layer("other")},
+				listFeatureSourceId: "list",
+				featureSources: {
+					points: source("fa-museum"),
+					other: source("fa-wifi"),
+					list: source("fa-school"),
+				},
+			}),
+		).toEqual(["fa-museum", "fa-school"]);
+	});
+
 	it("skips searchResult icons when search has no features", () => {
 		expect(
 			collectCitationIconIds({
