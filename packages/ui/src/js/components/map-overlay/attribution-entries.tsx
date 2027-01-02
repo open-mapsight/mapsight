@@ -16,9 +16,11 @@ export type AttributionEntryValue = string | LayerAttributionParts;
 function AttributionEntries({
 	children,
 	attributions,
+	extraEntries,
 }: {
 	children?: React.ReactNode;
 	attributions?: {[key: string]: AttributionEntryValue};
+	extraEntries?: React.ReactNode;
 }) {
 	const attributionText = useFutureFlag("v8_attributionText");
 
@@ -43,6 +45,7 @@ function AttributionEntries({
 							</li>
 						);
 					})}
+				{extraEntries}
 				{children && (
 					<li className="ms3-attribution__entry ms3-attribution__entry--additional">
 						{children}

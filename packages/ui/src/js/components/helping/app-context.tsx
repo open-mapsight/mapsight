@@ -11,8 +11,12 @@ import type {MapsightUiComponents} from "../../helpers/components";
 import {ComponentsContext} from "../../helpers/components";
 import {MatomoEnabledContext} from "../../helpers/matomo-context";
 import type {AppChannelListenerDefinition, FutureFlags} from "../../types";
+import {CitationPictogramIdsContext} from "../citations/citation-pictogram-ids-context";
 import ErrorBoundary from "../error-boundary";
 import {AppChannelProvider} from "./app-channel";
+
+/** Stable default, so that the citation selectors are not recomputed on every render. */
+const EMPTY_CITATION_PICTOGRAM_IDS: readonly string[] = [];
 
 function AppContext({
 	store,
@@ -24,6 +28,7 @@ function AppContext({
 	headings,
 	runtimeScope,
 	isMatomoEnabled = true,
+	citationPictogramIds = EMPTY_CITATION_PICTOGRAM_IDS,
 	children,
 }: {
 	store: Store;
@@ -35,6 +40,7 @@ function AppContext({
 	headings?: HeadingOptions;
 	runtimeScope?: MapsightRuntimeScope;
 	isMatomoEnabled?: boolean;
+	citationPictogramIds?: readonly string[];
 	children?: React.ReactNode;
 }) {
 	useEffect(() => {
@@ -45,20 +51,24 @@ function AppContext({
 		<ReduxProvider store={store} serverState={serverState}>
 			<AppChannelProvider listeners={appChannelListeners}>
 				<FutureFlagsContext.Provider value={future}>
-					<ComponentsContext.Provider value={components}>
-						<HeadingsProvider
-							enabled={future.v8_automaticHeadings === true}
-							options={headings}
-						>
-							<MatomoEnabledContext.Provider
-								value={isMatomoEnabled}
+					<CitationPictogramIdsContext.Provider
+						value={citationPictogramIds}
+					>
+						<ComponentsContext.Provider value={components}>
+							<HeadingsProvider
+								enabled={future.v8_automaticHeadings === true}
+								options={headings}
 							>
-								<ErrorBoundary variant="page">
-									{children}
-								</ErrorBoundary>
-							</MatomoEnabledContext.Provider>
-						</HeadingsProvider>
-					</ComponentsContext.Provider>
+								<MatomoEnabledContext.Provider
+									value={isMatomoEnabled}
+								>
+									<ErrorBoundary variant="page">
+										{children}
+									</ErrorBoundary>
+								</MatomoEnabledContext.Provider>
+							</HeadingsProvider>
+						</ComponentsContext.Provider>
+					</CitationPictogramIdsContext.Provider>
 				</FutureFlagsContext.Provider>
 			</AppChannelProvider>
 		</ReduxProvider>
