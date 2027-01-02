@@ -4,6 +4,7 @@
 
 .ms3-query-input-with-label {
 	$b: &;
+	min-width: 0;
 
 	&__label {
 		margin-right: 8px;
@@ -14,6 +15,7 @@
 		flex-grow: 1;
 		padding: 0;
 		display: inline-block;
+		max-width: 100%;
 		position: relative;
 
 		@if variables.$ms3-option-queryInputWithLabelSearchIcon {

@@ -1,6 +1,9 @@
 
 .ms3-list-header {
 	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	column-gap: 4px;
 	background: var(--ms3-background-color);
 	z-index: var(--ms3-z-index-list-header);
 

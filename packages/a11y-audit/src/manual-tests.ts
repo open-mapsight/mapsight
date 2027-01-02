@@ -61,6 +61,19 @@ export const MANUAL_TESTS: ManualTest[] = [
 		pass: "The details start with a heading naming the place; links have unique, descriptive names in context; data tables/lists use real markup.",
 	},
 	{
+		id: "MAN-SR-05",
+		title: "A spatial map explorer is understandable with a screen reader",
+		wcag: ["2.1.1", "2.4.3", "4.1.3"],
+		features: ["map"],
+		steps: [
+			"Only if the integration offers an explorer that moves between map features by direction (e.g. „Explore by direction“).",
+			"With NVDA/JAWS in focus mode, VoiceOver or TalkBack, focus the explorer, press Home, then each arrow key, and move once into a direction without features.",
+			"Rotate the map (if offered) and repeat one move; hide the current feature with a filter and move again.",
+			"Press Enter, close the details with Escape.",
+		],
+		pass: "Each key press is announced once (feature name, direction relative to the screen and compass, distance, count) without moving focus; an empty direction is announced; after rotation and filtering moves still follow the screen; focus returns to the explorer when the details close.",
+	},
+	{
 		id: "MAN-KB-01",
 		title: "Everything on the map can be reached without pointing at the map",
 		wcag: ["2.1.1", "1.1.1"],

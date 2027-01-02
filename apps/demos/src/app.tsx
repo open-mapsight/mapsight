@@ -14,6 +14,7 @@ import {LiveDataPage} from "./pages/ui-demos/live-data-page.tsx";
 import {PointInputPage} from "./pages/ui-demos/point-input-page.tsx";
 import {RouterPage} from "./pages/ui-demos/router-page.tsx";
 import {SimpleMapPage} from "./pages/ui-demos/simple-map-page.tsx";
+import {SpatialNavigationPage} from "./pages/ui-demos/spatial-navigation-page.tsx";
 import {SurfacesPage} from "./pages/ui-demos/surfaces-page.tsx";
 import {VectorWebglComparisonPage} from "./pages/ui-demos/vector-webgl-comparison-page.tsx";
 
@@ -76,6 +77,10 @@ export function App() {
 					<Route path="ui/live-data" element={<LiveDataPage />} />
 					<Route path="ui/point-input" element={<PointInputPage />} />
 					<Route path="ui/surfaces" element={<SurfacesPage />} />
+					<Route
+						path="ui/spatial-navigation"
+						element={<SpatialNavigationPage />}
+					/>
 					<Route path="ui/router/*" element={<RouterPage />} />
 					<Route path="icons" element={<EditorPage />} />
 					<Route path="icons/catalog" element={<CatalogPage />} />
