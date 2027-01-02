@@ -47,6 +47,7 @@ test.beforeEach(async ({context}) => {
 	// Playwright blocks registration but still exposes serviceWorker. Model a
 	// browser without it so the static demo never waits for a blocked worker.
 	await context.addInitScript(() => {
+		// eslint-disable-next-line n/no-unsupported-features/node-builtins -- This script runs in the browser.
 		Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
 	});
 	external = await blockExternalRequests(context);
