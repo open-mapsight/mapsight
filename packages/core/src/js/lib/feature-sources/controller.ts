@@ -9,6 +9,7 @@ import {async} from "@/lib/base/actions";
 import {BaseController} from "@/lib/base/controller";
 import {baseReducer} from "@/lib/base/reducer";
 import {
+	EVICT_FEATURE_SOURCE_DATA,
 	FEATURE_SOURCE_DATA,
 	FEATURE_SOURCE_DATA_ADD_FEATURE,
 	FEATURE_SOURCE_DATA_ADD_FEATURES,
@@ -23,6 +24,7 @@ import {
 	FEATURE_SOURCE_DATA_UPDATE_FEATURE_PROPERTY,
 	FEATURE_SOURCE_ERROR,
 	LOAD_FEATURE_SOURCE,
+	LOAD_FEATURE_SOURCE_CANCELLED,
 	LOAD_FEATURE_SOURCE_ERROR,
 	LOAD_FEATURE_SOURCE_SUCCESS,
 	PAUSE_FEATURE_SOURCE_REFRESH_UNTIL_NEXT_LOAD,
@@ -38,7 +40,10 @@ import {
 	redoChange,
 	undoChange,
 } from "@/lib/feature-sources/lib/history";
-import {getSourceData} from "@/lib/feature-sources/selectors";
+import {
+	getSourceData,
+	hasFeatureSourceLocalEdits,
+} from "@/lib/feature-sources/selectors";
 import type {
 	FeatureSourceData,
 	FeatureSourceState,
@@ -63,6 +68,12 @@ type FeatureSourceActionWithId<TType extends string> = Action & {
 type FeatureSourcesControllerAction =
 	| (FeatureSourceActionWithId<typeof LOAD_FEATURE_SOURCE> & {
 			requestId: number;
+	  })
+	| (FeatureSourceActionWithId<typeof LOAD_FEATURE_SOURCE_CANCELLED> & {
+			requestId?: number;
+	  })
+	| (FeatureSourceActionWithId<typeof EVICT_FEATURE_SOURCE_DATA> & {
+			force?: boolean;
 	  })
 	| (FeatureSourceActionWithId<
 			typeof FEATURE_SOURCE_ERROR | typeof LOAD_FEATURE_SOURCE_ERROR
@@ -353,7 +364,9 @@ const emptyFeaturesArray: Array<Feature> = [];
 // are not in the state, so that a source removed while one of them was queued
 // or in flight is neither recreated nor causes an error.
 const SOURCE_ADDRESSING_ACTION_TYPES = new Set<string>([
+	EVICT_FEATURE_SOURCE_DATA,
 	FEATURE_SOURCE_ERROR,
+	LOAD_FEATURE_SOURCE_CANCELLED,
 	LOAD_FEATURE_SOURCE_ERROR,
 	FEATURE_SOURCE_DATA,
 	LOAD_FEATURE_SOURCE_SUCCESS,
@@ -639,6 +652,55 @@ export class FeatureSourcesController extends BaseController {
 					requestId: featureSourceAction.requestId,
 					dataHistory: undefined,
 				});
+
+			case LOAD_FEATURE_SOURCE_CANCELLED: {
+				const source = state[featureSourceAction.id];
+				if (
+					!source?.isLoading ||
+					(featureSourceAction.requestId !== undefined &&
+						source.requestId !== featureSourceAction.requestId)
+				) {
+					return state;
+				}
+				return mergeSource(state, featureSourceAction.id, {
+					isLoading: false,
+				});
+			}
+
+			case EVICT_FEATURE_SOURCE_DATA: {
+				const source = state[featureSourceAction.id];
+				if (!source || source.isLoading) {
+					return state;
+				}
+				if (
+					!featureSourceAction.force &&
+					hasFeatureSourceLocalEdits(source)
+				) {
+					return state;
+				}
+				if (
+					source.data === null &&
+					source.featuresKey === undefined &&
+					source.featuresCount === undefined &&
+					source.ids === undefined &&
+					source.featuresById === undefined &&
+					source.dataHistory === undefined
+				) {
+					return state;
+				}
+				return mergeSource(state, featureSourceAction.id, {
+					data: null,
+					featuresKey: undefined,
+					featuresCount: undefined,
+					ids: undefined,
+					featuresById: undefined,
+					error: undefined,
+					lastUpdate: null,
+					loadedAt: null,
+					lastActionType: null,
+					dataHistory: undefined,
+				});
+			}
 
 			case FEATURE_SOURCE_ERROR:
 			case LOAD_FEATURE_SOURCE_ERROR:
