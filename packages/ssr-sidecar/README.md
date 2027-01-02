@@ -18,6 +18,7 @@ The current dist-tag is **`beta`**.
 | `GET`  | `/health`    | `ok`                                         |
 | `POST` | `/v1/render` | JSON `{ v: 1, html, state, pageMeta, meta }` |
 | `POST` | `/v1/og`     | `image/png` of the request's place           |
+| `POST` | `/v1/purge`  | JSON `string[]` of deleted cache keys        |
 | `POST` | `/purge`     | JSON `string[]` of deleted cache keys        |
 
 There is no `POST /render`. Unknown routes return `404`.
@@ -48,8 +49,10 @@ null or an empty card. Hosts call it from their own public Open Graph
 endpoint, which keeps the sidecar off public ingress, and serve their static
 card on `404`.
 
-`POST /purge` accepts `{ "urls": ["https://…/file.geojson"] }` or `{}` / no
-`urls` to clear all.
+`POST /v1/purge` and `POST /purge` accept `{ "urls": ["https://…/file.geojson"] }`
+or `{}` / no `urls` to clear all. Both clear the sidecar's opt-in feature-source
+cache (when enabled) and forward to the product module's `purge(urls?)` export,
+returning the deduplicated list of deleted keys.
 
 Keep the process off public ingress.
 
@@ -77,15 +80,56 @@ The stub module at `/app/dist/render.js` is the default when nothing is mounted.
 
 ## Environment
 
-| Variable                                  | Role                                                                                                            |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `MAPSIGHT_SSR_HOST`                       | Bind address (default `0.0.0.0`)                                                                                |
-| `MAPSIGHT_SSR_PORT`                       | Bind port (default `4123`)                                                                                      |
-| `MAPSIGHT_SSR_MODULE`                     | ESM module exporting `render()` (and optionally `renderEnvelope()`, `renderOgImage()`, `purge()`)               |
-| `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`          | Answer `504` if the module takes longer (default `75000`, `0` for no limit)                                     |
-| `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS`           | How long a render waits for data. Read by the product module, not this server. Keep it below the render timeout |
-| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | Installed via `http.setGlobalProxyFromEnv`                                                                      |
-| `MAPSIGHT_SSR_HTTP_ORIGINS`               | Comma hosts rewritten `https` → `http` for hairpin fetches                                                      |
+| Variable                                     | Role                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAPSIGHT_SSR_HOST`                          | Bind address (default `0.0.0.0`)                                                                                                      |
+| `MAPSIGHT_SSR_PORT`                          | Bind port (default `4123`)                                                                                                            |
+| `MAPSIGHT_SSR_MODULE`                        | ESM module exporting `render()` (and optionally `renderEnvelope()`, `renderOgImage()`, `purge()`)                                     |
+| `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`             | Answer `504` if the module takes longer (default `75000`, `0` for no limit)                                                           |
+| `MAPSIGHT_SSR_AWAIT_TIMEOUT_MS`              | How long a render waits for data. Read by the product module, not this server. Keep it below the render timeout                       |
+| `MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES`     | Opt-in bounded in-process `Map` cache for `GET` JSON/GeoJSON feature sources (`0` = disabled by default; `1`–`10000` enables LRU cap) |
+| `MAPSIGHT_SSR_FEATURE_CACHE_TTL_MS`          | Default and maximum freshness TTL in milliseconds when the feature cache is enabled (default `300000`)                                |
+| `MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRY_BYTES` | Maximum response body size in bytes eligible for caching (default `10485760` = 10 MiB)                                                |
+| `MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE`         | Opt-in (`true`/`1`, default `false`) trimming of derived `featureSources.*.ids` and `featuresById` from `/v1/render` HTML and `state` |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`    | Installed via `http.setGlobalProxyFromEnv`                                                                                            |
+| `MAPSIGHT_SSR_HTTP_ORIGINS`                  | Comma hosts rewritten `https` → `http` for hairpin fetches                                                                            |
+
+## Opt-in feature-source cache
+
+Set `MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES` (for example `128`) or pass
+`featureSourceCache` to `startSsrSidecar()` to enable an in-process LRU `Map`
+cache for `GET` JSON/GeoJSON fetches made by the mounted product module:
+
+- **Bounded memory:** least-recently-used eviction keeps at most `maxEntries`
+  documents, and responses larger than `maxEntryBytes` are skipped.
+- **Freshness and `ETag` revalidation:** origin `Cache-Control` (`s-maxage`,
+  `max-age`, `Expires`) is respected and clamped to `ttlMs`. Expired or
+  `no-cache` entries with `ETag` or `Last-Modified` revalidate with
+  `If-None-Match` / `If-Modified-Since` and reuse the body on `304 Not Modified`.
+- **Conditional and private bypass:** requests carrying `If-None-Match`,
+  `If-Modified-Since`, `If-Match`, `If-Unmodified-Since`, `If-Range`,
+  `Authorization`, `Cookie`, `Range`, non-`GET` methods, or caller `no-cache` /
+  `no-store` directives bypass the cache. Responses with `no-store`, `private`,
+  `Set-Cookie`, `Vary: *|Cookie|Authorization`, non-`200` status, or non-JSON
+  content types (such as HTML feature details) are never stored or shared.
+- **Concurrency and purge safety:** concurrent misses coalesce into a single
+  upstream fetch with per-request `AbortSignal` isolation. `POST /v1/purge` and
+  `POST /purge` bump a generation counter so in-flight pre-publish fetches
+  cannot write stale data back after purge.
+
+## Opt-in dehydrated-state trimming
+
+Set `MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE=true` (or pass
+`trimDehydratedState: true` to `startSsrSidecar()`) to strip derived
+`featureSources.*.ids` and `featureSources.*.featuresById` indexes from both the
+`state` object and the root element's `data-dehydrated-state` attribute in
+`/v1/render` responses.
+
+This defaults to **`false`** because the browser bundle must run
+`@mapsight/core` `>= 14.3.0`, which rebuilds those indexes during store
+initialization before React hydration captures `serverState`. See
+[Compact feature-source SSR indexes](https://github.com/open-mapsight/mapsight/blob/main/packages/ui/docs/COMPACT_SSR.md)
+for compatibility details.
 
 ## Develop
 

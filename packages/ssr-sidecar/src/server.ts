@@ -13,6 +13,15 @@
  *     and abort `signal` if the module takes longer
  *   MAPSIGHT_SSR_AWAIT_TIMEOUT_MS — read by the product module (not this server);
  *     keep the render timeout and the host HTTP timeout above that budget
+ *   MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES (default 0 = disabled) — opt-in
+ *     bounded in-process Map cache for GET JSON/GeoJSON feature-source fetches
+ *   MAPSIGHT_SSR_FEATURE_CACHE_TTL_MS (default 300000) — default and max TTL
+ *     when the feature-source cache is enabled
+ *   MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRY_BYTES (default 10485760) — max response
+ *     body size cached per entry when the feature-source cache is enabled
+ *   MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE (default false) — opt-in trimming of
+ *     derived featureSources.*.ids and featureSources.*.featuresById indexes
+ *     from `/v1/render` HTML and state (requires browser `@mapsight/core` >= 14.3.0)
  *   HTTP_PROXY / HTTPS_PROXY / NO_PROXY — http.setGlobalProxyFromEnv (all fetch)
  *   MAPSIGHT_SSR_HTTP_ORIGINS — comma hosts rewritten https→http (hairpin)
  *
@@ -20,7 +29,8 @@
  *   GET  /health
  *   POST /v1/render  → JSON { v, html, state, pageMeta, meta }
  *   POST /v1/og      → image/png of the request's place, 404 without a card
- *   POST /purge      → JSON string[] of deleted cache keys
+ *   POST /v1/purge   → JSON string[] of deleted cache keys
+ *   POST /purge      → JSON string[] of deleted cache keys (alias of /v1/purge)
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -28,6 +38,17 @@ import type {IncomingMessage, ServerResponse} from "node:http";
 import path from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 
+import {
+	parseTrimDehydratedState,
+	trimNormalizedRenderResult,
+} from "./dehydrated-state.ts";
+import {
+	type FeatureSourceFetchCache,
+	type FeatureSourceFetchCacheOptions,
+	createFeatureSourceFetchCache,
+	featureCacheOptionsFromEnv,
+	installFeatureSourceFetchCache,
+} from "./feature-source-cache.ts";
 import {
 	installEnvHttpProxyDispatcher,
 	installHttpsOriginRewrite,
@@ -51,6 +72,17 @@ export type SsrSidecarOptions = {
 	shutdownTimeoutMs?: number;
 	/** Overrides `MAPSIGHT_SSR_RENDER_TIMEOUT_MS`; 0 for no limit. */
 	renderTimeoutMs?: number;
+	/**
+	 * Opt-in bounded in-process Map cache for feature-source HTTP fetches.
+	 * Overrides `MAPSIGHT_SSR_FEATURE_CACHE_*` when set; defaults to off.
+	 */
+	featureSourceCache?: boolean | FeatureSourceFetchCacheOptions;
+	/**
+	 * Opt-in trimming of derived `featureSources.*.ids` and `featuresById`
+	 * from dehydrated state and HTML fragments. Requires browser
+	 * `@mapsight/core` >= 14.3.0. Defaults to off.
+	 */
+	trimDehydratedState?: boolean;
 };
 
 export type SsrSidecarListen = {
@@ -58,6 +90,7 @@ export type SsrSidecarListen = {
 	host: string;
 	port: number;
 	modulePath: string;
+	featureSourceCache?: FeatureSourceFetchCache;
 	close: (timeoutMs?: number) => Promise<void>;
 };
 
@@ -171,6 +204,22 @@ export function defaultRenderModulePath(): string {
 	return fileURLToPath(new URL("./render.js", import.meta.url));
 }
 
+function resolveFeatureCache(
+	option: SsrSidecarOptions["featureSourceCache"],
+): FeatureSourceFetchCache | undefined {
+	if (option === false) {
+		return undefined;
+	}
+	if (option === true) {
+		return createFeatureSourceFetchCache();
+	}
+	if (option !== undefined) {
+		return createFeatureSourceFetchCache(option);
+	}
+	const envOptions = featureCacheOptionsFromEnv();
+	return envOptions ? createFeatureSourceFetchCache(envOptions) : undefined;
+}
+
 export async function startSsrSidecar(
 	options: SsrSidecarOptions = {},
 ): Promise<SsrSidecarListen> {
@@ -190,21 +239,41 @@ export async function startSsrSidecar(
 	const renderTimeoutMs = parseRenderTimeoutMs(
 		options.renderTimeoutMs ?? process.env.MAPSIGHT_SSR_RENDER_TIMEOUT_MS,
 	);
+	const trimDehydratedStateEnabled = parseTrimDehydratedState(
+		options.trimDehydratedState ??
+			process.env.MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE,
+	);
+	const featureCache = resolveFeatureCache(options.featureSourceCache);
 	const modulePath =
 		options.modulePath ??
 		process.env.MAPSIGHT_SSR_MODULE ??
 		defaultRenderModulePath();
 	const proxyUrl = installEnvHttpProxyDispatcher();
 	const httpOrigins = installHttpsOriginRewrite();
+	const uninstallFeatureCache = featureCache
+		? installFeatureSourceFetchCache(featureCache)
+		: undefined;
 
-	const loaded = (await import(pathToFileURL(modulePath).href)) as {
+	let loaded: {
 		render?: RenderFn;
 		renderEnvelope?: RenderEnvelopeFn;
 		renderOgImage?: RenderOgImageFn;
 		purge?: PurgeFn;
 	};
+	try {
+		loaded = (await import(pathToFileURL(modulePath).href)) as {
+			render?: RenderFn;
+			renderEnvelope?: RenderEnvelopeFn;
+			renderOgImage?: RenderOgImageFn;
+			purge?: PurgeFn;
+		};
+	} catch (error) {
+		uninstallFeatureCache?.();
+		throw error;
+	}
 	const loadedRender = loaded.render;
 	if (typeof loadedRender !== "function") {
+		uninstallFeatureCache?.();
 		throw new Error(
 			`MAPSIGHT_SSR_MODULE must export render(): ${modulePath}`,
 		);
@@ -227,15 +296,8 @@ export async function startSsrSidecar(
 		);
 	}
 	const loadedPurge = loaded.purge;
-	const purge: PurgeFn =
-		typeof loadedPurge === "function"
-			? loadedPurge
-			: () => {
-					console.warn(
-						"ssr: MAPSIGHT_SSR_MODULE has no purge(); POST /purge is a no-op",
-					);
-					return [];
-				};
+	const modulePurge: PurgeFn | undefined =
+		typeof loadedPurge === "function" ? loadedPurge : undefined;
 
 	async function loadEnvelope(
 		body: SsrRequestBody,
@@ -282,18 +344,38 @@ export async function startSsrSidecar(
 		req: IncomingMessage,
 		res: ServerResponse,
 	): Promise<void> {
+		let requestId: string | undefined;
 		try {
+			requestId = readRequestToken(
+				headerValue(req, "x-request-id"),
+				"X-Request-Id",
+			);
 			const raw = await readBody(req, maxBodyBytes);
 			const urls = parsePurgeUrls(raw);
-			const deleted = await runPurge(purge, urls);
+			const sidecarDeleted = featureCache
+				? featureCache.purge(urls, httpOrigins)
+				: [];
+			let moduleDeleted: string[];
+			if (modulePurge !== undefined) {
+				moduleDeleted = await runPurge(modulePurge, urls);
+			} else {
+				if (featureCache === undefined) {
+					console.warn(
+						"ssr: MAPSIGHT_SSR_MODULE has no purge(); POST /purge is a no-op",
+					);
+				}
+				moduleDeleted = [];
+			}
+			const deleted = [...new Set([...sidecarDeleted, ...moduleDeleted])];
 			const serialized = JSON.stringify(deleted);
 			res.writeHead(200, {
 				"Content-Type": "application/json; charset=utf-8",
+				...(requestId ? {"X-Request-Id": requestId} : {}),
 			});
 			res.end(serialized);
 		} catch (error) {
 			const {status, code, message} = classifyError(error);
-			writeV1Error(res, status, code, message, undefined, error);
+			writeV1Error(res, status, code, message, requestId, error);
 		}
 	}
 
@@ -347,7 +429,13 @@ export async function startSsrSidecar(
 			const envelope = await runWithTimeout(renderTimeoutMs, (context) =>
 				loadEnvelope(body, context),
 			);
-			const {html, state} = normalizeRenderResult(envelope, body);
+			const normalized = normalizeRenderResult(envelope, body);
+			const {html, state} = trimDehydratedStateEnabled
+				? trimNormalizedRenderResult(
+						normalized,
+						envelope.state === undefined,
+					)
+				: normalized;
 			const payload: SsrV1Success = {
 				v: 1,
 				html,
@@ -482,7 +570,10 @@ export async function startSsrSidecar(
 			return;
 		}
 
-		if (req.method === "POST" && url === "/purge") {
+		if (
+			req.method === "POST" &&
+			(url === "/purge" || url === "/v1/purge")
+		) {
 			await handlePurge(req, res);
 			return;
 		}
@@ -491,23 +582,37 @@ export async function startSsrSidecar(
 		res.end("not found");
 	}
 
-	await listen(server, port, host);
+	try {
+		await listen(server, port, host);
+	} catch (error) {
+		uninstallFeatureCache?.();
+		throw error;
+	}
 	const address = server.address();
 	if (address === null || typeof address === "string") {
+		uninstallFeatureCache?.();
 		server.close();
 		throw new Error("ssr sidecar failed to bind a TCP port");
 	}
 
-	const close = createGracefulClose(
+	const closeServer = createGracefulClose(
 		server,
 		activeResponses,
 		shutdownTimeoutMs,
 	);
+	const close = async (timeoutMs?: number): Promise<void> => {
+		try {
+			await closeServer(timeoutMs);
+		} finally {
+			uninstallFeatureCache?.();
+		}
+	};
 	const startedListen: SsrSidecarListen = {
 		server,
 		host,
 		port: address.port,
 		modulePath,
+		...(featureCache ? {featureSourceCache: featureCache} : {}),
 		close,
 	};
 	if (options.handleSignals) {
@@ -521,7 +626,11 @@ export async function startSsrSidecar(
 				: ` proxy=${redactProxyUrl(proxyUrl)}`) +
 			(httpOrigins.length === 0
 				? ""
-				: ` httpOrigins=${httpOrigins.join(",")}`),
+				: ` httpOrigins=${httpOrigins.join(",")}`) +
+			(featureCache === undefined
+				? ""
+				: ` featureCache=maxEntries:${featureCache.stats().maxEntries}`) +
+			(trimDehydratedStateEnabled ? " trimDehydratedState=true" : ""),
 	);
 
 	return startedListen;
