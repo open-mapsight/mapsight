@@ -1054,7 +1054,7 @@ describe("ol-bitmap worker pool", () => {
 		async () => {
 			const pool = createMapBitmapWorkerPool({
 				poolSize: 1,
-				maxRssMb: 128,
+				maxRssMb: 176,
 				breakerThreshold: 5,
 				timeoutMs: 10_000,
 			});
@@ -1065,7 +1065,8 @@ describe("ol-bitmap worker pool", () => {
 				expect(firstPid).toBeGreaterThan(0);
 
 				// A 3072x3072 composed render allocates two ~36MB RGBA buffers on
-				// top of the Node/OL/Skia baseline, pushing RSS cleanly over 128MB.
+				// top of the Node/OL/Skia baseline of up to ~150MB, pushing RSS
+				// cleanly over 176MB. The small render below has to stay under it.
 				let caught: unknown = null;
 				try {
 					await pool.render({
