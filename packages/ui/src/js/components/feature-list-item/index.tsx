@@ -159,15 +159,12 @@ function FeatureListItemLegacyHtmlRow({
 				(isHighlighted ? " ms3-list__item--highlight" : "") +
 				(showDetails ? " ms3-list__item--has-details" : "") +
 				(showFeatureListInfo ? " ms3-list__item--has-info" : "") +
-				(interactive ? " ms3-list__item--selectable" : "") +
-				(ref.current?.className.includes("focus-visible")
-					? " focus-visible"
-					: "")
+				(interactive ? " ms3-list__item--selectable" : "")
 			}
 		>
 			<div
 				className="ms3-list__item__head ms3-list__button"
-				data-ms3-list-nav={interactive ? "" : undefined}
+				data-ms3-list-nav={interactive ? (feature.id ?? "") : undefined}
 				tabIndex={interactive ? 0 : undefined}
 				role={interactive ? "button" : undefined}
 				aria-pressed={interactive ? isSelected : undefined}
@@ -240,9 +237,6 @@ function FeatureListItemStandard({
 			(showFeatureListInfo ? " ms3-list__item--has-info" : "") +
 			(selectOnClick === true || deselectOnClick
 				? " ms3-list__item--selectable"
-				: "") +
-			(ref.current?.className.includes("focus-visible")
-				? " focus-visible"
 				: ""),
 	};
 

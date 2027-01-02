@@ -5,7 +5,6 @@ export default function reduceByKeys(
 	state: Record<string, unknown>,
 ) {
 	if (keys && state) {
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-call
 		const uniqueKeys: Array<string> = unique(keys);
 
 		return uniqueKeys.reduce(function reduceByKey(newState, key) {

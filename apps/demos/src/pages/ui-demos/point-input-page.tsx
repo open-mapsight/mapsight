@@ -1,5 +1,6 @@
-import {useEffect, useId} from "react";
+import {type ComponentProps, useEffect, useId, useMemo} from "react";
 import {useSelector} from "react-redux";
+import {useSearchParams} from "react-router-dom";
 
 import App from "@mapsight/ui/components/app";
 import PointInputControls from "@mapsight/ui/components/point-input";
@@ -48,7 +49,18 @@ const baseMapsightConfig = config.map(
 	),
 );
 
-const createOptions: CreateOptions = {
+type ControlOptions = Pick<
+	ComponentProps<typeof PointInputControls>,
+	"visibility" | "help" | "layout"
+>;
+
+const optionChoices = {
+	visibility: ["always", "keyboard"],
+	help: ["dialog", "inline", "none"],
+	layout: ["card", "compact"],
+} as const;
+
+const createOptions = (controlOptions: ControlOptions): CreateOptions => ({
 	plugins: [
 		...createDefaultPlugins(),
 		[
@@ -79,14 +91,55 @@ const createOptions: CreateOptions = {
 	imagesUrl: "/img/",
 	components: {
 		MapOverlayTopRight: () => (
-			<PointInputControls featureSourceId={SOURCE_ID} />
+			<PointInputControls
+				featureSourceId={SOURCE_ID}
+				{...controlOptions}
+			/>
 		),
 	},
 	uiState: {
 		map: {show: true},
 		list: {show: false},
 	},
-};
+});
+
+function pick<T extends string>(
+	value: string | null,
+	choices: readonly T[],
+): T | undefined {
+	return choices.find((choice) => choice === value);
+}
+
+/** Switches the `PointInputControls` options through the query string. */
+function ControlOptionsForm({
+	params,
+	onChange,
+}: {
+	params: URLSearchParams;
+	onChange: (name: string, value: string) => void;
+}) {
+	return (
+		<form
+			className="point-input-demo__options"
+			aria-label="Point input options"
+			onSubmit={(event) => event.preventDefault()}
+		>
+			{Object.entries(optionChoices).map(([name, choices]) => (
+				<label key={name}>
+					{name}
+					<select
+						value={params.get(name) ?? choices[0]}
+						onChange={(event) => onChange(name, event.target.value)}
+					>
+						{choices.map((choice) => (
+							<option key={choice}>{choice}</option>
+						))}
+					</select>
+				</label>
+			))}
+		</form>
+	);
+}
 
 /** What a host form observer would store for this editor. */
 function StoredValue() {
@@ -117,12 +170,36 @@ function StoredValue() {
 
 export function PointInputPage() {
 	useEffect(() => configureReactModalAppElement("#root"), []);
+	const [params, setParams] = useSearchParams();
+	const visibility = pick(params.get("visibility"), optionChoices.visibility);
+	const help = pick(params.get("help"), optionChoices.help);
+	const layout = pick(params.get("layout"), optionChoices.layout);
+	const options = useMemo(
+		() => createOptions({visibility, help, layout}),
+		[visibility, help, layout],
+	);
 	return (
 		<UiDemoShell
+			key={`${visibility}-${help}-${layout}`}
 			baseMapsightConfig={baseMapsightConfig}
-			createOptions={createOptions}
+			createOptions={options}
 			styleFunction={styleFunction}
 			mergeDefaultPlugins={false}
+			controls={
+				<ControlOptionsForm
+					params={params}
+					onChange={(name, value) =>
+						setParams(
+							(previous) => {
+								const next = new URLSearchParams(previous);
+								next.set(name, value);
+								return next;
+							},
+							{replace: true},
+						)
+					}
+				/>
+			}
 		>
 			<App />
 			<StoredValue />

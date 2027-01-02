@@ -39,7 +39,7 @@ function stop(
 		id,
 		geometry: {type: "Point", coordinates},
 		properties: {id, name},
-	} as MapsightUiFeature;
+	};
 }
 
 const STOPS = [

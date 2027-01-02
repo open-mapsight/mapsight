@@ -1,5 +1,6 @@
 import stationListFixture from "../../../../packages/count-aggregator-api/src/fixtures/station-list.json";
 import stationTypesFixture from "../../count-aggregator-mock/fixtures/station-types.json";
+import {resolveSmartCityMock} from "../examples/shared/smart-city-mock.ts";
 
 /** Keep in sync with `src/count-aggregator/constants.ts`. */
 const COUNT_AGGREGATOR_MOCK_API_BASE = "/mock/msp/public/count-aggregator";
@@ -148,6 +149,9 @@ export function resolveCountAggregatorMockRequest(
 	requestUrl: string,
 ): MockHttpResponse | null {
 	const url = new URL(requestUrl, "http://demos.local");
+	const cityResponse = resolveSmartCityMock(url);
+	if (cityResponse) return cityResponse;
+
 	const basePrefix = COUNT_AGGREGATOR_MOCK_API_BASE;
 
 	if (!url.pathname.startsWith(basePrefix)) {

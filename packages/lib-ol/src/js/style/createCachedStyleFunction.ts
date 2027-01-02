@@ -4,11 +4,11 @@ import type GeometryCollection from "ol/geom/GeometryCollection";
 import LRUCache from "ol/structs/LRUCache";
 import type Style from "ol/style/Style";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import type {Derivation} from "../geometry/deriveGeometriesFromBase.ts";
 import deriveGeometriesFromBase from "../geometry/deriveGeometriesFromBase.ts";
 import type {GroupedRootStyleDeclaration} from "../index.ts";
+import {isDevelopment} from "../internal/isDevelopment.ts";
+import {ensureNonNullable} from "../internal/nonNullable";
 import declarationToGeometry, {
 	declarationToExtrusionHeight,
 } from "./declarationToGeometry.ts";
@@ -84,6 +84,22 @@ export type StyleFunctionOptions = {
 	cacheLevel1Size?: number;
 	cacheLevel2Size?: number;
 	cacheLevel3Size?: number;
+	/**
+	 * Opt-in zero-clone mode. When `true`, cached `Style` instances are returned
+	 * directly (shared between all features with the same style) for ordinary
+	 * top-level geometries, i.e. without geometry derivation, outside of
+	 * `GeometryCollection`s and without a geometry pre-set on the style.
+	 * Shared styles are not bound to the feature geometry (`getGeometry()`
+	 * returns `null`; OpenLayers falls back to the feature's default geometry).
+	 *
+	 * Callers opting in MUST treat returned `Style` objects (and their nested
+	 * image/fill/stroke/text styles) as read-only: any mutation leaks into every
+	 * other feature sharing the cached style.
+	 *
+	 * Defaults to `false`: every returned style is a per-feature clone bound to
+	 * the feature's geometry.
+	 */
+	shareStyles?: boolean;
 };
 
 /**
@@ -99,6 +115,7 @@ export type StyleFunctionOptions = {
  * @param [cacheLevel1Size=100] size of first level cache that caches feature geometry styles based on feature and environment state
  * @param [cacheLevel2Size=100] size of second level cache that caches style objects based on the rules that apply and the environment state
  * @param [cacheLevel3Size=100] size of third level cache that caches style objects based on the rules that apply and the environment state
+ * @param [shareStyles=false] opt-in: return shared, read-only cached styles for plain top-level geometries instead of per-feature clones
  *
  * @returns style function
  */
@@ -113,6 +130,7 @@ export default function createCachedStyleFunction({
 	cacheLevel1Size = DEFAULT_CACHE_LEVEL_1_SIZE,
 	cacheLevel2Size = DEFAULT_CACHE_LEVEL_2_SIZE,
 	cacheLevel3Size = DEFAULT_CACHE_LEVEL_3_SIZE,
+	shareStyles = false,
 }: StyleFunctionOptions) {
 	const hasMetricsCollector = typeof metricsCollector === "function";
 	const filterProps = createPropsFilter(allowedProps);
@@ -138,6 +156,27 @@ export default function createCachedStyleFunction({
 		}
 
 		return styleName;
+	}
+
+	const reportedStyleNames = new Set<string>();
+
+	/** A misspelled name often draws nothing at all, so give a hint in development. */
+	function warnIfStyleIsUnknown(env: MapsightStyleFunctionEnv) {
+		const styleName = env[STYLE_ENV_FIELD_NAME];
+		if (
+			typeof styleName === "string" &&
+			styleName !== DEFAULT_STYLE &&
+			allowedStyles &&
+			allowedStyles.length > 0 &&
+			!allowedStyles.includes(styleName) &&
+			!reportedStyleNames.has(styleName) &&
+			isDevelopment()
+		) {
+			reportedStyleNames.add(styleName);
+			console.warn(
+				`[mapsight] The compiled style sheet has no style "${styleName}", so only rules without a style name apply. Its styles are: ${allowedStyles.join(", ")}.`,
+			);
+		}
 	}
 
 	function level1(
@@ -174,6 +213,7 @@ export default function createCachedStyleFunction({
 		}
 
 		if (!hasLevel1) {
+			warnIfStyleIsUnknown(env);
 			cacheLevel1.set(
 				cacheHashL1,
 				level2(
@@ -315,42 +355,66 @@ export default function createCachedStyleFunction({
 				});
 		}
 
-		return level1(env, props, envHash, propsHash, geometryType, metrics)
-			.filter(({style}) => style != null)
-			.flatMap(function bindStyleToBaseGeometry({
-				style: baseStyle,
-				geometryTypeOrDerivation: geometryDerivation,
-				extrusionHeight,
-			}: CachedValue) {
-				if (baseStyle === null) {
-					return [];
+		const cachedValues = level1(
+			env,
+			props,
+			envHash,
+			propsHash,
+			geometryType,
+			metrics,
+		);
+		const styles: Array<Style> = [];
+		const isTopLevelFeatureGeometry = i === 0;
+
+		for (const {
+			style: baseStyle,
+			geometryTypeOrDerivation: geometryDerivation,
+			extrusionHeight,
+		} of cachedValues) {
+			if (baseStyle === null) {
+				continue;
+			}
+
+			// Common case: no derivation, so skip deriveGeometriesFromBase().
+			if (geometryDerivation === null) {
+				if (
+					shareStyles &&
+					isTopLevelFeatureGeometry &&
+					baseStyle.getGeometry() == null
+				) {
+					styles.push(baseStyle);
+					continue;
 				}
+				// Default: isolate per feature so mutations of a returned style
+				// never leak into the cached base style or other features.
+				const style = baseStyle.clone();
+				style.setGeometry(geometryOrGeometryCollection);
+				styles.push(style);
+				continue;
+			}
 
-				const derivedGeometries = deriveGeometriesFromBase(
-					geometryOrGeometryCollection,
-					geometryDerivation,
-					{extrusionHeight},
-				);
+			const derivedGeometries = deriveGeometriesFromBase(
+				geometryOrGeometryCollection,
+				geometryDerivation,
+				{extrusionHeight},
+			);
 
-				return derivedGeometries.map(
-					function bindDerivedGeometryToStyle(geometryWithMeta) {
-						const [geometry, meta] = geometryWithMeta;
-						const style = baseStyle.clone();
-						style.setGeometry(geometry);
+			for (const [geometry, meta] of derivedGeometries) {
+				const style = baseStyle.clone();
+				style.setGeometry(geometry);
 
-						const baseImageStyle = style.getImage();
-						if (meta?.rotation != null && baseImageStyle) {
-							const imageStyle = baseImageStyle.clone();
-							const baseRotation = imageStyle.getRotation();
-							imageStyle.setRotation(
-								baseRotation + meta.rotation,
-							);
-							style.setImage(imageStyle);
-						}
-						return style;
-					},
-				);
-			});
+				const baseImageStyle = style.getImage();
+				if (meta?.rotation != null && baseImageStyle) {
+					const imageStyle = baseImageStyle.clone();
+					const baseRotation = imageStyle.getRotation();
+					imageStyle.setRotation(baseRotation + meta.rotation);
+					style.setImage(imageStyle);
+				}
+				styles.push(style);
+			}
+		}
+
+		return styles;
 	}
 
 	const cachedStyleFunction: MapsightStyleFunction = (env = {}, feature) => {

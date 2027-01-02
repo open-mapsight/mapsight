@@ -1,9 +1,8 @@
 import type LineString from "ol/geom/LineString";
 
-import {ensureNonNullable} from "@mapsight/lib-js/nonNullable";
-
 import equals from "../coordinates/equals";
 import type {INTERMEDIATE_FILTER, VERTICES_FILTER, Vertex} from "../index";
+import {ensureNonNullable} from "../internal/nonNullable";
 
 export default function getLineStringSegmentVerticesWithRotation(
 	lineStringGeometry: LineString,

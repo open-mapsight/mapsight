@@ -85,6 +85,7 @@ describe("useNativeDialog", () => {
 	afterEach(() => {
 		cleanup();
 		vi.clearAllMocks();
+		vi.restoreAllMocks();
 	});
 
 	it("opens and closes the dialog when isOpen changes", () => {
@@ -157,6 +158,41 @@ describe("useNativeDialog", () => {
 				screen.getByRole("searchbox", {name: "search query"}),
 			);
 		});
+	});
+
+	it("hides autofocus from showModal and focuses that field without scrolling", () => {
+		// Browsers focus an `[autofocus]` descendant in showModal(), and WebKit
+		// scrolls the page to reveal it.
+		const proto = HTMLDialogElement.prototype;
+		const showModal = proto.showModal;
+		const autofocusSeen: (Element | null)[] = [];
+		vi.spyOn(proto, "showModal").mockImplementation(function (
+			this: HTMLDialogElement,
+		) {
+			autofocusSeen.push(this.querySelector("[autofocus]"));
+			showModal.call(this);
+		});
+		const focus = HTMLElement.prototype.focus;
+		const focusCalls: [HTMLElement, FocusOptions | undefined][] = [];
+		vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (
+			this: HTMLElement,
+			options?: FocusOptions,
+		) {
+			focusCalls.push([this, options]);
+			focus.call(this, options);
+		});
+
+		render(<DialogHarness isOpen={true} onClose={vi.fn()} withAutofocus />);
+
+		const field = screen.getByRole("searchbox", {name: "search query"});
+		expect(autofocusSeen).toEqual([null]);
+		expect(field.hasAttribute("autofocus")).toBe(true);
+		// Same task as showModal(), not a frame later: iOS only opens the
+		// keyboard while the user's tap is still being handled.
+		expect(document.activeElement).toBe(field);
+		expect(focusCalls.filter(([element]) => element === field)).toEqual([
+			[field, {preventScroll: true}],
+		]);
 	});
 
 	it("does not dismiss on backdrop when dismissOnBackdrop is false", () => {

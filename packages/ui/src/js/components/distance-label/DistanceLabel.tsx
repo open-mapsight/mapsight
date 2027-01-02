@@ -4,19 +4,20 @@ import {useSelector} from "react-redux";
 import type {Coordinate} from "ol/coordinate";
 import {getDistance} from "ol/sphere";
 
+import {
+	useDocumentLanguage,
+	useTranslate,
+} from "@mapsight/ui-headless/runtime/react";
+
 import type {UserGeolocationState} from "@mapsight/core/lib/user-geolocation/selectors";
 import type {State} from "@mapsight/core/types";
 
 import getGeoJsonFeatureSortAnchor from "@mapsight/lib-ol/feature/getGeoJsonFeatureSortAnchor";
 
 import {USER_GEOLOCATION} from "../../config/constants/controllers";
-import {getDocumentLanguage, translate} from "../../helpers/i18n";
 import type {DistanceLabelProps} from "./types";
 
-function formatDistance(
-	distanceMeters: number,
-	language = getDocumentLanguage(),
-) {
+function formatDistance(distanceMeters: number, language: string) {
 	if (distanceMeters < 1000) {
 		const roundedMeters = Math.max(
 			10,
@@ -62,6 +63,8 @@ function getDistanceFromUserGeolocation(
 }
 
 export default function DistanceLabel({feature}: DistanceLabelProps) {
+	const translate = useTranslate();
+	const language = useDocumentLanguage();
 	const userGeolocation = useSelector(
 		(state: State) => state[USER_GEOLOCATION] as UserGeolocationState,
 	);
@@ -74,7 +77,7 @@ export default function DistanceLabel({feature}: DistanceLabelProps) {
 		return null;
 	}
 
-	const formattedDistance = formatDistance(distance);
+	const formattedDistance = formatDistance(distance, language);
 
 	return (
 		<span

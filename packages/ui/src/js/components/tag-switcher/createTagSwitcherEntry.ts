@@ -3,7 +3,9 @@ import {connect} from "react-redux";
 import {setTagVisible} from "../../store/actions";
 import type {RootStateSlice} from "../../store/selectors";
 import {createTagVisibleSelector} from "../../store/selectors";
-import SwitcherEntry from "../switcher/SwitcherEntry";
+import SwitcherEntry, {
+	type SwitcherEntryProps,
+} from "../switcher/SwitcherEntry";
 
 export default function createTagSwitcherEntry(
 	featureSourceId: string,
@@ -21,7 +23,13 @@ export default function createTagSwitcherEntry(
 			visibility: visibilitySelector(state),
 		}),
 		null,
-		({visibility}, {dispatch}, {...ownProps}) => ({
+		(
+			{visibility},
+			{dispatch},
+			{
+				...ownProps
+			}: Omit<SwitcherEntryProps, "title" | "active" | "toggleActive">,
+		) => ({
 			title: tagName,
 			active: visibility,
 			toggleActive: () =>

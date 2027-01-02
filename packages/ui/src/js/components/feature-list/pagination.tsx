@@ -1,11 +1,16 @@
 import {Fragment, useEffect, useRef} from "react";
 import {useDispatch} from "react-redux";
 
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {announceStatus} from "../../helpers/announce-status";
-import {translate} from "../../helpers/i18n";
 import {setListPage} from "../../store/actions";
 
-function ariaLabelBuilder(page: number, isSelected: boolean) {
+function ariaLabelBuilder(
+	page: number,
+	isSelected: boolean,
+	translate: (key: string) => string,
+) {
 	const label = translate(
 		isSelected
 			? "ui.pagination.goToSelectedPageLabel"
@@ -36,6 +41,7 @@ function visiblePages(page: number, count: number) {
 }
 
 function Pagination({page, count}: {page: number; count: number}) {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const currentPage = Math.max(0, Math.min(page, count - 1));
 	const previousPage = useRef(currentPage);
@@ -65,7 +71,7 @@ function Pagination({page, count}: {page: number; count: number}) {
 			previousPage.current = currentPage;
 		}, 300);
 		return () => clearTimeout(timer);
-	}, [currentPage, count]);
+	}, [currentPage, count, translate]);
 
 	function changePage(nextPage: number) {
 		const next = Math.max(0, Math.min(nextPage, count - 1));
@@ -130,6 +136,7 @@ function Pagination({page, count}: {page: number; count: number}) {
 									aria-label={ariaLabelBuilder(
 										p + 1,
 										selected,
+										translate,
 									)}
 									aria-current={selected ? "page" : undefined}
 									onClick={() => changePage(p)}

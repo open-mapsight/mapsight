@@ -44,7 +44,9 @@ export default defineConfig(({command}) => ({
 							name: "ol",
 						},
 						{
-							test: /node_modules\/{react|redux|reselect}/,
+							test: /node_modules\/(react|redux|reselect)/,
+							// Dialogs, for example, stay in chunks that load later.
+							tags: ["$initial"],
 							name: "react-redux",
 						},
 						{

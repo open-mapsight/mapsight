@@ -8,7 +8,6 @@ import {interactiveFeatures, metaData} from "@mapsight/ui/config/map/layers";
 import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 import type {CreateOptions} from "@mapsight/ui/types";
 
-import type {FeatureSourceData} from "@mapsight/core/lib/feature-sources/types";
 import type {LayerDefinition} from "@mapsight/core/lib/map/lib/WithLayers";
 import XYZSource from "@mapsight/core/ol-proxy/definitions/source/XYZSource";
 
@@ -60,10 +59,7 @@ export const baseMapsightConfig = {
 		),
 	),
 	...config.features({
-		[STOPS_ID]: withFilter(
-			plain(SPATIAL_NAV_STOPS as unknown as FeatureSourceData),
-			TAG_FILTER,
-		),
+		[STOPS_ID]: withFilter(plain(SPATIAL_NAV_STOPS), TAG_FILTER),
 	}),
 	...config.featureList(STOPS_ID, true),
 };

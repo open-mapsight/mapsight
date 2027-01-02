@@ -1,22 +1,22 @@
 import type {ChangeEvent, ReactElement} from "react";
 import {memo, useCallback, useId} from "react";
 
-import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+import type {
+	MapsightUiPlace,
+	MapsightUiPlaceGroup,
+	MapsightUiPlacesData,
+} from "@mapsight/ui-headless/types";
 
-import {translate} from "../../helpers/i18n";
+import {hasGeolocationSupport} from "@mapsight/core/lib/helpers";
+import {STATUS_ERROR} from "@mapsight/core/lib/user-geolocation/selectors";
+
+import {geolocationErrorMessage} from "../../helpers/geolocation-error-message";
+import AsyncStatusIndicator from "../async-status/AsyncStatusIndicator";
 import FilterToggleControl from "../filter-toggle-control/FilterToggleControl";
 import StatusIndicator from "./status-indicator";
 
-export type MapsightUiPlace = {title: string; x: number; y: number; z?: number};
-export type MapsightUiPlaceGroup = {
-	type: "group";
-	title: string;
-	entries: MapsightUiPlacesData;
-};
-export type MapsightUiPlacesData = Record<
-	string,
-	MapsightUiPlace | MapsightUiPlaceGroup
->;
+export type {MapsightUiPlace, MapsightUiPlaceGroup, MapsightUiPlacesData};
 
 /**
  * Nested `<option>` / `<optgroup>` tree for place-based list sorting.
@@ -50,15 +50,18 @@ function FeatureSorter({
 	places,
 	sorting,
 	geolocationStatus,
+	geolocationError,
 	onChange,
 	requestGeolocation,
 }: {
 	places: MapsightUiPlacesData;
 	sorting: string | undefined;
-	geolocationStatus: string;
+	geolocationStatus: string | null;
+	geolocationError?: unknown;
 	onChange: (value: string) => void;
 	requestGeolocation: () => void;
 }) {
+	const translate = useTranslate();
 	const labelId = useId();
 	const onSelectChange = useCallback(
 		(e: ChangeEvent<HTMLSelectElement>) => {
@@ -103,6 +106,19 @@ function FeatureSorter({
 			</select>
 
 			<StatusIndicator status={geolocationStatus} />
+
+			{sorting === "geolocation" && geolocationStatus === STATUS_ERROR ? (
+				// Visual only: the map's location button announces it.
+				<AsyncStatusIndicator
+					phase="error"
+					variant="inline"
+					aria-live="off"
+					message={geolocationErrorMessage(
+						geolocationError,
+						translate,
+					)}
+				/>
+			) : null}
 		</FilterToggleControl>
 	);
 }

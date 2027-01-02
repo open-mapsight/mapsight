@@ -1,5 +1,318 @@
 # @mapsight/ui
 
+## 7.23.1
+
+### Patch Changes
+
+- 8ca77a2: Feature sources with `doRefresh` and `timer` no longer refresh on a server that simulates a `window`, for example with `@mapsight/core/env/ssr-simulated-browser`. Before, each instance that `nodeEmbed` created kept requesting its data after the page was rendered, and stayed in memory until the process ended. Servers without a `window` never refreshed, and nothing changes in the browser.
+
+    If your server keeps one instance for many pages and relies on the refreshing, switch it on again with `embed.store?.dispatch(resumeRefresh())` from `@mapsight/core/lib/feature-sources/actions`. If you call `create()` yourself on such a server, pass `true` as its last argument, `isServer`, to get the fix.
+
+## 7.23.0
+
+### Minor Changes
+
+- 0676308: Calmer live data for feature sources with `doRefresh` and `timer`:
+
+    - **Longer waits after errors.** After each failed refresh, a source waits twice as long as before, up to eight times the interval but at most five minutes (or one interval, if that is longer), plus a random part of up to 20 percent. It follows `Retry-After` for the status codes 429 and 503. The first success brings back the normal interval. This needs no setting. A source can therefore recover later than before, at most by five minutes and the random part unless the server asks for more. `load(…, {forceRefresh: true})` still asks at once.
+    - **Changes take effect at once.** A new `timer` applies to the running wait, and a new URL no longer waits for the answer of the old one. A source that is switched off with `doRefresh: false` continues when it is switched on again, also after a long time. As before, it needs a new `load()` if something loaded it in between.
+    - **Pause in hidden pages.** Set `pauseWhenHidden: true` on a source to stop refreshing in background tabs. If a refresh is due when the visitor comes back, it starts at once. Without the setting, sources keep refreshing as before.
+    - **Age of the data.** Set `staleAfter` (milliseconds) on a source to show a small line on the map: "Data loaded: 14:05", and "Data may be out of date" once the last successful load is older than that. Screen readers announce only the change between the two. Replace the line with the component slot `MapOverlayDataAge`, or build your own with the hook `useDataAge()`.
+
+    `xhrJsonRefreshing(url, timer, {pauseWhenHidden, staleAfter})` accepts the new settings. The state of a source has a new field `loadedAt`. Unlike `lastUpdate`, it does not change with edits. Development builds warn about settings that have no effect.
+
+- 9b33f7b: The view permalink plugin can keep filters in the page address, so a shared link opens the list and the map with the same filters. Each filter is off until you name its parameter:
+
+    - `tagFilterParameter: "tags"` for the chosen tags (`#tags=type:fast,slow`)
+    - `listQueryParameter: "q"` for the search text of the list. Visitors can type personal data, which then is in the address and in shared links.
+    - `timeFilterParameter: "time"` for the dates of the time filter
+
+    Links that name unknown groups or tags still work: the plugin ignores what no feature has. A link also beats a filter that the local storage plugin restores, on hydrated pages, too.
+
+    New for this, both opt-in:
+
+    - `uiState.list.showActiveFilter: true` shows a line above the list while a filter is active, with a button that resets the search text, tags and dates.
+    - `ShareViewButton` (`@mapsight/ui/components/map-overlay/share-view-button`) shares or copies the current address.
+
+    For plugin authors: on hydrated pages, `context.restoredStates` holds what the local storage plugins are about to restore after the first render. On other pages, `context.filtersBeforeRestore` holds the filters of the initial state without them.
+
+    `replaceTagFilter()` in `@mapsight/ui-headless/store/actions` sets all chosen tags and tag groups at once.
+
+- 6e1dc8f: Pages with a map download about 50 to 60 KB less JavaScript (gzipped) at the start. Dialogs, the menu of a right click or long press on the map, and the Flatpickr calendars of the time filter now load when they are needed for the first time. With `v8_nativeTimeFilter`, Flatpickr does not load at all.
+
+    What a host may notice:
+
+    - The first dialog, map menu and calendar appear as soon as their code has arrived, no longer in the same moment. Until then a dialog or menu is cancelled with Escape, or when the visitor goes on with something else. The time filter takes typed dates, keeps them, and says so if a date is wrong. Tests of a host have to wait for them.
+    - The build has a few more files. Deploy them with the others, and keep those of the previous version for a while, because pages that are still open ask for them. If a file is missing, the map keeps working and logs one error: the browser shows its own context menu from the second try on, the time filter takes typed dates, and a dialog closes again, so that the next click can retry.
+    - If your bundler config groups vendor code, as in a copied starter, add `tags: ["$initial"]` to the group that matches `react` (Vite 8.1 or newer). Otherwise `react-modal` and `react-aria` stay in the first load, and the page saves only about 15 KB. Hosts that build a single file save nothing, but keep working as before.
+    - `configureReactModalAppElement()` still sets up all Mapsight dialogs, also before the first one opens, but no longer those of the host. If a host has `react-modal` dialogs of its own, it has to call `ReactModal.setAppElement()` for them itself.
+    - On phones and in the full map view, the buttons for layers and search only open their dialogs, which cover the buttons there. A second click no longer closes a dialog that is still loading.
+
+- 0ec80ef: `renderAsync()` no longer waits forever for a data server that does not answer. After 60 seconds, the page renders with the data that is there, and the browser loads the rest. Set `awaitTimeoutMs` on `renderAwaitListFeatureSourcesLoaded` and `renderAwaitFeatureDetailsLoaded` in `createDefaultPlugins()` of `@mapsight/ui/plugins/server-defaults` for a shorter time, or `0` for no limit.
+
+    - When `renderAsync()` ends, also because a plugin failed, the server aborts a running request for feature details.
+    - The dehydrated state keeps `isLoading: true` for feature sources that did not finish. The browser shows them as loading and loads them, even if the list is hidden. Before, `nodeEmbed` cleared the flag.
+    - Several embeds can use the same array of server plugins at the same time. Before, their renders waited for each other's data.
+    - If `renderAsync()` is called again while an earlier call still waits, the earlier one stops waiting and returns the page with the data that is there.
+
+    If you cache server-rendered fragments, clear that cache with this update. Otherwise, a page can log a hydration error once and render again in the browser.
+
+- 0ec80ef: **Security: check this if you render on the server with `renderAsync()`.** The server now loads feature details (`detailsUrl`) only from the origin of `createOptions.baseUrl`. If your details come from another origin, list it:
+
+    ```ts
+    createOptions: {
+    	baseUrl: "https://www.example.org",
+    	detailsUrlOrigins: ["https://data.example.org"],
+    }
+    ```
+
+    Details from origins that are not listed are missing in the server's HTML, and the browser loads them after hydration. For that, the other origin needs CORS headers. The server logs the origin once. `dangerouslyAllowAnyDetailsUrlOrigin: true` allows every origin, for hosts that control the data of all feature sources.
+
+    This also applies to headless stores without a `window`, such as in Node scripts: the state holds no details from other origins.
+
+    The server also follows at most 5 redirects, each to an allowed origin, and stops after 1 MB or 10 seconds. Browsers work as before.
+
+### Patch Changes
+
+- 6e1dc8f: The menu of a long press or right click works in the full map view on phones and in the full window on larger screens. The first menu there opened, but its entries and submenus did not react, and keyboard and screen reader users could not reach or close it.
+- 9b33f7b: - The search field of the list no longer clears a search text that was set before the field appeared, for example on server-rendered pages. It also no longer reports such a text to analytics as a search of the visitor.
+    - A dialog that opens from a control on the map reacts to clicks.
+    - The tag filter and the counts of the tag switcher no longer fail for groups and tags with names such as `constructor`.
+    - The options of the list also offer to reset the filters if the chosen tags belong to another source than that of the tag switcher.
+    - If the link to a place cannot be copied, the dialog says so. Before, only screen readers got the message.
+- 0676308: "Try again" in a list that could not be loaded now sends a new request. Before, the button had no effect. For a combined source, it loads the sources that failed. Clicking it several times does not send further requests while a source is loading.
+- Updated dependencies [`0676308`, `9b33f7b`, `6e1dc8f`, `0ec80ef`]:
+    - `@mapsight/core@14.12.0 → 14.13.0` (minor)
+    - `@mapsight/ui-headless@0.4.0 → 0.5.0` (minor)
+
+## 7.22.0
+
+### Minor Changes
+
+- 3c5f9ac: Set `createOptions.future.v8_stackedFilters` to `true` and rebuild the UI styles to place filters above the list on phones. Switching between mobile and desktop preserves the mounted inputs. The 7.x default layout is unchanged.
+- 25e138f: Set `createOptions.onSourceStatus` to receive `sourceError` and `sourceRecovered` notifications for remote feature sources. The callback is optional and independent of search tracking.
+- 46e9206: Set `$ms3-future-v8-independentTagCounts: true` to let `$ms3-option-showFeatureCountsInTagSwitcherEntries` control tag entry counts. By default in 7.x, `$ms3-option-showFeatureCountsInTagSwitcherGroups` still controls both levels. To keep the same counts after opting in, set both options to the same value.
+- e6d547b: Set `createOptions.future.v8_nativeTimeFilter` to `true` for native date fields in the browser's locale. Submitting a range includes its entire last UTC day. The 7.x default keeps Flatpickr and submits midnight for both bounds.
+
+    In development, the time filter warns about date-times without a time zone.
+
+### Patch Changes
+
+- 75a6023: `projections` in the config now works. Each entry is `[code, definition]` with a proj4 string, for example `["EPSG:25832", "+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs"]`. Before, Mapsight ignored the setting, and hosts had to call `proj4.defs()` and `register()` themselves. That still works.
+
+    A code without a definition, such as `["EPSG:25832"]`, now logs a warning if proj4 does not know it.
+
+- 60c30a4: The list stays on a page that exists. Before, a list built with `createFeatureListSelector()` or `usePaginatedFilteredFeatures()` was empty if a filter left fewer pages than the current one.
+
+    If a visitor switches off the layer that fills the list, the list is now empty and shows "no list selected". Before, it kept the entries of that layer.
+
+- 2842584: Show the default marker in lists when the image of an icon is missing, as the map does, and name the icon once in a development warning.
+- 58458f1: Long feature lists respond faster. Searching and filtering no longer render rows whose own data did not change, and sorting by distance measures each feature once instead of once per comparison.
+- 5feacc1: On phones, the button that switches between list and map no longer covers the footer of the host page. It stays at the bottom of the screen while you scroll through the list and stops at the end of it.
+
+    If your page scrolls inside a container, make the new element `.ms3-viewport-button-end` sticky (`position: sticky; bottom: 0`) and the button in it absolute.
+
+- ffcf0a6: Keyboard focus no longer gets lost when a phone user switches between list and map. Returning to the list focuses the entry that opened the details, and opening the map with the toggle button focuses the map view.
+
+    `data-ms3-list-nav` on list entries now holds the feature id. Hosts that render their own entries can set it too; otherwise focus returns to the first entry.
+
+- 5b98958: Install the type packages that the published types need: `@types/geojson`, `@types/lodash`, `@types/react-modal` and `@redux-devtools/extension` (types only, nothing of it ends up in your bundle). Without them, GeoJSON types silently became `any`, and TypeScript projects that check libraries (`skipLibCheck: false`) did not compile.
+
+    `@types/react-redux` is no longer installed, because `react-redux` 9 has its own types. If you installed `@redux-devtools/extension` only for `@mapsight/core`, you can remove it.
+
+- 53c7738: Refreshing feature sources (`xhrJsonRefreshing`, `doRefresh` with `timer`) now fetch at the configured interval. Before, small sources fetched only every second time, larger ones often stopped after the first response, and sources whose responses took longer than the interval never showed data. **Expect at least twice as many requests as before**, and check that the configured intervals suit your server.
+
+    A refresh waits for a running request of its source, for at most a minute.
+
+    `<Instance>` stops the refreshing of its sources when it unmounts. New actions `suspendRefresh()` and `resumeRefresh()` do the same for stores that a host creates itself.
+
+- 7227671: Messages in the console now point to real problems. In development, a style name that the compiled style sheet does not have gets a warning with the names it has; so far such a layer often just stayed invisible. Server rendering and a normal start no longer log errors such as "Could not initialize WithInteractions" or "mount failed, no target", and debug output such as "UPDATE MAP SIZE ON RENDER" is gone.
+- 60b64d9: `createOptions.tracking: false` now turns off all Matomo events. Before, it only stopped searches: selected features, fullscreen changes and time filter use were still added to `window._paq`.
+- e6c9f4d: Keep `<Instance>` and `useMapSelector`/`useMapView` working in hosts that run React Compiler over `@mapsight/ui`: plugins run again when only the children change, and a rerender picks up a new OpenLayers user projection
+- 0c833bb: Stop reading refs during render. The map size now also updates after a panel's first transition, list cycling scrolls to the selected dot on mount, the sticky header follows height changes immediately, and tooltips no longer re-attach the trigger's ref on every render. List rows no longer preserve a `focus-visible` class added by the focus-visible polyfill; use the native `:focus-visible` selector.
+- 2c40482: You no longer need the newest version of every peer dependency. The packages now accept React 19.0, MapLibre GL 6.0, Vite 8.0, TanStack Query 5.52, `react-select` 5.9 and `ol-mapbox-style` 13.0 or newer. `@mapsight/react-native` accepts React Native 0.80 and newer, including 0.89, with React 19.1 or newer.
+
+    `@mapsight/traffic-style` no longer lists React as an optional peer, because it does not use it.
+
+- Updated dependencies [`7820ec8`, `c4dc710`, `75a6023`, `60c30a4`, `24eed25`, `58458f1`, `1278ac3`, `3c5f9ac`, `5b98958`, `ac8a0a3`, `53c7738`, `b52a539`, `25e138f`, `7227671`, `e6d547b`, `15a8b01`, `2c40482`]:
+    - `@mapsight/core@14.11.0 → 14.12.0` (minor)
+    - `@mapsight/ui-headless@0.3.0 → 0.4.0` (minor)
+    - `@mapsight/lib-ol@4.4.5 → 4.4.6` (patch)
+    - `@mapsight/traffic-style@5.10.1 → 5.10.2` (patch)
+
+## 7.21.1
+
+### Patch Changes
+
+- e6eed89: Show a feature linked with `?feature=` on the map when the server rendered the page for a desktop but the window is narrow. The default browser plugins now handle deep links after `views`, so they see the corrected mobile view instead of the server's guess.
+
+## 7.21.0
+
+### Minor Changes
+
+- 7774065: Show the tag filter as chips with `tagSwitcher.display: "chips"`. Each chip shows how many features are left if its tag is chosen too, and `tagIcons` adds an icon per tag. For custom controls, `useMatchingTagCounts` and `countMatchingFeaturesPerTag` return the numbers. Tags that lead to no feature are missing from the result. `MapsightIcon` draws a plain pictogram in the text colour with `inheritColor`.
+
+### Patch Changes
+
+- Updated dependencies [`7774065`]:
+    - `@mapsight/ui-headless@0.2.0 → 0.3.0` (minor)
+
+## 7.20.2
+
+### Patch Changes
+
+- 99ba63d: Move focus into `PopoverDialog` and `usePopoverDialog` panels when they open, so Tab and Escape work right away
+- Updated dependencies [`99ba63d`]:
+    - `@mapsight/traffic-style@5.10.0 → 5.10.1` (patch)
+
+## 7.20.1
+
+### Patch Changes
+
+- 03b3b0a: Bump dependencies from Dependabot ([#589](https://github.com/open-mapsight/mapsight/pull/589)):
+
+    - `chokidar` `^6.0.0` → `^6.0.1` (patch)
+
+- 26ff2c3: React to a selection at once and open the details panel more smoothly on slow devices.
+
+    - Highlight the selected place first, then render and open the docked panel or the details bottom sheet. The map no longer has to redraw while the panel starts to move.
+    - Move the focus into the details after their first paint, about two frames later than before. Details that replace others still take the focus at once.
+    - `MapController.holdSize()` accepts the space that the map will lose as `padding`. Fits then start during the hold and aim at the space that remains.
+    - `skipIfInView` takes the padding of the view into account, like the fit itself does.
+
+- 684df07: Slide the docked panel and the details bottom sheet over the map while they open and close, so that they keep moving while the page is busy.
+
+    - The panel looks and lasts the same as before. The CSS transition still sets its duration and easing and fires its events, so host styles keep working.
+    - During the transition the panel has its full size as an inline `min-width` or `min-height`, and the container of the map its size without the panel.
+    - Controls in the areas of the map overlay move along with the edge of the panel. Other content that a host places at that edge of the map moves when the transition ends.
+    - A transition between sizes that are not in pixels, or in a browser without `overflow: clip` and `translate`, runs as before.
+
+- ace76c6: Open and close the details panel without flicker or judder of the map.
+
+    - Draw a map resize in the same frame. The map no longer shows a blank strip or an off-centre canvas for one frame while its container changes size.
+    - Draw the map once instead of in every frame while the docked panel or the details bottom sheet animates. `MapController.holdSize()` keeps the map at a fixed size for the duration of such an animation.
+    - Keep the map in place while the panel covers or uncovers it, instead of moving both at once. A fit or centring that the selection requests starts after a panel on the left has opened, and along with a panel at the bottom. As before, a fit skips places that are already in view.
+
+- Updated dependencies [`957b8ee`, `03b3b0a`, `11b91f6`, `26ff2c3`, `ace76c6`]:
+    - `@mapsight/core@14.10.0 → 14.11.0` (minor)
+    - `@mapsight/traffic-style@5.9.0 → 5.10.0` (minor)
+    - `@mapsight/lib-ol@4.4.4 → 4.4.5` (patch)
+
+## 7.20.0
+
+### Minor Changes
+
+- 2ce68fe: Decouple module-level SSR state for concurrent rendering across `@mapsight/core`, `@mapsight/ui-headless`, and `@mapsight/ui`. Adds isolated `FilterRegistry` scoping (`createFilterRegistry`, `runWithFilterRegistry`, `setFilterRegistryScopeResolver`) in `@mapsight/core` and per-request `MapsightRuntimeScope` isolation (`createMapsightRuntimeScope`, `runWithMapsightRuntime`, `setMapsightRuntimeScopeResolver`, `getSiteConfig`, `setSiteConfig`, `MapsightRuntimeProvider`, `useMapsightRuntime`, `useDocumentLanguage`, `useTranslate`, `useSiteConfig`) in `@mapsight/ui-headless` and `@mapsight/ui`, keeping existing APIs backwards compatible and browser/React-Native safe with zero `node:*` runtime imports. Concurrent SSR hosts invoking imperative APIs (`registerTranslations`, `translate`, `siteConfig`, `addFilterFunction`) across `await` boundaries (such as async plugin hooks) should install an `AsyncLocalStorage`-backed resolver via `setMapsightRuntimeScopeResolver` in addition to passing `runtimeScope`.
+- 57f74cd: `UserGeoLocationButton` waits for a successful request before centering, accepts zero coordinates and ignores double taps. An unanswered request can be retried after 10 seconds. A denied request no longer causes a later background update to move the map. Pass `positionOptions` to configure the browser request or `onLocate` to handle the returned longitude and latitude instead of centering.
+- aa08cc1: Build custom interfaces with MapFrame, createMapPlugins and hooks for map actions, selectors, interactions, controller access, feature selection and typed feature edits. Add scoped light and dark themes. Show scrollbars only when list or detail content overflows, and wait for the initial sheet size before showing its scrollbar.
+
+    Honor `viewToggle.show: false` for all built-in map and list view buttons, including the floating button on mobile.
+
+### Patch Changes
+
+- 3cf3338: Eliminate unbounded selector and path-pattern caches, optimize feature grouping and list-info checks, and avoid redundant geometry derivation (plus opt-in `shareStyles`) in cached OpenLayers style functions.
+- e1bc736: Wait for queued feature-source loads before `render-await-feature-details-loaded` gives up on the selected feature. Server-rendered deep links include the feature details again.
+- 3817457: Fix `timeFilter` empty-range handling, query-string encoding, `TimeFilter` UI bugs, and `mapsight-host-starter` preset/mount issues:
+
+    - `@mapsight/ui-headless`: prevent `timeFilter` from throwing `unreachable()` when `allowEmpty: true` and neither `fromDate` nor `toDate` is set (falling back to the current timestamp lower bound) and compare ISO 8601 timestamps numerically via `Date.parse()`; encode values with `encodeURIComponent()` and preserve `#hash` fragments in `query-string` helpers; add the `"to"` translation entry (`"bis"` / `"to"`).
+    - `@mapsight/ui`: fix `TimeFilter` Redux selectors to read `options.fromDate`/`options.toDate` (with legacy flat fallback), sync mounted `flatpickr` selections and `minDate`/`maxDate` constraints on mount and external Redux updates, destroy `flatpickr` instances on unmount, parse/format dates consistently in UTC with zero-padded days, generate unique input IDs with `useId()`, and provide an accessible label for the end-date input.
+    - `mapsight-host-starter`: bind the demo interactive features layer to the `"demo"` feature source so map markers render, and mount immediately when `document.readyState !== "loading"` in the module snippet.
+
+- fa66ef5: Fix `useControllableState` spurious mount `onChange`, prevent SSR `renderAsync()` hangs/watcher leaks in `render-await-feature-details-loaded`, restore `local-storage` plugin state once on hydrated renders, use `e.currentTarget` for external feature detail links, and expose an accessible labeled `<select>` in `MiniLegend`.
+- 44114bf: Harden URL scheme validation (`detailsUrl`, `permanentLink`, `OutboundLink`), close CodeQL prototype-pollution alert in `deepExtend`, guard SSR `window` access in `piwik`, and fix `reduceSetGroupVisible` (`[]` → `{}`) and `mapAndListVisible` selector bugs.
+- 333c2c8: Add shared MapLibre layer and camera support and an optional GL JS renderer. Use shared headless navigation defaults for camera commands, feature fits and the show-on-map action. Preserve the concrete WMS projection type so a layer with a string projection can be passed directly to the headless map builder.
+- f7d2165: Enable strict TypeScript compilation for `@mapsight/ui`, tighten component prop and hook types (including nullable `html`, `geolocationStatus`, and `status` props, explicit `selectionBehavior` handling for `fullscreen` and `mapOnly` views, and typed event/reducer signatures), and include test sources in `tsconfig.json` typechecking.
+- 3aacf89: Drop `focus-trap-react` in favor of React Aria `FocusScope` across `FilterToggleControl`, `LayerSwitcherOverlay`, and `AppWrapper`, fix the layer-switcher trigger toggle, add accessible dialog naming to `ShareFeatureLinkModal`, respect `prefers-reduced-motion` in `scrollToElementTop`, and replace the symbolic `"?"` text on the `PointInputControls` help button with a decorative SVG icon for WCAG 2.5.3 Label in Name compliance.
+- 1dda914: Show the reason for a failed location request beside the location button, so the map controls above it stay in place. The card no longer shrinks with the host's root font size, which let its text run under the close button. `UserGeoLocationButton` now renders its button inside a `ms3-map-overlay__button-row` element.
+- abb6c68: Use `lonLatToWebMercator` from `@mapsight/ui-headless/helpers/geo` instead of `proj4` in `UserGeoLocationButton`, removing `proj4` from standalone overlay bundles and keeping polar latitudes finite.
+- 6cd3ca8: Closing a `Modal` or `ShareFeatureLinkModal` no longer scrolls the page: focus returns to the opener with `preventScroll`. The page jumped when the opener was close to the edge of the window, for example the legend button at the bottom of a map. Pass `preventScroll={false}` to `Modal` for the old behavior.
+- cb008ef: Switch standalone `Legend`, `MiniLegend`, `InfoOverlayRight`, and `LayerSwitcherContainer` components to import map selectors and `MapState` from OpenLayers-free `@mapsight/core/lib/map/state-selectors` and `@mapsight/core/lib/map/state`.
+- 7ec2352: Importing the standalone `Attribution` component no longer loads the OpenLayers projection module.
+- Updated dependencies [`2ce68fe`, `3d34589`, `3cf3338`, `b29563b`, `3817457`, `fa66ef5`, `44114bf`, `333c2c8`, `57f74cd`, `c0fcb30`, `06f3249`, `67ca1c4`]:
+    - `@mapsight/core@14.9.0 → 14.10.0` (minor)
+    - `@mapsight/ui-headless@0.1.0 → 0.2.0` (minor)
+    - `@mapsight/lib-redux@2.4.2 → 2.4.3` (patch)
+    - `@mapsight/lib-ol@4.4.3 → 4.4.4` (patch)
+    - `@mapsight/traffic-style@5.8.3 → 5.9.0` (minor)
+
+## 7.19.0
+
+### Minor Changes
+
+- 0304629: Extract platform-agnostic state, hooks, filters, selectors, helpers, and controllers from `@mapsight/ui` into a new `@mapsight/ui-headless` package with zero DOM, `react-dom`, or OpenLayers runtime dependencies. `@mapsight/ui` re-exports all extracted modules for backwards compatibility.
+
+    - `@mapsight/ui-headless`: adds headless store creation (`createHeadlessMapsightStore`), headless controllers (`createHeadlessControllers`), pure-math Web Mercator and distance helpers, feature list filtering/sorting/grouping hooks, and headless feature selection hooks. Searches are reported as tracking events (`track()`, `MapsightTrackingEvent`) to a `tracking` handler the host passes; without one nothing is tracked. The map config builder `map()` leaves out renderer settings such as pointer interactions.
+    - `@mapsight/ui`: adds a `tracking` create option. It defaults to sending tracking events to Matomo as before; pass your own handler to use another tool, or `false` to track nothing. `map()` still adds the OpenLayers interactions. The time filter now keeps ongoing features when only `toDate` is set; before, it compared the end date with a number and matched nothing.
+    - `@mapsight/core`: adds DOM/OpenLayers-free map state selectors (`lib/map/state-selectors`) and `HeadlessMapController` (`lib/map/headless-controller`) while keeping existing `lib/map/selectors` exports backwards-compatible. `hasGeolocationSupport` no longer reads `location` in runtimes that provide `navigator.geolocation` without a page location (for example React Native), where it now reports support instead of failing.
+
+### Patch Changes
+
+- 3e1f85c: Stop depending on the retired `@mapsight/lib-js`. The few helpers each package used now live in that package, with the same behaviour. Hosts that import `@mapsight/lib-js` themselves keep working with its published 3.x releases, but should add it as a direct dependency if they only got it through a Mapsight package.
+- Updated dependencies [`3e1f85c`, `0304629`]:
+    - `@mapsight/core@14.8.2 → 14.9.0` (minor)
+    - `@mapsight/lib-ol@4.4.2 → 4.4.3` (patch)
+    - `@mapsight/lib-redux@2.4.1 → 2.4.2` (patch)
+    - `@mapsight/traffic-style@5.8.2 → 5.8.3` (patch)
+    - `@mapsight/ui-headless@0.0.0 → 0.1.0` (minor)
+
+## 7.18.0
+
+### Minor Changes
+
+- 55ab45c: Add `showSorting` to `FeatureListOptionsPopover` and `useListOptionsController`, for places where sorting the list has no effect, such as a filter button shown while the list is hidden behind the map. With `showSorting={false}` the popover leaves out its Sorting section and is named "Filter list". A custom sort then no longer marks the trigger as active or makes the options resettable, and Reset leaves the sorting as it is. The default keeps today's behaviour.
+
+## 7.17.0
+
+### Minor Changes
+
+- ae04b41: Add `fullScreen` to `NativeDialog`: an opaque dialog from edge to edge, for example for search on phones. Its panel keeps to the visual viewport, so the on-screen keyboard and the browser's toolbars never cover it, and the page behind does not scroll. Dismissing it returns the page to where it was scrolled when it opened; closing it through `isOpen` leaves the page as it is. The layout ships in `scss/blocks/_native-dialog.scss` (included in `default.scss`). The new `useVisualViewportFit` hook is available on its own. `NativeDialog` now also has the classes `ms3-native-dialog`, `ms3-native-dialog__panel` and `ms3-native-dialog__body`; the body wraps the children.
+
+    `useNativeDialog` no longer lets `showModal()` focus an `autofocus` element itself: it focuses that element right after `showModal()`, with `preventScroll`. In iOS Safari the dialog was drawn shifted while the on-screen keyboard came in, because WebKit scrolled the page to reveal the field.
+
+- 7856be2: Add options to `PointInputControls`, so hosts can fit it to their map. The defaults keep today's behaviour.
+
+    - `visibility="keyboard"` hides the controls like a skip link until the map has keyboard focus (`:focus-visible`, not a pointer click) or focus moves into them. Pointer users click the map instead.
+    - `help="inline"` shows the instructions above the buttons, `help="none"` leaves them to the host; both drop the help button and dialog. The instructions stay the map's accessible description.
+    - `layout="compact"` renders the buttons without the card, for small maps where the card would cover the crosshair.
+
+    The crosshair now stays visible while focus is in the controls, and the class `ms3-map-target--point-input` is set only while the map has keyboard focus, not after a pointer click. The texts speak of the crosshair instead of the map centre (“Set point at crosshair” / “Punkt am Fadenkreuz setzen”); update host tests that match the old button label or status text.
+
+- 7856be2: Add shared surface and button primitives, so a host restyles tool overlays, dialogs, popovers, panels, menus and tooltips through a few tokens instead of overriding each component.
+
+    - New `Button` component (`@mapsight/ui/components/button`) with the variants `primary`, `secondary`, `quiet`, `icon` and `close`. `type` defaults to `"button"`. The close × is a mask filled with `currentColor`, so it follows the text colour, hover and forced colours.
+    - New classes `.ms3-button--{primary,secondary,quiet,icon,close}` and `.ms3-surface` with `__header`, `__title`, `__close`, `__body`, `__footer`, `__menu-item`, `--tooltip`, `--modal`, plus `.ms3-surface-backdrop`, and the Sass mixins `mixins/surface`, `mixins/button` and `mixins/focus-ring`.
+    - New tokens: `tokens` emits `--ms3-focus-ring-color`, `--ms3-focus-ring-width`, `--ms3-focus-ring-offset` and `--ms3-surface-shadow`. Optional overrides: `--ms3-surface-radius`, `--ms3-surface-border`, `--ms3-button-primary-background`, `--ms3-button-primary-background-hover`, `--ms3-button-primary-color`, `--ms3-control-border-color`, `--ms3-menu-item-background-hover`, `--ms3-menu-item-color-hover`, `--ms3-tooltip-color` and `--ms3-tooltip-shadow`.
+    - New future flag `$ms3-future-v8-unifiedSurfaces`: the existing overlays, their close and action buttons, menu rows and tooltips take their look from the primitives. Without it the default look is unchanged. The defaults meet WCAG 2.1 AA contrast at rest and on hover, give every button a 36 px target, and draw the focus ring inside where an element sits flush with a clipping container.
+    - Focus fixes without the flag: `.ms3-dialog-close-button` gets a 3 px focus ring drawn inside instead of the browser default, the feature selection info close button gets a visible focus ring, a focused `aria-disabled` tool action fades its colours instead of its opacity, so its focus ring keeps 3:1 contrast, and the existing `#005fcc` focus rings read the new `--ms3-focus-ring-*` tokens.
+    - `PopoverDialog` now always has the class `ms3-popover-dialog`, next to the host's `className`.
+
+### Patch Changes
+
+- db1290d: Explain failed location requests. The map's location button shows a distinct error icon and the reason (for example, location access blocked) in an `AsyncStatusIndicator` card, and the existing announcement now names that reason instead of a generic failure. Sorting a list by device location shows the same reason inline. Adds styles for the `overlay` variant of `AsyncStatusIndicator`.
+- Updated dependencies [`39de4ee`, `3285cba`]:
+    - `@mapsight/traffic-style@5.8.1 → 5.8.2` (patch)
+    - `@mapsight/core@14.8.1 → 14.8.2` (patch)
+    - `@mapsight/lib-js@3.0.11 → 3.0.12` (patch)
+    - `@mapsight/lib-ol@4.4.1 → 4.4.2` (patch)
+    - `@mapsight/lib-redux@2.4.0 → 2.4.1` (patch)
+
+## 7.16.0
+
+### Minor Changes
+
+- ed0c2c9: - `@mapsight/vector-style-compiler`: fix 20 inert lowercase, dead, or misspelled IDE metadata property names in `custom-css-properties.json` and generated IDE metadata; prevent properties ending in `-value` (such as `text-value`) from colliding with the internal `{value}` leaf marker during code generation; bind `state` from `props["state"]` and include `"state"` in `allowedProps` when stylesheets use pseudo-state selectors (`:selected`, `#style :selected`).
+    - `@mapsight/lib-ol`: treat nested `{value: ...}` declarations under style constructors as child properties instead of primitive leaf values in `declarationToStyle`.
+    - `@mapsight/traffic-style`: export `"."` and `"./default"` (with `default.d.ts`) from `package.json` for the precompiled default style function.
+    - `@mapsight/ui`: export `"."` from `package.json` so `import {create} from "@mapsight/ui"` resolves; `@mapsight/ui/index` keeps working. Correct the package layout table in `README.md`.
+
+### Patch Changes
+
+- 1614a12: Accept jsdom 31 as well as jsdom 30 for the optional `jsdom` peer dependency (`^30.1.3 || ^31.0.1`). jsdom 31 draws `<canvas>` through the optional `@napi-rs/canvas` package instead of `canvas`, so hosts that move to jsdom 31 and render OpenLayers maps inside it need `@napi-rs/canvas` installed.
+- Updated dependencies [`ed0c2c9`, `1614a12`]:
+    - `@mapsight/lib-ol@4.4.0 → 4.4.1` (patch)
+    - `@mapsight/traffic-style@5.8.0 → 5.8.1` (patch)
+    - `@mapsight/core@14.8.0 → 14.8.1` (patch)
+
 ## 7.15.0
 
 ### Minor Changes

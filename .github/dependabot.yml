@@ -132,6 +132,13 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
+      # `@maplibre/maplibre-react-native` requires one exact version of the style spec.
+      # Any other version has types that do not match, so change it together with that package.
+      - dependency-name: "@maplibre/maplibre-gl-style-spec"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
 
     # Manually request rebases for each PR as we get to it
     # Avoids spamming Vercel with extra builds when there are lots of Dependabot PRs

@@ -45,8 +45,17 @@ export function isNestedPlatformModalOpen(
 		if (node === exclude) {
 			continue;
 		}
-		if (exclude?.contains(node) && isReactAriaOverlayDialog(node)) {
+		if (exclude && node.contains(exclude)) {
 			continue;
+		}
+		if (isReactAriaOverlayDialog(node)) {
+			if (exclude?.contains(node)) {
+				continue;
+			}
+			const overlayContainer = node.closest("[data-overlay-container]");
+			if (exclude && overlayContainer?.contains(exclude)) {
+				continue;
+			}
 		}
 		return true;
 	}

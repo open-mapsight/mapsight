@@ -1,3 +1,4 @@
+@use "../mixins/focus-ring";
 @use "../mixins/icon";
 @use "../mixins/visually-hidden";
 @use "../variables";
@@ -30,8 +31,10 @@
 	&:focus-visible {
 		background-color: var(--ms3-primary-color);
 		color: var(--ms3-inverted-primary-color);
-		outline: 2px solid var(--ms3-primary-color);
-		outline-offset: 2px;
+		@include focus-ring.ring-or-legacy(
+			2px solid var(--ms3-primary-color),
+			2px
+		);
 	}
 
 	&--full-width {

@@ -11,28 +11,28 @@ allowBuilds:
   unrs-resolver: true
   sharp: true
 catalog:
-  "@reduxjs/toolkit": "^2.15.0"
-  "@playwright/test": "^1.65.1"
+  "@reduxjs/toolkit": "^2.17.0"
+  "@playwright/test": "^1.66.1"
   "@types/jsdom": "^30.0.0"
-  "canvas": "^3.1.0"
-  "@types/lodash": "^4.17.27"
-  "@types/node": "^24.19.4"
-  "@types/react": "^19.3.3"
+  "@napi-rs/canvas": "^1.0.8"
+  "canvas": "^3.2.5"
+  "@types/lodash": "^4.17.28"
+  "@types/node": "^24.19.5"
+  "@types/react": "^19.3.4"
   "@types/react-dom": "~19.3.0"
-  "@types/react-redux": "^7.1.35"
   "@typescript/native": "npm:typescript@^7.0.2"
-  "jsdom": "^30.1.3"
+  "jsdom": "^31.3.0"
   "lodash": "^4.18.1"
   "ol": "^10.11.0"
-  "pidusage": "^4.1.0"
-  "playwright": "^1.65.1"
+  "pidusage": "^4.1.1"
+  "playwright": "^1.66.1"
   "proj4": "^2.23.0"
   "react": "^19.3.1"
   "react-dom": "^19.3.1"
-  "react-redux": "^9.3.1"
+  "react-redux": "^9.3.2"
   "redux-batched-actions": "^0.5.0"
   "redux-thunk": "^3.1.0"
-  "reselect": "^5.3.0"
+  "reselect": "^5.4.0"
   "tailwindcss": "^4.3.5"
   "typescript": "npm:@typescript/typescript6@^6.0.2"
   "vitest": "^5.1.2"
@@ -41,31 +41,38 @@ minimumReleaseAgeExclude:
   - postcss@8.5.10
 overrides:
   # Keep workspace Sass builds on the tested empty-attribute-selector fix.
-  sass: 1.108.2
+  sass: 1.109.0
   axios@<1.18.0: ^1.18.0
+  cross-spawn@<6.0.8: ^6.0.8
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  css-select@<7.0.0: ^7.0.0
+  css-what@<8.1.0: ^8.1.0
   brace-expansion@<1.1.21: ^1.1.21
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
   brace-expansion@>=5.0.0 <5.0.12: ^5.0.12
+  domutils@<4.1.0: ^4.1.0
   fast-uri@>=3.0.0 <3.1.9: ^3.1.9
   follow-redirects@<1.16.1: ^1.16.1
   launch-editor@<2.14.2: ^2.14.2
+  ws@>=7.0.0 <7.5.16: ^7.5.16
   zod@<4.6.6: ^4.6.7
-  glob@>=9.0.0 <14.0.2: ^14.0.6
-  minimatch@>=7.0.0 <11.0.1: ^11.0.9
+  glob@>=9.0.0 <14.0.6: ^14.0.6
+  minimatch@>=7.0.0 <11.0.10: ^11.0.10
   handlebars@<4.7.10: ^4.7.10
-  js-yaml@>=4.0.0 <4.3.2: ^4.3.2
+  js-yaml@>=4.0.0 <4.3.3: ^4.3.3
   postcss@<8.5.10: ^8.5.10
-  postcss-selector-parser@<7.1.6: ^7.1.6
+  postcss-selector-parser@<7.1.8: ^7.1.8
   read-yaml-file@<2.1.0: ^2.1.0
   shell-quote@<1.11.0: ^1.11.0
   source-map-js@<1.2.2: ^1.2.2
   undici@<7.29.0: ^7.29.0
   undici@>=8.0.0 <8.10.2: ^8.10.2
   "@mapsight/core": "workspace:*"
-  "@mapsight/lib-js": "workspace:*"
+  "@mapsight/ol-bitmap": "workspace:*"
   "@mapsight/lib-ol": "workspace:*"
   "@mapsight/lib-redux": "workspace:*"
   "@mapsight/traffic-style": "workspace:*"
   "@mapsight/ui": "workspace:*"
+  "@mapsight/ui-headless": "workspace:*"
   "@mapsight/vite-host-embed": "workspace:*"
   "@mapsight/vector-style-compiler": "workspace:*"

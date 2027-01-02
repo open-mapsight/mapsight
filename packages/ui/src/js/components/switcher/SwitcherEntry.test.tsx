@@ -124,14 +124,14 @@ describe("SwitcherEntry accessible names", () => {
 		);
 
 		const [visibility, text] = screen.getAllByRole("checkbox");
-		expect(visibility.getAttribute("aria-label")).toBe("Parking, Aktiv");
-		expect(visibility.getAttribute("aria-checked")).toBe("true");
-		expect(text.getAttribute("aria-label")).toBe("Parking, Inaktiv");
-		expect(text.getAttribute("aria-checked")).toBe("false");
+		expect(visibility!.getAttribute("aria-label")).toBe("Parking, Aktiv");
+		expect(visibility!.getAttribute("aria-checked")).toBe("true");
+		expect(text!.getAttribute("aria-label")).toBe("Parking, Inaktiv");
+		expect(text!.getAttribute("aria-checked")).toBe("false");
 
-		fireEvent.click(visibility);
+		fireEvent.click(visibility!);
 		expect(toggleActiveCheckbox).toHaveBeenCalledTimes(1);
-		fireEvent.click(text);
+		fireEvent.click(text!);
 		expect(toggleActiveText).toHaveBeenCalledTimes(1);
 	});
 

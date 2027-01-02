@@ -22,14 +22,22 @@ import type {
 	FeatureSourceCacheEntry,
 	FeatureSourceCacheExtra,
 } from "@/lib/feature-sources/cache/types";
+import {getLoadTime, rememberLoadTime} from "@/lib/feature-sources/load-time";
 import * as combined from "@/lib/feature-sources/loaders/combined-loader";
 import * as local from "@/lib/feature-sources/loaders/local-state-loader";
 import type {LocalStateLoaderOptions} from "@/lib/feature-sources/loaders/local-state-loader";
 import * as noop from "@/lib/feature-sources/loaders/noop-loader";
 import * as xhrJson from "@/lib/feature-sources/loaders/xhr-json-loader";
 import {
+	type FailedRequest,
+	RESUME_FEATURE_SOURCE_REFRESH,
+	SUSPEND_FEATURE_SOURCE_REFRESH,
+	getRefreshSchedule,
+	isRefreshing,
+} from "@/lib/feature-sources/refresh-schedule";
+import {isDeviceOffline} from "@/lib/feature-sources/retry-delay";
+import {
 	ERROR_COLD_CACHE,
-	getIsDue,
 	hasFeatureSourceLoadError,
 } from "@/lib/feature-sources/selectors";
 import type {
@@ -39,6 +47,8 @@ import type {
 	FeatureSourcesState,
 } from "@/lib/feature-sources/types";
 import type {Feature, FeatureId, Geometry, ThunkAction} from "@/types";
+
+export {RESUME_FEATURE_SOURCE_REFRESH, SUSPEND_FEATURE_SOURCE_REFRESH};
 
 function getLoader(type: FeatureSourceType) {
 	switch (type) {
@@ -116,6 +126,7 @@ export const redo = (controllerName: string, id: string) =>
 		[controllerName],
 	);
 
+/** Pass {replacePrevious: true} to replace the entire collection in one local edit. */
 export const addFeature = (
 	controllerName: string,
 	sourceId: string,
@@ -335,11 +346,16 @@ export const pauseRefreshUntilNextLoad = (controllerName: string, id: string) =>
 		[controllerName],
 	);
 
+/**
+ * `loadedAt` says when the data was fetched, `null` if that is not known. It
+ * defaults to now.
+ */
 export const loadSuccess = (
 	controllerName: string,
 	id: string,
 	data: unknown,
 	requestId?: number,
+	loadedAt?: number | null,
 ) =>
 	async(
 		withPath(
@@ -348,6 +364,7 @@ export const loadSuccess = (
 				id: id,
 				data: data,
 				...(requestId === undefined ? {} : {requestId}),
+				...(loadedAt === undefined ? {} : {loadedAt}),
 			},
 			[controllerName],
 		),
@@ -413,15 +430,21 @@ export const load = (
 			),
 		);
 
-		return Promise.all([
-			loadWithCache(
-				currentState,
-				getState,
-				id,
-				controllerName,
-				options,
-				asFeatureSourceCacheExtra(extraArgument),
-			).then(
+		// The cache can hand out its data although the server fails.
+		let revalidation: Promise<unknown> | undefined;
+		const loading = loadWithCache(
+			currentState,
+			getState,
+			id,
+			controllerName,
+			options,
+			asFeatureSourceCacheExtra(extraArgument),
+			(running) => {
+				revalidation = running;
+			},
+		);
+		const request = loading
+			.then(
 				function handleLoadResolved(data) {
 					try {
 						dispatch(
@@ -430,6 +453,7 @@ export const load = (
 								id,
 								data,
 								nextRequestId,
+								getDataLoadedAt(data, currentState),
 							),
 						);
 					} catch (err) {
@@ -445,38 +469,70 @@ export const load = (
 					);
 					throw err;
 				},
-			),
-			refreshByTimer(currentState).then(function handleRefreshFulfilled(
-				doRefresh = false,
-			) {
-				if (doRefresh) {
-					const sourcesState = getState()[
-						controllerName
-					] as FeatureSourcesState;
-					const sourceState = sourcesState[id];
+			)
+			.catch(function handleLoadException(error) {
+				if (error !== noop.NO_DATA) {
+					console.warn(
+						`[mapsight] The feature source "${id}" could not be loaded:`,
+						error,
+					);
+				}
+			});
+
+		if (typeof window !== "undefined" && isRefreshing(currentState)) {
+			getRefreshSchedule(getState).add({
+				controllerName,
+				sourceId: id,
+				source: currentState,
+				request: loading
+					.then(() => revalidation)
+					.then(
+						() => undefined,
+						(error: unknown) =>
+							getFailedRequest(currentState, error),
+					),
+				refresh: function handleRefreshDue() {
+					const sourceState = (
+						getState()[controllerName] as FeatureSourcesState
+					)[id];
 					if (
-						sourceState &&
-						sourceState.doRefresh &&
+						sourceState?.doRefresh &&
 						!sourceState.refreshPaused &&
 						sourceState.requestId === nextRequestId
 					) {
+						// The interval is measured from the start of the last request,
+						// so it has passed. Comparing with `lastUpdate`, the end of that
+						// request, would call the data fresh and skip the fetch.
 						dispatch(
-							load(controllerName, id, {
-								forceRefresh:
-									hasFeatureSourceLoadError(sourceState) ||
-									getIsDue(sourceState),
-							}),
+							load(controllerName, id, {forceRefresh: true}),
 						);
 					}
-				}
-			}),
-		]).catch(function handleLoadException(error) {
-			console.warn("Feature source load exception: ", error);
-		});
+				},
+			});
+		}
+
+		return request;
 	};
 
 	return async(handleLoad);
 };
+
+/**
+ * Stops the refresh timers of all sources in this store, for example while its
+ * map is unmounted. Running requests finish. Sources can still be loaded, but
+ * they refresh again only after `resumeRefresh()`.
+ */
+export const suspendRefresh = () => ({
+	type: SUSPEND_FEATURE_SOURCE_REFRESH,
+});
+
+/**
+ * Restarts the refresh timers that `suspendRefresh()` stopped. Sources whose
+ * interval has passed in the meantime refresh right away.
+ */
+export const resumeRefresh = () => ({
+	type: RESUME_FEATURE_SOURCE_REFRESH,
+});
 
 export function setDataOrError(
 	controllerName: string,
@@ -490,19 +546,39 @@ export function setDataOrError(
 	return setData(controllerName, id, data);
 }
 
-function refreshByTimer(state: FeatureSourceState) {
+/**
+ * What a failed load means for the next one. Only a request that reached the
+ * server counts: neither a source that asks no server, nor a device without a
+ * connection, which should catch up as soon as it is online again.
+ */
+function getFailedRequest(
+	source: FeatureSourceState,
+	error: unknown,
+): FailedRequest | undefined {
 	if (
-		typeof window !== "undefined" &&
-		state.doRefresh &&
-		state.timer &&
-		state.timer > 0
+		source.type !== "xhr-json" ||
+		(error instanceof Error && error.message === ERROR_COLD_CACHE) ||
+		isDeviceOffline()
 	) {
-		return new Promise((resolve) =>
-			setTimeout(() => resolve(true), state.timer),
-		);
+		return undefined;
 	}
+	return {
+		retryAfterMs:
+			error instanceof xhrJson.XhrJsonHttpError
+				? error.retryAfterMs
+				: undefined,
+	};
+}
 
-	return Promise.resolve(false);
+/** When `data` was fetched. Data that is only used again keeps its time. */
+function getDataLoadedAt(
+	data: FeatureSourceData | undefined,
+	source: FeatureSourceState,
+): number | null {
+	const isReused = !!data && data === source.data;
+	return (
+		getLoadTime(data) ?? (isReused ? (source.loadedAt ?? null) : Date.now())
+	);
 }
 
 function isFeatureSourceCacheDebugEnabled() {
@@ -699,6 +775,7 @@ async function revalidateDocumentCache(
 			writeGeneration,
 			url,
 		);
+		rememberLoadTime(entry.data, result.fetchedAt);
 		return {data: entry.data, share};
 	}
 
@@ -757,6 +834,7 @@ async function readDocumentCacheEntry(
 		) {
 			return null;
 		}
+		rememberLoadTime(entry.data, entry.fetchedAt);
 		return entry;
 	} catch {
 		return null;
@@ -850,6 +928,7 @@ async function serveCachedDocument(
 	entry: FeatureSourceCacheEntry,
 	url: string,
 	writeGeneration: CacheWriteGeneration,
+	onRevalidate: (revalidation: Promise<unknown>) => void,
 ): Promise<FeatureSourceData | undefined> {
 	const freshness = documentEntryFreshness(entry, extra);
 	const decision = evaluateFreshness(freshness);
@@ -859,26 +938,21 @@ async function serveCachedDocument(
 	if (decision === "fresh") {
 		return entry.data;
 	}
+	const revalidation = revalidateDocumentFlight(
+		cache,
+		extra,
+		key,
+		entry,
+		url,
+		writeGeneration,
+	);
+	onRevalidate(revalidation);
 	if (decision === "stale-while-revalidate") {
-		void revalidateDocumentFlight(
-			cache,
-			extra,
-			key,
-			entry,
-			url,
-			writeGeneration,
-		).catch(() => undefined);
+		revalidation.catch(() => undefined);
 		return entry.data;
 	}
 	try {
-		return await revalidateDocumentFlight(
-			cache,
-			extra,
-			key,
-			entry,
-			url,
-			writeGeneration,
-		);
+		return await revalidation;
 	} catch (error) {
 		if (
 			xhrJson.allowsStaleIfErrorForFailure(error) &&
@@ -1018,6 +1092,7 @@ async function loadWithCache(
 	controllerName: string,
 	options: LoadOptions = {},
 	extra?: FeatureSourceCacheExtra,
+	onRevalidate: (revalidation: Promise<unknown>) => void = () => undefined,
 ) {
 	const {
 		forceRefresh = false,
@@ -1069,6 +1144,7 @@ async function loadWithCache(
 			entry,
 			url,
 			writeGeneration,
+			onRevalidate,
 		);
 	}
 	if (useCache === USE_CACHE_ONLY) {

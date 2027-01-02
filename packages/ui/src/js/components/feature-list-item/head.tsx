@@ -2,6 +2,8 @@ import type {HTMLAttributes, ReactNode} from "react";
 import {useCallback} from "react";
 import {useDispatch} from "react-redux";
 
+import {asSafeHttpHref} from "@mapsight/ui-headless/helpers/safe-url";
+
 import {
 	deselectAll,
 	selectExclusively,
@@ -38,8 +40,9 @@ function FeatureListItemHead({
 	className = "",
 	...attributes
 }: FeatureListItemHeadProps) {
-	const permanentLink = getFeatureProperty(feature, "permanentLink") as
-		string | undefined;
+	const permanentLink =
+		asSafeHttpHref(getFeatureProperty(feature, "permanentLink")) ??
+		undefined;
 
 	const dispatch = useDispatch();
 	const onFeatureHighlight = useCallback(
@@ -80,7 +83,7 @@ function FeatureListItemHead({
 		return (
 			<FeatureSelectButton
 				tabIndex={0}
-				data-ms3-list-nav=""
+				data-ms3-list-nav={feature.id ?? ""}
 				className={`${className} [ ms3-list__button ms3-list__button--selectable ]`}
 				{...attributes}
 				featureId={feature.id}
@@ -101,7 +104,7 @@ function FeatureListItemHead({
 		return (
 			<a
 				tabIndex={0}
-				data-ms3-list-nav=""
+				data-ms3-list-nav={feature.id ?? ""}
 				href={permanentLink}
 				className={`${className} [ ms3-list__link ]`}
 				{...attributes}
@@ -117,7 +120,7 @@ function FeatureListItemHead({
 			<button
 				type="button"
 				tabIndex={0}
-				data-ms3-list-nav=""
+				data-ms3-list-nav={feature.id ?? ""}
 				aria-pressed={isHighlighted}
 				onFocus={!isSelected ? onFeatureHighlight : undefined}
 				onBlur={onFeatureUnHighlight}

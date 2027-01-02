@@ -2,6 +2,7 @@ import {
 	type CSSProperties,
 	type HTMLAttributes,
 	type RefObject,
+	useEffect,
 	useMemo,
 } from "react";
 import {
@@ -72,6 +73,7 @@ export type UsePopoverDialogResult = {
 
 /**
  * Non-modal dialog popover: dismiss + position + dialog naming (react-aria).
+ * Moves focus to the panel when it opens, unless something in it has focus.
  *
  * Pair with `FocusScope`, `OverlayContainer`, and `DismissButton` (see
  * `PopoverDialog`), or wire those yourself for custom chrome.
@@ -109,6 +111,14 @@ export default function usePopoverDialog({
 		},
 		popoverRef,
 	);
+	// useDialog moves focus once, on mount. Here the panel usually mounts later
+	// than the hook, so focus stayed on the trigger, outside the FocusScope.
+	useEffect(() => {
+		const popover = popoverRef.current;
+		if (isOpen && popover && !popover.contains(document.activeElement)) {
+			popover.focus({preventScroll: true});
+		}
+	}, [isOpen, popoverRef]);
 	const overlayPosition = useOverlayPosition({
 		targetRef: triggerRef,
 		overlayRef: popoverRef,

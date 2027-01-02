@@ -1,4 +1,6 @@
+@use "breakpoint-sass/stylesheets/breakpoint";
 @use "../mixins/icon";
+@use "../mixins/surface";
 @use "../variables";
 @use "../mixins/reduced-motion";
 
@@ -99,8 +101,45 @@
 		}
 	}
 
+	// Compact card floating over the map, aligned with map-overlay buttons.
+	&--overlay {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5em;
+		box-sizing: border-box;
+		// px, as hosts choose the root font size: with 10px, 16rem leaves too
+		// little room for the text beside the icon and the close button.
+		max-width: 300px;
+		padding: 0.45em 0.7em;
+		margin: 5px 15px;
+		color: var(--ms3-primary-color);
+		background: var(--ms3-background-color);
+		border-radius: var(--ms3-border-radius);
+		box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+		font-size: var(--ms3-font-size-smaller);
+		line-height: 1.35;
+		pointer-events: auto;
+
+		&:has(> .ms3-dialog-close-button) {
+			padding-right: 42px;
+			@if surface.$unified {
+				min-height: 44px;
+			}
+		}
+
+		@include breakpoint.breakpoint(variables.$ms3-breakpoint-mobile) {
+			margin: 5px 7px;
+		}
+	}
+
 	&__message {
 		display: inline;
+
+		.ms3-async-status--overlay > & {
+			// unlike `break-word`, lets the card shrink below its longest word
+			overflow-wrap: anywhere;
+		}
 	}
 
 	&__retry {

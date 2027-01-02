@@ -15,10 +15,17 @@ export type QueryStatusRegionProps<T> = Omit<
 
 function QueryStatusRegion<T>({
 	query,
+	isEmpty,
 	...regionProps
 }: QueryStatusRegionProps<T>) {
 	return (
-		<AsyncStatusRegion view={queryResultToView(query)} {...regionProps} />
+		<AsyncStatusRegion
+			view={queryResultToView(query)}
+			{...regionProps}
+			isEmpty={
+				isEmpty ? (data) => isEmpty(data as T | undefined) : undefined
+			}
+		/>
 	);
 }
 

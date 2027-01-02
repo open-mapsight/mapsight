@@ -24,6 +24,7 @@ export const geolocationStatusSelector: Selector<
 
 export type UserGeolocationState = {
 	error?: UserGeolocationError;
+	requestId?: string;
 	isRequesting?: boolean;
 	isEnabled?: boolean;
 	latitude?: number;
@@ -85,7 +86,10 @@ export const createUserGeolocationAsFeatureSelector = (
 				};
 			}
 
-			if (!userGeolocation.longitude || !userGeolocation.latitude) {
+			if (
+				userGeolocation.longitude == null ||
+				userGeolocation.latitude == null
+			) {
 				return sourceData;
 			}
 

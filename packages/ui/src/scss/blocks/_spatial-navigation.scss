@@ -1,3 +1,5 @@
+@use "../mixins/focus-ring";
+
 // "Explore by direction" companion control. Tokens fall back to neutral
 // values so the control also works outside `.ms3-wrapper`.
 .ms3-spatial-nav {
@@ -46,10 +48,7 @@
 			border-color: var(--ms3-spatial-nav-accent);
 		}
 
-		&:focus-visible {
-			outline: 3px solid var(--ms3-spatial-nav-accent);
-			outline-offset: 2px;
-		}
+		@include focus-ring.focus-visible;
 	}
 
 	&__icon {

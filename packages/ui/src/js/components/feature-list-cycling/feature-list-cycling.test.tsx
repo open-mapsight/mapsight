@@ -1,14 +1,15 @@
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {setDocumentLanguage} from "../../helpers/i18n";
+import type {MapsightUiFeature} from "../../types";
 import FeatureListCycling from "./feature-list-cycling";
 
 const features = [
 	{id: "a", properties: {name: "Castle"}},
 	{id: "b", properties: {name: "Museum", listName: "City Museum"}},
 	{id: "c"},
-];
+] as unknown as MapsightUiFeature[];
 
 function renderCycling() {
 	const onFeatureSelection = vi.fn();
@@ -26,6 +27,11 @@ function renderCycling() {
 }
 
 describe("FeatureListCycling", () => {
+	beforeEach(() => {
+		// Not implemented by jsdom.
+		Element.prototype.scrollTo = vi.fn();
+	});
+
 	afterEach(() => {
 		cleanup();
 		setDocumentLanguage("de");
@@ -70,11 +76,6 @@ describe("FeatureListCycling", () => {
 			onFeatureUnHighlight: vi.fn(),
 		};
 		const {rerender} = render(<FeatureListCycling {...props} />);
-		(
-			document.querySelector(
-				".ms3-list-cycling-box__dots-scroller",
-			) as HTMLElement
-		).scrollTo = vi.fn();
 		const status = screen.getByRole("status");
 		expect(status.getAttribute("aria-atomic")).toBe("true");
 		expect(status.textContent).toBe("Station 2 von 3: City Museum");
@@ -82,5 +83,10 @@ describe("FeatureListCycling", () => {
 		expect(status.textContent).toBe("Station 1 von 3: Castle");
 		rerender(<FeatureListCycling {...props} selectedFeatureId="absent" />);
 		expect(status.textContent).toBe("");
+	});
+
+	it("scrolls to the selected dot on mount", () => {
+		renderCycling();
+		expect(Element.prototype.scrollTo).toHaveBeenCalled();
 	});
 });

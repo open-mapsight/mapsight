@@ -18,11 +18,11 @@ function onTouchMoveNoScroll(e: TouchEvent) {
  * @param [noScrollCssClass] class to set, default = 'ms3--map-no-scroll'
  * @returns function to update no-scroll state.
  */
-export function createNoScrollHandler(
-	selector: (state: unknown) => boolean,
+export function createNoScrollHandler<TState = State>(
+	selector: (state: TState) => boolean,
 	noScrollCssClass = "ms3--map-no-scroll",
 ) {
-	return (state: State, forceAllow: boolean) => {
+	return (state: TState, forceAllow: boolean) => {
 		const isNoScroll = !forceAllow && selector(state);
 		if (isNoScroll) {
 			window.document.documentElement.classList.add(noScrollCssClass);
@@ -39,12 +39,10 @@ export function createNoScrollHandler(
 	};
 }
 
-export const defaultNoScrollHandler = createNoScrollHandler(
-	(state: RootStateSlice) => {
-		const view = viewSelector(state);
-		return view === VIEW_MAP_ONLY || view === VIEW_FULLSCREEN;
-	},
-);
+export const defaultNoScrollHandler = createNoScrollHandler((state: State) => {
+	const view = viewSelector(state as RootStateSlice);
+	return view === VIEW_MAP_ONLY || view === VIEW_FULLSCREEN;
+});
 export const defaultNoScrollObserveSelector = viewSelector;
 
 /**
@@ -60,8 +58,11 @@ export const defaultNoScrollObserveSelector = viewSelector;
 export default function createPlugin(
 	options: {
 		noScrollCssClass?: string;
-		noScrollObserveSelector?: (state: State) => unknown;
-		noScrollHandler?: (state: State, forceAllow: boolean) => void;
+		noScrollObserveSelector?: (state: RootStateSlice & State) => unknown;
+		noScrollHandler?: (
+			state: RootStateSlice & State,
+			forceAllow: boolean,
+		) => void;
 	} = {},
 ): PluginInstance {
 	const {
@@ -80,7 +81,7 @@ export default function createPlugin(
 			const {store} = context;
 
 			if (store) {
-				getAndObserveState<State>(
+				getAndObserveState<RootStateSlice>(
 					store,
 					noScrollObserveSelector,
 					(_old, _new, state) => noScrollHandler(state, false),

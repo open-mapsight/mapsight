@@ -10,7 +10,7 @@ beforeEach(() => {
 	setDocumentLanguage("en");
 });
 
-function Boom({message = "boom"}: {message?: string}) {
+function Boom({message = "boom"}: {message?: string}): never {
 	throw new Error(message);
 }
 

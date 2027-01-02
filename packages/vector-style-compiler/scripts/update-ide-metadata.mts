@@ -14,7 +14,7 @@ type CustomCssProperty = {
 };
 
 type IdeCssProperty = CustomCssProperty & {
-	aliasKind?: "case" | "nested" | "namespace" | "ambiguous";
+	aliasKind?: "nested" | "namespace" | "ambiguous";
 	aliasOf?: string;
 };
 
@@ -63,41 +63,6 @@ const mapsightCssFunctions = [
 	},
 ];
 
-const segmentCaseAliases = new Map([
-	["anchorx", "anchorX"],
-	["anchory", "anchorY"],
-	["linedash", "lineDash"],
-	["offsetx", "offsetX"],
-	["offsety", "offsetY"],
-	["sizex", "sizeX"],
-	["sizey", "sizeY"],
-	["snaptopixel", "snapToPixel"],
-	["textalign", "textAlign"],
-	["textbaseline", "textBaseline"],
-]);
-
-function createNameVariants(name: string) {
-	const segments = name.split("-");
-	const variants = segments.reduce<Array<Array<string>>>(
-		(acc, segment) => {
-			const segmentVariants = [
-				segment,
-				segmentCaseAliases.get(segment),
-			].filter((variant): variant is string => !!variant);
-
-			return acc.flatMap((variant) =>
-				segmentVariants.map((segmentVariant) => [
-					...variant,
-					segmentVariant,
-				]),
-			);
-		},
-		[[]],
-	);
-
-	return variants.map((variant) => variant.join("-"));
-}
-
 function createPropertyAlias(
 	property: CustomCssProperty,
 	name: string,
@@ -121,28 +86,23 @@ function addPropertyAlias(
 	name: string,
 	aliasKind: IdeCssProperty["aliasKind"],
 ) {
-	for (const nameVariant of createNameVariants(name)) {
-		const existingProperty = properties.get(nameVariant);
-		if (existingProperty) {
-			if (
-				existingProperty.aliasKind &&
-				existingProperty.aliasOf !== property.name
-			) {
-				properties.set(nameVariant, {
-					name: nameVariant,
-					description: "",
-					deprecated: false,
-					sinceVersion: property.sinceVersion,
-					aliasKind: "ambiguous",
-				});
-			}
-			continue;
+	const existingProperty = properties.get(name);
+	if (existingProperty) {
+		if (
+			existingProperty.aliasKind &&
+			existingProperty.aliasOf !== property.name
+		) {
+			properties.set(name, {
+				name,
+				description: "",
+				deprecated: false,
+				sinceVersion: property.sinceVersion,
+				aliasKind: "ambiguous",
+			});
 		}
-		properties.set(
-			nameVariant,
-			createPropertyAlias(property, nameVariant, aliasKind),
-		);
+		return;
 	}
+	properties.set(name, createPropertyAlias(property, name, aliasKind));
 }
 
 function createIdeCssProperties(customCssProperties: CustomCssProperty[]) {
@@ -150,7 +110,6 @@ function createIdeCssProperties(customCssProperties: CustomCssProperty[]) {
 
 	for (const property of customCssProperties) {
 		properties.set(property.name, property);
-		addPropertyAlias(properties, property, property.name, "case");
 
 		const parts = property.name.split("-");
 		for (let i = 1; i < parts.length; i++) {
@@ -177,9 +136,6 @@ function descriptionFor(property: IdeCssProperty) {
 		return property.description;
 	}
 
-	if (property.aliasKind === "case" && property.aliasOf) {
-		return `Case-preserving alias for Mapsight vector style property ${property.aliasOf}.`;
-	}
 	if (property.aliasKind === "namespace" && property.aliasOf) {
 		return `Sass nested namespace for Mapsight vector style properties matching ${property.name}-*.`;
 	}

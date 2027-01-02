@@ -1,7 +1,11 @@
+@use "../mixins/button";
+@use "../mixins/feature-count";
+@use "../mixins/focus-ring";
 @use "../mixins/icon";
 @use "../variables";
 @use "async-status";
 @use "../mixins/reduced-motion";
+@use "../mixins/surface";
 
 .ms3-layer-switcher {
 	position: relative;
@@ -31,18 +35,11 @@
 		border-top: 1px solid var(--ms3-border-color);
 
 		.ms3-tag-switcher &__count {
-			@if variables.$ms3-option-showFeatureCountsInTagSwitcherGroups != always {
-				display: none;
-			} @else {
-				display: inline-block;
+			$counts: variables.$ms3-option-showFeatureCountsInTagSwitcherGroups;
+			@if variables.$ms3-future-v8-independentTagCounts {
+				$counts: variables.$ms3-option-showFeatureCountsInTagSwitcherEntries;
 			}
-
-			@if variables.$ms3-option-showFeatureCountsInTagSwitcherGroups == moreThanOne
-			{
-				&:not([data-ms3-count=""]):not([data-ms3-count="1"]) {
-					display: inline-block;
-				}
-			}
+			@include feature-count.show-feature-count($counts);
 		}
 
 		&--split {
@@ -156,6 +153,14 @@
 	&__button {
 		display: block;
 		width: 100%;
+
+		// Long titles wrap beside the status icon (18px + 7px), not below it.
+		// Entries with a preview image have more in the same line.
+		.ms3-additional-container--stacked & .ms3-layer-switcher__status:first-child
+			+ .ms3-layer-switcher__entry__label {
+			display: inline-block;
+			max-width: calc(100% - 25px);
+		}
 	}
 
 	&__button,
@@ -164,6 +169,9 @@
 		border-radius: 0 !important;
 		padding: 5px 7px 4px 7px;
 		margin: 0;
+		@if surface.$unified {
+			min-height: button.$size;
+		}
 		background: var(--ms3-background-color);
 		color: var(--ms3-foreground-color);
 		text-align: left;
@@ -184,8 +192,11 @@
 		&:focus-visible:not(:disabled) {
 			background: var(--ms3-background-color-offset-2);
 			color: var(--ms3-foreground-color);
-			outline: 2px solid var(--ms3-primary-color);
-			outline-offset: -2px;
+			@include focus-ring.ring-or-legacy(
+				2px solid var(--ms3-primary-color),
+				-2px,
+				$inset: true
+			);
 		}
 
 		&:disabled {
@@ -221,8 +232,11 @@
 
 	&:focus-visible {
 		background: var(--ms3-background-highlight-color);
-		outline: 2px solid var(--ms3-primary-color);
-		outline-offset: -2px;
+		@include focus-ring.ring-or-legacy(
+			2px solid var(--ms3-primary-color),
+			-2px,
+			$inset: true
+		);
 	}
 }
 

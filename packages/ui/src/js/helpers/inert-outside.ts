@@ -67,7 +67,7 @@ export function collectInertTargets(container: HTMLElement): HTMLElement[] {
 	let current: HTMLElement | null = container;
 
 	while (current && current !== document.body) {
-		const parent = current.parentElement;
+		const parent: HTMLElement | null = current.parentElement;
 		if (!parent) {
 			break;
 		}

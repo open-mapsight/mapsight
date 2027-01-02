@@ -21,6 +21,7 @@ import type {
 	AuditConfig,
 	AuditReport,
 	CheckId,
+	ElementInfo,
 	ManualResults,
 	ResolvedConfig,
 	Scenario,
@@ -53,6 +54,50 @@ export interface RunOptions {
 
 const DEFAULT_SCENARIO_CHECKS: CheckId[] = ["axe"];
 
+export interface FocusWithinProbe {
+	matchedCount: number;
+	inside: boolean;
+	active: ElementInfo | null;
+	container: ElementInfo | null;
+	root: ElementInfo | null;
+}
+
+export function evaluateFocusWithin(
+	context: Pick<CheckContext, "report">,
+	scenarioTitle: string,
+	selector: string,
+	focus: FocusWithinProbe,
+): void {
+	if (focus.matchedCount === 0) {
+		const missingElement: ElementInfo = {
+			selector,
+			html: focus.root?.html ?? "",
+			owner: focus.root?.owner ?? focus.active?.owner ?? "unattributed",
+		};
+		reportRule(
+			context as CheckContext,
+			"focus/expected-target",
+			missingElement,
+			`"${scenarioTitle}": expectFocusWithin selector "${selector}" matched no elements (focus is on ${focus.active?.selector ?? "the document"}).`,
+		);
+		return;
+	}
+	if (!focus.inside) {
+		const fallbackElement: ElementInfo = focus.root ??
+			focus.active ?? {
+				selector,
+				html: "",
+				owner: "unattributed",
+			};
+		reportRule(
+			context as CheckContext,
+			"focus/expected-target",
+			focus.container ?? fallbackElement,
+			`"${scenarioTitle}": focus is on ${focus.active?.selector ?? "the document"} instead of inside ${selector}.`,
+		);
+	}
+}
+
 async function readToolVersion(): Promise<string> {
 	try {
 		const packageJson = JSON.parse(
@@ -83,6 +128,14 @@ async function waitUntilReady(
 	url: string,
 	navigationTimeoutMs: number,
 ): Promise<void> {
+	if (page.url() !== "about:blank") {
+		// Chromium treats page.goto() to the same URL with a #fragment as a
+		// same-document hash navigation instead of a fresh document load.
+		await page.goto("about:blank", {
+			waitUntil: "domcontentloaded",
+			timeout: navigationTimeoutMs,
+		});
+	}
 	await page.goto(url, {
 		waitUntil: "domcontentloaded",
 		timeout: navigationTimeoutMs,
@@ -149,6 +202,22 @@ async function auditViewport(
 				checks,
 				errors: [],
 			};
+			const runScenarioSetup = async (recordSteps: boolean) => {
+				if (!scenario) {
+					return;
+				}
+				await scenario.run({
+					page,
+					root: page.locator(target.root ?? "body").first(),
+					target,
+					viewport,
+					step: (message) => {
+						if (recordSteps) {
+							state.steps.push(message);
+						}
+					},
+				});
+			};
 			const context: CheckContext = {
 				page,
 				cdp,
@@ -163,6 +232,10 @@ async function auditViewport(
 						target.navigationTimeoutMs ??
 							config.navigationTimeoutMs,
 					);
+					if (scenario) {
+						await runScenarioSetup(false);
+						await settle(page, 500);
+					}
 				},
 				report: (raw) =>
 					entries.push({
@@ -200,12 +273,20 @@ async function auditViewport(
 				);
 				return state;
 			}
+			const recordAxeResult = (
+				result: {version: string; rules: AxeRuleInfo[]} | null,
+			) => {
+				if (!result) {
+					return;
+				}
+				meta.axeVersion = result.version;
+				for (const axeRule of result.rules) {
+					axeRules.set(axeRule.id, axeRule);
+				}
+			};
 			if (meta.axeVersion === "") {
 				const info = await axeInfo(context);
 				meta.axeVersion = info.version;
-				for (const axeRule of info.rules) {
-					axeRules.set(axeRule.id, axeRule);
-				}
 			}
 			await page.evaluate(() => {
 				window.__mapsightA11y!.announcements.length = 0;
@@ -215,13 +296,7 @@ async function auditViewport(
 				let failed = false;
 				await attempt("scenario", async () => {
 					try {
-						await scenario.run({
-							page,
-							root: page.locator(target.root ?? "body").first(),
-							target,
-							viewport,
-							step: (message) => state.steps.push(message),
-						});
+						await runScenarioSetup(true);
 					} catch (error) {
 						failed = true;
 						throw error;
@@ -258,28 +333,54 @@ async function auditViewport(
 					}
 				}
 				if (!failed && scenario.expectFocusWithin) {
-					const focus = await page.evaluate((selector) => {
-						const api = window.__mapsightA11y!;
-						const active = api.deepActiveElement();
-						const container = document.querySelector(selector);
-						return {
-							inside: Boolean(
-								active && container?.contains(active),
-							),
-							active: active ? api.describe(active) : null,
-							container: container
-								? api.describe(container)
-								: null,
-						};
-					}, scenario.expectFocusWithin);
-					if (!focus.inside && focus.container) {
-						reportRule(
+					const selector = scenario.expectFocusWithin;
+					await attempt("expectFocusWithin", async () => {
+						const focus = await page.evaluate((targetSelector) => {
+							const api = window.__mapsightA11y!;
+							const active = api.deepActiveElement();
+							const containers = [
+								...document.querySelectorAll(targetSelector),
+							];
+							const root = api.root();
+							const containsDeep = (
+								container: Element,
+								node: Element | null,
+							) => {
+								let current: Node | null = node;
+								while (current) {
+									if (container.contains(current)) {
+										return true;
+									}
+									const rootNode = current.getRootNode();
+									current =
+										rootNode instanceof ShadowRoot
+											? rootNode.host
+											: null;
+								}
+								return false;
+							};
+							return {
+								matchedCount: containers.length,
+								inside: Boolean(
+									active &&
+									containers.some((container) =>
+										containsDeep(container, active),
+									),
+								),
+								active: active ? api.describe(active) : null,
+								container: containers[0]
+									? api.describe(containers[0])
+									: null,
+								root: root ? api.describe(root) : null,
+							};
+						}, selector);
+						evaluateFocusWithin(
 							context,
-							"focus/expected-target",
-							focus.container,
-							`"${scenario.title}": focus is on ${focus.active?.selector ?? "the document"} instead of inside ${scenario.expectFocusWithin}.`,
+							scenario.title,
+							selector,
+							focus,
 						);
-					}
+					});
 				}
 				if (failed) {
 					return state;
@@ -301,7 +402,9 @@ async function auditViewport(
 
 			// order matters: read-only checks first, state-changing ones last
 			if (checks.includes("axe")) {
-				await attempt("axe", () => runAxe(context));
+				await attempt("axe", async () => {
+					recordAxeResult(await runAxe(context));
+				});
 			}
 			if (checks.includes("language")) {
 				await attempt("language", () => languageCheck(context));
@@ -309,12 +412,15 @@ async function auditViewport(
 			if (checks.includes("reflow")) {
 				await attempt("reflow", () => reflowCheck(context));
 			}
+			let mutatedBeforeDialogs = false;
 			if (checks.includes("keyboard")) {
+				mutatedBeforeDialogs = true;
 				await attempt("keyboard", async () => {
 					state.tabOrder = await keyboardWalk(context);
 				});
 			}
 			if (checks.includes("map")) {
+				mutatedBeforeDialogs = true;
 				await attempt("map", () => mapChecks(context));
 			}
 			if (checks.includes("text-spacing")) {
@@ -328,20 +434,24 @@ async function auditViewport(
 			}
 			if (checks.includes("dialogs")) {
 				await attempt("dialogs", async () => {
-					await context.reload();
+					if (mutatedBeforeDialogs) {
+						await context.reload();
+					}
 					await dialogContract(context, async (label) => {
 						if (checks.includes("axe")) {
 							const openScenario = `${scenarioId} › open “${label}”`;
-							await runAxe({
-								...context,
-								report: (raw) =>
-									entries.push({
-										raw,
-										target: target.id,
-										scenario: openScenario,
-										viewport: viewport.id,
-									}),
-							});
+							recordAxeResult(
+								await runAxe({
+									...context,
+									report: (raw) =>
+										entries.push({
+											raw,
+											target: target.id,
+											scenario: openScenario,
+											viewport: viewport.id,
+										}),
+								}),
+							);
 						}
 					});
 				});

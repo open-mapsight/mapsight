@@ -2,15 +2,15 @@ import type {ChangeEvent, ReactNode} from "react";
 import {memo, useCallback} from "react";
 import {useDispatch, useSelector} from "react-redux";
 
-import {visibleLayersWithMiniLegendsSelector} from "@mapsight/core/lib/map/selectors";
-import type {MapState} from "@mapsight/core/lib/map/types";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
+import type {MapState} from "@mapsight/core/lib/map/state";
+import {visibleLayersWithMiniLegendsSelector} from "@mapsight/core/lib/map/state-selectors";
 import type {State} from "@mapsight/core/types";
 
-import getPath from "@mapsight/lib-js/object/getPath";
-import escapeCssName from "@mapsight/lib-js/string/escapeCssName";
-
 import {MAP} from "../../config/constants/controllers";
-import {translate} from "../../helpers/i18n";
+import escapeCssName from "../../helpers/escape-css-name";
+import getPath from "../../helpers/get-path";
 import {setMiniLegendLayer, setOverlayModalVisible} from "../../store/actions";
 import {
 	isOverlayModalVisibleSelector,
@@ -24,6 +24,7 @@ const layersSelector = (state: State) =>
  * this is meant to be used as or included in any project side component in Components
  */
 const MiniLegend = memo(function MiniLegend() {
+	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const layersWithMiniLegends = useSelector(layersSelector);
 	const currentKey = useSelector(miniLegendLayerIdSelector);
@@ -36,7 +37,6 @@ const MiniLegend = memo(function MiniLegend() {
 
 	const onSelectChange = useCallback(
 		(e: ChangeEvent<HTMLSelectElement>) => {
-			console.log("MiniLegend onSelectChange", e);
 			dispatch(setMiniLegendLayer(e.target.value));
 		},
 		[dispatch],
@@ -55,8 +55,9 @@ const MiniLegend = memo(function MiniLegend() {
 
 	return (
 		<div className={`ms3-mini-legend ms3-mini-legend--${cssName}`}>
-			<div className="ms3-mini-legend__select" aria-hidden={true}>
+			<div className="ms3-mini-legend__select">
 				<select
+					aria-label={translate("ui.map-overlay.info.legend")}
 					value={currentKey ?? undefined}
 					onChange={onSelectChange}
 					disabled={keys.length === 1}

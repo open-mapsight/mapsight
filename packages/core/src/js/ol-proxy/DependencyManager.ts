@@ -68,6 +68,11 @@ export default class DependencyManager {
 		return this._dependencies[type];
 	}
 
+	/** Names of all types that have a definition. */
+	getTypes(): string[] {
+		return Object.keys(this._dependencies);
+	}
+
 	makeInstance<T extends OlConstructor = OlConstructor>(
 		type: string,
 		...args: ConstructorParameters<T>

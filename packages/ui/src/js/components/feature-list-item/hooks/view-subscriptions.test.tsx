@@ -32,12 +32,12 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-const feature: MapsightUiFeature = {
+const feature = {
 	type: "Feature",
 	id: "item-1",
 	geometry: {type: "Point", coordinates: [0, 0]},
-	properties: {name: "Example"},
-};
+	properties: {id: "item-1", name: "Example"},
+} as MapsightUiFeature;
 
 const contextValue: FeatureListContextValue = {
 	state: {} as FeatureListContextValue["state"],
@@ -177,8 +177,8 @@ it("removes one nested callback and view evaluation per row on unrelated updates
 		mounted.unmount();
 		expect(tracking.active).toBe(0);
 	}
-	expect(measurements[0].active - measurements[1].active).toBe(3);
-	expect(measurements[0].callbacks - measurements[1].callbacks).toBe(3);
+	expect(measurements[0]!.active - measurements[1]!.active).toBe(3);
+	expect(measurements[0]!.callbacks - measurements[1]!.callbacks).toBe(3);
 });
 
 it("switches between shared and legacy contexts without stale views or subscriptions", () => {
@@ -283,3 +283,30 @@ it.each([false, true])(
 		container.remove();
 	},
 );
+
+it("keeps rows asleep when only list results change", () => {
+	const store = makeStore();
+	const rendered = vi.fn();
+	function Probe() {
+		rendered();
+		useFeatureListItemState(feature, {observeGlobalSelection: false});
+		return null;
+	}
+	const row = <Probe />;
+	const tree = (featureCount: number) => (
+		<Provider store={store}>
+			<FeatureListContextProvider
+				value={{
+					...contextValue,
+					view: VIEW_DESKTOP,
+					state: {...contextValue.state, featureCount},
+				}}
+			>
+				{row}
+			</FeatureListContextProvider>
+		</Provider>
+	);
+	const mounted = render(tree(3));
+	mounted.rerender(tree(2));
+	expect(rendered).toHaveBeenCalledTimes(1);
+});

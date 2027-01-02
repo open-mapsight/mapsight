@@ -74,6 +74,9 @@ describe("enableControlledDispatchAndObserve", () => {
 		expect(store.getState()).toBe(2);
 		expect(listener).toHaveBeenCalledOnce();
 		expect(listener).toHaveBeenCalledWith(0, 1);
+
+		store.dispatch({type: "increment"});
+		expect(listener).toHaveBeenLastCalledWith(2, 3);
 	});
 
 	it("treats a nested batch reduced in one dispatch as one action", () => {

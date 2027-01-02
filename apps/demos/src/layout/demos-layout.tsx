@@ -5,6 +5,7 @@ import {IconsNav} from "./icons-nav.tsx";
 
 const navItems = [
 	{to: "/", label: "Home", end: true},
+	{to: "/examples", label: "Examples", end: false},
 	{to: "/ui/combined-list", label: "Demos", end: false},
 	{to: "/count-aggregator", label: "Count aggregator", end: false},
 	{to: "/icons", label: "Icons", end: false},
@@ -69,7 +70,10 @@ export function DemosLayout() {
 				<div className="demos__footer-inner">
 					<span>
 						Developer demos, built from the latest main branch.{" "}
-						<a href="https://showcase.open-mapsight.org">
+						<a
+							href="https://showcase.open-mapsight.org"
+							style={{textDecoration: "underline"}}
+						>
 							Curated showcase
 						</a>
 					</span>

@@ -2,6 +2,8 @@ import {
 	cacheControlFromHeaders,
 	correctedInitialAgeSec,
 } from "@/lib/feature-sources/cache/http-freshness";
+import {rememberLoadTime} from "@/lib/feature-sources/load-time";
+import {parseRetryAfter} from "@/lib/feature-sources/retry-delay";
 import type {FeatureSourceData} from "@/lib/feature-sources/types";
 
 export type XhrJsonLoaderState = {
@@ -30,12 +32,15 @@ export type XhrJsonFetchResult = {
 
 export class XhrJsonHttpError extends Error {
 	readonly status: number;
+	/** Wait that a 429 or 503 response asked for with `Retry-After`. */
+	readonly retryAfterMs?: number;
 
-	constructor(status: number, statusText: string) {
+	constructor(status: number, statusText: string, retryAfterMs?: number) {
 		const detail = statusText.trim();
 		super(detail ? `HTTP ${status} ${detail}` : `HTTP ${status}`);
 		this.name = "XhrJsonHttpError";
 		this.status = status;
+		this.retryAfterMs = retryAfterMs;
 	}
 }
 
@@ -158,11 +163,22 @@ export async function fetchXhrJson(
 	}
 
 	if (!response.ok) {
-		throw new XhrJsonHttpError(response.status, response.statusText);
+		const asksToWait = response.status === 429 || response.status === 503;
+		throw new XhrJsonHttpError(
+			response.status,
+			response.statusText,
+			asksToWait
+				? parseRetryAfter(
+						readHeader(response.headers, "Retry-After"),
+						date,
+					)
+				: undefined,
+		);
 	}
 
 	const data: unknown = await response.json();
 	assertFeatureSourceData(data);
+	rememberLoadTime(data, responseTime);
 
 	return {
 		...meta,

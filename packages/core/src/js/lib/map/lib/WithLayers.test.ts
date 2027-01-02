@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {ACTION_NOOP, ACTION_SET} from "@/lib/base/reducer";
 import {MapController} from "@/lib/map/controller";
+import {HeadlessMapController} from "@/lib/map/headless-controller";
 import type {LayerState, MapState} from "@/lib/map/types";
 
 import WithLayers from "./WithLayers";
@@ -63,3 +64,46 @@ describe("WithLayers dependent visibility", () => {
 		expect(next.layers.companion?.options?.visible).toBe(true);
 	});
 });
+
+describe.each([MapController, HeadlessMapController])(
+	"%s layer visibility",
+	(Controller) => {
+		it("switches base layers and resolves reversed dependencies in one pass", () => {
+			const controller = new Controller("map");
+			const before = mapState({
+				captions: tileLayer(true, {visibleWhenLayerIds: ["labels"]}),
+				labels: tileLayer(true, {visibleWhenLayerIds: ["day"]}),
+				day: tileLayer(true, {isBaseLayer: true}),
+				night: tileLayer(false, {isBaseLayer: true}),
+				places: tileLayer(true),
+			});
+			const after = controller.reduce(before, {
+				type: ACTION_SET,
+				path: ["layers", "night", "options", "visible"],
+				value: true,
+			});
+			expect(
+				Object.values(after.layers).map(
+					(layer) => layer.options?.visible,
+				),
+			).toEqual([false, false, false, true, true]);
+			expect(after.layers.places).toBe(before.layers.places);
+			expect(before.layers.day?.options?.visible).toBe(true);
+		});
+		it("disables cyclic dependencies and respects implicit visibility", () => {
+			const controller = new Controller("map");
+			const after = controller.reduce(
+				mapState({
+					a: tileLayer(true, {visibleWhenLayerIds: ["b"]}),
+					b: tileLayer(true, {visibleWhenLayerIds: ["a"]}),
+					tiles: {type: "TileLayer"},
+					key: tileLayer(false, {visibleWhenLayerIds: ["tiles"]}),
+				}),
+				{type: ACTION_NOOP},
+			);
+			expect(after.layers.a?.options?.visible).toBe(false);
+			expect(after.layers.b?.options?.visible).toBe(false);
+			expect(after.layers.key?.options?.visible).toBe(true);
+		});
+	},
+);

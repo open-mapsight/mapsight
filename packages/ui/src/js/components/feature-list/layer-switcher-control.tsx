@@ -1,11 +1,13 @@
 import {memo} from "react";
 
-import {translate} from "../../helpers/i18n";
+import {useTranslate} from "@mapsight/ui-headless/runtime/react";
+
 import {layerSwitcherConfigExternalSelector} from "../../store/selectors";
 import FilterToggleControl from "../filter-toggle-control/FilterToggleControl";
 import LayerSwitcher from "../layer-switcher/index";
 
 function FeatureListLayerSwitcherControl() {
+	const translate = useTranslate();
 	return (
 		<FilterToggleControl
 			buttonClassName="ms3-filter-button--icon-layers"

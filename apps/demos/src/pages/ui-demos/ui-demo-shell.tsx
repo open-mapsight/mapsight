@@ -14,12 +14,15 @@ export function UiDemoShell({
 	createOptions,
 	styleFunction,
 	mergeDefaultPlugins = true,
+	controls,
 	children,
 }: {
 	baseMapsightConfig: Partial<State>;
 	createOptions: CreateOptions;
 	styleFunction: StyleFunction;
 	mergeDefaultPlugins?: boolean;
+	/** Demo settings rendered above the map frame. */
+	controls?: ReactNode;
 	children: ReactNode;
 }) {
 	const resolvedOptions = mergeDefaultPlugins
@@ -39,6 +42,7 @@ export function UiDemoShell({
 				deaktiviert, da kein Suchserver bereitsteht. Die lokale
 				Listensuche bleibt verfügbar, sofern die Demo eine Liste zeigt.
 			</p>
+			{controls}
 			<div className="ui-demo-embed__frame">
 				<div className="ui-demo">
 					<Instance

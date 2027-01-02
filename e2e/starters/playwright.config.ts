@@ -3,6 +3,12 @@ import {defineConfig, devices} from "@playwright/test";
 const hostPort = 5191;
 const nextPort = 3100;
 const spaPort = 4191;
+const guidePort = 5192;
+
+/** CI only installs Chromium. */
+const cspDevices = process.env.STARTERS_TEST_ALL_BROWSERS
+	? ["Desktop Chrome", "Desktop Firefox", "Desktop Safari"]
+	: ["Desktop Chrome"];
 
 export default defineConfig({
 	testDir: ".",
@@ -33,6 +39,12 @@ export default defineConfig({
 			reuseExistingServer: !process.env.CI,
 			timeout: 120_000,
 		},
+		{
+			command: `node write-getting-started.mts && pnpm --filter mapsight-vite-spa-starter exec vite getting-started.local --host 127.0.0.1 --port ${guidePort} --strictPort`,
+			url: `http://127.0.0.1:${guidePort}`,
+			reuseExistingServer: !process.env.CI,
+			timeout: 120_000,
+		},
 	],
 	projects: [
 		{
@@ -59,5 +71,27 @@ export default defineConfig({
 				baseURL: `http://127.0.0.1:${spaPort}`,
 			},
 		},
+		{
+			name: "getting-started",
+			testMatch: "getting-started.spec.ts",
+			use: {
+				...devices["Desktop Chrome"],
+				baseURL: `http://127.0.0.1:${guidePort}`,
+			},
+		},
+		{
+			// Starts its own servers.
+			name: "server-details",
+			testMatch: "server-details.spec.ts",
+			use: devices["Desktop Chrome"],
+		},
+		...cspDevices.map((device) => ({
+			name: `strict-csp (${device})`,
+			testMatch: "strict-csp.spec.ts",
+			use: {
+				...devices[device],
+				baseURL: `http://127.0.0.1:${spaPort}`,
+			},
+		})),
 	],
 });

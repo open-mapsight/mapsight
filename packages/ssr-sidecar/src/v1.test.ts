@@ -40,4 +40,53 @@ describe("normalizeRenderResult", () => {
 			state,
 		});
 	});
+
+	it("preserves explicit object state over fragment state", () => {
+		const html =
+			'<div id="t" data-dehydrated-state="{&quot;fromHtml&quot;:true}"></div>';
+		const state = {explicit: true, count: 3};
+
+		expect(
+			normalizeRenderResult({html, state}, {preset: "simpleMap"}),
+		).toEqual({html, state});
+		expect(
+			normalizeRenderResult({html, state: null}, {preset: "simpleMap"}),
+		).toEqual({html, state: null});
+	});
+
+	it("falls back to fragment or stub state when object result omits state", () => {
+		const fragmentState = {map: {zoom: 12}};
+		const encoded = JSON.stringify(fragmentState).replace(/"/g, "&quot;");
+		const htmlWithState = `<div id="t" data-dehydrated-state="${encoded}"></div>`;
+
+		expect(
+			normalizeRenderResult({html: htmlWithState}, {preset: "simpleMap"}),
+		).toEqual({html: htmlWithState, state: fragmentState});
+		expect(
+			normalizeRenderResult(
+				{html: "<div></div>", state: undefined},
+				{preset: "simpleMap"},
+			),
+		).toEqual({
+			html: "<div></div>",
+			state: {app: {ssr: "fragment", preset: "simpleMap"}},
+		});
+	});
+
+	it("throws RENDER_FAILED when html is empty", () => {
+		expect(() => normalizeRenderResult("", {preset: "simpleMap"})).toThrow(
+			expect.objectContaining({
+				statusCode: 500,
+				ssrCode: "RENDER_FAILED",
+			}),
+		);
+		expect(() =>
+			normalizeRenderResult({html: ""}, {preset: "simpleMap"}),
+		).toThrow(
+			expect.objectContaining({
+				statusCode: 500,
+				ssrCode: "RENDER_FAILED",
+			}),
+		);
+	});
 });

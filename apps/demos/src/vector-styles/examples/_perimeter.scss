@@ -1,0 +1,33 @@
+#perimeter {
+	fill-color: rgba(245, 158, 11, 0.2);
+	stroke-color: #b45309;
+	stroke-width: 3;
+	stroke-lineDash: 8, 6;
+	zIndex: 1;
+
+	[state="select"] {
+		fill-minOpacity: 0.45;
+		stroke-widthOffset: 2;
+	}
+
+	[|js="env.zoom >= 15"] {
+		text-text: attr(name);
+		text-font: bold 12px sans-serif;
+		text-fill-color: #78350f;
+		text-stroke-color: #fff;
+		text-stroke-width: 3;
+	}
+
+	.flow {
+		geometry: segmentEnds;
+		image-type: regularShape;
+		regularShape-points: 3;
+		regularShape-radius: 9;
+		regularShape-angle: 1.5708;
+		regularShape-rotateWithView: true;
+		regularShape-fill-color: #92400e;
+		regularShape-stroke-color: #fff;
+		regularShape-stroke-width: 2;
+		zIndex: 2;
+	}
+}

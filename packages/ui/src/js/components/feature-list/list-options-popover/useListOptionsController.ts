@@ -40,37 +40,16 @@ type ListOptionsState = State &
 	Record<typeof FEATURE_LIST, ListState> &
 	Record<typeof USER_GEOLOCATION, UserGeolocationState>;
 
-function hasActiveTagFilter(state: RootStateSlice) {
-	const featureSourceId =
-		state.app.tagSwitcher?.featureSourceId ??
-		state.app.tagFilter?.featureSourceId;
-	const visibleTagGroups = state[TAG_FILTER]?.visibleTagGroups;
-	const visibleTags = state[TAG_FILTER]?.visibleTags;
+const hasActive = (record: Record<string, boolean>) =>
+	Object.values(record).some(Boolean);
 
-	const tagGroups = featureSourceId
-		? visibleTagGroups?.[featureSourceId]
-		: undefined;
-	if (tagGroups && Object.values(tagGroups).some(Boolean)) {
-		return true;
-	}
-
-	const tagFilters = featureSourceId
-		? visibleTags?.[featureSourceId]
-		: undefined;
-	if (tagFilters) {
-		return Object.values(tagFilters).some((group) =>
-			Object.values(group).some(Boolean),
-		);
-	}
-
+/** In any source, since a link can choose tags of several ones. */
+export function hasActiveTagFilter(state: RootStateSlice) {
+	const filter = state[TAG_FILTER];
 	return (
-		Object.values(visibleTagGroups ?? {}).some((groups) =>
-			Object.values(groups).some(Boolean),
-		) ||
-		Object.values(visibleTags ?? {}).some((source) =>
-			Object.values(source).some((group) =>
-				Object.values(group).some(Boolean),
-			),
+		Object.values(filter?.visibleTagGroups ?? {}).some(hasActive) ||
+		Object.values(filter?.visibleTags ?? {}).some((groups) =>
+			Object.values(groups).some(hasActive),
 		)
 	);
 }
@@ -89,11 +68,22 @@ function rawFeatureCountSelector(state: ListOptionsState) {
 	return featureSource ? getAllFeatures(featureSource).length : 0;
 }
 
+export type ListOptionsControllerOptions = {
+	/**
+	 * Whether the host offers list sorting here. Without it, a custom sort
+	 * does not make the options resettable and `reset` leaves the sorting as
+	 * it is. Defaults to `true`.
+	 */
+	showSorting?: boolean;
+};
+
 /**
  * Adapter over Mapsight list / filter / sort Redux for
  * {@link FeatureListOptionsPopover}.
  */
-export default function useListOptionsController() {
+export default function useListOptionsController({
+	showSorting = true,
+}: ListOptionsControllerOptions = {}) {
 	const dispatch = useDispatch();
 	const {
 		state: {features, featureCount},
@@ -113,14 +103,18 @@ export default function useListOptionsController() {
 	const geolocationStatus = useSelector((state: ListOptionsState) =>
 		geolocationStatusSelector(state[USER_GEOLOCATION]),
 	);
+	const geolocationError = useSelector(
+		(state: ListOptionsState) => state[USER_GEOLOCATION]?.error,
+	);
 	const listSearchButton = useFutureFlag("v8_listSearchButton");
 
 	const activeFilterCount =
 		(!listSearchButton && query?.trim() ? 1 : 0) +
 		(tagFilterActive ? 1 : 0);
+	const hasCustomSorting =
+		customSorting !== undefined && customSorting !== "";
 	const canResetOptions =
-		activeFilterCount > 0 ||
-		(customSorting !== undefined && customSorting !== "");
+		activeFilterCount > 0 || (showSorting && hasCustomSorting);
 	const totalFeatureCount = rawFeatureCount || features.length;
 
 	const setSorting = useCallback(
@@ -134,12 +128,14 @@ export default function useListOptionsController() {
 	);
 
 	const reset = useCallback(() => {
-		dispatch(sortList("") as never);
+		if (showSorting) {
+			dispatch(sortList("") as never);
+		}
 		dispatch(hideTagAndTagGroup() as never);
 		if (!listSearchButton) {
 			dispatch(filterListQuery(null) as never);
 		}
-	}, [dispatch, listSearchButton]);
+	}, [dispatch, listSearchButton, showSorting]);
 
 	return {
 		featureCount,
@@ -147,9 +143,10 @@ export default function useListOptionsController() {
 		sorting: sorting || "",
 		places,
 		geolocationStatus,
+		geolocationError,
 		activeFilterCount,
 		canResetOptions,
-		hasCustomSorting: customSorting !== undefined && customSorting !== "",
+		hasCustomSorting,
 		setSorting,
 		reset,
 	};

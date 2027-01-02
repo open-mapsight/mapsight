@@ -42,8 +42,11 @@ export {
 	useStations,
 	useStationsQuery,
 	useLastValues,
+	useLastValuesQuery,
 	useRawValues,
+	useRawValuesQuery,
 	useAggregatedValues,
+	useAggregatedValuesQuery,
 	useTrafficEvents,
 	usePresets,
 	usePresetsQuery,
@@ -55,6 +58,8 @@ export {
 	TimeSeriesChart,
 	prepareChartValues,
 } from "./components/charts/time-series-chart.js";
+export {TimeSeriesSummary} from "./components/charts/time-series-summary.js";
+export {TimeSeriesTable} from "./components/charts/time-series-table.js";
 
 export {
 	OverviewChartPanel,

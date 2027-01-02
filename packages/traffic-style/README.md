@@ -27,10 +27,7 @@ layer's `style` option is a style name (string) or a `MapsightStyleFunctionEnv`
 object, merged with map state (zoom, etc.) on every render:
 
 ```ts
-import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
-
-create(container, styleFunction, {/* layers, controllers, … */});
+import {features} from "@mapsight/ui/config/map/layers";
 
 // Style name → matches #features in the compiled style
 features("hotels", true, true, meta, "features");
@@ -57,14 +54,24 @@ flow through this pipeline.
 
 ## Quick start with `@mapsight/ui`
 
-Import the precompiled default style and pass it to `create()`:
+Import the precompiled default style and pass it to `browserEmbed()` or `<Instance>`:
 
 ```ts
 import styleFunction from "@mapsight/traffic-style/default";
-import {create} from "@mapsight/ui";
+import browserEmbed from "@mapsight/ui/embed/browser";
+import createDefaultPlugins from "@mapsight/ui/plugins/browser-defaults";
 
-create(container, styleFunction, baseMapsightConfig);
+browserEmbed(container, {
+	styleFunction,
+	baseMapsightConfig,
+	createOptions: {
+		plugins: createDefaultPlugins(),
+		uiState: {map: {show: true}},
+	},
+});
 ```
+
+[Getting started](https://github.com/open-mapsight/mapsight/blob/main/docs/getting-started.md) has a complete example.
 
 Icons work out of the box: set `mapsightIconId` on features (or per-layer via
 style env as above). `@mapsight/ui` browser defaults include the runtime icon

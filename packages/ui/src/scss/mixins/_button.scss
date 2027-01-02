@@ -1,0 +1,219 @@
+@use "../variables";
+@use "focus-ring";
+@use "reduced-motion";
+
+// Shared button primitives for actions on a surface (tool overlays, dialogs, popovers, panels).
+// Used by the `.ms3-button--*` classes and the `Button` component, and with
+// `$ms3-future-v8-unifiedSurfaces` by the existing overlay buttons. Controls that float directly on
+// the map keep their own style.
+//
+// `--ms3-button-primary-background`, `--ms3-button-primary-background-hover`,
+// `--ms3-button-primary-color` and `--ms3-control-border-color` are optional host overrides, not
+// emitted by `tokens`; their fallbacks are other tokens and resolve on each button, so they follow
+// a host theme set on any ancestor.
+//
+// Default contrast (white surface): primary text 4.9:1 (6.9:1 hovered), secondary text 16:1,
+// control border 4.6:1 (4.1:1 on the hover grey), focus ring 6.3:1.
+
+// 24 px is the WCAG 2.2 minimum target size; 36 px is easier to hit and leaves room for the ring.
+$size: 36px;
+
+$primary-background: var(
+	--ms3-button-primary-background,
+	var(--ms3-theme-color-a)
+);
+// towards the text colour: darker on light themes, lighter on dark ones, so the label keeps its
+// contrast either way
+$primary-background-hover: var(
+	--ms3-button-primary-background-hover,
+	color-mix(in srgb, #{$primary-background} 80%, var(--ms3-foreground-color))
+);
+$primary-color: var(
+	--ms3-button-primary-color,
+	var(--ms3-inverted-primary-color)
+);
+// boundary of secondary and icon buttons and of fields (WCAG 1.4.11 asks for 3:1): between the
+// text and the background colour, so it holds on light and dark themes and on the hover grey
+$control-border-color: var(
+	--ms3-control-border-color,
+	color-mix(
+		in srgb,
+		var(--ms3-foreground-color) 54%,
+		var(--ms3-background-color)
+	)
+);
+$hover-background: var(--ms3-background-highlight-color);
+// Disabled buttons fade by mixing their colours into the background, not with `opacity`, which
+// would fade the focus ring of a focusable `aria-disabled` button too.
+@function faded($colour) {
+	@return color-mix(in srgb, #{$colour} 45%, var(--ms3-background-color));
+}
+
+$enabled: ":not(:disabled, [aria-disabled='true'])";
+
+// × drawn in the text colour: the SVG is only the mask shape, so it needs no request and no CORS.
+$close-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3 3 13' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+
+/// Layout, type, states and focus ring common to every variant.
+@mixin base($ring-inset: false) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4em;
+	box-sizing: border-box;
+	min-width: $size;
+	min-height: $size;
+	margin: 0;
+	padding: 0 12px;
+	border: 1px solid transparent;
+	border-radius: var(--ms3-border-radius);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	line-height: 1.2;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	cursor: pointer;
+	transition:
+		background-color variables.$ms3-transition-fast
+			variables.$ms3-easing-default,
+		border-color variables.$ms3-transition-fast
+			variables.$ms3-easing-default;
+	@include reduced-motion.respect-reduced-motion;
+	@include focus-ring.focus-visible($ring-inset);
+
+	// Kept focusable (`aria-disabled`) where users should learn that an action exists.
+	&:disabled,
+	&[aria-disabled="true"] {
+		color: faded(var(--ms3-primary-color));
+		cursor: not-allowed;
+	}
+}
+
+/// The main action of a surface. `$base: false` leaves out `base` (already on the element).
+@mixin primary($base: true) {
+	@if $base {
+		@include base;
+	}
+	border-color: $primary-background;
+	background: $primary-background;
+	color: $primary-color;
+
+	&:hover#{$enabled} {
+		border-color: $primary-background-hover;
+		background: $primary-background-hover;
+	}
+
+	&:disabled,
+	&[aria-disabled="true"] {
+		border-color: faded($primary-background);
+		background: faded($primary-background);
+		color: $primary-color;
+	}
+}
+
+/// Further actions next to a primary one.
+@mixin secondary($base: true) {
+	@if $base {
+		@include base;
+	}
+	border-color: $control-border-color;
+	background: var(--ms3-background-color);
+	color: var(--ms3-primary-color);
+
+	&:hover#{$enabled} {
+		background: $hover-background;
+	}
+
+	&:disabled,
+	&[aria-disabled="true"] {
+		border-color: faded($control-border-color);
+	}
+}
+
+/// Low-emphasis action that reads like a link. Also turns another variant quiet (`$base: false`).
+@mixin quiet($base: true) {
+	@if $base {
+		@include base;
+	}
+	padding: 0 8px;
+	border-color: transparent;
+	background: transparent;
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+
+	&:hover#{$enabled} {
+		background: $hover-background;
+	}
+}
+
+/// Square icon-only action. `$bordered: false` for toolbars and headers.
+/// Give it an accessible name (visually hidden text or `aria-label`).
+@mixin icon($bordered: true, $ring-inset: false, $base: true) {
+	@if $base {
+		@include base($ring-inset);
+	}
+	width: $size;
+	height: $size;
+	padding: 0;
+	@if $bordered {
+		border-color: $control-border-color;
+		background: var(--ms3-background-color);
+		color: var(--ms3-primary-color);
+
+		&:disabled,
+		&[aria-disabled="true"] {
+			border-color: faded($control-border-color);
+		}
+	}
+
+	&:hover#{$enabled} {
+		background: $hover-background;
+	}
+}
+
+/// Text field or select next to these buttons: same height, boundary and focus ring.
+@mixin field {
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: $size;
+	margin: 0;
+	padding: 4px 8px;
+	border: 1px solid $control-border-color;
+	border-radius: var(--ms3-border-radius);
+	background: var(--ms3-background-color);
+	color: var(--ms3-primary-color);
+	font: inherit;
+	@include focus-ring.focus-visible;
+}
+
+/// The × alone, in the text colour, on a `::before` box (`$pseudo`) of the current element.
+@mixin close-icon($pseudo: before, $size: 16px) {
+	&::#{$pseudo} {
+		content: "";
+		display: block;
+		flex: none;
+		width: $size;
+		height: $size;
+		-webkit-mask: $close-icon center / contain no-repeat;
+		mask: $close-icon center / contain no-repeat;
+		background: currentColor;
+
+		// Forced colors would replace the background with `Canvas` and hide the shape;
+		// `currentColor` would resolve to the unforced colour, so name the system colour.
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background: ButtonText;
+		}
+	}
+}
+
+/// Close (×) button. It sits flush in a corner of its surface, often inside a container that
+/// clips its overflow, so the focus ring is drawn inside. The accessible name comes from visually
+/// hidden text or `aria-label`.
+@mixin close($base: true) {
+	@include icon($bordered: false, $ring-inset: true, $base: $base);
+	@include close-icon;
+}

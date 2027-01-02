@@ -1,0 +1,40 @@
+@use "../variables";
+
+// Keyboard focus indicator shared by Mapsight controls: an outline, so forced-colors (high
+// contrast) mode keeps it. `--ms3-focus-ring-color`, `-width` and `-offset` are emitted by
+// `tokens`; the fallbacks cover surfaces portaled outside a scoped token selector.
+//
+// An outer ring needs `width + offset` of free space around the element. Elements that sit flush
+// against the edge of a container that clips its overflow (close buttons in a corner, rows of a
+// menu or a scrolling list) would lose it there; they draw the ring inside (`$inset: true`).
+
+$color: var(--ms3-focus-ring-color, #{variables.$ms3-focusRingColor});
+$width: var(--ms3-focus-ring-width, #{variables.$ms3-focusRingWidth});
+$offset: var(--ms3-focus-ring-offset, #{variables.$ms3-focusRingOffset});
+
+/// The ring itself, for states other than `:focus-visible` (e.g. `[data-focus-visible]`).
+@mixin ring($inset: false) {
+	outline: $width solid $color;
+	@if $inset {
+		outline-offset: calc(-1 * #{$width});
+	} @else {
+		outline-offset: $offset;
+	}
+}
+
+/// The ring on the current element while it has keyboard focus.
+@mixin focus-visible($inset: false) {
+	&:focus-visible {
+		@include ring($inset);
+	}
+}
+
+/// The shared ring with `$ms3-future-v8-unifiedSurfaces`, otherwise a component's own 7.x ring.
+@mixin ring-or-legacy($legacy-outline, $legacy-offset, $inset: false) {
+	@if variables.$ms3-future-v8-unifiedSurfaces {
+		@include ring($inset);
+	} @else {
+		outline: $legacy-outline;
+		outline-offset: $legacy-offset;
+	}
+}
