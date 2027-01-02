@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {
 	XhrJsonHttpError,
 	XhrJsonPayloadError,
+	allowsStaleIfErrorForFailure,
 	fetchXhrJson,
 	load,
 	resolveXhrJsonUrl,
@@ -284,5 +285,30 @@ describe("xhr-json loader", () => {
 		globalWithBase.baseUrl = "https://b.example/";
 		expect(resolveXhrJsonUrl(resolved)).toBe(resolved);
 		delete globalWithBase.baseUrl;
+	});
+
+	it("passes AbortSignal to fetch only when provided and excludes AbortError from stale-if-error", async () => {
+		const fetchMock = vi.fn(() => ({
+			ok: true,
+			status: 200,
+			statusText: "OK",
+			headers: {get: () => null},
+			json: () =>
+				Promise.resolve({type: "FeatureCollection", features: []}),
+		}));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const controller = new AbortController();
+		await fetchXhrJson("/schools.geojson", {signal: controller.signal});
+		expect(fetchMock).toHaveBeenCalledWith(
+			expect.stringContaining("/schools.geojson"),
+			expect.objectContaining({signal: controller.signal}),
+		);
+
+		expect(
+			allowsStaleIfErrorForFailure(
+				new DOMException("Aborted", "AbortError"),
+			),
+		).toBe(false);
 	});
 });

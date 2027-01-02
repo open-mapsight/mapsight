@@ -90,6 +90,9 @@ export const LOAD_FEATURE_SOURCE = "MAPSIGHT_LOAD_FEATURE_SOURCE";
 export const LOAD_FEATURE_SOURCE_SUCCESS =
 	"MAPSIGHT_LOAD_FEATURE_SOURCE_SUCCESS";
 export const LOAD_FEATURE_SOURCE_ERROR = "MAPSIGHT_LOAD_FEATURE_SOURCE_ERROR";
+export const LOAD_FEATURE_SOURCE_CANCELLED =
+	"MAPSIGHT_LOAD_FEATURE_SOURCE_CANCELLED";
+export const EVICT_FEATURE_SOURCE_DATA = "MAPSIGHT_EVICT_FEATURE_SOURCE_DATA";
 export const PAUSE_FEATURE_SOURCE_REFRESH_UNTIL_NEXT_LOAD =
 	"MAPSIGHT_PAUSE_FEATURE_SOURCE_REFRESH_UNTIL_NEXT_LOAD";
 
@@ -101,6 +104,7 @@ type SharedLoadOptions = {
 	forceRefresh?: boolean;
 	useCache?:
 		typeof USE_CACHE_YES | typeof USE_CACHE_NO | typeof USE_CACHE_ONLY;
+	signal?: AbortSignal;
 };
 
 export type LoadOptions =
@@ -347,6 +351,44 @@ export const pauseRefreshUntilNextLoad = (controllerName: string, id: string) =>
 	);
 
 /**
+ * Demote a feature source's loaded GeoJSON payload and derived indexes out of
+ * Redux while keeping the source configuration intact for transparent reload.
+ *
+ * By default, sources that are currently loading or hold unsaved local edits
+ * are ignored by the reducer; pass `{force: true}` to override local-edit
+ * protection.
+ */
+export const evictFeatureSourceData = (
+	controllerName: string,
+	id: string,
+	options?: {force?: boolean},
+) =>
+	withPath(
+		{
+			type: EVICT_FEATURE_SOURCE_DATA,
+			id: id,
+			...(options?.force ? {force: true} : {}),
+		},
+		[controllerName],
+	);
+
+export const loadCancelled = (
+	controllerName: string,
+	id: string,
+	requestId?: number,
+) =>
+	async(
+		withPath(
+			{
+				type: LOAD_FEATURE_SOURCE_CANCELLED,
+				id: id,
+				...(requestId === undefined ? {} : {requestId}),
+			},
+			[controllerName],
+		),
+	);
+
+/**
  * `loadedAt` says when the data was fetched, `null` if that is not known. It
  * defaults to now.
  */
@@ -404,6 +446,10 @@ export const load = (
 		const {isLoading} = currentState;
 		if (isLoading && !options?.forceRefresh) {
 			return Promise.resolve(); // already loading
+		}
+
+		if (options?.signal?.aborted) {
+			return Promise.resolve();
 		}
 
 		// Failed loads must not be retried immediately. Refreshing sources retry
@@ -464,6 +510,12 @@ export const load = (
 					}
 				},
 				function handleLoadRejected(err) {
+					if (options?.signal?.aborted) {
+						dispatch(
+							loadCancelled(controllerName, id, nextRequestId),
+						);
+						return;
+					}
 					dispatch(
 						loadFailure(controllerName, id, err, nextRequestId),
 					);
@@ -471,7 +523,7 @@ export const load = (
 				},
 			)
 			.catch(function handleLoadException(error) {
-				if (error !== noop.NO_DATA) {
+				if (error !== noop.NO_DATA && !options?.signal?.aborted) {
 					console.warn(
 						`[mapsight] The feature source "${id}" could not be loaded:`,
 						error,
@@ -735,6 +787,7 @@ async function revalidateDocumentCache(
 	forceRefresh: boolean,
 	url: string,
 	generation?: CacheWriteGeneration,
+	signal?: AbortSignal,
 ): Promise<{
 	data: FeatureSourceData | undefined;
 	share: boolean;
@@ -746,6 +799,7 @@ async function revalidateDocumentCache(
 	const result = await xhrJson.fetchXhrJson(url, {
 		ifNoneMatch: forceRefresh ? undefined : entry?.etag,
 		ifModifiedSince: forceRefresh ? undefined : entry?.lastModified,
+		...(signal ? {signal} : {}),
 	});
 	const cacheControl =
 		result.notModified && entry
@@ -797,22 +851,24 @@ async function revalidateDocumentCache(
 function documentCacheFlight(
 	cache: FeatureSourceCache,
 	key: string,
-	load: () => Promise<{
+	load: (flightSignal?: AbortSignal) => Promise<{
 		data: FeatureSourceData | undefined;
 		share: boolean;
 	}>,
 	shared: boolean,
 	ttl?: FeatureSourceCacheExtra["featureSourceCacheTtl"],
+	signal?: AbortSignal,
 ): Promise<FeatureSourceData | undefined> {
 	return singleFlightIfShareable(
 		cache,
 		key,
-		async () => {
-			const result = await load();
+		async (flightSignal) => {
+			const result = await load(flightSignal);
 			return {value: result.data, share: result.share};
 		},
 		shared,
 		ttl,
+		signal ? {signal} : undefined,
 	);
 }
 
@@ -903,11 +959,12 @@ function revalidateDocumentFlight(
 	url: string,
 	generation: CacheWriteGeneration,
 	forceRefresh = false,
+	signal?: AbortSignal,
 ): Promise<FeatureSourceData | undefined> {
 	return documentCacheFlight(
 		cache,
 		key,
-		() =>
+		(flightSignal) =>
 			revalidateDocumentCache(
 				extra,
 				key,
@@ -915,9 +972,11 @@ function revalidateDocumentFlight(
 				forceRefresh,
 				url,
 				generation,
+				flightSignal,
 			),
 		isSharedDocumentCache(extra),
 		extra.featureSourceCacheTtl,
+		signal,
 	);
 }
 
@@ -929,6 +988,7 @@ async function serveCachedDocument(
 	url: string,
 	writeGeneration: CacheWriteGeneration,
 	onRevalidate: (revalidation: Promise<unknown>) => void,
+	signal?: AbortSignal,
 ): Promise<FeatureSourceData | undefined> {
 	const freshness = documentEntryFreshness(entry, extra);
 	const decision = evaluateFreshness(freshness);
@@ -945,6 +1005,8 @@ async function serveCachedDocument(
 		entry,
 		url,
 		writeGeneration,
+		false,
+		decision === "stale-while-revalidate" ? undefined : signal,
 	);
 	onRevalidate(revalidation);
 	if (decision === "stale-while-revalidate") {
@@ -969,6 +1031,7 @@ async function forceRefreshDocumentCache(
 	extra: FeatureSourceCacheExtra,
 	key: string,
 	url: string,
+	signal?: AbortSignal,
 ): Promise<FeatureSourceData | undefined> {
 	let pending: Promise<FeatureSourceData | undefined>;
 	await withDocumentCacheWrite(cache, () => {
@@ -981,6 +1044,7 @@ async function forceRefreshDocumentCache(
 			url,
 			captureCacheWriteGeneration(cache, url),
 			true,
+			signal,
 		);
 		return Promise.resolve();
 	});
@@ -992,11 +1056,12 @@ function missDocumentCache(
 	extra: FeatureSourceCacheExtra,
 	key: string,
 	url: string,
+	signal?: AbortSignal,
 ): Promise<FeatureSourceData | undefined> {
 	return documentCacheFlight(
 		cache,
 		key,
-		async () => {
+		async (flightSignal) => {
 			const {entry, writeGeneration} = await snapshotDocumentCache(
 				cache,
 				key,
@@ -1012,6 +1077,7 @@ function missDocumentCache(
 					false,
 					url,
 					writeGeneration,
+					flightSignal,
 				);
 			}
 			const decision = evaluateFreshness(
@@ -1033,10 +1099,12 @@ function missDocumentCache(
 				false,
 				url,
 				writeGeneration,
+				flightSignal,
 			);
 		},
 		isSharedDocumentCache(extra),
 		extra.featureSourceCacheTtl,
+		signal,
 	);
 }
 
@@ -1097,6 +1165,7 @@ async function loadWithCache(
 	const {
 		forceRefresh = false,
 		useCache = USE_CACHE_YES,
+		signal,
 		...loaderOptions
 	} = options;
 
@@ -1109,7 +1178,7 @@ async function loadWithCache(
 			controllerName,
 			forceRefresh,
 			useCache,
-			loaderOptions,
+			signal ? {...loaderOptions, signal} : loaderOptions,
 			extra,
 		);
 
@@ -1145,12 +1214,13 @@ async function loadWithCache(
 			url,
 			writeGeneration,
 			onRevalidate,
+			signal,
 		);
 	}
 	if (useCache === USE_CACHE_ONLY) {
 		return fallback();
 	}
 	return forceRefresh
-		? forceRefreshDocumentCache(cache, extra, key, url)
-		: missDocumentCache(cache, extra, key, url);
+		? forceRefreshDocumentCache(cache, extra, key, url, signal)
+		: missDocumentCache(cache, extra, key, url, signal);
 }

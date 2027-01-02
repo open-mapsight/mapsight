@@ -13,6 +13,7 @@ export type XhrJsonLoaderState = {
 export type XhrJsonConditionalRequest = {
 	ifNoneMatch?: string;
 	ifModifiedSince?: string;
+	signal?: AbortSignal;
 };
 
 export type XhrJsonFetchResult = {
@@ -62,8 +63,15 @@ function assertFeatureSourceData(
 	}
 }
 
-/** RFC 5861 stale-if-error: 5xx or a failure that is not an HTTP status. */
+/** RFC 5861 stale-if-error: 5xx or a failure that is not an HTTP status (excluding explicit aborts). */
 export function allowsStaleIfErrorForFailure(error: unknown): boolean {
+	if (
+		error &&
+		typeof error === "object" &&
+		(error as {name?: unknown}).name === "AbortError"
+	) {
+		return false;
+	}
 	if (error instanceof XhrJsonHttpError) {
 		return error.status >= 500 && error.status <= 599;
 	}
@@ -125,10 +133,12 @@ export async function fetchXhrJson(
 	}
 
 	const requestTime = Date.now();
-	const response = await fetch(resolveXhrJsonUrl(url), {
+	const fetchInit: RequestInit = {
 		redirect: "follow",
 		headers,
-	});
+		...(conditional.signal ? {signal: conditional.signal} : {}),
+	};
+	const response = await fetch(resolveXhrJsonUrl(url), fetchInit);
 	const responseTime = Date.now();
 	const cacheControl = readHeader(response.headers, "Cache-Control");
 	const pragma = readHeader(response.headers, "Pragma");
@@ -189,11 +199,15 @@ export async function fetchXhrJson(
 
 export async function load(
 	state: XhrJsonLoaderState,
+	options?: {signal?: AbortSignal},
 ): Promise<FeatureSourceData | undefined> {
 	if (!state.url) {
 		throw new Error("url missing");
 	}
 
-	const result = await fetchXhrJson(state.url);
+	const result = await fetchXhrJson(
+		state.url,
+		options?.signal ? {signal: options.signal} : undefined,
+	);
 	return result.data;
 }
