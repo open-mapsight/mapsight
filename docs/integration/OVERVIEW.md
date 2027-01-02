@@ -115,16 +115,17 @@ sequenceDiagram
 
 ## Integration targets
 
-| Host pattern               | Reference in monorepo                                                            | Guide                                       |
-| -------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------- |
-| PHP / generic CMS snippets | [`starters/mapsight-host-starter`](../../starters/mapsight-host-starter)         | [CMS_PHP.md](CMS_PHP.md)                    |
-| Java CMS (Infosite)        | Pending Java module research                                                     | [CMS_INFOSITE.md](CMS_INFOSITE.md) **stub** |
-| Vite + React Router SPA    | [`starters/mapsight-vite-spa-starter`](../../starters/mapsight-vite-spa-starter) | [REACT_SPA.md](REACT_SPA.md)                |
-| Next.js App Router         | [`starters/mapsight-next-starter`](../../starters/mapsight-next-starter)         | [NEXTJS.md](NEXTJS.md)                      |
-| TanStack Router            | Document pattern only                                                            | Same embed + `resetMapsightCore` as SPA     |
+| Host pattern               | Reference in monorepo                                                                                                                 | Guide                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| PHP / generic CMS snippets | [`starters/mapsight-host-starter`](../../starters/mapsight-host-starter)                                                              | [CMS_PHP.md](CMS_PHP.md)                    |
+| TYPO3 & GSB 11             | [`starters/mapsight-host-starter`](../../starters/mapsight-host-starter) + [`mapsight/embed`](https://github.com/open-mapsight/embed) | [CMS_TYPO3.md](CMS_TYPO3.md)                |
+| Java CMS (Infosite)        | Pending Java module research                                                                                                          | [CMS_INFOSITE.md](CMS_INFOSITE.md) **stub** |
+| Vite + React Router SPA    | [`starters/mapsight-vite-spa-starter`](../../starters/mapsight-vite-spa-starter)                                                      | [REACT_SPA.md](REACT_SPA.md)                |
+| Next.js App Router         | [`starters/mapsight-next-starter`](../../starters/mapsight-next-starter)                                                              | [NEXTJS.md](NEXTJS.md)                      |
+| TanStack Router            | Document pattern only                                                                                                                 | Same embed + `resetMapsightCore` as SPA     |
 
-**TYPO3:** follows the same mental model as [CMS_PHP.md](CMS_PHP.md) (PHP CMS + snippet embed). A dedicated TYPO3
-example is pending maintainer input.
+**TYPO3 & GSB 11:** builds on [CMS_PHP.md](CMS_PHP.md) with a Content Element, Fluid ViewHelper, strict-CSP `boot.js`
+integration, and optional SSR sidecar wiring — see [CMS_TYPO3.md](CMS_TYPO3.md).
 
 ---
 
