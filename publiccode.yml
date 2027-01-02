@@ -1,0 +1,119 @@
+# publiccode.yml metadata (v0.4) for public-sector software directories such as openCode.de.
+# Standard: https://yml.publiccode.tools/  Validate locally: node scripts/check-publiccode.mts
+#
+# Maintainer notes before publishing to openCode.de:
+#   - Update `url` to the openCode mirror (https://gitlab.opencode.de/<group>/mapsight) if required,
+#     or confirm canonical GitHub URL handling with openCode support.
+#   - Replace `maintenance.contacts[0].name` with a named technical contact person.
+#   - Optionally add `organisation` (or `legal.repoOwner`) once the publishing body is assigned.
+#   - Update `softwareVersion` and `releaseDate` with `@mapsight/ui` releases, and switch
+#     `developmentStatus` to `stable` once documentation retires WIP labels.
+publiccodeYmlVersion: "0.4"
+name: Mapsight
+url: "https://github.com/open-mapsight/mapsight"
+landingURL: "https://open-mapsight.org"
+roadmap: "https://github.com/open-mapsight/mapsight/issues"
+softwareVersion: "7.23.1"
+releaseDate: "2026-12-24"
+platforms:
+  - web
+categories:
+  - geographic-information-systems
+  - data-visualization
+  - digital-citizenship
+developmentStatus: beta
+softwareType: library
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - de
+    - en
+intendedAudience:
+  countries:
+    - DE
+  scope:
+    - local-authorities
+    - transportation
+    - tourism
+    - environment
+description:
+  de:
+    genericName: Kartenbibliothek für Websites
+    shortDescription: Interaktive Themenkarten mit Liste, Filter und Suche, die sich in bestehende Websites und Redaktionssysteme einfügen.
+    longDescription: |
+      Mapsight ist eine Open-Source-Bibliothek für interaktive Themenkarten auf
+      bestehenden Websites. Kommunen, Kreise, Verbände und Tourismusorganisationen
+      stellen damit Themen wie Parken, Baustellen, Ladesäulen oder kühle Orte
+      direkt in ihren Seiten bereit.
+
+      Neben der Karte steht eine filterbare Liste. Beide arbeiten zusammen: Wer
+      einen Ort in der Liste auswählt, sieht ihn auf der Karte, und umgekehrt.
+      Mehrere Karten auf einer Seite teilen sich denselben Build, und die
+      Gestaltung passt sich an das Erscheinungsbild der Website an.
+
+      Daten werden als GeoJSON oder über OGC-Dienste wie WMS und WFS eingebunden.
+      Kartenkacheln, Skripte und Daten lassen sich vollständig vom eigenen Server
+      ausliefern, sodass im Betrieb keine Verbindungen zu Dritten entstehen.
+
+      Mapsight ersetzt kein Geoportal: Ebenenkataloge für Fachanwenderinnen und
+      Fachanwender, 3D-Ansichten und Druckmodule gehören nicht zum Umfang, sondern
+      ergänzen sich mit Portalen wie Masterportal über gemeinsame Datenquellen.
+      Eine formale Prüfung der Barrierefreiheit steht noch aus; Karteninhalte
+      sollten daher zusätzlich als barrierefreie Textliste angeboten werden.
+
+      Mapsight ist in TypeScript geschrieben und nutzt OpenLayers und React, mit
+      optionaler Unterstützung für MapLibre.
+    documentation: "https://github.com/open-mapsight/mapsight/blob/main/docs/README.md"
+    apiDocumentation: "https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CONFIG_REFERENCE.md"
+    features:
+      - Karte und filterbare Liste mit synchronisierter Auswahl
+      - Suche, Ebenenauswahl, Legende und Messfunktion
+      - Teilbare Links für einzelne Orte und Kartenausschnitte
+      - Mehrere Themenkarten auf einer Seite über einen gemeinsamen Build
+      - Host-natives Theming passend zur umgebenden Website
+      - Deutsche und englische Oberfläche
+      - Einbindung in Redaktionssysteme wie TYPO3 und GSB 11 sowie React und Next.js
+  en:
+    genericName: Map library for websites
+    shortDescription: Interactive thematic maps with a list, filters and search that fit into existing websites and content management systems.
+    longDescription: |
+      Mapsight is an open-source library for embedding interactive thematic maps
+      into existing websites. Municipalities, districts, public associations, and
+      tourism organisations use it to present topics such as parking, roadworks,
+      charging stations, or cooling spots directly inside editorial pages.
+
+      A filterable list sits alongside the map and stays synchronized with it:
+      selecting a place in the list highlights it on the map, and vice versa.
+      Multiple maps on a single page share one asset build, and the visual styling
+      adapts to the host website.
+
+      Data is loaded from GeoJSON or OGC services such as WMS and WFS. Scripts,
+      map tiles, and feature data can all be served from the host's own origin so
+      visitors make no requests to third parties.
+
+      Mapsight does not replace a geoportal: specialist layer trees, 3D views, and
+      print modules are out of scope, while shared GeoJSON or OGC services allow
+      clean coexistence with geoportals such as Masterportal. A formal third-party
+      accessibility audit has not been completed yet, so map content should also
+      be published as an accessible text list.
+
+      Mapsight is written in TypeScript using OpenLayers and React, with optional
+      MapLibre support.
+    documentation: "https://github.com/open-mapsight/mapsight/blob/main/docs/README.md"
+    apiDocumentation: "https://github.com/open-mapsight/mapsight/blob/main/docs/integration/CONFIG_REFERENCE.md"
+    features:
+      - Synchronized map and filterable feature list
+      - Search, layer switcher, legend, and measurement tools
+      - Shareable links for individual places and map views
+      - Multiple thematic maps on one page from a single shared build
+      - Host-native theming that blends into the surrounding website
+      - German and English user interface
+      - Integration with CMS platforms such as TYPO3 and GSB 11, React, and Next.js
+legal:
+  license: MIT
+  mainCopyrightOwner: Mapsight contributors
+maintenance:
+  type: community
+  contacts:
+    - name: Mapsight Maintainers
+      email: contact@open-mapsight.org
