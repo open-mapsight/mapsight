@@ -253,6 +253,11 @@ export type SiteConfig = {
 	imagesUrl: string;
 	searchUrl: string;
 	searchQueryParameter: string;
+	/**
+	 * Height in px that your page covers at the top of the window in a view, for
+	 * example with a sticky header. The list header sticks below it. Not used in
+	 * `fullscreen`, where the app covers your page. Default 0.
+	 */
 	topOffsetForView: (view: string) => number;
 	lang?: string;
 };

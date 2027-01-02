@@ -1,13 +1,16 @@
 import {StrictMode} from "react";
 
-import {act, render} from "@testing-library/react";
+import {act, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {load} from "@mapsight/core/lib/feature-sources/actions";
 
+import {useAppChannelDispatchEvent} from "../app-channel";
 import {FEATURE_SOURCES} from "../config/constants/controllers";
 import {xhrJsonRefreshing} from "../config/feature/sources";
+import {createMapsightRuntimeScope} from "../runtime";
 import type {CreateOptions, PluginInstance} from "../types";
+import FeatureList from "./feature-list";
 import MapsightUi from "./instance";
 
 const INTERVAL = 100;
@@ -97,3 +100,77 @@ it("does not refresh after an unmount in a hidden page", async () => {
 	expect(fetch).toHaveBeenCalledTimes(callsBeforeHiding);
 	visibility.mockRestore();
 });
+
+it("calls the listeners of the host and of plugins once, also in Strict Mode", () => {
+	function Sender() {
+		const dispatchAppEvent = useAppChannelDispatchEvent();
+		return (
+			<button
+				type="button"
+				onClick={() => dispatchAppEvent(new Event("hostEvent"))}
+			>
+				Send
+			</button>
+		);
+	}
+	const listener = vi.fn();
+	const pluginListener = vi.fn();
+	const createOptions: CreateOptions = {
+		appChannelListeners: [["hostEvent", listener]],
+		plugins: [
+			[
+				"listens",
+				{
+					afterCreate: ({appChannelListeners}) => {
+						appChannelListeners.push([
+							"hostEvent",
+							() => pluginListener(),
+						]);
+					},
+				},
+			],
+		],
+	};
+	render(
+		<StrictMode>
+			<MapsightUi
+				styleFunction={() => undefined}
+				baseMapsightConfig={{}}
+				createOptions={createOptions}
+			>
+				<Sender />
+			</MapsightUi>
+		</StrictMode>,
+	);
+	fireEvent.click(screen.getByRole("button", {name: "Send"}));
+	expect(listener).toHaveBeenCalledOnce();
+	expect(pluginListener).toHaveBeenCalledOnce();
+});
+
+it.each([
+	["mobile", "64px"],
+	// The app covers the page with its header.
+	["fullscreen", "0px"],
+] as const)(
+	"lets the list header stick below the space of topOffsetForView (%s: %s)",
+	(view, top) => {
+		const createOptions: CreateOptions = {
+			topOffsetForView: () => 64,
+			uiState: {view},
+			// Keeps the offset out of the other tests.
+			runtimeScope: createMapsightRuntimeScope(),
+		};
+		const {container} = render(
+			<MapsightUi
+				styleFunction={() => undefined}
+				baseMapsightConfig={{}}
+				createOptions={createOptions}
+			>
+				<FeatureList />
+			</MapsightUi>,
+		);
+		expect(
+			container.querySelector<HTMLElement>(".ms3-list-header")!.style.top,
+		).toBe(top);
+	},
+);
