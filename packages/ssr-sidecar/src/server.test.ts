@@ -17,6 +17,7 @@ import {
 	parseSsrPort,
 	startSsrSidecar,
 } from "./server.ts";
+import {extractStateFromFragment} from "./v1.ts";
 
 function closeServer(listen: SsrSidecarListen): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
@@ -1395,4 +1396,499 @@ describe("CLI detection, shebang, and graceful shutdown", () => {
 			}
 		},
 	);
+});
+
+describe("ssr sidecar opt-in feature-source cache and POST /v1/purge", () => {
+	let dir: string;
+	let modulePath: string;
+	let upstream: http.Server;
+	let upstreamOrigin: string;
+	let upstreamHits = 0;
+	let upstreamVersion = 1;
+	let upstreamCacheControl = "public, max-age=60";
+
+	beforeAll(async () => {
+		upstream = http.createServer((req, res) => {
+			upstreamHits++;
+			const etag = `W/"feed-${upstreamVersion}"`;
+			if (req.url === "/places.geojson" || req.url === "/extra.geojson") {
+				if (req.headers["if-none-match"] === etag) {
+					res.writeHead(304, {
+						ETag: etag,
+						"Cache-Control": upstreamCacheControl,
+					});
+					res.end();
+					return;
+				}
+				const id = req.url === "/places.geojson" ? "p1" : "e1";
+				const feature = {
+					type: "Feature",
+					id,
+					geometry: {type: "Point", coordinates: [10, 52]},
+					properties: {title: `Place ${id} v${upstreamVersion}`},
+				};
+				res.writeHead(200, {
+					"Content-Type": "application/geo+json; charset=utf-8",
+					ETag: etag,
+					"Cache-Control": upstreamCacheControl,
+				});
+				res.end(
+					JSON.stringify({
+						type: "FeatureCollection",
+						features: [feature],
+					}),
+				);
+				return;
+			}
+			res.writeHead(404);
+			res.end("not found");
+		});
+		await new Promise<void>((resolve) =>
+			upstream.listen(0, "127.0.0.1", () => resolve()),
+		);
+		const addr = upstream.address();
+		if (!addr || typeof addr === "string") {
+			throw new Error("failed to bind upstream test server");
+		}
+		upstreamOrigin = `http://127.0.0.1:${addr.port}`;
+
+		dir = await mkdtemp(path.join(tmpdir(), "mapsight-ssr-cache-"));
+		modulePath = path.join(dir, "cached-render.mjs");
+		await writeFile(
+			modulePath,
+			[
+				"export async function render(body, {signal}) {",
+				"\tconst url = body.options?.featureSourceUrl;",
+				"\tconst headers = body.options?.ifNoneMatch ? {'If-None-Match': body.options.ifNoneMatch} : undefined;",
+				"\tconst response = await fetch(url, {headers, signal});",
+				"\tif (response.status === 304) {",
+				'\t\treturn {html: `<div id="${body.options.containerId}">304</div>`, state: {notModified: true}};',
+				"\t}",
+				"\tconst data = await response.json();",
+				"\tconst featuresById = Object.fromEntries(data.features.map((f) => [f.id, f]));",
+				"\tconst state = {",
+				"\t\tfeatureSources: {",
+				"\t\t\tplaces: {",
+				"\t\t\t\ttype: 'xhr-json',",
+				"\t\t\t\turl,",
+				"\t\t\t\tdata,",
+				"\t\t\t\tids: data.features.map((f) => f.id),",
+				"\t\t\t\tfeaturesById,",
+				"\t\t\t},",
+				"\t\t},",
+				"\t\tapp: {title: data.features[0]?.properties?.title ?? ''},",
+				"\t};",
+				"\tconst encoded = JSON.stringify(state).replaceAll('&', '&amp;').replaceAll(\"'\", '&#39;').replaceAll('\"', '&quot;').replaceAll('<', '&lt;');",
+				'\treturn `<div id="${body.options.containerId}" class="mapsight-embed" data-dehydrated-state=\'${encoded}\'><div>${state.app.title}</div></div>`;',
+				"}",
+				"export function purge(urls) {",
+				"\treturn urls ? urls.map((u) => `module:${u}`) : ['module:all'];",
+				"}",
+				"",
+			].join("\n"),
+		);
+	});
+
+	afterAll(async () => {
+		await new Promise<void>((resolve, reject) =>
+			upstream.close((err) => (err ? reject(err) : resolve())),
+		);
+		await rm(dir, {recursive: true, force: true});
+	});
+
+	it("keeps feature-source cache and dehydrated-state trimming off by default", async () => {
+		upstreamHits = 0;
+		upstreamVersion = 1;
+		const listen = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath,
+		});
+		try {
+			expect(listen.featureSourceCache).toBeUndefined();
+			const url = `${upstreamOrigin}/places.geojson`;
+			for (let i = 0; i < 3; i++) {
+				const res = await fetch(
+					`http://127.0.0.1:${listen.port}/v1/render`,
+					{
+						method: "POST",
+						headers: {"Content-Type": "application/json"},
+						body: JSON.stringify({
+							preset: "demo",
+							options: {
+								containerId: "embed-default",
+								featureSourceUrl: url,
+							},
+						}),
+					},
+				);
+				expect(res.status).toBe(200);
+				const payload = (await res.json()) as {
+					html: string;
+					state: {
+						featureSources: {
+							places: {ids?: string[]; featuresById?: unknown};
+						};
+					};
+				};
+				expect(payload.state.featureSources.places.ids).toEqual(["p1"]);
+				expect(
+					payload.state.featureSources.places.featuresById,
+				).toBeDefined();
+				const fromHtml = extractStateFromFragment(payload.html) as {
+					featureSources: {
+						places: {ids?: string[]; featuresById?: unknown};
+					};
+				};
+				expect(fromHtml.featureSources.places.ids).toEqual(["p1"]);
+			}
+			expect(upstreamHits).toBe(3);
+		} finally {
+			await listen.close();
+		}
+	});
+
+	it("serves warm renders from bounded cache, bypasses caller If-None-Match, and purges via POST /v1/purge and POST /purge", async () => {
+		upstreamHits = 0;
+		upstreamVersion = 1;
+		upstreamCacheControl = "public, max-age=60";
+		const fetchBefore = globalThis.fetch;
+
+		const listen = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath,
+			featureSourceCache: {maxEntries: 8, ttlMs: 60_000},
+		});
+		try {
+			expect(listen.featureSourceCache).toBeDefined();
+			const placesUrl = `${upstreamOrigin}/places.geojson`;
+			const extraUrl = `${upstreamOrigin}/extra.geojson`;
+
+			const renderUrl = (
+				featureSourceUrl: string,
+				ifNoneMatch?: string,
+			) =>
+				fetch(`http://127.0.0.1:${listen.port}/v1/render`, {
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({
+						preset: "demo",
+						options: {
+							containerId: "embed-cached",
+							featureSourceUrl,
+							...(ifNoneMatch ? {ifNoneMatch} : {}),
+						},
+					}),
+				});
+
+			// 6 concurrent cold renders coalesce into 1 upstream fetch
+			const burst = await Promise.all(
+				Array.from({length: 6}, () => renderUrl(placesUrl)),
+			);
+			for (const res of burst) {
+				expect(res.status).toBe(200);
+				const payload = (await res.json()) as {
+					state: {app: {title: string}};
+				};
+				expect(payload.state.app.title).toBe("Place p1 v1");
+			}
+			expect(upstreamHits).toBe(1);
+
+			// Warm follow-up renders hit 0 upstream requests
+			for (let i = 0; i < 4; i++) {
+				const res = await renderUrl(placesUrl);
+				expect(res.status).toBe(200);
+			}
+			expect(upstreamHits).toBe(1);
+
+			// Caller conditional header bypasses sidecar cache and sees 304
+			const bypassRes = await renderUrl(placesUrl, 'W/"feed-1"');
+			expect(bypassRes.status).toBe(200);
+			expect(await bypassRes.json()).toMatchObject({
+				state: {notModified: true},
+			});
+			expect(upstreamHits).toBe(2);
+
+			// Cache a second source too
+			expect((await renderUrl(extraUrl)).status).toBe(200);
+			expect(upstreamHits).toBe(3);
+
+			// Bump upstream version and purge ONLY placesUrl via POST /v1/purge
+			upstreamVersion = 2;
+			const targetedPurge = await fetch(
+				`http://127.0.0.1:${listen.port}/v1/purge`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Request-Id": "purge-1",
+					},
+					body: JSON.stringify({urls: [placesUrl]}),
+				},
+			);
+			expect(targetedPurge.status).toBe(200);
+			expect(targetedPurge.headers.get("x-request-id")).toBe("purge-1");
+			expect(await targetedPurge.json()).toEqual([
+				placesUrl,
+				`module:${placesUrl}`,
+			]);
+
+			// placesUrl fetches fresh v2; extraUrl stays cached at v1
+			const refreshedPlaces = (await (
+				await renderUrl(placesUrl)
+			).json()) as {state: {app: {title: string}}};
+			const stillCachedExtra = (await (
+				await renderUrl(extraUrl)
+			).json()) as {state: {app: {title: string}}};
+			expect(refreshedPlaces.state.app.title).toBe("Place p1 v2");
+			expect(stillCachedExtra.state.app.title).toBe("Place e1 v1");
+			expect(upstreamHits).toBe(4);
+
+			// Clear-all via POST /purge clears everything
+			const clearAll = await fetch(
+				`http://127.0.0.1:${listen.port}/purge`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Request-Id": "purge-all",
+					},
+					body: "{}",
+				},
+			);
+			expect(clearAll.status).toBe(200);
+			expect(clearAll.headers.get("x-request-id")).toBe("purge-all");
+			expect(await clearAll.json()).toEqual([
+				placesUrl,
+				extraUrl,
+				"module:all",
+			]);
+
+			// Validation and X-Request-Id errors on POST /v1/purge
+			const badJson = await fetch(
+				`http://127.0.0.1:${listen.port}/v1/purge`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Request-Id": "purge-bad",
+					},
+					body: "{",
+				},
+			);
+			expect(badJson.status).toBe(400);
+			expect(badJson.headers.get("x-request-id")).toBe("purge-bad");
+			expect(await badJson.json()).toMatchObject({
+				v: 1,
+				error: {code: "VALIDATION"},
+			});
+
+			const badReqId = await fetch(
+				`http://127.0.0.1:${listen.port}/v1/purge`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Request-Id": "bad id",
+					},
+					body: "{}",
+				},
+			);
+			expect(badReqId.status).toBe(400);
+			expect(badReqId.headers.get("x-request-id")).toBeNull();
+		} finally {
+			await listen.close();
+		}
+
+		// Closing the sidecar cleanly restores globalThis.fetch
+		expect(globalThis.fetch).toBe(fetchBefore);
+	});
+
+	it("trims redundant dehydrated state in both html and state when opted in via env", async () => {
+		upstreamHits = 0;
+		upstreamVersion = 1;
+		vi.stubEnv("MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE", "true");
+		vi.stubEnv("MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES", "16");
+		vi.stubEnv("MAPSIGHT_SSR_FEATURE_CACHE_TTL_MS", "30000");
+
+		let listen: SsrSidecarListen | undefined;
+		try {
+			listen = await startSsrSidecar({
+				host: "127.0.0.1",
+				port: 0,
+				modulePath,
+			});
+			expect(listen.featureSourceCache?.stats().maxEntries).toBe(16);
+
+			const res = await fetch(
+				`http://127.0.0.1:${listen.port}/v1/render`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({
+						preset: "demo",
+						options: {
+							containerId: "embed-trimmed",
+							featureSourceUrl: `${upstreamOrigin}/places.geojson`,
+						},
+					}),
+				},
+			);
+			expect(res.status).toBe(200);
+			const payload = (await res.json()) as {
+				html: string;
+				state: {
+					featureSources: {
+						places: Record<string, unknown>;
+					};
+					app: {title: string};
+				};
+			};
+
+			expect(
+				Object.hasOwn(payload.state.featureSources.places, "ids"),
+			).toBe(false);
+			expect(
+				Object.hasOwn(
+					payload.state.featureSources.places,
+					"featuresById",
+				),
+			).toBe(false);
+			expect(payload.state.featureSources.places.data).toBeDefined();
+			expect(payload.state.app.title).toBe("Place p1 v1");
+			expect(payload.html).toContain("<div>Place p1 v1</div>");
+
+			const htmlState = extractStateFromFragment(payload.html) as {
+				featureSources: {
+					places: Record<string, unknown>;
+				};
+			};
+			expect(Object.hasOwn(htmlState.featureSources.places, "ids")).toBe(
+				false,
+			);
+			expect(
+				Object.hasOwn(htmlState.featureSources.places, "featuresById"),
+			).toBe(false);
+			expect(htmlState).toEqual(payload.state);
+		} finally {
+			if (listen) {
+				await listen.close();
+			}
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it("revalidates ETag 304 over HTTP and purges sidecar cache when module has no purge()", async () => {
+		upstreamHits = 0;
+		upstreamVersion = 1;
+		upstreamCacheControl = "no-cache";
+		const noPurgePath = path.join(dir, "no-purge-render.mjs");
+		await writeFile(
+			noPurgePath,
+			[
+				"export async function render(body, {signal}) {",
+				"\tconst response = await fetch(body.options.featureSourceUrl, {signal});",
+				"\tconst data = await response.json();",
+				'\treturn `<div id="${body.options.containerId}" data-dehydrated-state="{}">${data.features[0].properties.title}</div>`;',
+				"}",
+				"",
+			].join("\n"),
+		);
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const listen = await startSsrSidecar({
+			host: "127.0.0.1",
+			port: 0,
+			modulePath: noPurgePath,
+			featureSourceCache: {maxEntries: 4, ttlMs: 60_000},
+		});
+		try {
+			const placesUrl = `${upstreamOrigin}/places.geojson`;
+			const postRender = () =>
+				fetch(`http://127.0.0.1:${listen.port}/v1/render`, {
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({
+						options: {
+							containerId: "embed-etag",
+							featureSourceUrl: placesUrl,
+						},
+					}),
+				});
+
+			const r1 = (await (await postRender()).json()) as {html: string};
+			const r2 = (await (await postRender()).json()) as {html: string};
+			expect(r1.html).toContain("Place p1 v1");
+			expect(r2.html).toContain("Place p1 v1");
+			expect(upstreamHits).toBe(2);
+			expect(listen.featureSourceCache?.stats().revalidated).toBe(1);
+
+			// Oversized POST /v1/purge returns 413 with Connection: close
+			const bigPurge = await fetch(
+				`http://127.0.0.1:${listen.port}/v1/purge`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({urls: ["x".repeat(300 * 1024)]}),
+				},
+			);
+			expect(bigPurge.status).toBe(413);
+			expect(bigPurge.headers.get("connection")).toBe("close");
+			expect(await bigPurge.json()).toMatchObject({
+				v: 1,
+				error: {code: "BODY_TOO_LARGE"},
+			});
+
+			// Purging sidecar cache works even when module has no purge() export
+			warn.mockClear();
+			const purgeRes = await fetch(
+				`http://127.0.0.1:${listen.port}/v1/purge`,
+				{
+					method: "POST",
+					headers: {"Content-Type": "application/json"},
+					body: JSON.stringify({urls: [placesUrl]}),
+				},
+			);
+			expect(purgeRes.status).toBe(200);
+			expect(await purgeRes.json()).toEqual([placesUrl]);
+			expect(warn).not.toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
+			await listen.close();
+		}
+	});
+
+	it("rejects invalid cache or trim environment variables at startup", async () => {
+		for (const [envVar, badVal, pattern] of [
+			[
+				"MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES",
+				"many",
+				/Invalid MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES/,
+			],
+			[
+				"MAPSIGHT_SSR_FEATURE_CACHE_TTL_MS",
+				"0",
+				/Invalid MAPSIGHT_SSR_FEATURE_CACHE_TTL_MS/,
+			],
+			[
+				"MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRY_BYTES",
+				"-1",
+				/Invalid MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRY_BYTES/,
+			],
+			[
+				"MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE",
+				"maybe",
+				/Invalid MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE/,
+			],
+		] as const) {
+			vi.stubEnv(envVar, badVal);
+			try {
+				await expect(
+					startSsrSidecar({host: "127.0.0.1", port: 0, modulePath}),
+				).rejects.toThrow(pattern);
+			} finally {
+				vi.unstubAllEnvs();
+			}
+		}
+	});
 });

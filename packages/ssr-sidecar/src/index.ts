@@ -2,6 +2,7 @@ export {
 	defaultRenderModulePath,
 	installShutdownHandlers,
 	isExecutedAsCli,
+	parseRenderTimeoutMs,
 	parseSsrPort,
 	startSsrSidecar,
 	type ShutdownSignalOptions,
@@ -32,3 +33,21 @@ export {
 	rewriteHttpsToHttpOrigin,
 	uninstallHttpsOriginRewrite,
 } from "./proxy.ts";
+export {
+	createFeatureSourceFetchCache,
+	featureCacheOptionsFromEnv,
+	installFeatureSourceFetchCache,
+	parseFeatureCacheMaxEntries,
+	parseFeatureCacheMaxEntryBytes,
+	parseFeatureCacheTtlMs,
+	uninstallFeatureSourceFetchCache,
+	type FeatureSourceFetchCache,
+	type FeatureSourceFetchCacheOptions,
+	type FeatureSourceFetchCacheStats,
+} from "./feature-source-cache.ts";
+export {
+	parseTrimDehydratedState,
+	trimDehydratedState,
+	trimDehydratedStateInFragment,
+	trimNormalizedRenderResult,
+} from "./dehydrated-state.ts";

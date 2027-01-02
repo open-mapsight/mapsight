@@ -292,9 +292,14 @@ Published process: [`@mapsight/ssr-sidecar`](../../packages/ssr-sidecar/README.m
 and `ghcr.io/open-mapsight/ssr-sidecar`. Public HTTP surface is `GET /health`,
 `POST /v1/render` (JSON `{ v: 1, html, state, pageMeta, meta }`),
 `POST /v1/og` (the place's Open Graph card as `image/png`, `404` without one;
-hosts proxy it from their own public endpoint), and `POST /purge`. There is no
-`POST /render`. Hosts pull the image and bind-mount
-their `render.js`; the image does not bake a host bundle.
+hosts proxy it from their own public endpoint), and `POST /v1/purge` (also
+available as `POST /purge`). There is no `POST /render`. Hosts pull the image
+and bind-mount their `render.js`; the image does not bake a host bundle.
+
+The sidecar also provides opt-in process-local feature-source caching
+(`MAPSIGHT_SSR_FEATURE_CACHE_MAX_ENTRIES`) and opt-in dehydrated-state index
+trimming (`MAPSIGHT_SSR_TRIM_DEHYDRATED_STATE=true`, requiring browser
+`@mapsight/core` >= 14.3.0); both default to off.
 
 ---
 
