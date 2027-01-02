@@ -73,9 +73,11 @@
 @use "blocks/tag-chips";
 @use "blocks/tool-overlay";
 @use "blocks/tooltip";
+@use "blocks/viewport-bar";
 @use "blocks/viewport-button";
 @use "blocks/watermark";
 @use "blocks/wrapper";
+@use "blocks/safe-area";
 
 // openlayers overrides
 @use "ol/viewport";

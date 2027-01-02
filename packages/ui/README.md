@@ -550,6 +550,37 @@ Copy-out templates: [
 `starters/mapsight-next-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-next-starter), [
 `starters/mapsight-vite-spa-starter`](https://github.com/open-mapsight/mapsight/tree/main/starters/mapsight-vite-spa-starter).
 
+## Safe areas and viewport controls
+
+For an edge-to-edge page, add `viewport-fit=cover` to the viewport meta tag and
+put `ms3-safe-area` on an ancestor of the instance. The default stylesheet reads
+`--ms3-safe-area-inset-top`, `-right`, `-bottom` and `-left` from the corresponding
+CSS environment variables. Override them on that ancestor to simulate a device.
+Fullscreen and map-only wrappers reserve the safe rectangle once. Inline maps
+inset the overlay (including attribution) and sheet content instead.
+
+Import `ViewportBar` and `SuggestedLayerPill` from
+`@mapsight/ui/components/viewport-bar`. Mount one bar near the page root, clear
+of other fixed controls. Use `--ms3-fullscreen-top` for header clearance.
+The bar wraps in tab order and scrolls vertically when space runs out.
+
+```tsx
+<ViewportBar label="Suggested layers">
+	<SuggestedLayerPill
+		label="Shapes"
+		pressed={rings === lines ? rings : "mixed"}
+		onPressedChange={(visible) => {
+			setRings(visible);
+			setLines(visible);
+		}}
+	/>
+</ViewportBar>
+```
+
+Activating a mixed group selects all its layers. Activating a selected group
+clears them. Override `--ms3-viewport-bar-background`, `--ms3-viewport-bar-color`,
+`--ms3-pill-active-background` and `--ms3-pill-active-color` to theme the controls.
+
 ## Attribution mark
 
 The map overlay shows an optional **Erstellt mit Mapsight** / **Built with Mapsight** mark (`.ms3-logo`). It is a link
